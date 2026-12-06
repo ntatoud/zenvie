@@ -1,36 +1,24 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
+import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { UsersTable } from "#/modules/admin/users-table.tsx";
 
 describe(UsersTable, () => {
   it("shows each User's mark beside their name", async () => {
-    onTestFinished(() => {
-      vi.unstubAllGlobals();
-    });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async () => {
-        await Promise.resolve();
+    stubApi(() => ({
+      body: [
+        {
+          displayName: "Ada Lovelace",
+          email: "ada@example.com",
+          handle: "ada",
+          id: "user-1",
+        },
+      ],
+      status: 200,
+    }));
 
-        return Response.json([
-          {
-            displayName: "Ada Lovelace",
-            email: "ada@example.com",
-            handle: "ada",
-            id: "user-1",
-          },
-        ]);
-      })
-    );
-
-    await render(
-      <QueryClientProvider client={new QueryClient()}>
-        <UsersTable />
-      </QueryClientProvider>
-    );
+    await renderRoutes({ "/": UsersTable });
 
     const name = page.getByRole("cell", { name: "Ada Lovelace" });
     await expect

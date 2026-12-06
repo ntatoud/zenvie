@@ -1,7 +1,8 @@
 import { Schema } from "effect";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+import { bodies, stubApi } from "#/lib/test-utils.tsx";
 import {
   ada,
   renderAccountPage,
@@ -12,31 +13,18 @@ const decodeChange = Schema.decodeUnknownSync(
 );
 
 /**
- * Answers the display name endpoint as the server would, and keeps the bodies
+ * Answers the display name endpoint as the server would. Returns the requests
  * the page sent to it.
  */
-const serveDisplayName = (status = 200) => {
-  const sent: unknown[] = [];
-
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
-  });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      const request = new Request(input, init);
-      const body = decodeChange(await request.json());
-
-      sent.push(body);
-
-      return status === 200
-        ? Response.json({ ...ada, displayName: body.displayName.trim() })
-        : Response.json({}, { status });
-    })
+const serveDisplayName = (status = 200) =>
+  stubApi(({ body }) =>
+    status === 200
+      ? {
+          body: { ...ada, displayName: decodeChange(body).displayName.trim() },
+          status,
+        }
+      : { body: {}, status }
   );
-
-  return sent;
-};
 
 const openDisplayNameForm = async () => {
   await page.getByRole("button", { name: "Edit your display name" }).click();
@@ -249,7 +237,7 @@ describe("the Account page, its display name", () => {
     await expect
       .element(page.getByText("Ada Lovelace"))
       .not.toBeInTheDocument();
-    expect(sent).toStrictEqual([{ displayName: "Ada King" }]);
+    expect(bodies(sent)).toStrictEqual([{ displayName: "Ada King" }]);
   });
 
   it("refuses a blank display name without sending it", async () => {
