@@ -1,42 +1,35 @@
-import { Schema } from "effect";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
-import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
-
 import {
+  addWish as addWishTo,
   apiRequest as request,
   befriendUsers,
+  callAs,
+  createWishlist,
   reservationSeenBy,
   signUpUser,
+  statusOf,
+  tagOf,
   testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
-
-const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
-
-const decodeWish = Schema.decodeUnknownSync(Schema.toCodecJson(OwnedWish));
-
-const decodeTagged = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
-);
 
 /** A Wish id no Wish has. */
 const UNKNOWN_WISH = "0190a4c4-0000-7000-8000-000000000000";
 
 /** The status and error tag of an answer. */
-const refusal = async (response: Response) => {
-  const { _tag: tag } = decodeTagged(await response.json());
+const refusal = async (response: Response) => ({
+  status: response.status,
+  tag: await tagOf(response),
+});
 
-  return { status: response.status, tag };
-};
-
-const wish = (title: string) => ({
+const wish = (title: string, fields: Partial<ApiBody> = {}) => ({
   imageUrl: null,
   note: null,
   price: null,
   title,
   url: null,
+  ...fields,
 });
 
 const handler = testApp();
@@ -45,13 +38,7 @@ const signUp = async (displayName: string) =>
   await signUpUser(handler, displayName.toLowerCase(), displayName);
 
 const addWish = async (cookie: string, wishlistId: string, title: string) => {
-  const response = await handler(
-    request("POST", `/wishlists/${wishlistId}/wishes`, cookie, wish(title))
-  );
-
-  expect(response.status).toBe(201);
-
-  const { id } = decodeWish(await response.json());
+  const { id } = await addWishTo(handler, { cookie }, wishlistId, { title });
 
   return id;
 };
@@ -78,11 +65,11 @@ const reserve = async (
 ) => await reservation("POST", user, wishId, comment);
 
 const archive = async (wishId: string, reason: string) => {
-  const response = await handler(
-    request("POST", `/wishes/${wishId}/archive`, alice.cookie, { reason })
-  );
-
-  expect(response.status).toBe(200);
+  await expect(
+    statusOf(
+      callAs(handler, alice, "POST", `/wishes/${wishId}/archive`, { reason })
+    )
+  ).resolves.toBe(200);
 };
 
 let alice: TestUser;
@@ -100,14 +87,7 @@ const setUp = async () => {
   await befriendUsers(handler, alice, bob);
   await befriendUsers(handler, carol, alice);
 
-  const created = await handler(
-    request("POST", "/wishlists", alice.cookie, {
-      currency: "EUR",
-      name: "Birthday",
-    })
-  );
-
-  ({ id: wishlistId } = decodeWishlist(await created.json()));
+  ({ id: wishlistId } = await createWishlist(handler, alice));
 };
 
 describe("/api/wishes/:id/reservation", () => {

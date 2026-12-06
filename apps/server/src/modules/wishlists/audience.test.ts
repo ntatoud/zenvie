@@ -2,29 +2,23 @@ import { Effect, Layer, ManagedRuntime, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { Circle } from "@zenvie/contracts/circles/circle";
 import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
 import {
   apiRequest as request,
   befriendUsers,
-  signUpUser,
+  bodyOf,
+  createCircle as createCircleFor,
+  signUpNext,
+  tagOf,
   testApp,
   TestDatabase,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
-const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
-
 const decodeListed = Schema.decodeUnknownSync(
   Schema.toCodecJson(Schema.Array(ListedWishlist))
-);
-
-const decodeCircle = Schema.decodeUnknownSync(Schema.toCodecJson(Circle));
-
-const decodeTag = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
 );
 
 // One MemoMap: the app and `database` share one PGlite database, so a test
@@ -78,25 +72,16 @@ const ok = async (req: Request, status = 200) => {
   return response;
 };
 
-let users = 0;
-
-const signUp = async () => {
-  users += 1;
-
-  return await signUpUser(handler, `audience_${users}`, `User ${users}`);
-};
+const signUp = async () => await signUpNext(handler, "audience");
 
 const befriend = async (inviter: TestUser, invitee: TestUser) => {
   await befriendUsers(handler, inviter, invitee);
 };
 
 const createCircle = async (owner: TestUser, name: string) => {
-  const response = await ok(
-    request("POST", "/circles", owner.cookie, { name }),
-    201
-  );
+  const { id } = await createCircleFor(handler, owner, name);
 
-  return decodeCircle(await response.json()).id;
+  return id;
 };
 
 const create = async (owner: TestUser, audience?: ApiBody) => {
@@ -108,13 +93,8 @@ const create = async (owner: TestUser, audience?: ApiBody) => {
   return await handler(request("POST", "/wishlists", owner.cookie, body));
 };
 
-const createWishlist = async (owner: TestUser, audience?: ApiBody) => {
-  const response = await create(owner, audience);
-
-  expect(response.status).toBe(201);
-
-  return decodeWishlist(await response.json());
-};
+const createWishlist = async (owner: TestUser, audience?: ApiBody) =>
+  await bodyOf(Wishlist, create(owner, audience), 201);
 
 const setAudience = async (owner: TestUser, id: string, audience: ApiBody) =>
   await handler(
@@ -127,11 +107,12 @@ const changeAudience = async (
   id: string,
   audience: ApiBody
 ) => {
-  const response = await setAudience(owner, id, audience);
+  const { audience: changed } = await bodyOf(
+    Wishlist,
+    setAudience(owner, id, audience)
+  );
 
-  expect(response.status).toBe(200);
-
-  return named(decodeWishlist(await response.json()).audience);
+  return named(changed);
 };
 
 const statusOf = async (response: Promise<Response>) => {
@@ -174,9 +155,6 @@ const addToCircle = async (
     204
   );
 };
-
-const tagOf = async (response: Response) =>
-  decodeTag(await response.json())._tag;
 
 describe("the Audience of a Wishlist", () => {
   let owner: TestUser = { cookie: "", email: "", handle: "", id: "" };

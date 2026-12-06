@@ -2,39 +2,28 @@ import { Schema } from "effect";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { ReservedGroup } from "@zenvie/contracts/wishlists/reserved";
-import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
-import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
 import {
+  addWish as addWishTo,
   apiRequest as request,
   befriendUsers,
+  bodyOf,
+  createWishlist as createWishlistFor,
   reservationSeenBy,
   signUpUser,
+  tagOf,
   testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
-
-const decodeReserved = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(ReservedGroup))
-);
-
-const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
-
-const decodeWish = Schema.decodeUnknownSync(Schema.toCodecJson(OwnedWish));
-
-const decodeTagged = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
-);
 
 /** A Wish id no Wish has. */
 const UNKNOWN_WISH = "0190a4c4-0000-7000-8000-000000000000";
 
 /** The status and error tag of an answer. */
-const refusal = async (response: Response) => {
-  const { _tag: tag } = decodeTagged(await response.json());
-
-  return { status: response.status, tag };
-};
+const refusal = async (response: Response) => ({
+  status: response.status,
+  tag: await tagOf(response),
+});
 
 const wish = (title: string, fields: Partial<ApiBody> = {}) => ({
   imageUrl: null,
@@ -51,13 +40,9 @@ const signUp = async (displayName: string) =>
   await signUpUser(handler, displayName.toLowerCase(), displayName);
 
 const createWishlist = async (owner: TestUser, name: string) => {
-  const created = await handler(
-    request("POST", "/wishlists", owner.cookie, { currency: "EUR", name })
-  );
+  const { id } = await createWishlistFor(handler, owner, { name });
 
-  expect(created.status).toBe(201);
-
-  return decodeWishlist(await created.json()).id;
+  return id;
 };
 
 const addWish = async (
@@ -66,18 +51,12 @@ const addWish = async (
   title: string,
   fields: Partial<ApiBody> = {}
 ) => {
-  const response = await handler(
-    request(
-      "POST",
-      `/wishlists/${wishlistId}/wishes`,
-      owner.cookie,
-      wish(title, fields)
-    )
-  );
+  const { id } = await addWishTo(handler, owner, wishlistId, {
+    title,
+    ...fields,
+  });
 
-  expect(response.status).toBe(201);
-
-  return decodeWish(await response.json()).id;
+  return id;
 };
 
 /** Sends the Owner's write, which must succeed. */
@@ -106,13 +85,11 @@ const reserve = async (
   expect(response.status).toBe(201);
 };
 
-const reservedOf = async (user: TestUser) => {
-  const response = await handler(request("GET", "/reservations", user.cookie));
-
-  expect(response.status).toBe(200);
-
-  return decodeReserved(await response.json());
-};
+const reservedOf = async (user: TestUser) =>
+  await bodyOf(
+    Schema.Array(ReservedGroup),
+    handler(request("GET", "/reservations", user.cookie))
+  );
 
 /** The caller's Reservation of `wishId` in Reserved, if any. */
 const entry = async (user: TestUser, wishId: string) => {
