@@ -7,6 +7,7 @@ import type { SqlClient } from "effect/sql";
 import { afterAll, inject } from "vite-plus/test";
 
 import { DEV_USER_PASSWORD } from "@zenvie/contracts/auth/dev-sign-in";
+import { Circle } from "@zenvie/contracts/circles/circle";
 import { InviteLink } from "@zenvie/contracts/friends/friend";
 import { HTTP_CREATED } from "@zenvie/contracts/http-status";
 import { ProfilePictureHash } from "@zenvie/contracts/profile-pictures/profile-picture";
@@ -14,6 +15,8 @@ import {
   FriendWishlistList,
   OpenedFriendWishlist,
 } from "@zenvie/contracts/wishlists/friend-wishlist";
+import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
+import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
 import { AppLayer } from "#/app.ts";
 import { nameTransforms } from "#/modules/database/index.ts";
@@ -401,3 +404,113 @@ export const reservationSeenBy = async (
     .flatMap(({ wishlist }) => wishlist.wishes)
     .find(({ id }) => id === wishId)?.reservation;
 };
+
+/** Who a request comes from: a User, or nobody (no Session). */
+type As = Pick<TestUser, "cookie"> | undefined;
+
+/** `method` on `path` as `user`, with `body` as JSON. */
+export const callAs = async (
+  handler: Handler,
+  user: As,
+  method: string,
+  path: string,
+  body?: ApiBody
+) => await handler(apiRequest(method, path, user?.cookie, body));
+
+/** The status of a response, given or still pending. */
+export const statusOf = async (response: Response | Promise<Response>) => {
+  const { status } = await response;
+
+  return status;
+};
+
+const decodeTagged = Schema.decodeUnknownSync(
+  Schema.Struct({ _tag: Schema.String })
+);
+
+/** The `_tag` of the error a response answers, given or still pending. */
+export const tagOf = async (response: Response | Promise<Response>) => {
+  const answer = await response;
+
+  return decodeTagged(await answer.json())._tag;
+};
+
+/** The JSON body of `response`, decoded with `schema`, once it answers `status`. */
+export const bodyOf = async <
+  S extends Schema.Top & { readonly DecodingServices: never },
+>(
+  schema: S,
+  response: Response | Promise<Response>,
+  status = HTTP_OK
+): Promise<S["Type"]> => {
+  const answer = await response;
+
+  if (answer.status !== status) {
+    throw new Error(`answered ${answer.status}, not ${status}`);
+  }
+
+  return Schema.decodeUnknownSync(Schema.toCodecJson(schema))(
+    await answer.json()
+  );
+};
+
+let nextUser = 0;
+
+/** Signs up a User of `prefix` and a number no other User of the file has. */
+export const signUpNext = async (
+  handler: Handler,
+  prefix: string,
+  displayName?: string
+) => {
+  nextUser += 1;
+
+  return await signUpUser(handler, `${prefix}_${nextUser}`, displayName);
+};
+
+/** A Wishlist of `owner`: Birthday in euros, unless `body` says otherwise. */
+export const createWishlist = async (
+  handler: Handler,
+  owner: Pick<TestUser, "cookie">,
+  body: ApiBody = {}
+) =>
+  await bodyOf(
+    Wishlist,
+    callAs(handler, owner, "POST", "/wishlists", {
+      currency: "EUR",
+      name: "Birthday",
+      ...body,
+    }),
+    HTTP_CREATED
+  );
+
+/** A Wish of `owner` on `wishlistId`, with no link, image, note or price unless `body` gives them. */
+export const addWish = async (
+  handler: Handler,
+  owner: Pick<TestUser, "cookie">,
+  wishlistId: string,
+  body: ApiBody = {}
+) =>
+  await bodyOf(
+    OwnedWish,
+    callAs(handler, owner, "POST", `/wishlists/${wishlistId}/wishes`, {
+      imageUrl: null,
+      note: null,
+      price: null,
+      title: "A wish",
+      url: null,
+      ...body,
+    }),
+    HTTP_CREATED
+  );
+
+/** A Circle of `owner` named `name`. */
+export const createCircle = async (
+  handler: Handler,
+  owner: Pick<TestUser, "cookie">,
+  name: string
+) =>
+  await bodyOf(
+    Circle,
+    callAs(handler, owner, "POST", "/circles", { name }),
+    HTTP_CREATED
+  );
