@@ -65,11 +65,9 @@ const holdsReservation = (eb: NotificationsTable) =>
   );
 
 /**
- * Whether the User can still see what the Notification is about (ADR 0016):
- * for a new Friend, while they are still Friends; for a change to a Wish,
- * while they still hold its Reservation. A loss (a Wish or Wishlist deleted,
- * Reservations cancelled, a Friend gone) points at the Reserved page and
- * stays. A kind this does not know is never visible.
+ * Whether the User can still see what it is about (ADR 0016): a new Friend
+ * while still Friends, a changed Wish while its Reservation is held. A loss
+ * points at Reserved and stays; an unknown kind is never visible.
  */
 const isVisible = (eb: NotificationsTable) =>
   eb.or([

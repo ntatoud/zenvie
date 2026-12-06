@@ -128,11 +128,9 @@ const removal = Effect.fn("Friends.removal")(function* removal(
   });
 });
 
-// The Friendship goes first: once it is gone, no new Reservation, Circle
-// member or Audience across it is let through, and the deletes that follow
-// take every one left. The other User learns their Reservations on the
-// User's Wishlists were cancelled; the User who ended it knows, and their own
-// Reservations' Owner is never told of them.
+// The Friendship goes first: once it is gone, nothing new crosses it and the
+// deletes that follow take every one left. Only the other User is told, and
+// only of their own Reservations: an Owner never learns of Reservations.
 const remove = Effect.fn("Friends.remove")(function* remove(
   queries: Queries,
   notifications: Notifications["Service"],
