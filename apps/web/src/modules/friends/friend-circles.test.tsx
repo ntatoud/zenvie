@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendsList } from "#/modules/friends/friends-list.tsx";
-import { ALICE, renderRoutes, stubApi } from "#/modules/friends/test-utils.tsx";
-import type { Answer } from "#/modules/friends/test-utils.tsx";
+import { ALICE } from "#/modules/friends/test-utils.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
 

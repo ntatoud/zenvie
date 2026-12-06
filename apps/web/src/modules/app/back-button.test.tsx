@@ -1,53 +1,24 @@
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
+import { renderRoutes } from "#/lib/test-utils.tsx";
 import { BackButton } from "#/modules/app/back-button.tsx";
 
 // Pages of the app, for typed links: Reserved, where the User comes from; Friends, above Circles, which holds the button.
-const renderAt = async (path: string) => {
-  const rootRoute = createRootRoute({ component: Outlet });
-
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: [path] }),
-    routeTree: rootRoute.addChildren([
-      createRoute({
-        component: () => <h1>Elsewhere</h1>,
-        getParentRoute: () => rootRoute,
-        path: "/reserved",
-      }),
-      createRoute({
-        component: () => <h1>Above</h1>,
-        getParentRoute: () => rootRoute,
-        path: "/friends",
-      }),
-      createRoute({
-        component: () => <BackButton label="Back to Friends" to="/friends" />,
-        getParentRoute: () => rootRoute,
-        path: "/friends/circles",
-      }),
-      createRoute({
-        component: () => (
-          <BackButton label="Back to Friends" to="/friends" withText />
-        ),
-        getParentRoute: () => rootRoute,
-        path: "/legal",
-      }),
-    ]),
-  });
-
-  await render(<RouterProvider router={router} />);
-
-  return router;
-};
+const renderAt = async (at: string) =>
+  await renderRoutes(
+    {
+      "/friends": () => <h1>Above</h1>,
+      "/friends/circles": () => (
+        <BackButton label="Back to Friends" to="/friends" />
+      ),
+      "/legal": () => (
+        <BackButton label="Back to Friends" to="/friends" withText />
+      ),
+      "/reserved": () => <h1>Elsewhere</h1>,
+    },
+    { at }
+  );
 
 describe(BackButton, () => {
   it("links to the page above, named for it", async () => {

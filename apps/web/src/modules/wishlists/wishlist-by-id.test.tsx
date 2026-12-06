@@ -1,17 +1,16 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
+import { QueryClient } from "@tanstack/react-query";
 import { Effect } from "effect";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
+import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { MyWishlistsPage } from "#/modules/wishlists/my-wishlists-page.tsx";
+import {
+  BIRTHDAY_ID,
+  birthday,
+  christmas,
+} from "#/modules/wishlists/test-utils.ts";
+import type { ListedWishlistJson } from "#/modules/wishlists/test-utils.ts";
 import { WishlistById } from "#/modules/wishlists/wishlist-by-id.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
@@ -21,37 +20,7 @@ const SLOW_MS = 2000;
 /** Shorter than `SLOW_MS`: what shows before the server answers came from the cache. */
 const FROM_CACHE = { timeout: 1000 };
 
-const BIRTHDAY_ID = "0196f0c4-0000-7000-8000-00000000000a";
-
-interface ListedWishlistJson {
-  readonly audience: { readonly kind: "all-friends" };
-  readonly createdAt: string;
-  readonly currency: string;
-  readonly eventDate: string | null;
-  readonly id: string;
-  readonly isPast: boolean;
-  readonly name: string;
-  readonly wishCount: number;
-}
-
-const birthday: ListedWishlistJson = {
-  audience: { kind: "all-friends" },
-  createdAt: "2026-11-30T10:00:00.000Z",
-  currency: "EUR",
-  eventDate: null,
-  id: BIRTHDAY_ID,
-  isPast: false,
-  name: "Birthday",
-  wishCount: 0,
-};
-
-const christmas: ListedWishlistJson = {
-  ...birthday,
-  currency: "USD",
-  eventDate: "2026-12-25",
-  id: "0196f0c4-0000-7000-8000-00000000000b",
-  name: "Christmas",
-};
+const usChristmas = { ...christmas, currency: "USD", wishCount: 0 };
 
 const bike = {
   contentUpdatedAt: "2026-11-30T10:00:00.000Z",
@@ -72,72 +41,40 @@ const bike = {
 const serve = (wishlists: readonly ListedWishlistJson[]) => {
   let live = wishlists;
 
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
+  stubApi(({ method, path }) => {
+    if (method === "DELETE") {
+      live = live.filter((wishlist) => !path.endsWith(wishlist.id));
+
+      return { status: 204 };
+    }
+
+    if (path === "/api/wishlists") {
+      return {
+        after:
+          live.length < wishlists.length
+            ? Effect.runPromise(Effect.sleep(SLOW_MS))
+            : undefined,
+        body: live,
+        status: 200,
+      };
+    }
+
+    return { body: path.endsWith("/history") ? [] : [bike], status: 200 };
   });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      await Promise.resolve();
-      const request = new Request(input, init);
-      const { pathname } = new URL(request.url);
-
-      if (request.method === "DELETE") {
-        live = live.filter((wishlist) => !pathname.endsWith(wishlist.id));
-
-        return new Response(null, { status: 204 });
-      }
-
-      if (pathname === "/api/wishlists") {
-        if (live.length < wishlists.length) {
-          await Effect.runPromise(Effect.sleep(SLOW_MS));
-        }
-
-        return Response.json(live);
-      }
-
-      if (pathname.endsWith("/history")) {
-        return Response.json([]);
-      }
-
-      return Response.json([bike]);
-    })
-  );
 };
 
 // The page at `/wishlists/<id>`, and `/`, where deleting the Wishlist leads.
 // Queries stay fresh 30 seconds, as in the app (`router.tsx`).
-const renderAt = async (id: string, start = `/wishlists/${id}`) => {
-  const root = createRootRoute();
-
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: [start] }),
-    routeTree: root.addChildren([
-      createRoute({
-        component: MyWishlistsPage,
-        getParentRoute: () => root,
-        path: "/",
+const renderAt = async (id: string, start = `/wishlists/${id}`) =>
+  await renderRoutes(
+    { "/": MyWishlistsPage, "/wishlists/$id": () => <WishlistById id={id} /> },
+    {
+      at: start,
+      client: new QueryClient({
+        defaultOptions: { queries: { staleTime: 30_000 } },
       }),
-      createRoute({
-        component: () => <WishlistById id={id} />,
-        getParentRoute: () => root,
-        path: "/wishlists/$id",
-      }),
-    ]),
-  });
-
-  await render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })
-      }
-    >
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    }
   );
-
-  return router;
-};
 
 const deleteWishlist = async () => {
   await page.getByRole("button", { name: "Wishlist menu" }).click();
@@ -150,7 +87,7 @@ const deleteWishlist = async () => {
 
 describe("one Wishlist of mine, by its id", () => {
   it("shows that Wishlist, its currency and its Wishes, not another of mine", async () => {
-    serve([christmas, birthday]);
+    serve([usChristmas, birthday]);
 
     await renderAt(BIRTHDAY_ID);
 
@@ -167,7 +104,7 @@ describe("one Wishlist of mine, by its id", () => {
   });
 
   it("leads back to My Wishlists from the arrow left of its name", async () => {
-    serve([christmas, birthday]);
+    serve([usChristmas, birthday]);
 
     const router = await renderAt(BIRTHDAY_ID);
 
@@ -178,7 +115,7 @@ describe("one Wishlist of mine, by its id", () => {
   });
 
   it("returns to /, which no longer lists the Wishlist, once it is deleted", async () => {
-    serve([birthday, christmas]);
+    serve([birthday, usChristmas]);
 
     // `/` read first: its cached list holds the Wishlist deleted.
     const router = await renderAt(BIRTHDAY_ID, "/");
@@ -209,7 +146,7 @@ describe("one Wishlist of mine, by its id", () => {
 
 describe("one Wishlist of mine, when the id is not one", () => {
   it("says it is not found, with a way back to /, for an id none of mine has", async () => {
-    serve([christmas]);
+    serve([usChristmas]);
 
     await renderAt(BIRTHDAY_ID);
 
@@ -220,7 +157,7 @@ describe("one Wishlist of mine, when the id is not one", () => {
   });
 
   it("says it is not found for a malformed id", async () => {
-    serve([christmas, birthday]);
+    serve([usChristmas, birthday]);
 
     await renderAt("not-an-id");
 
@@ -228,7 +165,7 @@ describe("one Wishlist of mine, when the id is not one", () => {
   });
 
   it("shows the deleted Wishlist not found on Back, not from the cache", async () => {
-    serve([christmas, birthday]);
+    serve([usChristmas, birthday]);
 
     const router = await renderAt(BIRTHDAY_ID, "/");
 

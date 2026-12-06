@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendWishlist } from "#/modules/friends/friend-wishlist.tsx";
 import {
   ALICE,
   friendWish,
   friendWishlist,
   myReservation,
-  renderRoutes,
   reservation,
-  stubApi,
   WISHLIST_ID,
 } from "#/modules/friends/test-utils.tsx";
-import type { Answer, FriendWishJson } from "#/modules/friends/test-utils.tsx";
+import type { FriendWishJson } from "#/modules/friends/test-utils.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
 

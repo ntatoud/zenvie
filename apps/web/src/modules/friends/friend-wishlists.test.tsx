@@ -3,9 +3,10 @@ import { page } from "vite-plus/test/browser";
 
 import type { FriendWishlistList } from "@zenvie/contracts/wishlists/friend-wishlist";
 
+import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import type { ErrorBody } from "#/lib/test-utils.tsx";
 import { FriendWishlists } from "#/modules/friends/friend-wishlists.tsx";
-import { ALICE, renderRoutes, stubApi } from "#/modules/friends/test-utils.tsx";
-import type { ErrorBody } from "#/modules/friends/test-utils.tsx";
+import { ALICE } from "#/modules/friends/test-utils.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
 

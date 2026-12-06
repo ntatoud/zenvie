@@ -1,8 +1,7 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
+import { renderRoutes } from "#/lib/test-utils.tsx";
 import { DataExportSetting } from "#/modules/account/data-export-setting.tsx";
 import {
   ADA_EXPORT,
@@ -12,13 +11,8 @@ import {
 
 vi.setConfig({ testTimeout: 15_000 });
 
-const renderSetting = async () => {
-  await render(
-    <QueryClientProvider client={new QueryClient()}>
-      <DataExportSetting />
-    </QueryClientProvider>
-  );
-};
+const renderSetting = async () =>
+  await renderRoutes({ "/": DataExportSetting });
 
 const dialog = () => page.getByRole("dialog");
 

@@ -1,16 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
-import { Toaster } from "@zenvie/ui/toast";
-
+import { calls, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import type { Answer } from "#/lib/test-utils.tsx";
 import { CirclesList } from "#/modules/circles/circles-list.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
@@ -43,8 +35,7 @@ type Friend = ReturnType<typeof friendOf>;
 
 /**
  * Serves `friends`, and one Circle, Family, holding the Friends of `members`,
- * which an add or a remove changes, unless `failWith` answers it instead,
- * with its status and body.
+ * which an add or a remove changes, unless `failWith` answers it instead.
  * Returns the requests other than reads.
  */
 const serve = ({
@@ -52,83 +43,56 @@ const serve = ({
   friends = [alice, bob, carol],
   members: initial,
 }: {
-  readonly failWith?: { readonly body?: unknown; readonly status: number };
+  readonly failWith?: Answer;
   readonly friends?: readonly Friend[];
   readonly members: readonly Friend[];
 }) => {
   const members = new Set(initial.map(({ handle }) => handle));
-  const sent: string[] = [];
 
-  const read = (path: string) => {
-    if (path === "/api/friends") {
-      return friends;
+  return stubApi(({ method, path }) => {
+    if (method === "GET") {
+      if (path === "/api/friends") {
+        return { body: friends, status: 200 };
+      }
+
+      if (path === "/api/circles") {
+        return {
+          body: [
+            {
+              createdAt: "2026-12-01T10:00:00.000Z",
+              friendCount: members.size,
+              id: FAMILY,
+              name: "Family",
+            },
+          ],
+          status: 200,
+        };
+      }
+
+      return {
+        body: friends.filter(({ handle }) => members.has(handle)),
+        status: 200,
+      };
     }
 
-    if (path === "/api/circles") {
-      return [
-        {
-          createdAt: "2026-12-01T10:00:00.000Z",
-          friendCount: members.size,
-          id: FAMILY,
-          name: "Family",
-        },
-      ];
+    if (failWith !== undefined) {
+      return failWith;
     }
 
-    return friends.filter(({ handle }) => members.has(handle));
-  };
+    const handle = path.split("/").at(-1) ?? "";
 
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
+    if (method === "PUT") {
+      members.add(handle);
+    } else {
+      members.delete(handle);
+    }
+
+    return { status: 204 };
   });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      await Promise.resolve();
-
-      const request = new Request(input, init);
-      const path = new URL(request.url).pathname;
-
-      if (request.method === "GET") {
-        return Response.json(read(path));
-      }
-
-      sent.push(`${request.method} ${path}`);
-
-      if (failWith !== undefined) {
-        return failWith.body === undefined
-          ? new Response(null, { status: failWith.status })
-          : Response.json(failWith.body, { status: failWith.status });
-      }
-
-      const handle = path.split("/").at(-1) ?? "";
-
-      if (request.method === "PUT") {
-        members.add(handle);
-      } else {
-        members.delete(handle);
-      }
-
-      return new Response(null, { status: 204 });
-    })
-  );
-
-  return sent;
 };
 
-const renderList = async () => {
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ["/"] }),
-    routeTree: createRootRoute({ component: CirclesList }),
-  });
-
-  await render(
-    <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
-      <Toaster />
-    </QueryClientProvider>
-  );
-};
+const renderList = async () =>
+  await renderRoutes({ "/": CirclesList }, { toasts: true });
 
 const dialog = () => page.getByRole("dialog");
 
@@ -176,7 +140,9 @@ describe("a Circle, opened from the Circles page", () => {
     await save();
 
     await saved();
-    expect(sent).toStrictEqual([`PUT /api/circles/${FAMILY}/friends/bob`]);
+    expect(calls(sent)).toStrictEqual([
+      `PUT /api/circles/${FAMILY}/friends/bob`,
+    ]);
     await expect.element(family()).toHaveTextContent("Family2 Friends");
 
     // Read again on the next opening.
@@ -194,7 +160,9 @@ describe("a Circle, opened from the Circles page", () => {
     await save();
 
     await saved();
-    expect(sent).toStrictEqual([`DELETE /api/circles/${FAMILY}/friends/alice`]);
+    expect(calls(sent)).toStrictEqual([
+      `DELETE /api/circles/${FAMILY}/friends/alice`,
+    ]);
     await expect.element(family()).toHaveTextContent("Family1 Friend");
   });
 
@@ -208,7 +176,7 @@ describe("a Circle, opened from the Circles page", () => {
     await save();
 
     await saved();
-    expect(sent).toStrictEqual([
+    expect(calls(sent)).toStrictEqual([
       `PUT /api/circles/${FAMILY}/friends/carol`,
       `DELETE /api/circles/${FAMILY}/friends/alice`,
     ]);
@@ -277,7 +245,9 @@ describe("a Circle, opened from the Circles page", () => {
     await save();
 
     await saved();
-    expect(sent).toStrictEqual([`DELETE /api/circles/${FAMILY}/friends/alice`]);
+    expect(calls(sent)).toStrictEqual([
+      `DELETE /api/circles/${FAMILY}/friends/alice`,
+    ]);
   });
 
   it("says so, with nothing to save, when the User has no Friend", async () => {

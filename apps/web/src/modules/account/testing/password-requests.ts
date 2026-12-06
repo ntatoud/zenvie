@@ -1,49 +1,18 @@
 import { onTestFinished, vi } from "vite-plus/test";
 
-interface Sent {
-  readonly method: string;
-  readonly path: string;
-  readonly body: unknown;
-}
-
-interface Answer {
-  readonly status: number;
-  readonly body?: unknown;
-  /** Held back until it settles, for a request still pending. */
-  readonly after?: Promise<void>;
-}
+import { stubApi } from "#/lib/test-utils.tsx";
+import type { Answer } from "#/lib/test-utils.tsx";
 
 /** Answers each request with the next of `answers`, in the order sent; returns what was sent. */
 export const serve = (...answers: readonly Answer[]) => {
-  const sent: Sent[] = [];
   let answered = 0;
 
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
+  return stubApi(() => {
+    const answer = answers[answered] ?? { status: 500 };
+    answered += 1;
+
+    return answer;
   });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      const request = new Request(input, init);
-      // Taken before any await: a request sent while another waits gets the next answer.
-      const answer = answers[answered] ?? { status: 500 };
-
-      answered += 1;
-
-      sent.push({
-        body: await request.json(),
-        method: request.method,
-        path: new URL(request.url).pathname,
-      });
-      await answer.after;
-
-      return answer.body === undefined
-        ? new Response(null, { status: answer.status })
-        : Response.json(answer.body, { status: answer.status });
-    })
-  );
-
-  return sent;
 };
 
 interface Download {

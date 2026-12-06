@@ -1,18 +1,10 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
 import { Schema } from "effect";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
 import { isPastOn, SetEventDate } from "@zenvie/contracts/wishlists/wishlist";
 
+import { bodies, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { WishlistById } from "#/modules/wishlists/wishlist-by-id.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
@@ -26,12 +18,11 @@ const ID = "0196f0c4-0000-7000-8000-00000000000a";
 
 /**
  * Answers the API as a server holding one Wishlist, of `eventDate`, would: a
- * PUT of its event date changes it, and the list reads it back. Keeps the
- * body of each PUT.
+ * PUT of its event date changes it, and the list reads it back. Returns the
+ * requests other than reads.
  */
 const serve = (eventDate: string | null) => {
   let current = eventDate;
-  const sent: (typeof SetEventDate.Type)[] = [];
 
   const wishlist = () => ({
     audience: { kind: "all-friends" },
@@ -42,56 +33,28 @@ const serve = (eventDate: string | null) => {
     name: "Birthday",
   });
 
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
+  return stubApi(({ body, method, path }) => {
+    if (method === "PUT" && path.endsWith("/event-date")) {
+      current = decodeSetEventDate(body).eventDate;
+
+      return { body: wishlist(), status: 200 };
+    }
+
+    return {
+      body:
+        path === "/api/wishlists"
+          ? [{ ...wishlist(), isPast: isPastOn(current, TODAY), wishCount: 0 }]
+          : [],
+      status: 200,
+    };
   });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      const request = new Request(input, init);
-      const { pathname } = new URL(request.url);
-
-      if (request.method === "PUT" && pathname.endsWith("/event-date")) {
-        const body = decodeSetEventDate(await request.json());
-        sent.push(body);
-        current = body.eventDate;
-
-        return Response.json(wishlist());
-      }
-
-      if (pathname === "/api/wishlists") {
-        return Response.json([
-          { ...wishlist(), isPast: isPastOn(current, TODAY), wishCount: 0 },
-        ]);
-      }
-
-      return Response.json([]);
-    })
-  );
-
-  return sent;
 };
 
-const renderWishlist = async () => {
-  const root = createRootRoute();
-
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: [`/wishlists/${ID}`] }),
-    routeTree: root.addChildren([
-      createRoute({
-        component: () => <WishlistById id={ID} />,
-        getParentRoute: () => root,
-        path: "/wishlists/$id",
-      }),
-    ]),
-  });
-
-  await render(
-    <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+const renderWishlist = async () =>
+  await renderRoutes(
+    { "/wishlists/$id": () => <WishlistById id={ID} /> },
+    { at: `/wishlists/${ID}` }
   );
-};
 
 const shown = (text: string) => page.getByText(text, { exact: true });
 
@@ -116,7 +79,7 @@ describe("the event date of a Wishlist of mine", () => {
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect.element(shown("Dec 25, 2999")).toBeVisible();
-    expect(sent).toStrictEqual([{ eventDate: "2999-12-25" }]);
+    expect(bodies(sent)).toStrictEqual([{ eventDate: "2999-12-25" }]);
     await expect.element(shown("Past")).not.toBeInTheDocument();
   });
 
@@ -131,7 +94,7 @@ describe("the event date of a Wishlist of mine", () => {
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect.element(shown("Jan 1, 3000")).toBeVisible();
-    expect(sent).toStrictEqual([{ eventDate: "3000-01-01" }]);
+    expect(bodies(sent)).toStrictEqual([{ eventDate: "3000-01-01" }]);
   });
 
   it("picks the date in the calendar, and saves it as before", async () => {
@@ -147,7 +110,7 @@ describe("the event date of a Wishlist of mine", () => {
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect.element(shown("Dec 31, 2999")).toBeVisible();
-    expect(sent).toStrictEqual([{ eventDate: "2999-12-31" }]);
+    expect(bodies(sent)).toStrictEqual([{ eventDate: "2999-12-31" }]);
   });
 
   it("saves nothing while the text is not a date, and says why", async () => {
@@ -175,7 +138,7 @@ describe("the event date of a Wishlist of mine", () => {
     await page.getByRole("button", { name: "Remove the date" }).click();
 
     await expect.element(shown("Dec 25, 2999")).not.toBeInTheDocument();
-    expect(sent).toStrictEqual([{ eventDate: null }]);
+    expect(bodies(sent)).toStrictEqual([{ eventDate: null }]);
   });
 
   it("removes the date even while the text is not a date", async () => {
@@ -190,7 +153,7 @@ describe("the event date of a Wishlist of mine", () => {
       .toHaveAccessibleDescription("Enter a valid date.");
     await page.getByRole("button", { name: "Remove the date" }).click();
 
-    await expect.poll(() => sent).toStrictEqual([{ eventDate: null }]);
+    await expect.poll(() => bodies(sent)).toStrictEqual([{ eventDate: null }]);
   });
 
   it("offers no way to clear a date that is not set", async () => {

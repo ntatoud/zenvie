@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
-import { ALICE, renderRoutes } from "#/modules/friends/test-utils.tsx";
+import { renderRoutes } from "#/lib/test-utils.tsx";
+import { ALICE } from "#/modules/friends/test-utils.tsx";
 import { InvitePage } from "#/modules/invite/invite-page.tsx";
 import { PreferencesProvider } from "#/modules/preferences/preferences-provider.tsx";
 

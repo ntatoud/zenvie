@@ -1,16 +1,7 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
-import { Toaster } from "@zenvie/ui/toast";
-
+import { calls, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { ReservedPage } from "#/modules/reserved/reserved-page.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
@@ -72,11 +63,6 @@ interface Group {
   readonly reservations: readonly Reservation[];
 }
 
-interface Sent {
-  readonly method: string;
-  readonly path: string;
-}
-
 /**
  * Serves Reserved from `reads`, one read after another (the last one stays),
  * and answers every other request with `status`. Reads fail when `loadFails`.
@@ -87,57 +73,26 @@ const serve = (
   status: number,
   { loadFails = false }: { readonly loadFails?: boolean } = {}
 ) => {
-  const sent: Sent[] = [];
   let count = 0;
 
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
+  return stubApi(({ method }) => {
+    if (method !== "GET") {
+      return { status };
+    }
+
+    if (loadFails) {
+      return { body: { message: "down" }, status: 500 };
+    }
+
+    const groups = reads[Math.min(count, reads.length - 1)] ?? [];
+    count += 1;
+
+    return { body: groups, status: 200 };
   });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      await Promise.resolve();
-
-      const request = new Request(input, init);
-      const path = new URL(request.url).pathname;
-
-      if (request.method === "GET") {
-        if (loadFails) {
-          return Response.json({ message: "down" }, { status: 500 });
-        }
-
-        const groups = reads[Math.min(count, reads.length - 1)] ?? [];
-        count += 1;
-
-        return Response.json(groups);
-      }
-
-      sent.push({ method: request.method, path });
-
-      return new Response(null, { status });
-    })
-  );
-
-  return sent;
 };
 
-const renderPage = async () => {
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ["/"] }),
-    routeTree: createRootRoute({ component: ReservedPage }),
-  });
-
-  await render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
-      }
-    >
-      <RouterProvider router={router} />
-      <Toaster />
-    </QueryClientProvider>
-  );
-};
+const renderPage = async () =>
+  await renderRoutes({ "/": ReservedPage }, { toasts: true });
 
 const item = (text: string) =>
   page.getByRole("listitem").filter({ hasText: text });
@@ -314,8 +269,8 @@ describe("the Reserved page, left and cancelled Reservations", () => {
     await expect
       .element(page.getByText("A kite, removed by Alice"))
       .not.toBeInTheDocument();
-    expect(sent).toStrictEqual([
-      { method: "DELETE", path: `/api/reservations/${kite.wishId}` },
+    expect(calls(sent)).toStrictEqual([
+      `DELETE /api/reservations/${kite.wishId}`,
     ]);
   });
 
@@ -328,8 +283,8 @@ describe("the Reserved page, left and cancelled Reservations", () => {
       .click();
 
     await expect.element(page.getByText("Nothing reserved yet")).toBeVisible();
-    expect(sent).toStrictEqual([
-      { method: "DELETE", path: `/api/wishes/${lamp.wishId}/reservation` },
+    expect(calls(sent)).toStrictEqual([
+      `DELETE /api/wishes/${lamp.wishId}/reservation`,
     ]);
   });
 });
