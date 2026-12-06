@@ -2,19 +2,24 @@ import { Effect, Schema, Struct } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import {
-  ExportedFriendName,
   ExportedSecretWish,
   ExportedWish,
 } from "@zenvie/contracts/auth/data-export";
 import type {
   ExportedAudience,
   ExportedWishlist,
+  ExportedFriendName,
 } from "@zenvie/contracts/auth/data-export";
 import { ArchiveReason } from "@zenvie/contracts/wishlists/archived-wish";
 import { AudienceKind } from "@zenvie/contracts/wishlists/audience";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
-import { db, groupBy } from "#/modules/database/index.ts";
+import {
+  db,
+  FriendNameRow,
+  groupBy,
+  toFriendName,
+} from "#/modules/database/index.ts";
 import { eventDateColumn } from "#/modules/wishlists/lib/queries.ts";
 
 const WishlistRow = Schema.Struct({
@@ -36,14 +41,6 @@ const WishRow = Schema.Struct({
 
 /** A name or a User, under the id of the Wishlist whose Audience holds it. */
 const NamedRow = Schema.Struct({ groupId: Schema.String, name: Schema.String });
-
-const FriendRow = Schema.Struct({
-  ...ExportedFriendName.fields,
-  groupId: Schema.String,
-});
-
-const toFriend = ({ displayName, handle }: typeof FriendRow.Type) =>
-  ExportedFriendName.make({ displayName, handle });
 
 const toWish = (row: typeof WishRow.Type) =>
   ExportedWish.make({
@@ -161,7 +158,7 @@ export const makeWishlistExportQueries = Effect.gen(
 
     const audienceFriends = SqlSchema.findAll({
       Request: Schema.String,
-      Result: FriendRow,
+      Result: FriendNameRow,
       execute: (ownerId) =>
         execute(
           liveWishlists(ownerId)
@@ -222,7 +219,7 @@ export const makeWishlistExportQueries = Effect.gen(
         const wishesOf = groupBy(wishRows, toWish);
 
         const circlesOf = groupBy(circleRows, ({ name }) => name);
-        const friendsOf = groupBy(friendRows, toFriend);
+        const friendsOf = groupBy(friendRows, toFriendName);
 
         return lists.map((list): typeof ExportedWishlist.Type => ({
           audience: audienceOf(

@@ -1,18 +1,17 @@
 import { Effect, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { ExportedFriendName } from "@zenvie/contracts/auth/data-export";
 import type { ExportedCircle } from "@zenvie/contracts/auth/data-export";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
-import { db, groupBy } from "#/modules/database/index.ts";
+import {
+  db,
+  FriendNameRow,
+  groupBy,
+  toFriendName,
+} from "#/modules/database/index.ts";
 
 const CircleRow = Schema.Struct({ id: Schema.String, name: Schema.String });
-
-const MemberRow = Schema.Struct({
-  ...ExportedFriendName.fields,
-  groupId: Schema.String,
-});
 
 /** The queries of the Circles part of a Data export. */
 export const makeCircleExportQueries = Effect.gen(
@@ -35,7 +34,7 @@ export const makeCircleExportQueries = Effect.gen(
 
     const members = SqlSchema.findAll({
       Request: Schema.String,
-      Result: MemberRow,
+      Result: FriendNameRow,
       execute: (ownerId) =>
         execute(
           db
@@ -61,9 +60,7 @@ export const makeCircleExportQueries = Effect.gen(
         members(ownerId),
       ]);
 
-      const membersOf = groupBy(memberRows, ({ displayName, handle }) =>
-        ExportedFriendName.make({ displayName, handle })
-      );
+      const membersOf = groupBy(memberRows, toFriendName);
 
       return circleRows.map(({ id, name }): typeof ExportedCircle.Type => ({
         members: membersOf(id),
