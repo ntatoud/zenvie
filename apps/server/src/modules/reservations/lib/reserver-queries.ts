@@ -3,7 +3,10 @@ import { SqlSchema } from "effect/sql";
 
 import { executor } from "@zenvie/effect-kysely/kysely";
 
-import { db } from "#/modules/database/index.ts";
+import {
+  reservationsOnWishlists,
+  reserverIdOf,
+} from "#/modules/reservations/lib/fragments.ts";
 
 /** The content a reserver is told about when it changes, and who to tell. */
 const ReservedWish = Schema.Struct({
@@ -34,10 +37,7 @@ export const makeReserverQueries = Effect.gen(function* makeReserverQueries() {
     Result: ReservedWish,
     execute: (wishId) =>
       execute(
-        db
-          .selectFrom("reservations")
-          .innerJoin("wishes", "wishes.id", "reservations.wishId")
-          .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+        reservationsOnWishlists()
           .innerJoin("users", "users.id", "wishlists.ownerId")
           .select([
             "wishes.note",
@@ -58,10 +58,7 @@ export const makeReserverQueries = Effect.gen(function* makeReserverQueries() {
     Result: WishlistReserver,
     execute: (wishlistId) =>
       execute(
-        db
-          .selectFrom("reservations")
-          .innerJoin("wishes", "wishes.id", "reservations.wishId")
-          .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+        reservationsOnWishlists()
           .innerJoin("users", "users.id", "wishlists.ownerId")
           .select([
             "users.displayName as ownerName",
@@ -77,13 +74,7 @@ export const makeReserverQueries = Effect.gen(function* makeReserverQueries() {
   const reserverOf = SqlSchema.findOneOption({
     Request: Schema.String,
     Result: Schema.Struct({ userId: Schema.String }),
-    execute: (wishId) =>
-      execute(
-        db
-          .selectFrom("reservations")
-          .select("userId")
-          .where("wishId", "=", wishId)
-      ),
+    execute: (wishId) => execute(reserverIdOf(wishId)),
   });
 
   // Each User holding a Reservation on a Wish of `ownerId`'s Wishlists, once.
@@ -92,10 +83,7 @@ export const makeReserverQueries = Effect.gen(function* makeReserverQueries() {
     Result: Schema.Struct({ userId: Schema.String }),
     execute: (ownerId) =>
       execute(
-        db
-          .selectFrom("reservations")
-          .innerJoin("wishes", "wishes.id", "reservations.wishId")
-          .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+        reservationsOnWishlists()
           .select("reservations.userId")
           .distinct()
           .where("wishlists.ownerId", "=", ownerId)

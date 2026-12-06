@@ -29,8 +29,15 @@ export const wishesWithReservation = () =>
       updatedSinceReserved,
     ]);
 
+/** Each Reservation with its Wish and the Wishlist it is on, deleted ones included. */
+export const reservationsOnWishlists = () =>
+  db
+    .selectFrom("reservations")
+    .innerJoin("wishes", "wishes.id", "reservations.wishId")
+    .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId");
+
 /** The id of the User who holds the Reservation of `wishId`: no row without one. */
-export const reserverIdOf = (wishId: Expression<string | null>) =>
+export const reserverIdOf = (wishId: string | Expression<string | null>) =>
   db
     .selectFrom("reservations")
     .select("reservations.userId")

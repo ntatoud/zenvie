@@ -5,6 +5,7 @@ import { sql } from "kysely";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
+import { reservationsOnWishlists } from "#/modules/reservations/lib/fragments.ts";
 
 const Pair = Schema.Struct({
   firstUserId: Schema.String,
@@ -16,10 +17,7 @@ const Pair = Schema.Struct({
  * deleted and archived ones included.
  */
 const reservationsAcross = (reserverId: string, ownerId: string) =>
-  db
-    .selectFrom("reservations")
-    .innerJoin("wishes", "wishes.id", "reservations.wishId")
-    .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+  reservationsOnWishlists()
     .where("reservations.userId", "=", reserverId)
     .where("wishlists.ownerId", "=", ownerId);
 

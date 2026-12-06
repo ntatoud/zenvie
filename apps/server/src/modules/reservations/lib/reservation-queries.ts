@@ -9,7 +9,10 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { seenBy } from "#/modules/audiences/index.ts";
 import { db } from "#/modules/database/index.ts";
-import { updatedSinceReserved } from "#/modules/reservations/lib/fragments.ts";
+import {
+  reservationsOnWishlists,
+  updatedSinceReserved,
+} from "#/modules/reservations/lib/fragments.ts";
 
 const ByUser = Schema.Struct({ userId: Schema.String, wishId: Schema.String });
 
@@ -26,10 +29,7 @@ const secret = sql<boolean>`wishes.added_by_id is not null`.as("secret");
  * Owner, ordered for the Reserved page.
  */
 const reservedByQuery = (userId: string) =>
-  db
-    .selectFrom("reservations")
-    .innerJoin("wishes", "wishes.id", "reservations.wishId")
-    .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+  reservationsOnWishlists()
     .innerJoin("users", "users.id", "wishlists.ownerId")
     .select((eb) => [
       "wishes.archiveReason",
@@ -104,10 +104,7 @@ const makeReservationReadQueries = Effect.gen(
       Result: Schema.Struct({ gone: Schema.Boolean }),
       execute: ({ userId, wishId }) =>
         execute(
-          db
-            .selectFrom("reservations")
-            .innerJoin("wishes", "wishes.id", "reservations.wishId")
-            .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+          reservationsOnWishlists()
             .select((eb) =>
               eb
                 .or([
@@ -235,10 +232,7 @@ const makeReservedQueries = Effect.gen(function* makeReservedQueries() {
     Result: ExportedReservation,
     execute: (userId) =>
       execute(
-        db
-          .selectFrom("reservations")
-          .innerJoin("wishes", "wishes.id", "reservations.wishId")
-          .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+        reservationsOnWishlists()
           .innerJoin("users", "users.id", "wishlists.ownerId")
           .select((eb) => [
             eb("wishes.archivedAt", "is not", null).as("archived"),

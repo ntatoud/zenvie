@@ -12,7 +12,7 @@ import {
   seenBy,
   sharedWithAllFriendsColumn,
 } from "#/modules/audiences/index.ts";
-import { wishesWithReservation as withReservation } from "#/modules/reservations/index.ts";
+import { wishesWithReservation } from "#/modules/reservations/index.ts";
 import { inV1Order, isPast, todayUtc } from "#/modules/wishlists/lib/order.ts";
 import {
   eventDateColumn,
@@ -25,8 +25,8 @@ import { wishColumns } from "#/modules/wishlists/lib/wish-queries.ts";
  * The live Wishes a Friend sees, neither deleted nor archived, each with its
  * Reservation, newest first: narrow it with a `where`.
  */
-const wishesWithReservation = () =>
-  withReservation()
+const liveWishesWithReservation = () =>
+  wishesWithReservation()
     .select(wishColumns.map((column) => `wishes.${column}` as const))
     .where("wishes.deletedAt", "is", null)
     .where("wishes.archivedAt", "is", null)
@@ -36,7 +36,7 @@ const wishesWithReservation = () =>
 
 /** The Secret Wishes a Friend sees, with who added each: narrow it with a `where`. */
 export const secretWishesWithReservation = () =>
-  wishesWithReservation()
+  liveWishesWithReservation()
     .innerJoin("users as adders", "adders.id", "wishes.addedById")
     .select(["adders.displayName as adderDisplayName", "adders.id as adderId"]);
 
@@ -116,7 +116,7 @@ export const makeFriendWishlistQueries = Effect.gen(
       Result: FriendWishRow,
       execute: (wishlistId) =>
         execute(
-          wishesWithReservation()
+          liveWishesWithReservation()
             .where("wishes.wishlistId", "=", wishlistId)
             .where("wishes.addedById", "is", null)
         ),
