@@ -4,7 +4,6 @@ import type { ReactElement } from "react";
 // A link leaves the app for another site: it opens in a new tab, and the app stays where it was.
 const newTab = { rel: "noreferrer", target: "_blank" } as const;
 
-/** The toast's title, its description, and its action under them, a link when `actionHref` is set. */
 export function ToastText({
   actionHref,
 }: Readonly<{ actionHref: string | undefined }>): ReactElement {

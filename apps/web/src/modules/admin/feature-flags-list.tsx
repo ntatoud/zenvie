@@ -197,7 +197,6 @@ const Flags = ({
   );
 };
 
-/** A row per flag, the height of the rows to come. */
 const FlagsSkeleton = () => (
   <SettingsCard aria-hidden="true">
     {FEATURE_FLAGS.map((flag) => (

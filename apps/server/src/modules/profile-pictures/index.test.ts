@@ -86,10 +86,6 @@ const extended = (width: number, height: number, length = 64) => {
 /** The first `length` bytes of `webp`, its RIFF size kept. */
 const cut = (webp: Uint8Array, length: number) => webp.slice(0, length);
 
-/**
- * `webp` cut or padded with zeros to `length` bytes, its RIFF size set to
- * match, as if it were whole.
- */
 const resized = (webp: Uint8Array, length: number) => {
   const copy = new Uint8Array(length);
 
@@ -167,7 +163,6 @@ const pictureHashOfMe = async (user: TestUser) => {
 
 const newUser = async () => await signUpNext(handler, "picture");
 
-/** The status and the error tag `response` answers. */
 describe("Profile pictures", () => {
   it("gives a new User no picture", async () => {
     const user = await newUser();

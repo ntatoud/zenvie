@@ -118,7 +118,6 @@ const reservationNotificationsOf = async (user: TestUser) => {
   );
 };
 
-/** The Reservation Notifications of each of `users`. */
 const heldBy = async (...users: TestUser[]) =>
   await Promise.all(users.map(reservationNotificationsOf));
 

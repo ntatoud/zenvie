@@ -1,5 +1,5 @@
 import { Effect, Layer, Schema } from "effect";
-import { HttpRouter, HttpServer } from "effect/http";
+import { HttpServer } from "effect/http";
 import {
   HttpApi,
   HttpApiBuilder,
@@ -7,7 +7,7 @@ import {
   HttpApiGroup,
   HttpApiSchema,
 } from "effect/http-api";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { FeatureOff } from "@zenvie/contracts/feature-flags/feature-flag";
 
@@ -18,14 +18,11 @@ import {
   bodyOf,
   callAs,
   cookiesOf,
-  lazyWebHandler,
   SeededDatabase,
   signInRequest,
   statusOf,
   TEST_APP_URL,
   testApp,
-  TestEmails,
-  TestEnv,
 } from "#/modules/testing/index.ts";
 
 const flagsWith = (christmas: boolean) => ({
@@ -126,34 +123,27 @@ const FlaggedRoutes = HttpApiBuilder.layer(FlaggedApi).pipe(
 const christmas = () => new Request(`${TEST_APP_URL}/api/test/christmas`);
 
 describe("an endpoint behind a Feature flag", () => {
-  const flagged = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      Layer.mergeAll(AppLayer, FlaggedRoutes).pipe(
-        Layer.provide([SeededDatabase, TestEnv, TestEmails])
-      ),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(flagged.dispose);
+  const flagged = testApp(SeededDatabase, {
+    routes: Layer.mergeAll(AppLayer, FlaggedRoutes),
+  });
 
   it("answers 404 FeatureOff while its flag is off, and runs once it is on", async () => {
-    const off = await flagged.handler(christmas());
+    const off = await flagged(christmas());
 
     expect(off.status).toBe(404);
     await expect(off.json()).resolves.toStrictEqual({ _tag: "FeatureOff" });
 
     const admin = cookiesOf(
-      await flagged.handler(signInRequest({ email: "admin@zenvie.dev" }))
+      await flagged(signInRequest({ email: "admin@zenvie.dev" }))
     );
 
-    await flagged.handler(
+    await flagged(
       apiRequest("PUT", "/feature-flags/christmas-theme", admin, {
         enabled: true,
       })
     );
 
-    const on = await flagged.handler(christmas());
+    const on = await flagged(christmas());
 
     expect(on.status).toBe(204);
   });

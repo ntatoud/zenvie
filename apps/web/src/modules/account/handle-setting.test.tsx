@@ -13,10 +13,6 @@ const decodeChange = Schema.decodeUnknownSync(
   Schema.Struct({ handle: Schema.String })
 );
 
-/**
- * Answers the Handle endpoint as the server would, with `answer` for a
- * refusal. Returns the requests the page sent to it.
- */
 const serveHandle = (answer?: Answer) =>
   stubApi(
     ({ body }) =>
@@ -32,7 +28,6 @@ const openHandleForm = async () => {
   return page.getByRole("textbox", { name: "Handle" });
 };
 
-/** Opens the Handle's form, fills it with `handle` and submits. */
 const changeHandle = async (handle: string) => {
   const field = await openHandleForm();
   await field.fill(handle);

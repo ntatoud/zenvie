@@ -42,6 +42,18 @@ new ConfiguredRuleTester().run("no-low-value-comments", rule, {
       "// Get the user name\nconst getUserName = () => 1;",
       "Drop the comment; it only repeats the name below it. Say why, or say nothing."
     ),
+    fails(
+      "/** The queries that read the users table. */\nconst makeUserReadQueries = 1;",
+      "Drop the comment; it says what the code below is, not why. Give the constraint or the reason, or say nothing."
+    ),
+    fails(
+      "const service = {\n  /** The ids of the Owner's Friends the Audience lets in. */\n  viewersOf: () => 1,\n};",
+      "Drop the comment; it says what the code below is, not why. Give the constraint or the reason, or say nothing."
+    ),
+    fails(
+      '// Changing a Handle or a display name.\nexport { Users } from "./users.ts";',
+      "Drop the comment on a re-export; a reason belongs on the declaration it points to."
+    ),
     // Consecutive `//` lines count as one comment.
     fails(
       "// one\n// two\n// three\n// four\n// five\nconst a = 1;",
@@ -51,6 +63,15 @@ new ConfiguredRuleTester().run("no-low-value-comments", rule, {
   valid: [
     passes(
       "// Neon closes idle connections after 5 minutes, so the pool stays under it.\nconst idleTimeout = 1;"
+    ),
+    passes(
+      "/** Mounted while closed: each open starts from an empty form. */\nconst Dialog = 1;"
+    ),
+    passes(
+      "/** Kept as epoch milliseconds, since yielded stores them so. */\nconst fromMillis = 1;"
+    ),
+    passes(
+      '// Lives here, not in wishlists, so importing it does not cycle (ADR 0016).\nexport { friendSees } from "./friend-sees.ts";'
     ),
     passes("// owner/repo#123 tracks the upstream fix.\nconst a = 1;"),
     passes("// Matches `#123` literally.\nconst a = 1;"),

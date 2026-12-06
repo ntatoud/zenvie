@@ -9,7 +9,6 @@ import {
   EmptyTitle,
 } from "@zenvie/ui/empty";
 
-/** Confetti scattered around the icon, in the brand colors. */
 const Confetti = () => (
   <div aria-hidden className="pointer-events-none absolute inset-0">
     <RiSparkling2Fill className="text-logo-bow absolute -top-3 -right-5 size-4" />

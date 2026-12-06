@@ -52,7 +52,6 @@ const unread = (id: number) => ({
 
 const WISHLIST_ID = "0196f0c4-0000-7000-b000-000000000001";
 
-/** An unread Notification that `handle` shared the Wishlist `name`. */
 const sharedWishlist = (handle: string, name: string): NotificationJson => ({
   ...unread(9),
   kind: "shared-wishlist",
@@ -65,7 +64,6 @@ const sharedWishlist = (handle: string, name: string): NotificationJson => ({
   wishlist: { id: WISHLIST_ID, name },
 });
 
-/** An unread Notification that `reserver` reserved the reader's Secret Wish on @alice's Wishlist. */
 const secretWishReserved = (reserver: string): NotificationJson => ({
   ...unread(10),
   kind: "secret-wish-reserved",

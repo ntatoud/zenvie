@@ -51,7 +51,6 @@ const notificationsOf = async (user: TestUser) =>
     callAs(handler, user, "GET", "/notifications")
   );
 
-/** The Handle of the User a new Friend or a Secret Wish reserved is about. */
 const friendHandle = (notification: typeof Notification.Type) => {
   if (notification.kind === "new-friend") {
     return notification.friend.handle;
@@ -62,7 +61,6 @@ const friendHandle = (notification: typeof Notification.Type) => {
     : null;
 };
 
-/** `user`'s Notifications, each as its kind, the Handle it is about and whether it is read. */
 const summariesOf = async (user: TestUser) => {
   const notifications = await notificationsOf(user);
 
@@ -91,7 +89,6 @@ const unfriend = async (user: TestUser, friend: TestUser) => {
 const markRead = async (user: TestUser, id: string) =>
   await callAs(handler, user, "POST", `/notifications/${id}/read`);
 
-/** Two new Users, `bob` having accepted `alice`'s Invite link. */
 const newFriends = async () => {
   const alice = await signUp("alice");
   const bob = await signUp("bob");
@@ -100,7 +97,6 @@ const newFriends = async () => {
   return { alice, bob };
 };
 
-/** Moves every Notification of `user` back `days` days. */
 const age = async (user: TestUser, days: number) => {
   await database.runPromise(
     Effect.gen(function* ageNotifications() {
@@ -207,7 +203,6 @@ const secretWishOf = async (
 const reserve = async (user: TestUser, wishId: string) =>
   await call(user, "POST", `/wishes/${wishId}/reservation`, { comment: null });
 
-/** `user`'s Secret Wish reserved Notifications. */
 const reservedOf = async (user: TestUser) => {
   const notifications = await notificationsOf(user);
 

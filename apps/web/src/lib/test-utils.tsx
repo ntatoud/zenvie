@@ -30,6 +30,8 @@ export interface Answer {
 /** A request the page sent: its JSON body is left out when it had none. */
 interface SentRequest {
   body?: unknown;
+  // Set, with the body as a Blob, for a body that is neither JSON nor text.
+  contentType?: string;
   readonly method: string;
   readonly path: string;
 }
@@ -40,13 +42,18 @@ const respond = ({ body, status }: Answer) =>
     : Response.json(body, { status });
 
 /**
- * Stubs `fetch` for the test: `route` answers each request. Returns the
+ * Stubs `fetch` for the test: `route` answers each request, but a path that
+ * `passThrough` accepts goes to the `fetch` stubbed before. Returns the
  * requests other than reads (GET), in the order they came.
  */
 export const stubApi = (
-  route: (request: SentRequest) => Answer | Promise<Answer>
+  route: (request: SentRequest) => Answer | Promise<Answer>,
+  {
+    passThrough = () => false,
+  }: { readonly passThrough?: (path: string) => boolean } = {}
 ) => {
   const sent: SentRequest[] = [];
+  const before = globalThis.fetch;
 
   onTestFinished(() => {
     vi.unstubAllGlobals();
@@ -57,15 +64,24 @@ export const stubApi = (
       await Promise.resolve();
 
       const incoming = new Request(input, init);
-      const text = await incoming.text();
+      const path = new URL(incoming.url).pathname;
 
-      const request: SentRequest = {
-        method: incoming.method,
-        path: new URL(incoming.url).pathname,
-      };
+      if (passThrough(path)) {
+        return await before(input, init);
+      }
 
-      if (text !== "") {
-        request.body = JSON.parse(text);
+      const request: SentRequest = { method: incoming.method, path };
+      const contentType = incoming.headers.get("content-type");
+
+      if (contentType !== null && !/json|text/u.test(contentType)) {
+        request.body = await incoming.blob();
+        request.contentType = contentType;
+      } else {
+        const text = await incoming.text();
+
+        if (text !== "") {
+          request.body = JSON.parse(text);
+        }
       }
 
       if (request.method !== "GET") {
@@ -121,17 +137,14 @@ export const renderRoutes = async (
   return router;
 };
 
-/** The requests of `stubApi`, each as `METHOD /path`. */
 export const calls = (sent: readonly SentRequest[]) =>
   sent.map(({ method, path }) => `${method} ${path}`);
 
-/** The JSON bodies of the requests of `stubApi`. */
 export const bodies = (sent: readonly SentRequest[]) =>
   sent.map(({ body }) => body);
 
 const englishLocale = getLocale;
 
-/** Reads the Language as French for the test. */
 export const inFrench = () => {
   overwriteGetLocale(() => "fr");
   onTestFinished(() => {

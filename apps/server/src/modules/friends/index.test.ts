@@ -26,7 +26,6 @@ const get = async (path: string, user?: TestUser) =>
 const post = async (path: string, user?: TestUser) =>
   await callAs(handler, user, "POST", path);
 
-/** Signs a new User up, their Handle their name in lowercase. */
 const signUp = async (displayName: string): Promise<TestUser> =>
   await signUpUser(handler, displayName.toLowerCase(), displayName);
 

@@ -27,7 +27,6 @@ import { useIsMobile } from "#/hooks/use-mobile.ts";
 
 const AsDrawer = createContext(false);
 
-/** A `Dialog` on a laptop, a `Drawer` on a phone. Its controller opens either. */
 function ResponsiveDialog<Payload = unknown>({
   controller,
   onOpenChange,
@@ -63,7 +62,6 @@ interface PartProps {
   children?: ReactNode;
 }
 
-/** What a function child of `ResponsiveDialogContent` gets, as a dialog and as a drawer. */
 type ResponsiveDialogContentState<Payload> = Pick<
   DrawerContentState<Payload>,
   "open" | "payload"

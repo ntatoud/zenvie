@@ -97,7 +97,6 @@ export const isStaleRefusal = Schema.is(StaleRefusalSchema);
 
 export type StaleRefusal = typeof StaleRefusalSchema.Type;
 
-/** What the toast of a stale refusal says. */
 const staleRefusalMessage = ({ _tag: tag }: StaleRefusal): string =>
   tag === "WishAlreadyReserved"
     ? m.friends_wish_already_reserved_toast()

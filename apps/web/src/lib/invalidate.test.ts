@@ -24,7 +24,6 @@ const clientWithData = () => {
 const succeeds = async () => await Promise.resolve("done");
 const fails = async () => await Promise.reject(new Error("refused"));
 
-/** Runs a mutation with `options`, done or failed, and answers what it left stale. */
 const staleAfter = async (
   mutationFn: () => Promise<string>,
   options: MutationOptions<string>

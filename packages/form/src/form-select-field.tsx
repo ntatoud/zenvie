@@ -35,7 +35,6 @@ function selectedOf(
   return value;
 }
 
-/** Over a dozen options, prefer `field.Combobox`, which searches them. */
 export function FormSelectField({
   options,
   placeholder = "",
@@ -43,7 +42,6 @@ export function FormSelectField({
 }: Readonly<{
   options: readonly FieldOption[];
   placeholder?: string;
-  /** The option that chooses nothing, for a field that may stay empty. */
   noneLabel?: string;
 }>): ReactElement {
   const control = useFieldControl();

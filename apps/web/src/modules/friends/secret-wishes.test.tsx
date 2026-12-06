@@ -71,7 +71,6 @@ const card = (title: string) => section().getByRole("article", { name: title });
 
 const addedScarf = { ...scarf, reservation: null };
 
-/** Adds a Secret Wish named "A scarf", leaving the choice as `choose` sets it. */
 const addScarf = async (choose: () => Promise<void>) => {
   await section().getByRole("button", { name: "Add a Secret Wish" }).click();
 

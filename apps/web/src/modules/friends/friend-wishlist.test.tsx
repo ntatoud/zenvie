@@ -35,7 +35,6 @@ const novel = friendWish({
   title: "A novel",
 });
 
-/** Answers every request with `body` and `status`. */
 const serve = (body: FriendWishlistJson | ErrorBody, status = 200) =>
   stubApi(() => ({ body, status }));
 

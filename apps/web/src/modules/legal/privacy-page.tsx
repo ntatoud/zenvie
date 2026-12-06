@@ -8,7 +8,6 @@ import { LegalDocument } from "#/modules/legal/legal-document.tsx";
 /** The day the text of either Language last changed. */
 const UPDATED_ON = "2026-12-03";
 
-/** The Politique de confidentialité, reached signed in or out. */
 export const PrivacyPage = () => (
   <PublicLayout framed={false} legalLinks={false} width="wide">
     <LegalDocument

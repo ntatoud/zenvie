@@ -33,7 +33,6 @@ const ownerAndFriends = async () => {
   return { alice, bob, carol };
 };
 
-/** The shared Wishlist Notifications of `user`, each as what it shows. */
 const sharedWithMe = async (user: TestUser) => {
   const notifications = await bodyOf(
     Schema.Array(Notification),
@@ -96,7 +95,6 @@ const setAudience = async (owner: TestUser, id: string, audience: ApiBody) => {
   });
 };
 
-/** A Circle of `owner` holding `member`. */
 const circleOf = async (owner: TestUser, member: TestUser) => {
   const { id } = await createCircle(handler, owner, "Family");
 

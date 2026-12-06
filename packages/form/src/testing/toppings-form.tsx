@@ -26,7 +26,6 @@ function renderToppings(field: FieldComponents): ReactElement {
   );
 }
 
-/** A form of several choices, `field.Checkboxes`. */
 export function ToppingsForm({
   initial,
   onSubmit,

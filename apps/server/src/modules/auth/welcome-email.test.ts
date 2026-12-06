@@ -13,7 +13,6 @@ import {
 
 const PASSWORD = "correct horse battery";
 
-/** A Sign-up of `handle`, with `headers` beside the web app's own. */
 const signUp = (handle: string, headers: Record<string, string> = {}) => {
   const request = signUpRequest({
     displayName: "Alice Martin",

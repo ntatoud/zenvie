@@ -35,7 +35,6 @@ const profilePictureOf = (name: string) =>
     .element()
     .querySelector('img[src^="/api/"]');
 
-/** Answers every request with `body` and `status`. */
 const serve = (body: readonly FriendJson[] | ErrorBody, status = 200) =>
   stubApi(() => ({ body, status }));
 

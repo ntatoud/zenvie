@@ -23,7 +23,6 @@ const SLIDE_TITLES = [
 /** Where the Tour goes on to: an Invite link, with a search to keep. */
 const INVITE = "/invite/abc?from=tour";
 
-/** The Tour on `/welcome`, going on to `INVITE`, and the Invite page. */
 const renderTour = async () => {
   const rootRoute = createRootRoute();
 

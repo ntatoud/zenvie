@@ -4,7 +4,6 @@ import { m } from "@zenvie/i18n/messages";
 
 import { DeadEnd } from "#/modules/app/dead-end.tsx";
 
-/** In place of a page the signed-in User lacks the Permission for. */
 export const ForbiddenPage = () => (
   <DeadEnd
     back={m.auth_forbidden_back()}

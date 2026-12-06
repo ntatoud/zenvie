@@ -25,9 +25,6 @@ import type { Email } from "#/modules/emails/index.ts";
 import type { Templates } from "#/modules/testing/templates.ts";
 import { lazyWebHandler } from "#/web-handler.ts";
 
-// Tests that build the handler by hand (a lazy build, a failing one).
-export { lazyWebHandler } from "#/web-handler.ts";
-
 // Race tests: a database of their own on a real Postgres.
 export {
   hasRacePostgres,
@@ -62,11 +59,10 @@ export const TestDatabase = fromTemplate("migrated");
 /** A fresh database holding the dev Users, as after `pnpm db:seed`. */
 export const SeededDatabase = fromTemplate("seeded");
 
-/** The origin `TestEnv` serves the app on. */
 export const TEST_APP_URL = "http://localhost:3000";
 
 /** The server `Env` of the tests: the app on loopback HTTP. */
-export const TestEnv = ConfigProvider.layer(
+const TestEnv = ConfigProvider.layer(
   ConfigProvider.fromEnvRecord({ APP_URL: TEST_APP_URL })
 );
 
@@ -85,9 +81,8 @@ export const recordedEmails = () => {
 };
 
 /** `Emails` for a test that reads none of them: each one is dropped. */
-export const TestEmails = recordedEmails().layer;
+const TestEmails = recordedEmails().layer;
 
-/** `Emails` refusing each email, as an SMTP server that is down would. */
 export const FailingEmails = Layer.succeed(Emails, {
   send: () =>
     Effect.fail(new EmailNotSent({ cause: new Error("SMTP is down") })),
@@ -103,16 +98,20 @@ export const testApp = <E = never>(
   {
     emails = TestEmails,
     env = TestEnv,
+    layers = [],
     memoMap,
+    routes = AppLayer,
   }: {
     readonly emails?: typeof TestEmails;
     readonly env?: typeof TestEnv;
+    readonly layers?: readonly Layer.Layer<never>[];
     readonly memoMap?: Layer.MemoMap;
+    readonly routes?: typeof AppLayer;
   } = {}
 ) => {
   const { handler, dispose } = lazyWebHandler(() =>
     HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([database, env, emails])),
+      routes.pipe(Layer.provide([database, env, emails, ...layers])),
       { disableLogger: true, memoMap }
     )
   );
@@ -138,7 +137,6 @@ type JsonValue =
   | readonly JsonValue[]
   | { readonly [key: string]: JsonValue };
 
-/** A JSON body the tests send. */
 export type ApiBody = Readonly<Record<string, JsonValue>>;
 
 /**
@@ -184,7 +182,6 @@ export const signUpRequest = (body: {
   });
 };
 
-/** The `name=value` pairs of the response's cookies, as a browser sends them back. */
 export const cookiesOf = (response: Response): string =>
   response.headers
     .getSetCookie()
@@ -212,10 +209,8 @@ const HTTP_OK = 200;
 /** What answers a test's requests: the app's web handler. */
 type Handler = (request: Request) => Promise<Response>;
 
-/** The password every User a test signs up with `signUpUser` holds. */
 export const TEST_PASSWORD = "correct horse battery";
 
-/** A User a test signed up, with their Session cookie. */
 export interface TestUser {
   readonly cookie: string;
   readonly email: string;
@@ -229,7 +224,6 @@ const decodeUserId = Schema.decodeUnknownSync(
 
 const decodeInviteLink = Schema.decodeUnknownSync(InviteLink);
 
-/** The response to `request`, or a throw when it answers another status. */
 const answered = async (handler: Handler, request: Request, status: number) => {
   const response = await handler(request);
 
@@ -242,7 +236,6 @@ const answered = async (handler: Handler, request: Request, status: number) => {
   return response;
 };
 
-/** Signs up the User `handle`, named `displayName`, with `TEST_PASSWORD`. */
 export const signUpUser = async (
   handler: Handler,
   handle: string,
@@ -292,7 +285,6 @@ export const PROFILE_PICTURE = Uint8Array.from(
 
 const decodePictureHash = Schema.decodeUnknownSync(ProfilePictureHash);
 
-/** A PUT of `body` as the Profile picture, with the Session `cookie` when given. */
 export const profilePictureRequest = (
   cookie: string | undefined,
   body: Uint8Array<ArrayBuffer>
@@ -326,7 +318,6 @@ export const setProfilePicture = async (
   return decodePictureHash(await response.json()).pictureHash;
 };
 
-/** A Feedback, as the web app sends it, from a phone's installed app. */
 export const feedbackBody = (overrides: ApiBody = {}) =>
   ({
     context: {
@@ -408,7 +399,6 @@ export const reservationSeenBy = async (
 /** Who a request comes from: a User, or nobody (no Session). */
 type As = Pick<TestUser, "cookie"> | undefined;
 
-/** `method` on `path` as `user`, with `body` as JSON. */
 export const callAs = async (
   handler: Handler,
   user: As,
@@ -516,7 +506,6 @@ export const addWish = async (
     HTTP_CREATED
   );
 
-/** A Circle of `owner` named `name`. */
 export const createCircle = async (
   handler: Handler,
   owner: Pick<TestUser, "cookie">,

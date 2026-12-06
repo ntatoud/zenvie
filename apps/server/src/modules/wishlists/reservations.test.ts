@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {
-  addWish as addWishTo,
+  addWish,
   apiRequest as request,
   befriendUsers,
   callAs,
@@ -17,7 +17,6 @@ import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 /** A Wish id no Wish has. */
 const UNKNOWN_WISH = "0190a4c4-0000-7000-8000-000000000000";
 
-/** The status and error tag of an answer. */
 const wish = (title: string, fields: Partial<ApiBody> = {}) => ({
   imageUrl: null,
   note: null,
@@ -32,8 +31,8 @@ const handler = testApp();
 const signUp = async (displayName: string) =>
   await signUpUser(handler, displayName.toLowerCase(), displayName);
 
-const addWish = async (cookie: string, wishlistId: string, title: string) => {
-  const { id } = await addWishTo(handler, { cookie }, wishlistId, { title });
+const newWishId = async (cookie: string, wishlistId: string, title: string) => {
+  const { id } = await addWish(handler, { cookie }, wishlistId, { title });
 
   return id;
 };
@@ -89,7 +88,7 @@ describe("/api/wishes/:id/reservation", () => {
   beforeAll(setUp);
 
   it("reserves a Friend's Wish with a trimmed comment, which every Friend then sees", async () => {
-    const bike = await addWish(alice.cookie, wishlistId, "A bike");
+    const bike = await newWishId(alice.cookie, wishlistId, "A bike");
 
     const response = await reserve(bob, bike, "  Split with Sam  ");
 
@@ -118,7 +117,7 @@ describe("/api/wishes/:id/reservation", () => {
   });
 
   it("keeps no comment for a blank one, and refuses one over 500 characters", async () => {
-    const book = await addWish(alice.cookie, wishlistId, "A book");
+    const book = await newWishId(alice.cookie, wishlistId, "A book");
     const tooLong = await reserve(bob, book, "a".repeat(501));
 
     expect(tooLong.status).toBe(400);
@@ -139,7 +138,7 @@ describe("/api/wishes/:id/reservation", () => {
 
 describe("/api/wishes/:id/reservation, racing and repeating", () => {
   it("lets one of two Friends reserving at once through, and refuses the other", async () => {
-    const lamp = await addWish(alice.cookie, wishlistId, "A lamp");
+    const lamp = await newWishId(alice.cookie, wishlistId, "A lamp");
 
     const answers = await Promise.all([
       reserve(bob, lamp),
@@ -164,7 +163,7 @@ describe("/api/wishes/:id/reservation, racing and repeating", () => {
   });
 
   it("refuses a second Reservation, even by the same Friend", async () => {
-    const pen = await addWish(alice.cookie, wishlistId, "A pen");
+    const pen = await newWishId(alice.cookie, wishlistId, "A pen");
     await reserve(bob, pen);
 
     await expect(refusalOf(await reserve(bob, pen))).resolves.toStrictEqual({
@@ -178,7 +177,7 @@ describe("/api/wishes/:id/reservation, racing and repeating", () => {
   });
 
   it("refuses the Owner reserving their own Wish", async () => {
-    const mug = await addWish(alice.cookie, wishlistId, "A mug");
+    const mug = await newWishId(alice.cookie, wishlistId, "A mug");
 
     await expect(refusalOf(await reserve(alice, mug))).resolves.toStrictEqual({
       status: 403,
@@ -189,8 +188,8 @@ describe("/api/wishes/:id/reservation, racing and repeating", () => {
 
 describe("/api/wishes/:id/reservation, who may reserve", () => {
   it("answers 404 to a TestUser who is not the Owner's Friend, and for an unknown or deleted Wish", async () => {
-    const cup = await addWish(alice.cookie, wishlistId, "A cup");
-    const gone = await addWish(alice.cookie, wishlistId, "Gone");
+    const cup = await newWishId(alice.cookie, wishlistId, "A cup");
+    const gone = await newWishId(alice.cookie, wishlistId, "Gone");
 
     const deleted = await handler(
       request("DELETE", `/wishes/${gone}`, alice.cookie)
@@ -212,8 +211,8 @@ describe("/api/wishes/:id/reservation, who may reserve", () => {
   });
 
   it("refuses reserving an archived Wish, and cancelling a Reservation of one", async () => {
-    const kite = await addWish(alice.cookie, wishlistId, "A kite");
-    const ball = await addWish(alice.cookie, wishlistId, "A ball");
+    const kite = await newWishId(alice.cookie, wishlistId, "A kite");
+    const ball = await newWishId(alice.cookie, wishlistId, "A ball");
     await reserve(bob, ball);
 
     await Promise.all([archive(kite, "Received"), archive(ball, "Received")]);
@@ -231,7 +230,7 @@ describe("/api/wishes/:id/reservation, who may reserve", () => {
 
 describe("/api/wishes/:id/reservation, editing the comment", () => {
   it("lets the author edit their comment, and clear it", async () => {
-    const hat = await addWish(alice.cookie, wishlistId, "A hat");
+    const hat = await newWishId(alice.cookie, wishlistId, "A hat");
     await reserve(bob, hat, "Red");
 
     const edited = await reservation("PUT", bob, hat, " Blue ");
@@ -256,7 +255,7 @@ describe("/api/wishes/:id/reservation, editing the comment", () => {
   });
 
   it("refuses an edit of the comment by anyone but the author", async () => {
-    const cap = await addWish(alice.cookie, wishlistId, "A cap");
+    const cap = await newWishId(alice.cookie, wishlistId, "A cap");
     await reserve(bob, cap, "Red");
 
     await expect(
@@ -275,7 +274,7 @@ describe("/api/wishes/:id/reservation, editing the comment", () => {
 
 describe("/api/wishes/:id/reservation, cancelling", () => {
   it("lets only the author cancel, which makes the Wish available again", async () => {
-    const tent = await addWish(alice.cookie, wishlistId, "A tent");
+    const tent = await newWishId(alice.cookie, wishlistId, "A tent");
     await reserve(bob, tent);
 
     await expect(
@@ -310,8 +309,8 @@ describe("/api/wishes/:id/reservation, cancelling", () => {
 
 describe("/api/wishes/:id/reservation, the Owner's answers", () => {
   it("leaves every answer the Owner gets unchanged by a Reservation", async () => {
-    const scarf = await addWish(alice.cookie, wishlistId, "A scarf");
-    const gloves = await addWish(alice.cookie, wishlistId, "Gloves");
+    const scarf = await newWishId(alice.cookie, wishlistId, "A scarf");
+    const gloves = await newWishId(alice.cookie, wishlistId, "Gloves");
     await archive(gloves, "AlreadyHave");
 
     const ownerReads = async () =>
@@ -337,7 +336,7 @@ describe("/api/wishes/:id/reservation, the Owner's answers", () => {
 
 describe("/api/wishes/:id/reservation, the Owner's writes", () => {
   it("answers the Owner's writes of a reserved Wish with no trace of its Reservation", async () => {
-    const socks = await addWish(alice.cookie, wishlistId, "Socks");
+    const socks = await newWishId(alice.cookie, wishlistId, "Socks");
     await reserve(bob, socks, "Secret");
 
     /** The body of the Owner's write, which must succeed. */

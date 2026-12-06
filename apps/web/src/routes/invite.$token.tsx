@@ -24,7 +24,6 @@ const InviteRoute = () => {
   );
 };
 
-/** An Invite link, reached signed in or out (`assertInviteOpens`). */
 export const Route = createFileRoute("/invite/$token")({
   loader: async ({ context: { currentUser }, params: { token } }) => {
     const invite = await getInvite({ data: token });

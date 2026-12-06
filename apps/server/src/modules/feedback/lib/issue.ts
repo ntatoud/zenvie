@@ -4,7 +4,6 @@ import type {
   FeedbackKind,
 } from "@zenvie/contracts/feedback/feedback";
 
-/** The issue a Feedback files on GitHub. */
 export interface FeedbackIssue {
   readonly body: string;
   readonly labels: readonly string[];

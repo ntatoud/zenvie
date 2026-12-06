@@ -36,7 +36,6 @@ function Checkbox({
   );
 }
 
-/** Checkboxes that share one list of checked values, stacked. */
 function CheckboxGroup({
   className,
   ...props

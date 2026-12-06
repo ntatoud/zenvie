@@ -12,7 +12,6 @@ import {
 
 vi.setConfig({ testTimeout: 15_000 });
 
-/** The setting at `/`, and the Sign-in page at `/sign-in`. */
 const renderSetting = async () =>
   await renderRoutes(
     {

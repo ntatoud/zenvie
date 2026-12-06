@@ -116,10 +116,8 @@ const EmailFrom = Config.String("EMAIL_FROM");
 
 const SmtpUrl = Config.Redacted("SMTP_URL");
 
-/** The SMTP server the server sends emails through, and their sender. */
 const SmtpEnv = Config.all({ from: EmailFrom, url: SmtpUrl });
 
-/** `SmtpEnv`, each variable defaulting to Mailpit on its own. */
 const LocalSmtpEnv = Config.all({
   from: EmailFrom.pipe(Config.withDefault(LOCAL_EMAIL_FROM)),
   url: SmtpUrl.pipe(Config.withDefault(Redacted.make(LOCAL_SMTP_URL))),

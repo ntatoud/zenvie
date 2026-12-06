@@ -9,7 +9,6 @@ const REPO_URL = "https://github.com/ntatoud/zenvie";
 
 const release = /^\d+\.\d+\.\d+$/u;
 
-/** A release links to its GitHub Release page, any other build to its commit. */
 const versionUrl = (version: string, commit: string | undefined) => {
   if (release.test(version)) {
     return `${REPO_URL}/releases/tag/v${version}`;
@@ -22,7 +21,6 @@ const versionUrl = (version: string, commit: string | undefined) => {
 
 const className = "text-muted-foreground self-center text-xs";
 
-/** The deploy's version, linking to its release or commit. */
 export const AppVersion = () => {
   const version = globalThis.__APP_VERSION__;
 

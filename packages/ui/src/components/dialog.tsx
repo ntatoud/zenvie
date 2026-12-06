@@ -28,7 +28,6 @@ function DialogContent<Payload = unknown>({
   "className" | "children" | "render"
 > & {
   className?: string | undefined;
-  /** A function gets the content's state, such as the `payload` the dialog opened with. */
   children?: ReactNode | ((state: DialogContentState<Payload>) => ReactNode);
   showCloseButton?: boolean;
 }): ReactElement {

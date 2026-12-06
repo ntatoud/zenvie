@@ -26,7 +26,6 @@ export function FormComboboxField({
   options: readonly FieldOption[];
   placeholder?: string;
   empty?: string;
-  /** Shows a button that empties the field, for a field that may stay empty. */
   clearable?: boolean;
 }>): ReactElement {
   const control = useFieldControl();

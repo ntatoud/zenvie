@@ -5,7 +5,6 @@ import { AdminNavigation } from "#/modules/admin/admin-navigation.tsx";
 import { answerForbidden } from "#/modules/auth/answer-forbidden.ts";
 import { ForbiddenPage } from "#/modules/auth/forbidden-page.tsx";
 
-/** What the Admin area's layout gives its pages, and renders by. */
 interface AdminAreaContext {
   /** The User lacks the Permission of the page: it renders as Forbidden. */
   readonly forbidden: boolean;

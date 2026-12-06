@@ -12,7 +12,6 @@ import type { Flake } from "#/modules/easter-egg/christmas/snow.ts";
 
 const MS_PER_S = 1000;
 
-/** The longest step, in seconds, one frame moves the flakes by. */
 const MAX_FRAME_S = 0.1;
 
 /** A flake's opacity: this much, and more by its radius, a full 1 more per `RADIUS_PER_OPACITY_PX`. */
@@ -22,7 +21,6 @@ const RADIUS_PER_OPACITY_PX = 9;
 const reducedMotion = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Sizes the canvas to the window, sharp on a dense screen. */
 const fit = (element: HTMLCanvasElement) => {
   const { devicePixelRatio: ratio, innerHeight, innerWidth } = window;
 
@@ -51,7 +49,6 @@ const createSnowfall = () => {
   let frame: number | null = null;
   /** The pages asking for a steady snow: two at once snow no harder. */
   let steady = 0;
-  /** The part of a flake a steady snow owes, carried to the next frame. */
   let owed = 0;
 
   const draw = (previous: number) => (now: number) => {

@@ -3,21 +3,17 @@ export interface Flake {
   readonly x: number;
   readonly y: number;
   readonly radius: number;
-  /** Down, in px/s. */
   readonly speed: number;
   /** The sway: how far, in px, and where in its swing it starts. */
   readonly sway: number;
   readonly phase: number;
 }
 
-/** A fall adds at least this many flakes, and at most `MAX_FLAKES`. */
 const MIN_FLAKES = 60;
 const MAX_FLAKES = 160;
 
-/** Between the bounds, a fall adds a flake per this many CSS pixels of width. */
 const PX_PER_FLAKE = 6;
 
-/** A flake's radius, in px, from `MIN_RADIUS_PX` to `MIN_RADIUS_PX + RADIUS_RANGE_PX`. */
 const MIN_RADIUS_PX = 1.5;
 const RADIUS_RANGE_PX = 3;
 
@@ -26,7 +22,6 @@ const BASE_SPEED_PX_PER_S = 40;
 const SPEED_PER_RADIUS_PX = 20;
 const SPEED_RANGE_PX_PER_S = 30;
 
-/** How far a flake sways, in px, from `MIN_SWAY_PX` to `MIN_SWAY_PX + SWAY_RANGE_PX`. */
 const MIN_SWAY_PX = 8;
 const SWAY_RANGE_PX = 16;
 
@@ -34,10 +29,8 @@ const SWAY_RANGE_PX = 16;
 const MIN_STEADY_FLAKES_PER_S = 6;
 const PX_PER_STEADY_FLAKE = 60;
 
-/** A flake's sway turns one radian per this many px of fall. */
 const SWAY_PERIOD_PX = 60;
 
-/** How many flakes a fall adds, for a screen of `width` CSS pixels. */
 export const flakeCount = (width: number): number =>
   Math.round(Math.min(MAX_FLAKES, Math.max(MIN_FLAKES, width / PX_PER_FLAKE)));
 

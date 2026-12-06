@@ -55,6 +55,15 @@ const COMMENTED_CODE =
 const DECLARATION =
   /^\s*(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:static\s+)?(?:readonly\s+)?(?:(?:const|let|var|function\*?|class|interface|type|enum)\s+)?(?<name>[A-Za-z_$][\w$]*)\s*[?!]?\s*[:=(<{]/u;
 
+const REEXPORT = /^\s*export\s+(?:type\s+)?(?:\*|\{)[^;]*\bfrom\b/u;
+
+// A comment shorter than this, with none of these words, no clause after a
+// colon and no number, names what the code below is instead of why.
+const MAX_LABEL_WORDS = 14;
+
+const REASON =
+  /\b(?:because|since|so|why|never|only|must|otherwise|unless|until|instead|not|no|none|without|before|after|first|last|keeps?|already|else|but|though|although|avoid|prevents?|fails?|quirk|bug|workaround|adr|lock|race|order|once|always|even|still|yet|cannot)\b|n't\b|[:;\d]/iu;
+
 const FILLER_WORDS = new Set(
   "a an the of for to in on at by with from and or is are be this that it its as get set return create new current value given whether".split(
     " "
@@ -90,7 +99,6 @@ const isLine = ({ comments }: Group) => comments[0]?.type === "Line";
 const textOf = ({ comments }: Group) =>
   comments.map((comment) => comment.value).join("\n");
 
-/** Consecutive `//` lines at one indent read as one comment. */
 const groupComments = (comments: readonly Comment[]): Group[] => {
   const groups: Group[] = [];
 
@@ -137,6 +145,22 @@ const restatesNextName = ({ lines }: Group, { nextLine }: CheckContext) => {
   return content.every((word) => nameWords.has(word));
 };
 
+const isLabel = ({ lines }: Group) => {
+  const text = lines.join(" ");
+
+  return (
+    words(text).length <= MAX_LABEL_WORDS &&
+    !REASON.test(text) &&
+    !LICENSE.test(text)
+  );
+};
+
+const labelsNextDeclaration = (group: Group, { nextLine }: CheckContext) =>
+  !isLine(group) &&
+  !group.lines.some((line) => line.startsWith("@")) &&
+  DECLARATION.test(nextLine) &&
+  isLabel(group);
+
 const CHECKS: readonly Check[] = [
   {
     fails: ({ lines }) => lines.some((line) => DIVIDER_LINE.test(line)),
@@ -174,6 +198,16 @@ const CHECKS: readonly Check[] = [
     fails: restatesNextName,
     message:
       "Drop the comment; it only repeats the name below it. Say why, or say nothing.",
+  },
+  {
+    fails: (group, { nextLine }) => REEXPORT.test(nextLine) && isLabel(group),
+    message:
+      "Drop the comment on a re-export; a reason belongs on the declaration it points to.",
+  },
+  {
+    fails: labelsNextDeclaration,
+    message:
+      "Drop the comment; it says what the code below is, not why. Give the constraint or the reason, or say nothing.",
   },
   {
     fails: (group) =>

@@ -6,14 +6,12 @@ import type {
   ValidationMessages,
 } from "#/validation-message.ts";
 
-/** A key whose message shows nothing. */
 type PlainKey = {
   readonly [Key in ValidationKey]: ValidationMessages[Key] extends undefined
     ? Key
     : never;
 }[ValidationKey];
 
-/** A key whose message shows the maximum of a length. */
 type MaxKey = {
   readonly [Key in ValidationKey]: ValidationMessages[Key] extends {
     readonly max: number;

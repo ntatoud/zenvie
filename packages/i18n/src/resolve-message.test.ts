@@ -4,7 +4,6 @@ import { paraglideMiddleware } from "#/paraglide/server.js";
 import { resolveMessage } from "#/resolve-message.ts";
 import type { MessageParams } from "#/resolve-message.ts";
 
-/** What `resolveMessage` says during a request that carries `headers`. */
 const resolvedDuring = async (
   headers: Readonly<Record<string, string>>,
   message: string,

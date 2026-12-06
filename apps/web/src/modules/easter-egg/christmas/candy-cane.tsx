@@ -17,7 +17,6 @@ export const LIGHT_CANDY_CANE_COLORS: CandyCaneColors = {
   stripe: "#c2152f",
 };
 
-/** A decorative candy cane for the Christmas Open Graph image, in literal `colors`. */
 export const CandyCane = ({
   className,
   colors,

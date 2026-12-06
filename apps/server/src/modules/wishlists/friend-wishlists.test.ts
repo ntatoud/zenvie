@@ -26,7 +26,6 @@ const UNKNOWN_ID = "00000000-0000-7000-8000-000000000000";
 
 const DAY_MS = 86_400_000;
 
-/** Today, shifted by `days`, as `YYYY-MM-DD` in UTC. */
 const dayFromToday = (days: number) =>
   new Date(Date.now() + days * DAY_MS)
     .toISOString()
@@ -86,7 +85,6 @@ const listOk = async (cookie: string, handle: string) => {
   return decodeList(await response.json());
 };
 
-/** The status and error tag of a read. */
 const answerTo = async (cookie: string, path: string) => {
   const response = await get(cookie, path);
 

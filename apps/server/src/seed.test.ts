@@ -24,7 +24,6 @@ const TABLES = [
   "notifications",
 ] as const;
 
-/** The number of rows of every table the seed fills. */
 const counts = Effect.gen(function* counts() {
   const sql = yield* SqlClient.SqlClient;
   const result: Record<string, number> = {};
@@ -113,7 +112,6 @@ const broken = Effect.gen(function* broken() {
   return rows.map(({ rule }) => rule);
 }).pipe(Effect.orDie);
 
-/** A few rows the dev sign-in pages and the tests above them rely on. */
 const landmarks = Effect.gen(function* landmarks() {
   const sql = yield* SqlClient.SqlClient;
 

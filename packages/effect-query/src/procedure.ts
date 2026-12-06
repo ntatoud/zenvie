@@ -46,7 +46,6 @@ export type ProcedureKey = readonly [
   options?: ProcedureKeyOptions,
 ];
 
-/** The shape of `ManagedRuntime.runPromiseExit`. */
 type Run<Requirements, ER> = <Success, Failure>(
   effect: Effect.Effect<Success, Failure, Requirements>,
   options?: { readonly signal?: AbortSignal }

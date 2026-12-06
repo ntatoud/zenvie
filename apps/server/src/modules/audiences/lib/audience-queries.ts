@@ -204,7 +204,6 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
   });
 
   return {
-    /** How many of `ids` are Circles of `ownerId`, each locked. */
     countLockedCircles: (ownerId: string, ids: readonly string[]) =>
       zeroWhenEmpty(ids, () =>
         countRows(
@@ -221,7 +220,6 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
             .select(countColumn)
         )
       ),
-    /** How many of `ids` are Friends of `ownerId`, each Friendship locked. */
     countLockedFriends: (ownerId: string, ids: readonly string[]) =>
       zeroWhenEmpty(ids, () =>
         countRows(
@@ -248,7 +246,6 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
             .select(countColumn)
         )
       ),
-    /** Locks the rows naming the Wishlist's current Circles and Friends. */
     lockRows: (wishlistId: string) => lockRows(wishlistId).pipe(Effect.orDie),
     replace: (members: typeof Members.Type) =>
       Effect.gen(function* replace() {

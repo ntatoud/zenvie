@@ -12,10 +12,6 @@ const decodeChange = Schema.decodeUnknownSync(
   Schema.Struct({ displayName: Schema.String })
 );
 
-/**
- * Answers the display name endpoint as the server would. Returns the requests
- * the page sent to it.
- */
 const serveDisplayName = (status = 200) =>
   stubApi(({ body }) =>
     status === 200
@@ -32,7 +28,6 @@ const openDisplayNameForm = async () => {
   return page.getByRole("textbox", { name: "Display name" });
 };
 
-/** Opens the display name's form, fills it with `name` and saves. */
 const changeDisplayName = async (name: string) => {
   const field = await openDisplayNameForm();
   await field.fill(name);

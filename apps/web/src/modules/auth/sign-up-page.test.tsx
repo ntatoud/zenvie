@@ -35,7 +35,6 @@ const answers = {
   handleAlreadyUsed: { body: { _tag: "HandleAlreadyUsed" }, status: 409 },
 } satisfies Record<Answer, { body: unknown; status: number }>;
 
-/** `/sign-up` as the app declares it, and `/home` and `/welcome` to land on. */
 const renderSignUp = async ({
   answer = "created",
   landing,

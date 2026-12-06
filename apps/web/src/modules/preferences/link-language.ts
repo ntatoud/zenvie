@@ -4,7 +4,6 @@ import {
   defineCustomServerStrategy,
 } from "@zenvie/i18n/runtime";
 
-/** The search param a shared link carries the sharer's Language in. */
 const LINK_LANGUAGE_PARAM = cookieName;
 
 /**

@@ -23,7 +23,6 @@ export const ADMIN_AREA = "/_authenticated/_app/admin" satisfies RouteId;
 export const isAdminPage = (routeId: string): boolean =>
   routeId.startsWith(`${ADMIN_AREA}/`) && routeId !== `${ADMIN_AREA}/`;
 
-/** Whether `user` holds the Permission of the deepest Admin page of `matches`. */
 export const mayOpenAdminPage = (
   user: typeof User.Type,
   matches: readonly {

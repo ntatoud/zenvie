@@ -26,7 +26,6 @@ const openFeedback = async () => {
   await page.getByRole("button", { name: "Send feedback" }).click();
 };
 
-/** Opens the dialog from the Account page, picks `kind`, writes `text` and sends. */
 const sendFeedback = async (kind: string, text: string) => {
   await openFeedback();
   await dialog().getByRole("radio", { name: kind }).click();

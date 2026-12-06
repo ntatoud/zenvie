@@ -7,7 +7,7 @@ import {
   befriendUsers,
   bodyOf,
   callAs,
-  createCircle as createCircleAs,
+  createCircle,
   racedStatuses,
   signUpNext,
   statusOf,
@@ -26,8 +26,8 @@ const list = async (owner: User) =>
 const create = async (owner: User, name: string) =>
   await callAs(handler, owner, "POST", "/circles", { name });
 
-const createCircle = async (owner: User, name: string) =>
-  await createCircleAs(handler, owner, name);
+const newCircle = async (owner: User, name: string) =>
+  await createCircle(handler, owner, name);
 
 const rename = async (owner: User, id: string, name: string) =>
   await callAs(handler, owner, "PUT", `/circles/${id}/name`, { name });
@@ -59,7 +59,7 @@ describe("/api/circles", () => {
     });
 
     it("creates an empty Circle with the name trimmed, and lists it", async () => {
-      const circle = await createCircle(owner, "  Family  ");
+      const circle = await newCircle(owner, "  Family  ");
 
       expect(circle).toMatchObject({ friendCount: 0, name: "Family" });
       await expect(list(owner)).resolves.toStrictEqual([circle]);
@@ -68,9 +68,9 @@ describe("/api/circles", () => {
     it("lists the Circles by name in any letter case", async () => {
       const other = await signUp();
 
-      await createCircle(other, "colleagues");
-      await createCircle(other, "Book club");
-      await createCircle(other, "Family");
+      await newCircle(other, "colleagues");
+      await newCircle(other, "Book club");
+      await newCircle(other, "Family");
 
       await expect(namesOf(other)).resolves.toStrictEqual([
         "Book club",
@@ -89,13 +89,13 @@ describe("/api/circles", () => {
     });
 
     it("accepts a name of 50 characters", async () => {
-      const circle = await createCircle(owner, "y".repeat(50));
+      const circle = await newCircle(owner, "y".repeat(50));
 
       expect(circle.name).toHaveLength(50);
     });
 
     it("refuses a name another of the Owner's Circles holds, in any letter case, with 409", async () => {
-      await createCircle(owner, "Neighbours");
+      await newCircle(owner, "Neighbours");
 
       const response = await create(owner, " NEIGHBOURS ");
 
@@ -143,7 +143,7 @@ describe("/api/circles", () => {
       await Promise.all(
         Array.from(
           { length: 19 },
-          async (_, index) => await createCircle(owner, `Circle ${index + 1}`)
+          async (_, index) => await newCircle(owner, `Circle ${index + 1}`)
         )
       );
     });
@@ -168,7 +168,7 @@ describe("/api/circles", () => {
       await expect(
         statusOf(remove(owner, first?.id ?? UNKNOWN_ID))
       ).resolves.toBe(204);
-      await createCircle(owner, "In its place");
+      await newCircle(owner, "In its place");
     });
   });
 
@@ -180,7 +180,7 @@ describe("/api/circles", () => {
     });
 
     it("renames the Circle, the name trimmed", async () => {
-      const circle = await createCircle(owner, "Famly");
+      const circle = await newCircle(owner, "Famly");
 
       const renamed = await bodyOf(
         Circle,
@@ -193,7 +193,7 @@ describe("/api/circles", () => {
     });
 
     it("changes only the letter case of the Circle's own name", async () => {
-      const circle = await createCircle(owner, "work");
+      const circle = await newCircle(owner, "work");
 
       await expect(statusOf(rename(owner, circle.id, "Work"))).resolves.toBe(
         200
@@ -201,7 +201,7 @@ describe("/api/circles", () => {
     });
 
     it("refuses the name of another of the Owner's Circles, in any letter case, with 409", async () => {
-      const circle = await createCircle(owner, "Old friends");
+      const circle = await newCircle(owner, "Old friends");
 
       const response = await rename(owner, circle.id, "FAMILY");
 
@@ -210,8 +210,8 @@ describe("/api/circles", () => {
     });
 
     it("renames one Circle of two that race for one name, and refuses the other with 409", async () => {
-      const first = await createCircle(owner, "First");
-      const second = await createCircle(owner, "Second");
+      const first = await newCircle(owner, "First");
+      const second = await newCircle(owner, "Second");
 
       await expect(
         racedStatuses(
@@ -225,7 +225,7 @@ describe("/api/circles", () => {
       ["an empty name", ""],
       ["a name of 51 characters", "x".repeat(51)],
     ])("refuses %s with 400", async (_case, name) => {
-      const circle = await createCircle(owner, `For ${name.length}`);
+      const circle = await newCircle(owner, `For ${name.length}`);
 
       await expect(statusOf(rename(owner, circle.id, name))).resolves.toBe(400);
     });
@@ -249,15 +249,15 @@ describe("/api/circles", () => {
     });
 
     it("deletes the Circle, which frees its name", async () => {
-      const circle = await createCircle(owner, "Family");
+      const circle = await newCircle(owner, "Family");
 
       await expect(statusOf(remove(owner, circle.id))).resolves.toBe(204);
       await expect(list(owner)).resolves.toStrictEqual([]);
-      await createCircle(owner, "family");
+      await newCircle(owner, "family");
     });
 
     it("answers 404 for a Circle already deleted", async () => {
-      const circle = await createCircle(owner, "Gone");
+      const circle = await newCircle(owner, "Gone");
 
       await remove(owner, circle.id);
       const again = await remove(owner, circle.id);
@@ -280,7 +280,7 @@ describe("/api/circles", () => {
       await befriendUsers(handler, owner, friend);
       await befriendUsers(handler, owner, other);
 
-      ({ id: circleId } = await createCircle(owner, "Secret Santa"));
+      ({ id: circleId } = await newCircle(owner, "Secret Santa"));
 
       await Promise.all(
         [friend, other].map(
@@ -296,7 +296,7 @@ describe("/api/circles", () => {
     });
 
     it("lists each Circle with how many Friends it holds", async () => {
-      const empty = await createCircle(owner, "Nobody yet");
+      const empty = await newCircle(owner, "Nobody yet");
 
       const circles = await list(owner);
 

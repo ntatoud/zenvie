@@ -5,7 +5,6 @@ const SNOW = "#bfd9e8";
 // oxlint-disable-next-line shadcn/no-raw-colors
 const CANDY = "#fffdf8";
 
-/** The Open Graph image's size, which the snow is drawn across. */
 const WIDTH = 1200;
 const HEIGHT = 630;
 
@@ -83,7 +82,6 @@ const FLAKES = [
 ] as const;
 // oxlint-enable no-magic-numbers
 
-/** The top of the snow lying along the bottom, across the image's width. */
 const BANK =
   "M0 588C120 566 230 582 360 576S610 560 760 572 1010 584 1110 570 1180 566 1200 572V630H0Z";
 

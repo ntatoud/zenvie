@@ -40,7 +40,6 @@ const exportData = async (
   password: string
 ) => await callAs(handler, user, "POST", "/me/export", { password });
 
-/** The ids of `user`'s Sessions, as an export with their password lists them. */
 const sessionIdsOf = async (user: TestUser) => {
   const { sessions } = await bodyOf(
     DataExport,

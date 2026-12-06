@@ -50,7 +50,6 @@ const makeFriends = async (owner: Viewer, friend: Viewer) => {
   await befriendUsers(handler, owner, friend);
 };
 
-/** A Circle of `owner`, named `name`, holding `members`. */
 const circleOf = async (
   owner: Viewer,
   name: string,
@@ -70,7 +69,6 @@ const circleOf = async (
   return id;
 };
 
-/** A Wishlist of `owner` with `audience`, holding one Wish. */
 const wishlistFor = async (owner: Viewer, name: string, audience: ApiBody) => {
   const { id } = await createWishlist(handler, owner, { audience, name });
 

@@ -14,7 +14,6 @@ export const todayUtc = DateTime.now.pipe(
 
 const eventDate = sql.ref("wishlists.eventDate");
 
-/** `today`, a `YYYY-MM-DD` date, as a Postgres `date`. */
 const asDate = (today: string) => sql`${today}::date`;
 
 export const isPast = (today: string) =>

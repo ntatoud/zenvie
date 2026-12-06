@@ -7,7 +7,6 @@ import type { User } from "@zenvie/contracts/auth/current-user";
 
 import { callApiInProcess } from "#/lib/in-process-api.ts";
 
-/** The User of the request's Session, or `null`, verified by the API itself, in process. */
 const getCurrentUser = createServerFn({ method: "GET" }).handler(
   async (): Promise<typeof User.Type | null> =>
     await callApiInProcess((api) =>

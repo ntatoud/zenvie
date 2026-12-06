@@ -1,7 +1,6 @@
 import { page } from "vite-plus/test/browser";
 import type { Locator } from "vite-plus/test/browser";
 
-/** `node` as a `type`, or a failed test when it is missing or of another type. */
 export function elementOf<Instance extends Element>(
   type: abstract new (...args: never) => Instance,
   node: Element | null | undefined

@@ -6,7 +6,6 @@ import {
   PAGE_TABS,
 } from "#/modules/app/tabs.ts";
 
-/** A view transition type `src/styles.css` animates. */
 type NavigationMove = "close" | "fade" | "next" | "open" | "previous";
 
 const TABS = [...PAGE_TABS, NOTIFICATIONS_TAB, ACCOUNT_TAB];

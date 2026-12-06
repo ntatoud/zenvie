@@ -4,11 +4,11 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { ReservedGroup } from "@zenvie/contracts/wishlists/reserved";
 
 import {
-  addWish as addWishTo,
+  addWish,
   apiRequest as request,
   befriendUsers,
   bodyOf,
-  createWishlist as createWishlistFor,
+  createWishlist,
   refusalOf,
   reservationSeenBy,
   signUpUser,
@@ -19,7 +19,6 @@ import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 /** A Wish id no Wish has. */
 const UNKNOWN_WISH = "0190a4c4-0000-7000-8000-000000000000";
 
-/** The status and error tag of an answer. */
 const wish = (title: string, fields: Partial<ApiBody> = {}) => ({
   imageUrl: null,
   note: null,
@@ -34,19 +33,19 @@ const handler = testApp();
 const signUp = async (displayName: string) =>
   await signUpUser(handler, displayName.toLowerCase(), displayName);
 
-const createWishlist = async (owner: TestUser, name: string) => {
-  const { id } = await createWishlistFor(handler, owner, { name });
+const newWishlistId = async (owner: TestUser, name: string) => {
+  const { id } = await createWishlist(handler, owner, { name });
 
   return id;
 };
 
-const addWish = async (
+const newWishId = async (
   owner: TestUser,
   wishlistId: string,
   title: string,
   fields: Partial<ApiBody> = {}
 ) => {
-  const { id } = await addWishTo(handler, owner, wishlistId, {
+  const { id } = await addWish(handler, owner, wishlistId, {
     title,
     ...fields,
   });
@@ -86,7 +85,6 @@ const reservedOf = async (user: TestUser) =>
     handler(request("GET", "/reservations", user.cookie))
   );
 
-/** The caller's Reservation of `wishId` in Reserved, if any. */
 const entry = async (user: TestUser, wishId: string) => {
   const groups = await reservedOf(user);
 
@@ -109,7 +107,7 @@ const setUp = async () => {
   carol = await signUp("Carol");
   await befriendUsers(handler, alice, bob);
   await befriendUsers(handler, alice, carol);
-  wishlistId = await createWishlist(alice, "Birthday");
+  wishlistId = await newWishlistId(alice, "Birthday");
 };
 
 describe("/api/reservations", () => {
@@ -128,17 +126,17 @@ describe("/api/reservations", () => {
     await befriendUsers(handler, gus, erin);
     await befriendUsers(handler, hana, erin);
 
-    const gusList = await createWishlist(gus, "Gus's list");
-    const hanaList = await createWishlist(hana, "Hana's list");
+    const gusList = await newWishlistId(gus, "Gus's list");
+    const hanaList = await newWishlistId(hana, "Hana's list");
 
-    const kite = await addWish(hana, hanaList, "A kite", {
+    const kite = await newWishId(hana, hanaList, "A kite", {
       note: "Red",
       price: 1999,
       url: "https://example.com/kite",
     });
 
-    const book = await addWish(gus, gusList, "A book");
-    const pen = await addWish(gus, gusList, "A pen");
+    const book = await newWishId(gus, gusList, "A book");
+    const pen = await newWishId(gus, gusList, "A pen");
     await reserve(erin, kite, "With Sam");
     await reserve(erin, book, null);
     await reserve(erin, pen, null);
@@ -176,7 +174,7 @@ describe("/api/reservations", () => {
 
 describe("/api/reservations, whose Reservations show", () => {
   it("shows nobody else's Reservations", async () => {
-    const lamp = await addWish(alice, wishlistId, "A lamp");
+    const lamp = await newWishId(alice, wishlistId, "A lamp");
     await reserve(bob, lamp, "Secret");
 
     await expect(entry(carol, lamp)).resolves.toBeUndefined();
@@ -187,7 +185,7 @@ describe("/api/reservations, whose Reservations show", () => {
   });
 
   it("flags a Wish whose content the Owner changed after my Reservation, in Reserved and on the Wishlist", async () => {
-    const bike = await addWish(alice, wishlistId, "A bike");
+    const bike = await newWishId(alice, wishlistId, "A bike");
     await reserve(bob, bike, null);
 
     // Writing the same content changes nothing; neither do archive and restore.
@@ -230,7 +228,7 @@ describe("/api/reservations, whose Reservations show", () => {
 
 describe("/api/reservations, an archived Wish", () => {
   it("shows an archived Wish with its reason, and active again once restored", async () => {
-    const tent = await addWish(alice, wishlistId, "A tent");
+    const tent = await newWishId(alice, wishlistId, "A tent");
     await reserve(bob, tent, null);
     await write(alice, "POST", `/wishes/${tent}/archive`, {
       reason: "AlreadyHave",
@@ -265,10 +263,10 @@ describe("/api/reservations, an archived Wish", () => {
     const jon = await signUp("Jon");
     await befriendUsers(handler, jon, ivy);
 
-    const list = await createWishlist(jon, "Jon's list");
-    const gone = await addWish(jon, list, "Gone");
-    const kept = await addWish(jon, list, "Kept");
-    const live = await addWish(jon, list, "Live");
+    const list = await newWishlistId(jon, "Jon's list");
+    const gone = await newWishId(jon, list, "Gone");
+    const kept = await newWishId(jon, list, "Kept");
+    const live = await newWishId(jon, list, "Live");
 
     // One after the other: the newest Reservation comes first in its state.
     await reserve(ivy, gone, null);
@@ -294,8 +292,8 @@ describe("/api/reservations, an archived Wish", () => {
 
 describe("/api/reservations, dismissing", () => {
   it("refuses to dismiss a live Reservation, archived or not, or one that is not mine", async () => {
-    const cup = await addWish(alice, wishlistId, "A cup");
-    const mug = await addWish(alice, wishlistId, "A mug");
+    const cup = await newWishId(alice, wishlistId, "A cup");
+    const mug = await newWishId(alice, wishlistId, "A mug");
     await reserve(bob, cup, null);
     await reserve(bob, mug, null);
     await write(alice, "POST", `/wishes/${mug}/archive`, {
@@ -325,7 +323,7 @@ describe("/api/reservations, dismissing", () => {
 
 describe("/api/reservations, a deleted Wish or Wishlist", () => {
   it("keeps a deleted Wish with its comment until I dismiss it", async () => {
-    const vase = await addWish(alice, wishlistId, "A vase");
+    const vase = await newWishId(alice, wishlistId, "A vase");
     await reserve(bob, vase, "Blue");
     await write(alice, "DELETE", `/wishes/${vase}`);
 
@@ -351,8 +349,8 @@ describe("/api/reservations, a deleted Wish or Wishlist", () => {
     const lou = await signUp("Lou");
     await befriendUsers(handler, lou, kim);
 
-    const list = await createWishlist(lou, "Christmas");
-    const scarf = await addWish(lou, list, "A scarf");
+    const list = await newWishlistId(lou, "Christmas");
+    const scarf = await newWishId(lou, list, "A scarf");
     await reserve(kim, scarf, null);
     await write(lou, "DELETE", `/wishlists/${list}`);
 

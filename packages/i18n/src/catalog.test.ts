@@ -19,7 +19,6 @@ const catalogOf = (locale: (typeof locales)[number]): Catalog => {
   return messages;
 };
 
-/** The `{name}` placeholders of a message, which every Language has to fill. */
 const placeholdersOf = (message: string): readonly string[] =>
   [...message.matchAll(/\{(?<name>\w+)\}/gu)]
     .map(({ groups }) => groups?.name ?? "")

@@ -77,7 +77,6 @@ export class Wishlist extends Schema.Class<
   audience: OwnedAudience,
   createdAt: Schema.DateTimeUtcFromDate,
   currency: Schema.String,
-  /** `YYYY-MM-DD`, or `null` when unset. */
   eventDate: Schema.NullOr(Schema.String),
   id: Schema.String,
   name: Schema.String,

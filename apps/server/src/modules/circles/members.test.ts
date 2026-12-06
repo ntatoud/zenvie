@@ -47,11 +47,9 @@ const takeOut = async (owner: User, circleId: string, handle: string) =>
 const friendsOf = async (owner: User, circleId: string) =>
   await callAs(handler, owner, "GET", `/circles/${circleId}/friends`);
 
-/** The Friends in the Circle, as its Owner reads them. */
 const friendsIn = async (owner: User, circleId: string) =>
   await bodyOf(Schema.Array(Friend), friendsOf(owner, circleId));
 
-/** The Handles of the Friends in the Circle, as its Owner reads them. */
 const handlesIn = async (owner: User, circleId: string) => {
   const friends = await friendsIn(owner, circleId);
 

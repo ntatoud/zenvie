@@ -5,7 +5,6 @@ import type { FeatureFlagStates } from "@zenvie/contracts/feature-flags/feature-
 
 import { callApiInProcess } from "#/lib/in-process-api.ts";
 
-/** Whether each Feature flag is on, read through the API on the server. */
 const getFeatureFlags = createServerFn({ method: "GET" }).handler(
   async (): Promise<typeof FeatureFlagStates.Type> =>
     await callApiInProcess((api) => api.featureFlags.list())

@@ -51,7 +51,6 @@ export const catchDownloads = () => {
   return downloads;
 };
 
-/** Ada's Data export, as the server sends it. */
 export const ADA_EXPORT = {
   circles: [],
   exportedAt: "2026-12-03T09:30:00.000Z",

@@ -6,7 +6,6 @@ import { getLocale } from "@zenvie/i18n/runtime";
 
 import { withLinkLanguage } from "#/modules/preferences/link-language.ts";
 
-/** The size social networks crop a link preview to. */
 export const OPEN_GRAPH_IMAGE_SIZE = { height: 630, width: 1200 } as const;
 
 const OG_LOCALES = { en: "en_US", fr: "fr_FR" } as const;

@@ -62,7 +62,6 @@ export const WishlistDetails = Schema.Struct({
 
 export const FriendDetails = Schema.Struct({ friendName: Schema.String });
 
-/** The Owner changed the title, link, price or note of a Wish the User reserved. */
 export const WishChangedNotification = Schema.Struct({
   ...notificationFields,
   ...WishDetails.fields,
@@ -87,14 +86,12 @@ export const WishlistDeletedNotification = Schema.Struct({
   kind: NotificationKind.pick(["wishlist-deleted"]),
 });
 
-/** `friendName` ended their Friendship with the User, which cancelled the User's Reservations on their Wishlists. */
 export const ReservationsCancelledNotification = Schema.Struct({
   ...notificationFields,
   ...FriendDetails.fields,
   kind: NotificationKind.pick(["reservations-cancelled"]),
 });
 
-/** `friendName` deleted themselves, which ended the User's Reservations on their Wishlists. */
 export const FriendLeftNotification = Schema.Struct({
   ...notificationFields,
   ...FriendDetails.fields,

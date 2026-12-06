@@ -15,7 +15,6 @@ import {
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
-/** The User's own sections as sent, every key kept. */
 const decodeOwnSections = Schema.decodeUnknownSync(
   Schema.Struct({ circles: Schema.Unknown, wishlists: Schema.Unknown })
 );

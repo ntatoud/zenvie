@@ -39,23 +39,16 @@ const ContextValue = Schema.String.check(
   Schema.isMaxLength(CONTEXT_VALUE_MAX_LENGTH)
 );
 
-/**
- * Where the Feedback was sent from, as the web app sees it. Nothing in it
- * identifies the User.
- */
 export const FeedbackContext = Schema.Struct({
   /** The browser and its version, as `Firefox 133`. */
   browser: ContextValue,
   device: Schema.Literals(["phone", "tablet", "desktop"]),
-  /** An installed PWA, or a browser tab. */
   display: Schema.Literals(["pwa", "tab"]),
-  /** The Language the app is shown in, as `fr`. */
   locale: ContextValue,
   /** The OS and its version, as `iOS 18.1`. */
   os: ContextValue,
   /** The route pattern, as `/wishlists/$id`, never the URL. */
   route: ContextValue,
-  /** The version of the app, as its footer shows it. */
   version: ContextValue,
 });
 

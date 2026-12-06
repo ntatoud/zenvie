@@ -28,7 +28,6 @@ const decodeFeedbackForm = Schema.decodeSync(FeedbackForm);
 
 const emptyFeedback: typeof FeedbackForm.Encoded = { kind: "bug", text: "" };
 
-/** Thanks the User, with a link to the issue when one was filed. */
 const thank = (issueUrl: string | null) => {
   toast.success(
     m.feedback_sent(),

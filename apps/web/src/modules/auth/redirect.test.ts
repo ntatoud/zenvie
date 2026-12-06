@@ -37,7 +37,6 @@ describe("the search params of /sign-in", () => {
   });
 });
 
-/** The URL a link to `/sign-in` with this `redirect` points to. */
 const signInHref = (redirect: string): string => {
   const rootRoute = createRootRoute();
 

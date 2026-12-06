@@ -55,7 +55,6 @@ const wishFields = (title: string) => ({
 
 const ALL_FRIENDS = { kind: "all-friends" };
 
-/** A Wishlist of `owner` with `audience`, holding one Wish of theirs. */
 const wishlistOf = async (owner: TestUser, audience: ApiBody = ALL_FRIENDS) => {
   const { id } = await createWishlist(handler, owner, { audience });
   const wish = await addWish(handler, owner, id, { title: "Own" });
@@ -132,14 +131,12 @@ const reservedIdsOf = async (user: TestUser) => {
   return reservations.map(({ wishId }) => wishId);
 };
 
-/** `user`'s Reservation of `wishId` in their Reserved, if they hold one. */
 const reservationOf = async (user: TestUser, wishId: string) => {
   const reservations = await reservationsOf(user);
 
   return reservations.find((reservation) => reservation.wishId === wishId);
 };
 
-/** Where `user`'s Reservation of `wishId` stands in their Reserved, if they hold one. */
 const reservedStateOf = async (user: TestUser, wishId: string) => {
   const reservation = await reservationOf(user, wishId);
 
@@ -199,10 +196,6 @@ const NOTED = {
   url: "https://example.com/noted",
 };
 
-/**
- * A new trio, and on `host`'s new Wishlist `id` a Secret Wish of `creator`
- * with a note, link and price, `noted`, reserved by `other`.
- */
 const trioWithNotedSecret = async () => {
   const trio = await hostAndTwoFriends();
   const { creator, host, other } = trio;

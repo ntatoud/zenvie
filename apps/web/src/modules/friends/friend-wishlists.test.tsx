@@ -40,7 +40,6 @@ const housewarming = summary({
   wishCount: 4,
 });
 
-/** Answers every request with `body` and `status`. */
 const serve = (
   body: typeof FriendWishlistList.Encoded | ErrorBody,
   status = 200

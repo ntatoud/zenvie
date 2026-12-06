@@ -10,7 +10,6 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
 
-/** Netlify's id of the zenvie site, whose build hooks the script reads. */
 const SITE = "02d82794-398e-4747-ab50-f01513d2b217";
 
 const HOOK = "manual-prod";
@@ -30,7 +29,6 @@ const DEPLOYS = "https://app.netlify.com/projects/zenvie/deploys";
 /** Set in the shell of a coding agent: Claude Code, Codex. */
 const AGENT_ENV = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_THREAD_ID"];
 
-/** The exit code of a run Ctrl-C stopped. */
 const INTERRUPTED = 130;
 
 /* Release notes: Claude rewrites the feat and fix commits for the people who use Zenvie, the publisher edits the draft. */
@@ -189,7 +187,6 @@ const writeReleaseNotes = (
   return file;
 };
 
-/** Whether `tag` has its GitHub Release. */
 const hasRelease = (tag: string): boolean =>
   spawnSync("gh", ["release", "view", tag, "--repo", REPO], {
     stdio: "ignore",
@@ -239,7 +236,6 @@ const run = (command: string, args: readonly string[]): string =>
 
 const git = (...args: readonly string[]): string => run("git", args);
 
-/** The git command's output, or undefined when it exits non-zero. */
 const gitOrUndefined = (...args: readonly string[]): string | undefined => {
   try {
     return git(...args);
@@ -298,7 +294,6 @@ interface BuildHook {
   readonly url: string;
 }
 
-/** An object with a title and a url, of any type. */
 const hasHookKeys = (
   value: unknown
 ): value is { readonly title: unknown; readonly url: unknown } =>

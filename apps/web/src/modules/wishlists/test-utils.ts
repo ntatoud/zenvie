@@ -1,4 +1,3 @@
-/** A Wishlist as the list of My Wishlists sends it. */
 export interface ListedWishlistJson {
   readonly audience: { readonly kind: "all-friends" };
   readonly createdAt: string;
@@ -31,5 +30,4 @@ export const christmas: ListedWishlistJson = {
   wishCount: 1,
 };
 
-/** The id the fake servers give a Wishlist created. */
 export const CREATED_ID = "0196f0c4-0000-7000-8000-00000000000d";

@@ -6,7 +6,6 @@ import type {
 
 import { toast } from "@zenvie/ui/toast";
 
-/** Invalidates the queries under each key, from a mutation callback's context. */
 export const invalidate = async (
   { client }: Pick<MutationFunctionContext, "client">,
   ...keys: readonly QueryKey[]
@@ -20,7 +19,6 @@ export const invalidate = async (
 
 type AnyMutationOptions = MutationOptions<unknown, unknown, unknown>;
 
-/** Mutation options that invalidate the keys on success. */
 export const invalidateOnSuccess = (
   ...keys: readonly QueryKey[]
 ): Pick<AnyMutationOptions, "onSuccess"> => ({
@@ -38,7 +36,6 @@ export const invalidateOnSettled = (
   },
 });
 
-/** Mutation options that toast `message` on failure. */
 export const toastingFailure = (
   message: () => string
 ): Pick<AnyMutationOptions, "onError"> => ({

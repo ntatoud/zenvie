@@ -59,7 +59,6 @@ const serve = (
     };
   });
 
-/** The page at `/`, and a stand-in for one Wishlist at `/wishlists/<id>`. */
 const renderPage = async () =>
   await renderRoutes({
     "/": MyWishlistsPage,

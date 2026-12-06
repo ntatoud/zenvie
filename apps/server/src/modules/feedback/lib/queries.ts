@@ -8,7 +8,6 @@ import { db, makeLockUser } from "#/modules/database/index.ts";
 
 const Since = Schema.Struct({ since: Schema.Date, userId: Schema.String });
 
-/** The queries of `feedback_sends`. A SqlError is a defect. */
 export const makeFeedbackQueries = Effect.gen(function* makeFeedbackQueries() {
   const execute = yield* executor;
 

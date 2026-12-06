@@ -42,7 +42,6 @@ const serve = ({
     };
   });
 
-/** The page at `/`, and the Friends list at `/friends`. */
 const renderAt = async (
   component: () => React.ReactNode,
   client = new QueryClient()
@@ -59,7 +58,6 @@ const openRemoval = async () => {
 
 const dialog = () => page.getByRole("alertdialog");
 
-/** The lines of the warning, one per kind of Reservation cancelled. */
 const cancelledLines = () =>
   dialog()
     .getByRole("listitem")

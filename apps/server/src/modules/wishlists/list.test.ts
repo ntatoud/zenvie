@@ -32,7 +32,6 @@ interface Seed {
   readonly deleted?: boolean;
 }
 
-/** Inserts a Wishlist of `caller` straight into the database. */
 const seed = async (caller: Caller, row: Seed): Promise<void> => {
   await database.runPromise(
     Effect.gen(function* seedWishlist() {
@@ -88,7 +87,6 @@ const namesOf = (wishlists: readonly ListedWishlist[]) =>
 
 const DAY_MS = 86_400_000;
 
-/** The UTC calendar date `days` from today. */
 const utcDate = (days: number): string =>
   new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10);
 

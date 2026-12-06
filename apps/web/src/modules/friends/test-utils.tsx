@@ -1,6 +1,5 @@
 import type { OpenedFriendWishlist } from "@zenvie/contracts/wishlists/friend-wishlist";
 
-/** A Friend's Wishlist as the API sends it. */
 export type FriendWishlistJson = typeof OpenedFriendWishlist.Encoded;
 
 export type FriendWishJson = FriendWishlistJson["wishlist"]["wishes"][number];
@@ -19,7 +18,6 @@ export const ALICE = {
   pictureHash: null,
 } as const;
 
-/** The signed-in User, as a Reservation names them. */
 export const ME = {
   displayName: "Me",
   id: "0196f0c4-0000-7000-8000-0000000000e0",
@@ -57,7 +55,6 @@ export const reservation = (
   ...overrides,
 });
 
-/** The signed-in User's own Reservation. */
 export const myReservation = (
   overrides: Partial<ReservationJson> = {}
 ): ReservationJson => reservation({ isMine: true, reserver: ME, ...overrides });

@@ -52,7 +52,6 @@ const PAGES = [
   { heading: "Account page", path: "/account" },
 ] as const;
 
-/** The layout around a page per tab, opened on `path`. */
 const renderAt = async (
   path: string,
   {
@@ -122,20 +121,17 @@ const serveUnreadCount = (counts: readonly number[]) => {
 
 const PHONE = { height: 800, width: 390 };
 
-/** The Notifications tab of a phone, named with its unread count when it shows one. */
 const notificationsTab = (name = "Notifications") =>
   page.getByRole("navigation", { name: "Tabs" }).getByRole("link", { name });
 
 const DESKTOP = { height: 800, width: 1280 };
 
-/** `renderAt` on a phone. */
 const renderOnPhone = async (path: string) => {
   await page.viewport(PHONE.width, PHONE.height);
 
   return await renderAt(path);
 };
 
-/** `renderAt` from a desktop width. */
 const renderOnDesktop = async (
   path: string,
   options?: Parameters<typeof renderAt>[1]
@@ -145,7 +141,6 @@ const renderOnDesktop = async (
   return await renderAt(path, options);
 };
 
-/** The `href` of the bottom tabs marked as the current page. */
 const currentTabs = () =>
   page
     .getByRole("navigation", { name: "Tabs" })

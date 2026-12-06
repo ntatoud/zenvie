@@ -65,7 +65,6 @@ const renderWishlist = async () =>
 
 const card = (title: string) => page.getByRole("article", { name: title });
 
-/** What a tap at the middle of `element` lands on. */
 const tapped = (element: Element) => {
   const { height, left, top, width } = element.getBoundingClientRect();
 

@@ -5,7 +5,6 @@ import type { SmtpConfig } from "#/env.ts";
 import { EmailNotSent } from "#/modules/emails/lib/email.ts";
 import type { Email } from "#/modules/emails/lib/email.ts";
 
-/** Sends each email over the SMTP server of `smtp`, from its sender. */
 export const makeSmtpSend = (smtp: SmtpConfig) => {
   const transport = createTransport(Redacted.value(smtp.url));
 

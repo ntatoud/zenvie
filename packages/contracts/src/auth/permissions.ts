@@ -66,8 +66,8 @@ export const permissionsOf = (
 
 /**
  * The Permission an endpoint behind `Authenticated` requires, declared with
- * `.annotate(RequiredPermission, "wishlists:read")`. Every such endpoint
- * declares exactly one; endpoints that need no Session declare none.
+ * `.annotateMerge(documented("wishlists:read", description))`. Every such
+ * endpoint declares exactly one; endpoints that need no Session declare none.
  */
 export class RequiredPermission extends Context.Service<
   RequiredPermission,

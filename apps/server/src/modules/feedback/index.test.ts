@@ -1,20 +1,16 @@
 import { Clock, Duration, Effect, Layer, Logger, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { FEEDBACK_LIMIT } from "@zenvie/contracts/feedback/feedback";
 
-import { AppLayer } from "#/app.ts";
 import {
+  testApp,
   callAs,
   feedbackBody,
-  lazyWebHandler,
   sendFeedbackTimes,
   signUpNext,
   statusOf,
   TestDatabase,
-  TestEmails,
-  TestEnv,
 } from "#/modules/testing/index.ts";
 import type { TestUser as User } from "#/modules/testing/index.ts";
 
@@ -53,20 +49,7 @@ const CapturedLogs = Logger.layer([
   }),
 ]);
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(
-      Layer.provide([
-        TestDatabase,
-        TestEnv,
-        TestEmails,
-        ShiftedClock,
-        CapturedLogs,
-      ])
-    ),
-    { disableLogger: true }
-  )
-);
+const handler = testApp(TestDatabase, { layers: [ShiftedClock, CapturedLogs] });
 
 const DAY = Duration.hours(24);
 
@@ -105,8 +88,6 @@ describe("feedback", () => {
     shift = Duration.zero;
     logged.length = 0;
   });
-
-  afterAll(dispose);
 
   describe("sending Feedback", () => {
     it("accepts a Feedback from a signed-in User", async () => {

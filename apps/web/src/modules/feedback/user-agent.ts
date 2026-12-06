@@ -91,7 +91,6 @@ const readDevice = (
   return userAgent.includes("Android") ? "tablet" : "desktop";
 };
 
-/** `touchPoints` is `navigator.maxTouchPoints`. */
 export const parseUserAgent = (
   userAgent: string,
   touchPoints: number

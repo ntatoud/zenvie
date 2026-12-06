@@ -33,7 +33,6 @@ const NO_ACTIONS: WishActions = {
   remove: nothing,
 };
 
-/** Two tilted tiles behind the app's components, and a sticker bobbing at the corner. */
 const Stage = ({
   children,
   sticker,

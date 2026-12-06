@@ -11,7 +11,6 @@ import {
 } from "#/format.ts";
 import { paraglideMiddleware } from "#/paraglide/server.js";
 
-/** What `format` gives during a request whose `language` cookie names `locale`. */
 const formattedIn = async (
   locale: string,
   format: () => string

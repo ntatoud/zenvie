@@ -7,7 +7,7 @@ import {
   Option,
   Schema,
 } from "effect";
-import { HttpRouter, HttpServer } from "effect/http";
+import { HttpServer } from "effect/http";
 import {
   HttpApi,
   HttpApiBuilder,
@@ -31,7 +31,6 @@ import {
 import {
   browserHeaders,
   cookiesOf,
-  lazyWebHandler,
   SeededDatabase,
   signInRequest as signIn,
   signUpRequest as signUp,
@@ -39,22 +38,19 @@ import {
   TEST_APP_URL,
   testApp,
   TestDatabase,
-  TestEmails,
-  TestEnv,
 } from "#/modules/testing/index.ts";
 
 const decodeUser = Schema.decodeUnknownSync(Schema.toCodecJson(SignedUpUser));
 
 const PASSWORD = "correct horse battery";
 
-/** A Sign-up of `displayName` by `email`, and `handle` when given. */
 const join = (displayName: string, email: string, handle?: string) =>
   handle === undefined
     ? signUp({ displayName, email, password: PASSWORD })
     : signUp({ displayName, email, handle, password: PASSWORD });
 
 /** What a refusal answers: its status, its error and the cookies it sets. */
-const refusalOf = async (response: Response) => ({
+const refusalWithCookies = async (response: Response) => ({
   cookies: response.headers.getSetCookie(),
   status: response.status,
   tag: await tagOf(response),
@@ -132,7 +128,7 @@ describe("/api/auth/sign-up, an email taken or racing", () => {
 
     const response = await signUpHandler(join("Not Alan", "ALAN@example.com"));
 
-    await expect(refusalOf(response)).resolves.toStrictEqual({
+    await expect(refusalWithCookies(response)).resolves.toStrictEqual({
       cookies: [],
       status: 409,
       tag: "EmailAlreadyUsed",
@@ -210,7 +206,7 @@ describe("/api/auth/sign-up, the Handle", () => {
       join("Not Hedy", "not.hedy@example.com", "HEDY")
     );
 
-    await expect(refusalOf(response)).resolves.toStrictEqual({
+    await expect(refusalWithCookies(response)).resolves.toStrictEqual({
       cookies: [],
       status: 409,
       tag: "HandleAlreadyUsed",
@@ -239,7 +235,7 @@ describe("/api/auth/sign-up, a reserved Handle", () => {
       join("Shouting", "shouting@example.com", "  ADMIN ")
     );
 
-    await expect(refusalOf(response)).resolves.toStrictEqual({
+    await expect(refusalWithCookies(response)).resolves.toStrictEqual({
       cookies: [],
       status: 409,
       tag: "HandleAlreadyUsed",
@@ -255,7 +251,7 @@ describe("/api/auth/sign-up, a reserved Handle", () => {
         signUp({ displayName: "Reserved", email, handle, password: PASSWORD })
       );
 
-      await expect(refusalOf(response)).resolves.toStrictEqual({
+      await expect(refusalWithCookies(response)).resolves.toStrictEqual({
         cookies: [],
         status: 409,
         tag: "HandleAlreadyUsed",
@@ -467,7 +463,7 @@ describe("/api/auth/sign-in", () => {
 
       const response = await loginHandler(signInByLogin({ login, password }));
 
-      await expect(refusalOf(response)).resolves.toStrictEqual({
+      await expect(refusalWithCookies(response)).resolves.toStrictEqual({
         cookies: [],
         status: 401,
         tag: "SignInRefused",
@@ -588,7 +584,7 @@ describe("/api/auth/dev-sign-in in development", () => {
   it("refuses an email no seeded User has", async () => {
     const response = await handler(devSignIn("nobody@zenvie.dev"));
 
-    await expect(refusalOf(response)).resolves.toStrictEqual({
+    await expect(refusalWithCookies(response)).resolves.toStrictEqual({
       cookies: [],
       status: 404,
       tag: "DevSignInUnavailable",
@@ -687,34 +683,19 @@ const adminOnly = (cookie?: string): Request =>
     headers: cookie === undefined ? {} : { cookie },
   });
 
-/**
- * A handler serving `routes` on `Database`, and a runtime on that same
- * database (one memo map), both disposed after the block.
- */
+// The database runtime shares the handler's memo map, and goes after it.
 const withDatabase = (
   routes: typeof AppLayer,
   Database: typeof TestDatabase
 ) => {
   const memoMap = Layer.makeMemoMapUnsafe();
-
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      routes.pipe(Layer.provide([Database, TestEnv, TestEmails])),
-      {
-        disableLogger: true,
-        memoMap,
-      }
-    )
-  );
-
   const database = ManagedRuntime.make(Database, { memoMap });
 
   afterAll(async () => {
-    await dispose();
     await database.dispose();
   });
 
-  return { database, handler };
+  return { database, handler: testApp(Database, { memoMap, routes }) };
 };
 
 describe("an endpoint whose Permission only an Admin holds", () => {

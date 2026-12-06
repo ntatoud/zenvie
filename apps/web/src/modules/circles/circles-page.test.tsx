@@ -90,7 +90,6 @@ const serve = ({
 const renderPage = async () =>
   await renderRoutes({ "/": CirclesPage }, { toasts: true });
 
-/** The rows of the list, each as its text. */
 const rows = () =>
   page
     .getByRole("list", { name: "Circles" })

@@ -47,7 +47,6 @@ const labelOf = ({
 
 const noUser: string | null = null;
 
-/** Signs in as a seeded User in one click, then lands on `redirect`. */
 export const DevSignIn = ({
   redirect = "/",
 }: {

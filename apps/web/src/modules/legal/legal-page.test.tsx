@@ -6,7 +6,6 @@ import { LegalPage } from "#/modules/legal/legal-page.tsx";
 import { PrivacyPage } from "#/modules/legal/privacy-page.tsx";
 import { PreferencesProvider } from "#/modules/preferences/preferences-provider.tsx";
 
-/** A page alone, under a router for the logo's link and the Preferences for the Language switcher. */
 const renderPage = async (Component = LegalPage) =>
   await renderRoutes({
     "/": () => (

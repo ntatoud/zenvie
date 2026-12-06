@@ -44,14 +44,12 @@ function zoom(): Locator {
   return page.getByRole("slider", { name: "Zoom" });
 }
 
-/** The area of a square frame over the whole height of the photo, `x` pixels from its left. */
 function wholeHeightAt(x: number): ImageCropArea {
   return { height: 200, width: 200, x, y: 0 };
 }
 
 type Point = Readonly<{ x: number; y: number }>;
 
-/** Moves pointers over the frame, from `from` to `to` (one point per pointer), in pixels of the page from the frame's middle. */
 function gesture(
   pointerType: "mouse" | "touch",
   from: readonly Point[],

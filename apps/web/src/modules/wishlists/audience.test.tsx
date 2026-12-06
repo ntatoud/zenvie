@@ -27,7 +27,6 @@ const ALEX = "0196f0c4-0000-7000-8000-0000000000f1";
 
 const SAM = "0196f0c4-0000-7000-8000-0000000000f2";
 
-/** Who is in Family, as the fake server knows it. */
 const FAMILY_FRIENDS = [ALEX, SAM];
 
 /** An Audience as the server reads it back: a Some counts its Friends once. */

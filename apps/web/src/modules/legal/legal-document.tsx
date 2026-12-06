@@ -68,7 +68,6 @@ export const LegalDocument = ({
 }: {
   readonly sources: Readonly<Record<Locale, string>>;
   readonly title: string;
-  /** `YYYY-MM-DD`. */
   readonly updatedOn: string;
 }) => (
   <article className="flex flex-col gap-2">

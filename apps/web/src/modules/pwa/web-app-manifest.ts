@@ -8,7 +8,6 @@ import { getLocale } from "@zenvie/i18n/runtime";
  */
 export const BACKGROUND_COLOR = { dark: "#0c0e1c", light: "#fbfaf6" } as const;
 
-/** The page background of the Christmas theme, for the title bar while its Feature flag is on. */
 export const CHRISTMAS_BACKGROUND_COLOR = {
   dark: "#05170f",
   light: "#fcf8f0",
