@@ -5,10 +5,9 @@ import {
   RiRefreshLine,
   RiShareLine,
 } from "@remixicon/react";
-import type { RemixiconComponentType } from "@remixicon/react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -57,14 +56,12 @@ const MESSAGES = {
   loading: m.friends_invite_loading,
 } satisfies QueryMessages;
 
-/** The full URL of an Invite link, on this app's origin, in the User's Language. */
 const inviteUrl = (token: string): string =>
   withLinkLanguage(
     new URL(`/invite/${token}`, globalThis.location.origin),
     getLocale()
   ).href;
 
-/** Asks before the old link stops working, then regenerates it. */
 const RegenerateDialog = ({
   onOpenChange,
   open,
@@ -115,18 +112,11 @@ const RegenerateDialog = ({
   );
 };
 
-/** Out of the QR code's 128 units: the hole in its middle, and the User's mark inside it, 4 units narrower. */
 const MARK_HOLE = 32;
 
-/** An empty image: the hole only clears the modules under the mark, which the `UserMark` above draws. */
 const EMPTY_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E";
 
-/**
- * The QR code is black on white whatever the theme: some readers miss an
- * inverted one. The User's mark covers its middle; the highest error
- * correction lets a reader rebuild the modules under it.
- */
 const InviteQrCode = ({ url }: { readonly url: string }) => {
   const user = useRouteContext({
     from: "__root__",
@@ -204,14 +194,11 @@ const LinkRow = ({
   );
 };
 
-/** A brand's logo, in the color of the text around it. */
 const BrandIcon = ({ icon }: { readonly icon: SimpleIcon }) => (
   <svg aria-hidden fill="currentColor" viewBox="0 0 24 24">
     <path d={icon.path} />
   </svg>
 );
-
-const iconOf = (Icon: RemixiconComponentType) => <Icon aria-hidden />;
 
 const targets: Record<ShareTarget, { icon: ReactNode; label: () => string }> = {
   facebook: {
@@ -219,7 +206,7 @@ const targets: Record<ShareTarget, { icon: ReactNode; label: () => string }> = {
     label: m.friends_invite_send_facebook,
   },
   sms: {
-    icon: iconOf(RiMessage2Line),
+    icon: <RiMessage2Line aria-hidden />,
     label: m.friends_invite_send_sms,
   },
   telegram: {
@@ -232,16 +219,13 @@ const targets: Record<ShareTarget, { icon: ReactNode; label: () => string }> = {
   },
 };
 
-/** How the share sheet of the device rejects when the User closes it. */
 const isAbort = Schema.is(
   Schema.Struct({ name: Schema.Literal("AbortError") })
 );
 
-/** The share sheet of the device, where there is one: it reaches every app, not only those listed. */
 const canShareNatively = (): boolean =>
   typeof navigator !== "undefined" && "share" in navigator;
 
-/** A round icon with its app's name under it, as in a phone's share sheet. */
 const tileClassName =
   "group focus-visible:ring-ring/50 flex w-18 shrink-0 snap-start flex-col items-center gap-2 rounded-2xl py-1 text-center text-xs outline-none focus-visible:ring-3";
 
@@ -252,23 +236,12 @@ const TileIcon = ({ children }: { readonly children: ReactNode }) => (
 );
 
 const shareNatively = async (text: string) => {
-  await Effect.runPromise(
-    Effect.tryPromise({
-      catch: (error) => ({ closed: isAbort(error) }),
-      try: async () => {
-        await navigator.share({ text });
-      },
-    }).pipe(
-      Effect.catch(({ closed }) =>
-        // The User closed the share sheet: nothing to tell.
-        Effect.sync(() => {
-          if (!closed) {
-            toast.error(m.friends_invite_share_failed());
-          }
-        })
-      )
-    )
-  );
+  await navigator.share({ text }).catch((error: unknown) => {
+    // The User closed the share sheet: nothing to tell.
+    if (!isAbort(error)) {
+      toast.error(m.friends_invite_share_failed());
+    }
+  });
 };
 
 const ShareTargets = ({
@@ -313,13 +286,21 @@ const ShareTargets = ({
   </section>
 );
 
-const SendWith = ({ url }: { readonly url: string }) => {
+const InviteLink = ({
+  onRegenerate,
+  url,
+}: {
+  readonly onRegenerate: () => void;
+  readonly url: string;
+}) => {
   const [message, setMessage] = useState<string>(
     m.friends_invite_message_default
   );
 
   return (
     <>
+      <InviteQrCode url={url} />
+      <LinkRow onRegenerate={onRegenerate} url={url} />
       <Field>
         <FieldLabel>{m.friends_invite_message_label()}</FieldLabel>
         <Textarea
@@ -334,20 +315,6 @@ const SendWith = ({ url }: { readonly url: string }) => {
   );
 };
 
-const InviteLink = ({
-  onRegenerate,
-  url,
-}: {
-  readonly onRegenerate: () => void;
-  readonly url: string;
-}) => (
-  <>
-    <InviteQrCode url={url} />
-    <LinkRow onRegenerate={onRegenerate} url={url} />
-    <SendWith url={url} />
-  </>
-);
-
 const InviteLinkSkeleton = () => (
   <>
     <Skeleton aria-hidden="true" className="mx-auto size-56 rounded-2xl" />
@@ -355,29 +322,7 @@ const InviteLinkSkeleton = () => (
   </>
 );
 
-/** The link once loaded, or why it is not. */
-const InviteLinkState = ({
-  onRegenerate,
-}: {
-  readonly onRegenerate: () => void;
-}) => (
-  <QueryStates
-    messages={MESSAGES}
-    options={api.friends.inviteLink.queryOptions()}
-    skeleton={<InviteLinkSkeleton />}
-  >
-    {(link) => (
-      <InviteLink onRegenerate={onRegenerate} url={inviteUrl(link.token)} />
-    )}
-  </QueryStates>
-);
-
-/**
- * A Share button that opens the User's Invite link in a drawer (a dialog on a
- * laptop): scan its QR code, copy it, send it through an app with a message,
- * or regenerate it after a confirmation. The confirmation lives outside the
- * drawer, which closes when it opens.
- */
+// The regenerate confirmation lives outside the drawer, which closes when it opens.
 export const InviteShare = ({
   variant = "outline",
 }: {
@@ -413,7 +358,18 @@ export const InviteShare = ({
           </ResponsiveDialogHeader>
           {/* `min-w-0`: in the dialog's grid, the full link would widen the column past the dialog. */}
           <div className="flex min-w-0 flex-col gap-6">
-            <InviteLinkState onRegenerate={askToRegenerate} />
+            <QueryStates
+              messages={MESSAGES}
+              options={api.friends.inviteLink.queryOptions()}
+              skeleton={<InviteLinkSkeleton />}
+            >
+              {(link) => (
+                <InviteLink
+                  onRegenerate={askToRegenerate}
+                  url={inviteUrl(link.token)}
+                />
+              )}
+            </QueryStates>
           </div>
         </ResponsiveDialogContent>
       </ResponsiveDialog>

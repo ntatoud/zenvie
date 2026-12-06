@@ -44,7 +44,6 @@ const useRenameForm = (
   });
 };
 
-/** A form to rename the Wishlist, in a dialog, or a sheet on a phone. */
 export const RenameDialog = ({
   wishlist,
   controller,

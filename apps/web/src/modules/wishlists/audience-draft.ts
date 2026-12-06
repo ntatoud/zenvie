@@ -7,10 +7,6 @@ import type {
 } from "@zenvie/contracts/wishlists/audience";
 import { AudienceKind } from "@zenvie/contracts/wishlists/audience";
 
-/**
- * An Audience as a form holds it: the kind, and the Circles and Friends a Some
- * names, kept while another kind is chosen so switching back loses no tick.
- */
 export const AudienceDraft = Schema.Struct({
   circleIds: Schema.Array(Schema.String),
   friendIds: Schema.Array(Schema.String),
@@ -31,7 +27,6 @@ export const namesSomebody = Schema.makeFilter(
   validationMessage("validation_audience_empty")
 );
 
-/** The draft of a new Wishlist: All Friends, the default. */
 export const ALL_FRIENDS_DRAFT: AudienceValues = {
   circleIds: [],
   friendIds: [],
@@ -47,7 +42,6 @@ export const draftOf = (audience: typeof OwnedAudience.Type): AudienceValues =>
       }
     : { ...ALL_FRIENDS_DRAFT, ...audience };
 
-/** What the API takes: a Some's ids, and none for another kind. */
 export const audienceOf = ({
   circleIds,
   friendIds,

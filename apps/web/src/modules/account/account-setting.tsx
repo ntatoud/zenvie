@@ -2,10 +2,6 @@ import type { ReactNode } from "react";
 
 import { SettingsRowControl, SettingsRowText } from "@zenvie/ui/settings-card";
 
-/**
- * A row of an `AccountSection`: what it is on the left, its value or control on the right, stacked on a phone.
- * `data-slot="field"` is what `SettingsCard` lays out as a row.
- */
 export const AccountSetting = ({
   children,
   description,

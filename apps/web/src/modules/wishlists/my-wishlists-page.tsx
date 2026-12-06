@@ -10,11 +10,6 @@ import { PageHeader } from "#/modules/app/page-header.tsx";
 import { CreateWishlistDialog } from "#/modules/wishlists/create-wishlist-dialog.tsx";
 import { WishlistsList } from "#/modules/wishlists/wishlists-list.tsx";
 
-/**
- * My Wishlists: every live Wishlist of the User's, and the dialog that creates
- * one. The header offers it once there is a Wishlist; before, the empty state
- * does.
- */
 export const MyWishlistsPage = () => {
   const create = useResponsiveDialogController();
 

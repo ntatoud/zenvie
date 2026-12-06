@@ -36,10 +36,6 @@ import {
 import { AudienceFields } from "#/modules/wishlists/audience-fields.tsx";
 import { renderCurrencyField } from "#/modules/wishlists/currency-field.tsx";
 
-/**
- * `NewWishlist` as the form holds it: an empty event date is none, and the
- * Audience a draft, All Friends unless changed.
- */
 const NewWishlistForm = Schema.Struct({
   ...NewWishlist.fields,
   audience: AudienceDraft,
@@ -93,11 +89,6 @@ const useCreateWishlistForm = () => {
   });
 };
 
-/**
- * The form that creates a Wishlist, in a dialog, or a sheet on a phone: a
- * name, a currency, an optional event date, and who sees it. Once created, the Wishlist
- * opens.
- */
 export const CreateWishlistDialog = ({
   controller,
 }: {

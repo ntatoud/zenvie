@@ -19,7 +19,6 @@ import { RemoveFriendDialog } from "#/modules/friends/remove-friend-dialog.tsx";
 // From the edge of the 36px icon button to its 16px dots: the menu ends level with the dots, not the padding.
 const DOTS_INSET = 10;
 
-/** What the User may do with a Friend: choose their Circles, or remove them behind a warning. */
 export const FriendMenu = ({
   edge = false,
   friend,

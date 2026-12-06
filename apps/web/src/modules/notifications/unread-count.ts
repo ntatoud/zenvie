@@ -9,7 +9,6 @@ const unreadCountOptions = api.notifications.unreadCount.queryOptions({
   staleTime: 0,
 });
 
-/** Above it, the badge shows `9+`. */
 const MOST_SHOWN = 9;
 
 /** What the badge shows for `count` unread Notifications: nothing for none. */
@@ -21,10 +20,6 @@ export const unreadBadgeText = (count: number): string | null => {
   return count > MOST_SHOWN ? `${MOST_SHOWN}+` : String(count);
 };
 
-/**
- * How many unread Notifications the User has, 0 until it loads or when it
- * fails. Focusing the window reads it again, and so does each navigation.
- */
 export const useUnreadCount = (): number => {
   const router = useRouter();
   const client = useQueryClient();

@@ -1,11 +1,9 @@
-/** How old a Notification is, by calendar day in the reader's time zone. */
 export type Age = "today" | "yesterday" | "week" | "earlier";
 
 const AGES = ["today", "yesterday", "week", "earlier"] as const;
 
 const DAYS_IN_A_WEEK = 7;
 
-/** The midnight `days` days before the day of `now`. */
 const midnightBefore = (now: Date, days: number) =>
   new Date(now.getFullYear(), now.getMonth(), now.getDate() - days);
 
@@ -21,11 +19,6 @@ const ageOf = (date: Date, now: Date): Age => {
   return date >= midnightBefore(now, DAYS_IN_A_WEEK) ? "week" : "earlier";
 };
 
-/**
- * `items`, newest first, split into today, yesterday, the 7 days before and
- * earlier, by the date `dateOf` reads; each keeps its order, and an empty one
- * is left out.
- */
 export const groupByAge = <Item>(
   items: readonly Item[],
   dateOf: (item: Item) => Date,

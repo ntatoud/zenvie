@@ -31,10 +31,6 @@ const NoHistory = () => (
   />
 );
 
-/**
- * The History of the Wishlist: its archived Wishes, most recently archived
- * first, each with its reason and Restore; with none, what History is for.
- */
 export const HistoryList = ({ wishlist }: { readonly wishlist: Wishlist }) => {
   const history = useQuery(
     api.wishlists.history.queryOptions({

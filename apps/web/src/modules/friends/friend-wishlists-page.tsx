@@ -6,7 +6,6 @@ import { usePageTitle } from "#/modules/app/use-page-title.ts";
 import { friendWishlistsQuery } from "#/modules/friends/friend-wishes.ts";
 import { FriendWishlists } from "#/modules/friends/friend-wishlists.tsx";
 
-/** A Friend's Wishlists, its tab titled with the Friend's name once it is read. */
 export const FriendWishlistsPage = ({
   handle,
 }: {

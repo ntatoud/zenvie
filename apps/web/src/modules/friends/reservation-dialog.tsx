@@ -35,7 +35,6 @@ const ReservationForm = Schema.Struct({
 
 const decode = Schema.decodeSync(ReservationForm);
 
-/** What the dialog needs of a Wish: a Friend's, or one of my Reservations. */
 type ReservableWish = Pick<FriendWish, "id" | "title"> & {
   readonly reservation: { readonly comment: string | null } | null;
 };

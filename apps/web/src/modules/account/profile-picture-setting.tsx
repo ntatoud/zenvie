@@ -34,7 +34,6 @@ const refusalOf = (file: File): string | null => {
   return file.size > MAX_PICKED_BYTES ? m.account_picture_too_large() : null;
 };
 
-/** The file as a `data:` URL, which the cropper and the canvas read. */
 const dataUrlOf = async (file: File) => {
   let binary = "";
 
@@ -45,12 +44,6 @@ const dataUrlOf = async (file: File) => {
   return `data:${file.type};base64,${btoa(binary)}`;
 };
 
-/**
- * The User's Profile picture, or their generated one. Change picks an image
- * from the device, refuses one too heavy or of another type, and opens the
- * crop of the one it keeps. With a picture, Edit opens a menu of Change and
- * Remove, which asks before it removes.
- */
 export const ProfilePictureSetting = ({
   user,
 }: {

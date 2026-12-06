@@ -22,7 +22,6 @@ import type { api } from "#/lib/api.ts";
 
 const decodeCircleInput = Schema.decodeSync(CircleInput);
 
-/** What a save of the name fails with: a create's errors, or a rename's. */
 type SaveFailure =
   | ProcedureFailure<typeof api.circles.create>
   | ProcedureFailure<typeof api.circles.rename>;

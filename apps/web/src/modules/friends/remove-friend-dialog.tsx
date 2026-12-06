@@ -159,11 +159,6 @@ const RemoveFriendBody = ({
   );
 };
 
-/**
- * Asks before ending the Friendship, saying which Reservations go with it.
- * Once removed, `onRemoved` runs before the Friend's Wishlist is forgotten:
- * a page showing it leaves first.
- */
 export const RemoveFriendDialog = ({
   controller,
   friend,

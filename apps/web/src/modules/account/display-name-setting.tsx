@@ -6,7 +6,6 @@ import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import { AccountSetting } from "#/modules/account/account-setting.tsx";
 import { DisplayNameDialog } from "#/modules/account/display-name-dialog.tsx";
 
-/** The User's display name, with Edit, which opens the form to change it. */
 export const DisplayNameSetting = ({
   user,
   valueClassName,

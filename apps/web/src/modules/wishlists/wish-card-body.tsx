@@ -6,7 +6,6 @@ import { formatPrice } from "@zenvie/i18n/format";
 import { linkDomain } from "#/modules/wishlists/wish-display.ts";
 import { WishImage } from "#/modules/wishlists/wish-image.tsx";
 
-/** What every Wish card shows of a Wish, whoever reads it. */
 interface WishContent {
   readonly imageUrl: string | null;
   readonly note: string | null;
@@ -18,7 +17,6 @@ interface WishContent {
 const linkClassName =
   "text-muted-foreground flex min-w-0 items-center gap-1 text-xs";
 
-/** The link domain of a Wish: a link of its own when `linkable`, text otherwise. */
 const WishLink = ({
   linkable,
   url,

@@ -5,7 +5,6 @@ import { useMutation } from "@zenvie/effect-query/use-mutation";
 import { api } from "#/lib/api.ts";
 import { invalidateOnSettled } from "#/lib/invalidate.ts";
 
-/** A Friend, by Handle, in a Circle, by id. */
 interface Membership {
   readonly handle: string;
   readonly id: string;

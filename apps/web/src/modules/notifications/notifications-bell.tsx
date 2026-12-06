@@ -7,7 +7,6 @@ import { buttonVariants } from "@zenvie/ui/button";
 import { UnreadBadge } from "#/modules/notifications/unread-badge.tsx";
 import { useUnreadCount } from "#/modules/notifications/unread-count.ts";
 
-/** The bell of the top bar, from `md`: Notifications, with the unread count. */
 export const NotificationsBell = () => {
   const count = useUnreadCount();
 

@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 
 import type { Circle } from "@zenvie/contracts/circles/circle";
-import type { Friend } from "@zenvie/contracts/friends/friend";
-import { failSubmit, schemaFormOptions, useAppForm } from "@zenvie/form";
+import { failSubmit } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 import { UiState } from "@zenvie/ui-state";
 import {
@@ -14,23 +13,14 @@ import {
   ResponsiveDialogTitle,
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
-import { Skeleton } from "@zenvie/ui/skeleton";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
-import { RetryAlert } from "#/modules/app/retry-alert.tsx";
+import { MembershipsBody } from "#/modules/circles/memberships-dialog.tsx";
+import type { MembershipsLoaded } from "#/modules/circles/memberships-dialog.tsx";
 import { useSaveMemberships } from "#/modules/circles/save-memberships.ts";
 import { friendOption } from "#/modules/friends/friend-option.tsx";
 
-const Members = Schema.Struct({ friends: Schema.Array(Schema.String) });
-
-interface Loaded {
-  readonly friends: readonly Friend[];
-  /** The Handles of the Friends in the Circle. */
-  readonly ticked: readonly string[];
-}
-
-/** The User's Friends, and which of them the Circle holds. */
 const useMembers = (circle: Circle) => {
   const friends = useQuery(api.friends.list.queryOptions());
 
@@ -44,19 +34,23 @@ const useMembers = (circle: Circle) => {
 
   const state = (() => {
     if (friends.isLoadingError || members.isLoadingError) {
-      return UiState.error<unknown, Loaded>(friends.error ?? members.error);
+      return UiState.error<unknown, MembershipsLoaded>(
+        friends.error ?? members.error
+      );
     }
 
     if (friends.data === undefined || members.data === undefined) {
-      return UiState.pending<Loaded, unknown>();
+      return UiState.pending<MembershipsLoaded, unknown>();
     }
 
     if (friends.data.length === 0) {
-      return UiState.empty<unknown, Loaded>();
+      return UiState.empty<unknown, MembershipsLoaded>();
     }
 
-    return UiState.success<Loaded, unknown>({
-      friends: friends.data,
+    return UiState.success<MembershipsLoaded, unknown>({
+      options: friends.data.map((friend) =>
+        friendOption(friend, friend.handle)
+      ),
       ticked: members.data.map(({ handle }) => handle),
     });
   })();
@@ -68,68 +62,6 @@ const useMembers = (circle: Circle) => {
   };
 };
 
-const MembersForm = ({
-  circle,
-  controller,
-  loaded,
-}: {
-  readonly circle: Circle;
-  readonly controller: ResponsiveDialogController;
-  readonly loaded: Loaded;
-}) => {
-  const save = useSaveMemberships((handle) => ({ handle, id: circle.id }), {
-    friendMayBeGone: true,
-  });
-
-  const { name } = circle;
-
-  const form = useAppForm({
-    ...schemaFormOptions(Members, { friends: loaded.ticked }),
-    onSubmit: async ({ value }) => {
-      // A Circle deleted elsewhere is no failure to retry: the dialog closes.
-      const outcome = await Effect.runPromise(
-        save(loaded.ticked, value.friends).pipe(
-          Effect.as("saved" as const),
-          Effect.catchTags(
-            { CircleNotFound: () => Effect.succeed("gone" as const) },
-            failSubmit(m.circles_members_failed({ name }))
-          )
-        )
-      );
-
-      controller.close();
-
-      if (outcome === "gone") {
-        toast.error(m.circles_gone());
-      } else {
-        toast.success(m.circles_members_saved({ name }));
-      }
-    },
-  });
-
-  const options = loaded.friends.map((friend) =>
-    friendOption(friend, friend.handle)
-  );
-
-  return (
-    <form.AppForm>
-      <form.Root className="flex flex-col gap-6">
-        <form.AppField name="friends">
-          {(field) => (
-            <field.Root>
-              <field.Label className="sr-only">{m.friends_title()}</field.Label>
-              <field.Checkboxes options={options} />
-            </field.Root>
-          )}
-        </form.AppField>
-        <form.DialogFooter>
-          <form.SubmitButton>{m.circles_members_save()}</form.SubmitButton>
-        </form.DialogFooter>
-      </form.Root>
-    </form.AppForm>
-  );
-};
-
 // Mounted only while the dialog is open: each opening reads who is in it.
 const CircleFriendsBody = ({
   circle,
@@ -138,37 +70,48 @@ const CircleFriendsBody = ({
   readonly circle: Circle;
   readonly controller: ResponsiveDialogController;
 }) => {
-  const { isFetching, retry, state } = useMembers(circle);
+  const query = useMembers(circle);
+  const saveMemberships = useSaveMemberships(
+    (handle) => ({ handle, id: circle.id }),
+    { friendMayBeGone: true }
+  );
   const { name } = circle;
 
-  return UiState.match(state, {
-    Empty: () => (
-      <p className="text-muted-foreground text-sm">
-        {m.circles_members_empty()}
-      </p>
-    ),
-    Error: () => (
-      <RetryAlert
-        isRetrying={isFetching}
-        message={m.circles_members_load_failed({ name })}
-        onRetry={retry}
-      />
-    ),
-    Pending: () => (
-      <>
-        <output className="sr-only">
-          {m.circles_members_loading({ name })}
-        </output>
-        <Skeleton aria-hidden="true" className="h-20 rounded-2xl" />
-      </>
-    ),
-    Success: ({ data }) => (
-      <MembersForm circle={circle} controller={controller} loaded={data} />
-    ),
-  });
+  const save = async (before: readonly string[], wanted: readonly string[]) => {
+    // A Circle deleted elsewhere is no failure to retry: the dialog closes.
+    const outcome = await Effect.runPromise(
+      saveMemberships(before, wanted).pipe(
+        Effect.as("saved" as const),
+        Effect.catchTags(
+          { CircleNotFound: () => Effect.succeed("gone" as const) },
+          failSubmit(m.circles_members_failed({ name }))
+        )
+      )
+    );
+
+    if (outcome === "gone") {
+      toast.error(m.circles_gone());
+    } else {
+      toast.success(m.circles_members_saved({ name }));
+    }
+  };
+
+  return (
+    <MembershipsBody
+      controller={controller}
+      query={query}
+      save={save}
+      words={{
+        empty: m.circles_members_empty(),
+        label: m.friends_title(),
+        loadFailed: m.circles_members_load_failed({ name }),
+        loading: m.circles_members_loading({ name }),
+        submit: m.circles_members_save(),
+      }}
+    />
+  );
 };
 
-/** All the User's Friends, those in the Circle ticked, to change and save. */
 export const CircleFriendsDialog = ({
   circle,
   controller,

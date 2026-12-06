@@ -19,7 +19,6 @@ import { invalidateOnSettled } from "#/lib/invalidate.ts";
 import { CircleNameDialog } from "#/modules/circles/circle-name-dialog.tsx";
 import { DeleteCircleDialog } from "#/modules/circles/delete-circle-dialog.tsx";
 
-/** Rename and delete the Circle. */
 export const CircleMenu = ({ circle }: { readonly circle: Circle }) => {
   // Each item opens its dialog, rendered outside the menu, through the
   // dialog's controller (ui-sdk: "Opening from a Menu Item").

@@ -19,7 +19,6 @@ import {
 } from "#/modules/wishlists/wish-form.ts";
 import type { WishContent } from "#/modules/wishlists/wish-form.ts";
 
-/** Whether the Friend adding a Secret Wish gives it, or leaves it free. */
 const Giving = Schema.Literals(["give", "inform"]);
 
 const [GIVE, INFORM] = Giving.literals;
@@ -32,13 +31,11 @@ const formValues = (wish: WishContent | null, currency: string) => ({
   giving: GIVE,
 });
 
-/** What the form submits: a Wish's fields, and whether the caller gives it. */
 export interface WishSubmission {
   readonly giving: boolean;
   readonly payload: typeof WishInput.Type;
 }
 
-/** The words of the dialog, which say what it adds or edits. */
 interface WishFormWords {
   readonly description?: string;
   readonly submit: string;
@@ -67,7 +64,6 @@ const useWishForm = ({
   });
 };
 
-/** How the form of a Wish reads and sends: its words, the giving choice, and the request. */
 export interface WishFormSetup {
   readonly offerGiving: boolean;
   readonly onSubmit: (
@@ -192,11 +188,6 @@ const WishForm = ({
   );
 };
 
-/**
- * Opened empty for `null`, with that Wish otherwise. `setup` gives, per Wish,
- * its words, whether it ends with the Secret Wish choice ("I'm giving it", the
- * default, or "Just so you know"), and its request (fails: SubmitFailedError).
- */
 export const WishFormDialog = <Wish extends WishContent>({
   controller,
   currency,

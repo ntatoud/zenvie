@@ -19,10 +19,6 @@ const encodeDataExport = Schema.encodeSync(Schema.toCodecJson(DataExport));
 
 const JSON_INDENT = 2;
 
-/**
- * Downloads the User's Data export, behind their password. It rejects as
- * `confirmedByPassword` does: a wrong password refuses the field `password`.
- */
 export const useDownloadDataExport = () => {
   const exportMyData = useMutation(api.me.export.mutationOptions());
 

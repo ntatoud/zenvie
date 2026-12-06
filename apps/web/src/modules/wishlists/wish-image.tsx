@@ -1,10 +1,6 @@
 import { RiGiftLine } from "@remixicon/react";
 import { useState } from "react";
 
-/**
- * The frame on top of a Wish card: its image, or a placeholder, so every card
- * has the same frame.
- */
 export const WishImage = ({ url }: { readonly url: string | null }) => {
   // A link to an image that no longer loads shows no image, not a broken one.
   // Kept by link, so a new link is tried again.

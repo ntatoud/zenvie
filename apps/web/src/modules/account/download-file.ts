@@ -1,4 +1,3 @@
-/** Hands the browser `text` to save as the file `fileName`. */
 export const downloadFile = (
   fileName: string,
   text: string,

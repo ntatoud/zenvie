@@ -28,13 +28,11 @@ const archivedWording = ({ ownerName, reason, wishTitle }: Archived) => {
   }
 };
 
-/** A Notification worded as one string: every kind but a shared Wishlist and a Secret Wish reserved. */
 type PlainNotification = Exclude<
   typeof Notification.Type,
   { readonly kind: "shared-wishlist" | "secret-wish-reserved" }
 >;
 
-/** What a Notification says, in the reader's Language. */
 export const wordingOf = (notification: PlainNotification) => {
   switch (notification.kind) {
     case "new-friend": {

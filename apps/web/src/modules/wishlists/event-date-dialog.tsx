@@ -57,10 +57,6 @@ const useEventDateForm = (
   });
 };
 
-/**
- * A form to set, change or clear the event date of the Wishlist, with the
- * themed date picker, in a dialog, or a sheet on a phone.
- */
 export const EventDateDialog = ({
   wishlist,
   controller,

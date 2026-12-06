@@ -21,7 +21,6 @@ import { api } from "#/lib/api.ts";
 import { cropToWebp } from "#/modules/account/crop-to-webp.ts";
 import { useUpdateCurrentUser } from "#/modules/auth/current-user.ts";
 
-/** Crops the image at `src`, uploads it, and hands the User their new picture. */
 const usePictureForm = (
   user: typeof User.Type,
   src: string | null,
@@ -64,7 +63,6 @@ export const ProfilePictureDialog = ({
   onClosed,
 }: {
   readonly user: typeof User.Type;
-  /** The picked image, as a `data:` URL; `null` once it is let go. */
   readonly src: string | null;
   readonly controller: ResponsiveDialogController;
   readonly onClosed: () => void;

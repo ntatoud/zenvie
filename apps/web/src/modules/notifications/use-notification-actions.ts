@@ -11,7 +11,6 @@ const options = {
   ...invalidateOnSettled(api.notifications.key()),
 };
 
-/** Marking read and deleting Notifications; each refreshes the list and the count. */
 export const useNotificationActions = () => ({
   markAllRead: useMutation(
     api.notifications.markAllRead.mutationOptions(options)

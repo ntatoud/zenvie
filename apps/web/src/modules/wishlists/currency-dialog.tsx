@@ -46,7 +46,6 @@ const useCurrencyForm = (
   });
 };
 
-/** A form to change the currency of the Wishlist, in a dialog, or a sheet on a phone. */
 export const CurrencyDialog = ({
   wishlist,
   controller,

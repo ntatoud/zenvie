@@ -1,8 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 
-import type { Circle } from "@zenvie/contracts/circles/circle";
-import { failSubmit, schemaFormOptions, useAppForm } from "@zenvie/form";
+import { failSubmit } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 import { UiState } from "@zenvie/ui-state";
 import {
@@ -13,27 +12,16 @@ import {
   ResponsiveDialogTitle,
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
-import { Skeleton } from "@zenvie/ui/skeleton";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
-import { RetryAlert } from "#/modules/app/retry-alert.tsx";
 import { circleOption } from "#/modules/circles/circle-option.ts";
+import { MembershipsBody } from "#/modules/circles/memberships-dialog.tsx";
+import type { MembershipsLoaded } from "#/modules/circles/memberships-dialog.tsx";
 import { useSaveMemberships } from "#/modules/circles/save-memberships.ts";
 import type { NamedFriend } from "#/modules/friends/named-friend.ts";
 
-const Memberships = Schema.Struct({ circles: Schema.Array(Schema.String) });
-
-interface Loaded {
-  readonly circles: readonly Circle[];
-  /** The ids of the Circles the Friend is in. */
-  readonly ticked: readonly string[];
-}
-
-/**
- * The User's Circles, and which of them hold the Friend: read from each
- * Circle's Friends, since no endpoint names a Friend's Circles.
- */
+// No endpoint names a Friend's Circles: they are read from each Circle's Friends.
 const useMemberships = (handle: string) => {
   const circles = useQuery(api.circles.list.queryOptions());
 
@@ -55,15 +43,15 @@ const useMemberships = (handle: string) => {
 
   const state = (() => {
     if (circles.isLoadingError || members.some((q) => q.isLoadingError)) {
-      return UiState.error<unknown, Loaded>(circles.error);
+      return UiState.error<unknown, MembershipsLoaded>(circles.error);
     }
 
     if (circles.data === undefined || members.some((q) => q.isPending)) {
-      return UiState.pending<Loaded, unknown>();
+      return UiState.pending<MembershipsLoaded, unknown>();
     }
 
     if (circles.data.length === 0) {
-      return UiState.empty<unknown, Loaded>();
+      return UiState.empty<unknown, MembershipsLoaded>();
     }
 
     const ticked = circles.data.flatMap((circle, index) =>
@@ -72,61 +60,14 @@ const useMemberships = (handle: string) => {
         : []
     );
 
-    return UiState.success<Loaded, unknown>({ circles: circles.data, ticked });
+    return UiState.success<MembershipsLoaded, unknown>({
+      options: circles.data.map(circleOption),
+      ticked,
+    });
   })();
 
   return { isFetching, retry, state };
 };
-
-const MembershipsForm = ({
-  controller,
-  friend,
-  loaded,
-}: {
-  readonly controller: ResponsiveDialogController;
-  readonly friend: NamedFriend;
-  readonly loaded: Loaded;
-}) => {
-  const save = useSaveMemberships((id) => ({ handle: friend.handle, id }));
-  const name = friend.displayName;
-
-  const form = useAppForm({
-    ...schemaFormOptions(Memberships, { circles: loaded.ticked }),
-    onSubmit: async ({ value }) => {
-      await Effect.runPromise(
-        save(loaded.ticked, value.circles).pipe(
-          Effect.catch(failSubmit(m.friends_circles_failed({ name })))
-        )
-      );
-      controller.close();
-      toast.success(m.friends_circles_saved({ name }));
-    },
-  });
-
-  const options = loaded.circles.map(circleOption);
-
-  return (
-    <form.AppForm>
-      <form.Root className="flex flex-col gap-6">
-        <form.AppField name="circles">
-          {(field) => (
-            <field.Root>
-              <field.Label className="sr-only">{m.circles_title()}</field.Label>
-              <field.Checkboxes options={options} />
-            </field.Root>
-          )}
-        </form.AppField>
-        <form.DialogFooter>
-          <form.SubmitButton>{m.friends_circles_save()}</form.SubmitButton>
-        </form.DialogFooter>
-      </form.Root>
-    </form.AppForm>
-  );
-};
-
-const NoCircle = () => (
-  <p className="text-muted-foreground text-sm">{m.friends_circles_none()}</p>
-);
 
 // Mounted only while the dialog is open: each opening reads who is where.
 const FriendCirclesBody = ({
@@ -136,30 +77,38 @@ const FriendCirclesBody = ({
   readonly controller: ResponsiveDialogController;
   readonly friend: NamedFriend;
 }) => {
-  const { isFetching, retry, state } = useMemberships(friend.handle);
+  const query = useMemberships(friend.handle);
+  const saveMemberships = useSaveMemberships((id) => ({
+    handle: friend.handle,
+    id,
+  }));
+  const name = friend.displayName;
 
-  return UiState.match(state, {
-    Empty: () => <NoCircle />,
-    Error: () => (
-      <RetryAlert
-        isRetrying={isFetching}
-        message={m.circles_load_failed()}
-        onRetry={retry}
-      />
-    ),
-    Pending: () => (
-      <>
-        <output className="sr-only">{m.circles_loading()}</output>
-        <Skeleton aria-hidden="true" className="h-20 rounded-2xl" />
-      </>
-    ),
-    Success: ({ data }) => (
-      <MembershipsForm controller={controller} friend={friend} loaded={data} />
-    ),
-  });
+  const save = async (before: readonly string[], wanted: readonly string[]) => {
+    await Effect.runPromise(
+      saveMemberships(before, wanted).pipe(
+        Effect.catch(failSubmit(m.friends_circles_failed({ name })))
+      )
+    );
+    toast.success(m.friends_circles_saved({ name }));
+  };
+
+  return (
+    <MembershipsBody
+      controller={controller}
+      query={query}
+      save={save}
+      words={{
+        empty: m.friends_circles_none(),
+        label: m.circles_title(),
+        loadFailed: m.circles_load_failed(),
+        loading: m.circles_loading(),
+        submit: m.friends_circles_save(),
+      }}
+    />
+  );
 };
 
-/** Which of the User's Circles hold the Friend, ticked, to change and save. */
 export const FriendCirclesDialog = ({
   controller,
   friend,

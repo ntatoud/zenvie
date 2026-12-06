@@ -40,7 +40,6 @@ const ReservedSkeleton = () => (
   </div>
 );
 
-/** The Wishes the User reserved on their Friends' Wishlists, one group per Friend. */
 export const ReservedPage = () => (
   <div className="flex flex-1 flex-col gap-6">
     <PageHeader title={m.reserved_title()} />

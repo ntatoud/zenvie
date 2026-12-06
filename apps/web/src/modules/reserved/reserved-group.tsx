@@ -8,7 +8,6 @@ import { ListCard } from "@zenvie/ui/list-card";
 
 import { ReservedItem } from "#/modules/reserved/reserved-item.tsx";
 
-/** My Reservations on one Friend's Wishes, under a link to their Wishlist. */
 export const ReservedGroup = ({
   group: { owner, reservations },
 }: {

@@ -49,7 +49,6 @@ const AGE_HEADINGS = {
   yesterday: m.notifications_group_yesterday,
 } satisfies Record<Age, () => string>;
 
-/** The Notifications of one age, under its heading. */
 const NotificationGroup = ({
   age,
   notifications,
@@ -88,10 +87,6 @@ const NotificationGroup = ({
   );
 };
 
-/**
- * The Notifications by age, as of their last fetch: a refetch, on each
- * navigation, moves them on.
- */
 const NotificationList = ({
   notifications,
 }: {
@@ -209,7 +204,6 @@ const NotificationsSkeleton = () => (
   </ListSkeleton>
 );
 
-/** The User's Notifications, newest first. */
 export const NotificationsPage = () => (
   <div className="flex flex-1 flex-col gap-6">
     <PageHeader action={<Actions />} title={m.notifications_title()} />

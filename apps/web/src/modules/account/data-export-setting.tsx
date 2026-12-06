@@ -32,10 +32,6 @@ const useDataExportForm = (controller: ResponsiveDialogController) => {
   });
 };
 
-/**
- * The Account row that downloads the User's Data export, behind a dialog that
- * says what the file holds and asks for the password again.
- */
 export const DataExportSetting = () => {
   const controller = useResponsiveDialogController();
   const form = useDataExportForm(controller);

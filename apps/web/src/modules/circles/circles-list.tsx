@@ -22,7 +22,6 @@ const MESSAGES = {
   refreshFailed: m.circles_refresh_failed,
 } satisfies QueryMessages;
 
-/** A Circle: tapping it opens its Friends, its menu renames or deletes it. */
 const CircleRow = ({ circle }: { readonly circle: Circle }) => {
   const friends = useResponsiveDialogController();
 
@@ -65,7 +64,6 @@ const CirclesSkeleton = () => (
   </div>
 );
 
-/** The User's Circles, each with how many Friends it holds, to open, and its menu. */
 export const CirclesList = () => (
   <ListQueryStates
     empty={<NoCircles />}

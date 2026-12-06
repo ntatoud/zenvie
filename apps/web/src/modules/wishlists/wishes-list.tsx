@@ -36,11 +36,6 @@ const NoWishes = ({ onAdd }: { readonly onAdd: () => Promise<void> }) => (
   />
 );
 
-/**
- * The Wishes of the Wishlist as cards, newest first, each with a menu of
- * `actions`; with none, an invitation to add the first one, which calls
- * `onAdd`.
- */
 export const WishesList = ({
   actions,
   wishlist,
