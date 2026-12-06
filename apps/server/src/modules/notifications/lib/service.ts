@@ -18,21 +18,24 @@ import { makeNotificationsQueries } from "#/modules/notifications/lib/queries.ts
 
 type Queries = Effect.Success<typeof makeNotificationsQueries>;
 
-/** A kind, the id of its subject, and what it is worded from. */
-type Subject =
-  | { readonly kind: "new-friend"; readonly subjectId: string }
+/** A kind about a Wish, and what it is worded from; its subject is the Wish. */
+export type WishSubject =
   | {
       readonly kind: "wish-changed" | "wish-deleted";
-      /** The Wish. */
-      readonly subjectId: string;
       readonly details: typeof WishDetails.Type;
     }
   | {
       readonly kind: "wish-archived";
+      readonly details: typeof WishArchivedDetails.Type;
+    };
+
+/** A kind, the id of its subject, and what it is worded from. */
+type Subject =
+  | { readonly kind: "new-friend"; readonly subjectId: string }
+  | (WishSubject & {
       /** The Wish. */
       readonly subjectId: string;
-      readonly details: typeof WishArchivedDetails.Type;
-    }
+    })
   | {
       readonly kind: "wishlist-deleted";
       /** The Wishlist. */

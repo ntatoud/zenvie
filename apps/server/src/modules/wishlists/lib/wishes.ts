@@ -2,10 +2,6 @@ import { Context, Effect, Layer, Option } from "effect";
 import { SqlClient } from "effect/sql";
 
 import type {
-  WishArchivedDetails,
-  WishDetails,
-} from "@zenvie/contracts/notifications/notification";
-import type {
   ArchivedWish,
   ArchiveReason,
 } from "@zenvie/contracts/wishlists/archived-wish";
@@ -15,6 +11,7 @@ import { WishlistNotFound } from "@zenvie/contracts/wishlists/wishlist";
 
 import { inTransaction } from "#/modules/database/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
+import type { WishSubject } from "#/modules/notifications/index.ts";
 import { makeReserverQueries } from "#/modules/wishlists/lib/reserver-queries.ts";
 import { makeWishQueries } from "#/modules/wishlists/lib/wish-queries.ts";
 
@@ -31,17 +28,6 @@ type ReservedWish = Option.Option.Value<
     ReturnType<Effect.Success<typeof makeReserverQueries>["reservedWish"]>
   >
 >;
-
-/** What the User who reserved a Wish is told of it. */
-type WishSubject =
-  | {
-      readonly kind: "wish-changed" | "wish-deleted";
-      readonly details: typeof WishDetails.Type;
-    }
-  | {
-      readonly kind: "wish-archived";
-      readonly details: typeof WishArchivedDetails.Type;
-    };
 
 /** What a reserver is told changed: the title, link, price or note. */
 const changed = (
@@ -108,9 +94,6 @@ export class Wishes extends Context.Service<
       const notifications = yield* Notifications;
       const sql = yield* SqlClient.SqlClient;
 
-      // The Wish `id` and who reserved it, as they are now.
-      const reservedWish = (id: string) => reservers.reservedWish(id);
-
       // Leaves the User who reserved the Wish `id` what `subject` says of it,
       // when `reserved` holds them.
       const tellReserver = (
@@ -135,7 +118,7 @@ export class Wishes extends Context.Service<
         id: string,
         input: typeof WishInput.Type
       ) {
-        const before = yield* reservedWish(id);
+        const before = yield* reservers.reservedWish(id);
 
         const wish = yield* queries
           .update({ id, ownerId }, input)
@@ -166,7 +149,7 @@ export class Wishes extends Context.Service<
         yield* tellReserver(
           ownerId,
           id,
-          yield* reservedWish(id),
+          yield* reservers.reservedWish(id),
           ({ ownerName }) => ({
             details: { ownerName, reason, wishTitle: wish.title },
             kind: "wish-archived",
@@ -187,7 +170,7 @@ export class Wishes extends Context.Service<
         yield* tellReserver(
           ownerId,
           id,
-          yield* reservedWish(id),
+          yield* reservers.reservedWish(id),
           ({ ownerName, title }) => ({
             details: { ownerName, wishTitle: title },
             kind: "wish-deleted",
