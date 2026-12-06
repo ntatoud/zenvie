@@ -38,7 +38,6 @@ const emptyDeleteMe: typeof DeleteMeInput.Encoded = { password: "" };
 
 type Refuse = (error: FieldRefusedError) => void;
 
-/** Waits for `downloading`, and shows why it failed while `stillShown`. */
 const settleDownload = async (
   downloading: Promise<void>,
   stillShown: () => boolean,
@@ -61,11 +60,6 @@ const settleDownload = async (
   }
 };
 
-/**
- * The Data export downloaded from the delete dialog. The deletion waits for
- * the one under way: deleting ends the Session it answers to. What it would
- * show is dropped once the dialog closes, so a reopened dialog starts clean.
- */
 const useDownloadBeforeDeleting = () => {
   const { download, isPending } = useDownloadDataExport();
   const underWay = useRef<Promise<void>>(null);
@@ -115,11 +109,6 @@ const useDeleteMeForm = (downloads: DownloadBeforeDeleting) => {
   });
 };
 
-/**
- * Downloads the Data export with the password typed for the deletion, which
- * it neither submits nor closes. A wrong password shows on the field, as the
- * deletion's would.
- */
 const DownloadMyDataButton = ({
   downloads,
   form,
@@ -148,7 +137,6 @@ const DownloadMyDataButton = ({
   </form.Subscribe>
 );
 
-/** What deleting oneself takes away, one line each. */
 const LostList = ({ handle }: { readonly handle: string }) => (
   <ul className="bg-muted/60 text-muted-foreground flex list-disc flex-col gap-2 rounded-2xl py-3 pr-3 pl-8 text-sm">
     <li>{m.account_delete_lost_wishlists()}</li>
@@ -166,7 +154,6 @@ const LostList = ({ handle }: { readonly handle: string }) => (
 const BACKUPS_URL =
   "https://neon.com/docs/postgres/backup-restore/history-window";
 
-/** When a deleted User's data leaves the backups too. */
 const BackupsNotice = () => (
   <p className="text-muted-foreground text-sm">
     {m.account_delete_backups()}{" "}
@@ -181,10 +168,6 @@ const BackupsNotice = () => (
   </p>
 );
 
-/**
- * The Account row that deletes the User, behind a dialog that says what is
- * lost and asks for the password again.
- */
 export const DeleteMeSetting = ({ handle }: { readonly handle: string }) => {
   const controller = useResponsiveDialogController();
   const downloads = useDownloadBeforeDeleting();
@@ -206,7 +189,6 @@ export const DeleteMeSetting = ({ handle }: { readonly handle: string }) => {
       </Button>
       <ResponsiveDialog
         controller={controller}
-        // Mounted while closed: each open starts with no password typed.
         onOpenChange={(open) => {
           downloads.forget();
 

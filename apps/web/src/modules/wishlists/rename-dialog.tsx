@@ -44,7 +44,6 @@ const useRenameForm = (
   });
 };
 
-/** A form to rename the Wishlist, in a dialog, or a sheet on a phone. */
 export const RenameDialog = ({
   wishlist,
   controller,
@@ -57,7 +56,6 @@ export const RenameDialog = ({
   return (
     <ResponsiveDialog
       controller={controller}
-      // Mounted while closed: each open starts from the Wishlist as it is now.
       onOpenChange={(open) => {
         if (open) {
           form.reset({ name: wishlist.name });

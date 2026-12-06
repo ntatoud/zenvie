@@ -19,7 +19,6 @@ import type {
   WishSubmission,
 } from "#/modules/wishlists/wish-form-dialog.tsx";
 
-/** The Friend's Wishlist a Secret Wish is added to, and its Owner's name. */
 export interface SecretWishTarget {
   readonly currency: string;
   readonly handle: string;
@@ -55,7 +54,6 @@ const useSecretWishMutation = (
     name: target.ownerName,
   });
 
-  // One branch picks the request, the choice and the words together.
   return (wish: SecretWish | null): WishFormSetup => {
     if (wish === null) {
       return {

@@ -13,7 +13,6 @@ import { invalidateOnSuccess, toastingFailure } from "#/lib/invalidate.ts";
 import { archivedBecause } from "#/modules/wishlists/archive-reasons.ts";
 import { WISH_KEYS } from "#/modules/wishlists/wishlist-mutations.ts";
 
-/** One archived Wish: its title, why and when it was archived, and Restore. */
 export const HistoryItem = ({
   wishlist,
   wish,

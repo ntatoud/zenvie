@@ -4,10 +4,6 @@ import type { ReactNode } from "react";
 
 import { SettingsCard } from "@zenvie/ui/settings-card";
 
-/**
- * A titled group of the Account page: its rows (`AccountSetting`) in one card.
- * `danger` draws it in the destructive color, for the rows that end the session or the account.
- */
 export const AccountSection = ({
   children,
   danger = false,

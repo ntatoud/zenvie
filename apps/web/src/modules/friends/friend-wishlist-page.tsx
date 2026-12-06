@@ -9,7 +9,6 @@ import {
 } from "#/modules/friends/friend-wishes.ts";
 import { FriendWishlist } from "#/modules/friends/friend-wishlist.tsx";
 
-/** A Friend's Wishlist, its tab titled with the Wishlist's name once it is read. */
 export const FriendWishlistPage = ({
   handle,
   wishlistId,
@@ -17,7 +16,6 @@ export const FriendWishlistPage = ({
   readonly handle: string;
   readonly wishlistId: string;
 }) => {
-  // The same query as the Wishlist's: read once.
   const friendWishlist = useQuery(friendWishlistQuery(handle, wishlistId));
 
   usePageTitle(

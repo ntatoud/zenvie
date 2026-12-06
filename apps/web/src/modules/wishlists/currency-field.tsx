@@ -15,7 +15,6 @@ const currencyOptions = () =>
     value: code,
   }));
 
-/** The currency of a Wishlist, searched by code or name: the children of its `form.AppField`. */
 export const renderCurrencyField = (field: FieldComponents): ReactElement => (
   <field.Root>
     <field.Label>{m.wishlists_currency_label()}</field.Label>

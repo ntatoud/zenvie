@@ -7,7 +7,6 @@ import { callApiInProcess } from "#/lib/in-process-api.ts";
 
 export interface InviteView {
   readonly inviter: typeof Inviter.Type;
-  /** Whether the signed-in User is already the inviter's Friend; `false` signed out. */
   readonly alreadyFriends: boolean;
 }
 

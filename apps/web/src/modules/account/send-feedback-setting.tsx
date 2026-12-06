@@ -7,7 +7,6 @@ import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import { AccountSetting } from "#/modules/account/account-setting.tsx";
 import { FeedbackDialog } from "#/modules/feedback/feedback-dialog.tsx";
 
-/** The row of Send feedback: a phone has no avatar menu, so it opens the dialog from here too. */
 export const SendFeedbackSetting = () => {
   const send = useResponsiveDialogController();
 

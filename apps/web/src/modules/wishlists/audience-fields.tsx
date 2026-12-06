@@ -24,7 +24,6 @@ interface Choices {
   readonly friends: readonly ReturnType<typeof friendOption>[];
 }
 
-/** The User's Circles and Friends, to tick for a Some. */
 const useChoices = () => {
   const circles = useQuery(api.circles.list.queryOptions());
   const friends = useQuery(api.friends.list.queryOptions());

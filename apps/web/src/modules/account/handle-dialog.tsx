@@ -59,10 +59,6 @@ const useHandleForm = (
   });
 };
 
-/**
- * The new Handle, in a dialog, or a sheet on a phone, which warns that the
- * old one is free for anyone at once before it saves.
- */
 export const HandleDialog = ({
   controller,
   user,
@@ -75,7 +71,6 @@ export const HandleDialog = ({
   return (
     <ResponsiveDialog
       controller={controller}
-      // Mounted while closed: each open starts from the Handle as it is now.
       onOpenChange={(open) => {
         if (open) {
           form.reset({ handle: user.handle });

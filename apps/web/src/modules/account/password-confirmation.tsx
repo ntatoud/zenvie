@@ -8,11 +8,6 @@ import { Button } from "@zenvie/ui/button";
 
 import { DEV_SIGN_IN_OFFERED } from "#/modules/auth/dev-sign-in.tsx";
 
-/**
- * Sends `request`, behind the User's password typed again in the field
- * `password`. A WrongPassword refuses that field; any other failure says
- * `failed`.
- */
 export const confirmedByPassword = async <A, E>(
   request: Effect.Effect<A, E | typeof WrongPassword.Type>,
   failed: string
@@ -31,11 +26,6 @@ export const confirmedByPassword = async <A, E>(
     )
   );
 
-/**
- * The User's password, typed again to confirm an action. A form maps it onto
- * its own `password` field, which `confirmedByPassword` refuses by that name.
- * Where Dev sign-in is offered, a button fills in the seeded Users' password.
- */
 export const PasswordConfirmationField = withFieldGroup({
   defaultValues: { password: "" },
   render: function render({ group }) {

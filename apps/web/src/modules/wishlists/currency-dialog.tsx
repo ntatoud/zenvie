@@ -46,7 +46,6 @@ const useCurrencyForm = (
   });
 };
 
-/** A form to change the currency of the Wishlist, in a dialog, or a sheet on a phone. */
 export const CurrencyDialog = ({
   wishlist,
   controller,
@@ -59,7 +58,6 @@ export const CurrencyDialog = ({
   return (
     <ResponsiveDialog
       controller={controller}
-      // Mounted while closed: each open starts from the Wishlist as it is now.
       onOpenChange={(open) => {
         if (open) {
           form.reset({ currency: wishlist.currency });

@@ -16,7 +16,6 @@ export const FriendPagePending = ({
   readonly label: string;
   readonly withMark?: boolean;
 }) => (
-  // The skeletons are hidden from a screen reader, which hears the status instead.
   <>
     <output className="sr-only">{label}</output>
     <div aria-hidden="true" className="flex flex-col gap-6">

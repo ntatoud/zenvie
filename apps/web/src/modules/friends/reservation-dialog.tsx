@@ -35,7 +35,6 @@ const ReservationForm = Schema.Struct({
 
 const decode = Schema.decodeSync(ReservationForm);
 
-/** What the dialog needs of a Wish: a Friend's, or one of my Reservations. */
 type ReservableWish = Pick<FriendWish, "id" | "title"> & {
   readonly reservation: { readonly comment: string | null } | null;
 };
@@ -143,7 +142,6 @@ export const ReservationDialog = ({
   return (
     <ResponsiveDialog
       controller={controller}
-      // Mounted while closed: each open starts from the comment as it is now.
       onOpenChange={(open) => {
         if (open) {
           form.reset(valuesOf(wish));

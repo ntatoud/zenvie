@@ -29,13 +29,7 @@ import { RenameDialog } from "#/modules/wishlists/rename-dialog.tsx";
 // From the edge of the 36px icon button to its 16px dots: the menu ends level with the dots, not the padding.
 const DOTS_INSET = 10;
 
-/**
- * Rename, set the event date of, change the currency of, choose who sees, and
- * delete the Wishlist.
- */
 export const WishlistMenu = ({ wishlist }: { readonly wishlist: Wishlist }) => {
-  // Each item opens its dialog, rendered outside the menu, through the
-  // dialog's controller (ui-sdk: "Opening from a Menu Item").
   const rename = useResponsiveDialogController();
   const eventDate = useResponsiveDialogController();
   const currency = useResponsiveDialogController();

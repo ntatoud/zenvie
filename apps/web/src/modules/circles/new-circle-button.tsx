@@ -9,7 +9,6 @@ import { api } from "#/lib/api.ts";
 import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import { CircleNameDialog } from "#/modules/circles/circle-name-dialog.tsx";
 
-/** A New Circle button that asks for the Circle's name, then creates it. */
 export const NewCircleButton = ({
   variant = "outline",
 }: {

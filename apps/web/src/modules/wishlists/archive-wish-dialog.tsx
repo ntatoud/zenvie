@@ -20,11 +20,6 @@ import {
 } from "#/modules/wishlists/archive-reasons.ts";
 import { WISH_KEYS } from "#/modules/wishlists/wishlist-mutations.ts";
 
-/**
- * Asks why the Owner archives the Wish the controller opens it with, one
- * button per reason: the button archives it. It then leaves the Wishes for
- * History.
- */
 export const ArchiveWishDialog = ({
   controller,
 }: {

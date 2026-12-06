@@ -45,7 +45,6 @@ const useDisplayNameForm = (
   });
 };
 
-/** A form to change the User's display name, in a dialog, or a sheet on a phone. */
 export const DisplayNameDialog = ({
   user,
   controller,
@@ -58,7 +57,6 @@ export const DisplayNameDialog = ({
   return (
     <ResponsiveDialog
       controller={controller}
-      // Mounted while closed: each open starts from the name as it is now.
       onOpenChange={(open) => {
         if (open) {
           form.reset({ displayName: user.displayName });

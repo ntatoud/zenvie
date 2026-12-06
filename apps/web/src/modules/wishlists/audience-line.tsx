@@ -5,7 +5,6 @@ import { cn } from "cn";
 import type { OwnedAudience } from "@zenvie/contracts/wishlists/audience";
 import { m } from "@zenvie/i18n/messages";
 
-/** How many Friends a Some lets in, each once, in words. */
 const someSummary = (friendCount: number): string =>
   friendCount === 1
     ? m.wishlists_audience_some_one()
@@ -31,13 +30,11 @@ const lineOf = (audience: typeof OwnedAudience.Type): Line => {
   };
 };
 
-/** Who sees the Wishlist, for its Owner: on its card and in its header. */
 export const AudienceLine = ({
   audience,
   className,
 }: {
   readonly audience: typeof OwnedAudience.Type;
-  /** Its text size, which differs on a card and on the page. */
   readonly className?: string;
 }) => {
   const { Icon, text } = lineOf(audience);

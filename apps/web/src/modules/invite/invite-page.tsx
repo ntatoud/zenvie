@@ -100,10 +100,6 @@ const SignInOrUp = ({ token }: { readonly token: string }) => {
   );
 };
 
-/**
- * An Invite link: who invites, then Accept for a signed-in User, or Sign in
- * and Sign up for a visitor. No Wish shows before the Friendship.
- */
 export const InvitePage = ({
   inviter,
   signedIn,
