@@ -15,7 +15,7 @@ import {
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
-import { refetchingOnSettled } from "#/lib/refetching.ts";
+import { invalidateOnSettled } from "#/lib/invalidate.ts";
 import { CircleNameDialog } from "#/modules/circles/circle-name-dialog.tsx";
 import { DeleteCircleDialog } from "#/modules/circles/delete-circle-dialog.tsx";
 
@@ -28,7 +28,7 @@ export const CircleMenu = ({ circle }: { readonly circle: Circle }) => {
 
   // Renamed, or found gone: either way the list is read again.
   const renaming = useMutation(
-    api.circles.rename.mutationOptions(refetchingOnSettled(api.circles.key()))
+    api.circles.rename.mutationOptions(invalidateOnSettled(api.circles.key()))
   );
 
   return (

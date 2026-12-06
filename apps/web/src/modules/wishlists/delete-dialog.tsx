@@ -16,7 +16,7 @@ import {
 import type { AlertDialogController } from "@zenvie/ui/alert-dialog";
 
 import { api } from "#/lib/api.ts";
-import { refetch, toastingFailure } from "#/lib/refetching.ts";
+import { invalidate, toastingFailure } from "#/lib/invalidate.ts";
 
 /**
  * Asks before deleting the Wishlist, which its Owner never sees again. Once
@@ -43,7 +43,7 @@ export const DeleteDialog = ({
         context.client.setQueryData(queryKey, (wishlists) =>
           wishlists?.filter((each) => each.id !== wishlist.id)
         );
-        await refetch(context, queryKey);
+        await invalidate(context, queryKey);
       },
     })
   );

@@ -5,7 +5,7 @@ import { m } from "@zenvie/i18n/messages";
 import type { Confirm } from "@zenvie/ui/alert-dialog";
 
 import { api } from "#/lib/api.ts";
-import { refetching, toastingFailure } from "#/lib/refetching.ts";
+import { invalidateOnSuccess, toastingFailure } from "#/lib/invalidate.ts";
 import { ConfirmDeleteDialog } from "#/modules/app/confirm-delete-dialog.tsx";
 import { WISH_KEYS } from "#/modules/wishlists/wishlist-mutations.ts";
 
@@ -14,7 +14,7 @@ export const useDeleteWish = (confirm: Confirm<OwnedWish>) => {
   const remove = useMutation(
     api.wishlists.deleteWish.mutationOptions({
       ...toastingFailure(m.wishes_delete_failed),
-      ...refetching(...WISH_KEYS),
+      ...invalidateOnSuccess(...WISH_KEYS),
     })
   );
 

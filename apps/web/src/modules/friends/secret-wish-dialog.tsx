@@ -7,7 +7,7 @@ import { m } from "@zenvie/i18n/messages";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
-import { refetching } from "#/lib/refetching.ts";
+import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import {
   isStaleRefusal,
   RESERVATION_KEYS,
@@ -34,7 +34,9 @@ const useSecretWishMutation = (
   controller: ResponsiveDialogController<SecretWish | null>
 ) => {
   const add = useMutation(
-    api.wishlists.addSecretWish.mutationOptions(refetching(...RESERVATION_KEYS))
+    api.wishlists.addSecretWish.mutationOptions(
+      invalidateOnSuccess(...RESERVATION_KEYS)
+    )
   );
 
   const edit = useMutation(
@@ -45,7 +47,7 @@ const useSecretWishMutation = (
           await settleStaleRefusal(error, context);
         }
       },
-      ...refetching(...RESERVATION_KEYS),
+      ...invalidateOnSuccess(...RESERVATION_KEYS),
     })
   );
 

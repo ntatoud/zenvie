@@ -13,7 +13,7 @@ import {
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
-import { refetch, toastingFailure } from "#/lib/refetching.ts";
+import { invalidate, toastingFailure } from "#/lib/invalidate.ts";
 import {
   ARCHIVE_REASONS,
   archiveChoice,
@@ -35,7 +35,7 @@ export const ArchiveWishDialog = ({
       ...toastingFailure(m.wishes_archive_failed),
       onSuccess: async (_data, _variables, _onMutateResult, context) => {
         controller.close();
-        await refetch(context, ...WISH_KEYS);
+        await invalidate(context, ...WISH_KEYS);
       },
     })
   );

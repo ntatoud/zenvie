@@ -25,7 +25,7 @@ import {
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
-import { refetch } from "#/lib/refetching.ts";
+import { invalidate } from "#/lib/invalidate.ts";
 import { letItSnow } from "#/modules/easter-egg/christmas/let-it-snow.ts";
 import {
   ALL_FRIENDS_DRAFT,
@@ -67,7 +67,7 @@ const useCreateWishlistForm = () => {
       onSuccess: async (_data, _variables, _onMutateResult, context) => {
         // A new Wishlist is a little celebration: it snows in the Christmas theme.
         letItSnow();
-        await refetch(context, api.wishlists.list.key());
+        await invalidate(context, api.wishlists.list.key());
       },
     })
   );

@@ -18,7 +18,7 @@ import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
-import { refetchingOnSettled, toastingFailure } from "#/lib/refetching.ts";
+import { invalidateOnSettled, toastingFailure } from "#/lib/invalidate.ts";
 import {
   RESERVATION_KEYS,
   useCancelReservation,
@@ -172,7 +172,7 @@ const DeletedItem = ({
     api.wishlists.dismissReservation.mutationOptions({
       ...toastingFailure(m.reserved_dismiss_failed),
       // Done or not, the Reservation may have changed meanwhile.
-      ...refetchingOnSettled(...RESERVATION_KEYS),
+      ...invalidateOnSettled(...RESERVATION_KEYS),
       onSuccess: () => {
         toast.success(m.reserved_dismissed_toast());
       },

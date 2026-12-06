@@ -6,7 +6,7 @@ import { Button } from "@zenvie/ui/button";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
-import { refetching } from "#/lib/refetching.ts";
+import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import { CircleNameDialog } from "#/modules/circles/circle-name-dialog.tsx";
 
 /** A New Circle button that asks for the Circle's name, then creates it. */
@@ -18,7 +18,7 @@ export const NewCircleButton = ({
   const dialog = useResponsiveDialogController();
 
   const create = useMutation(
-    api.circles.create.mutationOptions(refetching(api.circles.key()))
+    api.circles.create.mutationOptions(invalidateOnSuccess(api.circles.key()))
   );
 
   return (

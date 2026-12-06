@@ -2,7 +2,7 @@ import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import type { MutationOptions } from "@tanstack/react-query";
 import { describe, expect, it } from "vite-plus/test";
 
-import { refetching, refetchingOnSettled } from "#/lib/refetching.ts";
+import { invalidateOnSuccess, invalidateOnSettled } from "#/lib/invalidate.ts";
 
 const CIRCLES = ["circles"];
 const FRIENDS = ["friends"];
@@ -38,28 +38,28 @@ const staleAfter = async (
   );
 };
 
-describe("refetching after a mutation", () => {
+describe("invalidating after a mutation", () => {
   it("reads the given queries again once it succeeds", async () => {
     await expect(
-      staleAfter(succeeds, refetching(CIRCLES, FRIENDS))
+      staleAfter(succeeds, invalidateOnSuccess(CIRCLES, FRIENDS))
     ).resolves.toStrictEqual([CIRCLES, FRIENDS]);
   });
 
   it("reads nothing again when it fails", async () => {
     await expect(
-      staleAfter(fails, refetching(CIRCLES, FRIENDS))
+      staleAfter(fails, invalidateOnSuccess(CIRCLES, FRIENDS))
     ).resolves.toStrictEqual([]);
   });
 
   it("reads them again once it settles, done", async () => {
     await expect(
-      staleAfter(succeeds, refetchingOnSettled(WISHES))
+      staleAfter(succeeds, invalidateOnSettled(WISHES))
     ).resolves.toStrictEqual([WISHES]);
   });
 
   it("reads them again once it settles, failed", async () => {
     await expect(
-      staleAfter(fails, refetchingOnSettled(WISHES))
+      staleAfter(fails, invalidateOnSettled(WISHES))
     ).resolves.toStrictEqual([WISHES]);
   });
 });

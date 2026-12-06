@@ -14,7 +14,7 @@ import {
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
-import { refetching } from "#/lib/refetching.ts";
+import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 
 const decodeRename = Schema.decodeSync(Rename);
 
@@ -23,7 +23,9 @@ const useRenameForm = (
   controller: ResponsiveDialogController
 ) => {
   const rename = useMutation(
-    api.wishlists.rename.mutationOptions(refetching(api.wishlists.list.key()))
+    api.wishlists.rename.mutationOptions(
+      invalidateOnSuccess(api.wishlists.list.key())
+    )
   );
 
   return useAppForm({

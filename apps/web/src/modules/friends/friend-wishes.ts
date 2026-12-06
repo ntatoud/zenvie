@@ -19,7 +19,7 @@ import { m } from "@zenvie/i18n/messages";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
-import { refetch } from "#/lib/refetching.ts";
+import { invalidate } from "#/lib/invalidate.ts";
 
 /** The Wishes of a Friend's Wishlist, split by Reservation, each in its order. */
 export const splitByReservation = (wishes: readonly FriendWish[]) => ({
@@ -117,7 +117,7 @@ export const settleStaleRefusal = async (
   context: Pick<MutationFunctionContext, "client">
 ): Promise<void> => {
   toast.error(staleRefusalMessage(refusal));
-  await refetch(context, ...RESERVATION_KEYS);
+  await invalidate(context, ...RESERVATION_KEYS);
 };
 
 /**
@@ -136,7 +136,7 @@ export const useCancelReservation = () =>
       },
       onSuccess: async (_data, _variables, _onMutateResult, context) => {
         toast.success(m.friends_wish_cancelled_toast());
-        await refetch(context, ...RESERVATION_KEYS);
+        await invalidate(context, ...RESERVATION_KEYS);
       },
     })
   );

@@ -8,10 +8,10 @@ import { toast } from "@zenvie/ui/toast";
 
 /**
  * Reads the queries under each key again, from the context a mutation's
- * callbacks receive. For a callback that does more than refetch; one that
- * only refetches spreads `refetching` or `refetchingOnSettled` instead.
+ * callbacks receive. For a callback that does more; one that only
+ * invalidates spreads `invalidateOnSuccess` or `invalidateOnSettled` instead.
  */
-export const refetch = async (
+export const invalidate = async (
   { client }: Pick<MutationFunctionContext, "client">,
   ...keys: readonly QueryKey[]
 ): Promise<void> => {
@@ -29,11 +29,11 @@ type AnyMutationOptions = MutationOptions<unknown, unknown, unknown>;
  * The options of a mutation that reads the queries under each key again once
  * it succeeds, to spread into `mutationOptions`.
  */
-export const refetching = (
+export const invalidateOnSuccess = (
   ...keys: readonly QueryKey[]
 ): Pick<AnyMutationOptions, "onSuccess"> => ({
   onSuccess: async (_data, _variables, _onMutateResult, context) => {
-    await refetch(context, ...keys);
+    await invalidate(context, ...keys);
   },
 });
 
@@ -41,11 +41,11 @@ export const refetching = (
  * The options of a mutation that reads the queries under each key again once
  * it settles, done or failed: a failure may have changed some of them too.
  */
-export const refetchingOnSettled = (
+export const invalidateOnSettled = (
   ...keys: readonly QueryKey[]
 ): Pick<AnyMutationOptions, "onSettled"> => ({
   onSettled: async (_data, _error, _variables, _onMutateResult, context) => {
-    await refetch(context, ...keys);
+    await invalidate(context, ...keys);
   },
 });
 

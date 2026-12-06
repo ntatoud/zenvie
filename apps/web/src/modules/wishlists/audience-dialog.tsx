@@ -14,7 +14,7 @@ import {
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
-import { refetching } from "#/lib/refetching.ts";
+import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import {
   AudienceDraft,
   audienceOf,
@@ -39,7 +39,7 @@ const useAudienceForm = (
 ) => {
   const setAudience = useMutation(
     api.wishlists.setAudience.mutationOptions(
-      refetching(api.wishlists.list.key())
+      invalidateOnSuccess(api.wishlists.list.key())
     )
   );
 

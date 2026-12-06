@@ -15,7 +15,7 @@ import {
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
-import { refetching } from "#/lib/refetching.ts";
+import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import { renderCurrencyField } from "#/modules/wishlists/currency-field.tsx";
 
 const decodeChangeCurrency = Schema.decodeSync(ChangeCurrency);
@@ -26,7 +26,7 @@ const useCurrencyForm = (
 ) => {
   const change = useMutation(
     api.wishlists.changeCurrency.mutationOptions(
-      refetching(api.wishlists.list.key())
+      invalidateOnSuccess(api.wishlists.list.key())
     )
   );
 

@@ -22,7 +22,7 @@ import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
-import { refetch, refetching } from "#/lib/refetching.ts";
+import { invalidate, invalidateOnSuccess } from "#/lib/invalidate.ts";
 import {
   RESERVATION_KEYS,
   settleStaleRefusal,
@@ -51,14 +51,14 @@ const useReservationMutations = (controller: ResponsiveDialogController) => {
     api.wishlists.reserveWish.mutationOptions({
       onSuccess: async (_data, _variables, _onMutateResult, context) => {
         toast.success(m.friends_wish_reserved_toast());
-        await refetch(context, ...RESERVATION_KEYS);
+        await invalidate(context, ...RESERVATION_KEYS);
       },
     })
   );
 
   const edit = useMutation(
     api.wishlists.editReservation.mutationOptions(
-      refetching(...RESERVATION_KEYS)
+      invalidateOnSuccess(...RESERVATION_KEYS)
     )
   );
 

@@ -8,7 +8,7 @@ import { m } from "@zenvie/i18n/messages";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
-import { refetching } from "#/lib/refetching.ts";
+import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import { WishFormDialog } from "#/modules/wishlists/wish-form-dialog.tsx";
 import type {
   WishFormSetup,
@@ -18,11 +18,11 @@ import { WISH_KEYS } from "#/modules/wishlists/wishlist-mutations.ts";
 
 const useWishMutation = (wishlist: Wishlist) => {
   const add = useMutation(
-    api.wishlists.addWish.mutationOptions(refetching(...WISH_KEYS))
+    api.wishlists.addWish.mutationOptions(invalidateOnSuccess(...WISH_KEYS))
   );
 
   const edit = useMutation(
-    api.wishlists.editWish.mutationOptions(refetching(...WISH_KEYS))
+    api.wishlists.editWish.mutationOptions(invalidateOnSuccess(...WISH_KEYS))
   );
 
   return (wish: OwnedWish | null): WishFormSetup => {

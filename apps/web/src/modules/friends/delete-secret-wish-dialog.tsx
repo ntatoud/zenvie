@@ -8,7 +8,7 @@ import type { Confirm } from "@zenvie/ui/alert-dialog";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
-import { refetch, refetching } from "#/lib/refetching.ts";
+import { invalidate, invalidateOnSuccess } from "#/lib/invalidate.ts";
 import { ConfirmDeleteDialog } from "#/modules/app/confirm-delete-dialog.tsx";
 import {
   isStaleRefusal,
@@ -31,14 +31,14 @@ export const useDeleteSecretWish = (confirm: Confirm<SecretWish>) => {
       onError: async (error, _variables, _onMutateResult, context) => {
         if (isSecretWishReserved(error)) {
           toast.error(m.friends_secret_wish_reserved_by_other());
-          await refetch(context, ...RESERVATION_KEYS);
+          await invalidate(context, ...RESERVATION_KEYS);
         } else if (isStaleRefusal(error)) {
           await settleStaleRefusal(error, context);
         } else {
           toast.error(m.friends_secret_wish_delete_failed());
         }
       },
-      ...refetching(...RESERVATION_KEYS),
+      ...invalidateOnSuccess(...RESERVATION_KEYS),
     })
   );
 

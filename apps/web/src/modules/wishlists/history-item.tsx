@@ -9,7 +9,7 @@ import { m } from "@zenvie/i18n/messages";
 import { Button } from "@zenvie/ui/button";
 
 import { api } from "#/lib/api.ts";
-import { refetching, toastingFailure } from "#/lib/refetching.ts";
+import { invalidateOnSuccess, toastingFailure } from "#/lib/invalidate.ts";
 import { archivedBecause } from "#/modules/wishlists/archive-reasons.ts";
 import { WISH_KEYS } from "#/modules/wishlists/wishlist-mutations.ts";
 
@@ -24,7 +24,7 @@ export const HistoryItem = ({
   const restore = useMutation(
     api.wishlists.restoreWish.mutationOptions({
       ...toastingFailure(m.wishes_restore_failed),
-      ...refetching(...WISH_KEYS),
+      ...invalidateOnSuccess(...WISH_KEYS),
     })
   );
 
