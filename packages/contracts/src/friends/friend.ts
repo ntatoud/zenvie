@@ -37,7 +37,6 @@ export const Inviter = Schema.Struct({
   pictureHash: PictureHash,
 });
 
-/** Whose Invite link a token is, as anyone holding it may read. */
 export const Invite = Schema.Struct({ inviter: Inviter });
 
 /**

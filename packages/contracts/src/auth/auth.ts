@@ -4,12 +4,10 @@ import {
 } from "@yielded/auth/AuthContract";
 import { Schema } from "effect";
 
-/** What every Session carries about its User. */
 export const SessionClaims = Schema.Struct({
   displayName: Schema.String,
 });
 
-/** The name of yielded's group in the `Api`; the server's handlers use it too. */
 export const SESSION_GROUP = "session" as const;
 
 /**

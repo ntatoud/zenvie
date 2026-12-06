@@ -42,12 +42,10 @@ export const DEFAULT_PERMISSIONS = [
   "notifications:delete",
 ] as const;
 
-/** What each Role adds to the default Permissions. */
 export const ROLE_PERMISSIONS = {
   admin: ["users:list", "feature-flags:update"],
 } as const satisfies Record<typeof Role.Type, readonly string[]>;
 
-/** The right to one kind of action on one kind of thing: `resource:action`. */
 export const Permission = Schema.Literals([
   ...DEFAULT_PERMISSIONS,
   ...ROLE_PERMISSIONS.admin,
@@ -76,7 +74,6 @@ export class RequiredPermission extends Context.Service<
   typeof Permission.Type
 >()("@zenvie/contracts/auth/RequiredPermission") {}
 
-/** The annotations declaring an endpoint's Permission and OpenAPI description. */
 export const documented = (
   permission: typeof Permission.Type,
   description: string
