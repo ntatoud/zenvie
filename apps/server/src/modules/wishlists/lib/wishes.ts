@@ -2,6 +2,10 @@ import { Context, Effect, Layer, Option } from "effect";
 import { SqlClient } from "effect/sql";
 
 import type {
+  WishArchivedDetails,
+  WishDetails,
+} from "@zenvie/contracts/notifications/notification";
+import type {
   ArchivedWish,
   ArchiveReason,
 } from "@zenvie/contracts/wishlists/archived-wish";
@@ -27,6 +31,17 @@ type ReservedWish = Option.Option.Value<
     ReturnType<Effect.Success<typeof makeReserverQueries>["reservedWish"]>
   >
 >;
+
+/** What the User who reserved a Wish is told of it. */
+type WishSubject =
+  | {
+      readonly kind: "wish-changed" | "wish-deleted";
+      readonly details: typeof WishDetails.Type;
+    }
+  | {
+      readonly kind: "wish-archived";
+      readonly details: typeof WishArchivedDetails.Type;
+    };
 
 /** What a reserver is told changed: the title, link, price or note. */
 const changed = (
@@ -96,6 +111,25 @@ export class Wishes extends Context.Service<
       // The Wish `id` and who reserved it, as they are now.
       const reservedWish = (id: string) => reservers.reservedWish(id);
 
+      // Leaves the User who reserved the Wish `id` what `subject` says of it,
+      // when `reserved` holds them.
+      const tellReserver = (
+        ownerId: string,
+        id: string,
+        reserved: Option.Option<ReservedWish>,
+        subject: (reserved: ReservedWish) => WishSubject
+      ) =>
+        Option.match(reserved, {
+          onNone: () => Effect.void,
+          onSome: (wish) =>
+            notifications.leave({
+              ...subject(wish),
+              causedBy: ownerId,
+              subjectId: id,
+              userId: wish.reserverId,
+            }),
+        });
+
       const edit = Effect.fn("Wishes.edit")(function* edit(
         ownerId: string,
         id: string,
@@ -107,18 +141,15 @@ export class Wishes extends Context.Service<
           .update({ id, ownerId }, input)
           .pipe(Effect.flatMap(wishFound));
 
-        if (Option.isSome(before) && changed(before.value, wish)) {
-          yield* notifications.leave({
-            causedBy: ownerId,
-            details: {
-              ownerName: before.value.ownerName,
-              wishTitle: wish.title,
-            },
+        yield* tellReserver(
+          ownerId,
+          id,
+          before.pipe(Option.filter((reserved) => changed(reserved, wish))),
+          ({ ownerName }) => ({
+            details: { ownerName, wishTitle: wish.title },
             kind: "wish-changed",
-            subjectId: id,
-            userId: before.value.reserverId,
-          });
-        }
+          })
+        );
 
         return wish;
       }, inTransaction(sql));
@@ -132,21 +163,15 @@ export class Wishes extends Context.Service<
           .archive({ id, ownerId }, reason)
           .pipe(Effect.flatMap(wishFound));
 
-        const reserved = yield* reservedWish(id);
-
-        if (Option.isSome(reserved)) {
-          yield* notifications.leave({
-            causedBy: ownerId,
-            details: {
-              ownerName: reserved.value.ownerName,
-              reason,
-              wishTitle: wish.title,
-            },
+        yield* tellReserver(
+          ownerId,
+          id,
+          yield* reservedWish(id),
+          ({ ownerName }) => ({
+            details: { ownerName, reason, wishTitle: wish.title },
             kind: "wish-archived",
-            subjectId: id,
-            userId: reserved.value.reserverId,
-          });
-        }
+          })
+        );
 
         return wish;
       }, inTransaction(sql));
@@ -159,20 +184,15 @@ export class Wishes extends Context.Service<
           .softDelete({ id, ownerId })
           .pipe(Effect.flatMap(wishFound));
 
-        const reserved = yield* reservedWish(id);
-
-        if (Option.isSome(reserved)) {
-          yield* notifications.leave({
-            causedBy: ownerId,
-            details: {
-              ownerName: reserved.value.ownerName,
-              wishTitle: reserved.value.title,
-            },
+        yield* tellReserver(
+          ownerId,
+          id,
+          yield* reservedWish(id),
+          ({ ownerName, title }) => ({
+            details: { ownerName, wishTitle: title },
             kind: "wish-deleted",
-            subjectId: id,
-            userId: reserved.value.reserverId,
-          });
-        }
+          })
+        );
       }, inTransaction(sql));
 
       return Wishes.of({

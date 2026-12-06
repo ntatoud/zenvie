@@ -91,7 +91,7 @@ const isVisible = (eb: NotificationsTable) =>
  * which a new Friend reads live and the other kinds keep in `details`.
  */
 const NotificationRow = Schema.Struct({
-  details: Schema.Unknown,
+  details: Schema.Record(Schema.String, Schema.Unknown),
   id: Schema.String,
   kind: Schema.String,
   read: Schema.Boolean,
@@ -102,10 +102,7 @@ const decodeNotification = Schema.decodeUnknownEffect(Notification);
 
 /** The row as the contract's Notification: its details spread into it. */
 const toNotification = ({ details, ...row }: typeof NotificationRow.Type) =>
-  decodeNotification({
-    ...row,
-    ...(typeof details === "object" ? details : {}),
-  });
+  decodeNotification({ ...row, ...details });
 
 const OwnedNotification = Schema.Struct({
   id: Schema.String,
@@ -183,7 +180,7 @@ export const makeNotificationsQueries = Effect.gen(
               "notifications.kind",
               "notifications.updatedAt",
               sql<boolean>`notifications.read_at is not null`.as("read"),
-              sql`case when users.id is null then notifications.details else jsonb_build_object('friend', jsonb_build_object('id', users.id, 'displayName', users.display_name, 'handle', users.handle, 'pictureHash', users.picture_hash)) end`.as(
+              sql`case when users.id is null then coalesce(notifications.details, '{}'::jsonb) else jsonb_build_object('friend', jsonb_build_object('id', users.id, 'displayName', users.display_name, 'handle', users.handle, 'pictureHash', users.picture_hash)) end`.as(
                 "details"
               ),
             ])

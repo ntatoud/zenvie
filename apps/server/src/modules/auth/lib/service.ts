@@ -234,23 +234,19 @@ const deleteMe = Effect.fn("Users.deleteMe")(function* deleteMe(
 ) {
   yield* confirmPassword(auth, user, password);
 
-  yield* queries.reserversOf(user.id).pipe(
-    Effect.flatMap(
-      Effect.forEach(
-        (userId) =>
-          notifications.leave({
-            causedBy: user.id,
-            details: { friendName: user.displayName },
-            kind: "friend-left",
-            subjectId: user.id,
-            userId,
-          }),
-        { discard: true }
-      )
-    ),
-    Effect.andThen(queries.deleteUser(user.id)),
-    inTransaction(sql)
-  );
+  yield* Effect.gen(function* leaveAndDelete() {
+    for (const userId of yield* queries.reserversOf(user.id)) {
+      yield* notifications.leave({
+        causedBy: user.id,
+        details: { friendName: user.displayName },
+        kind: "friend-left",
+        subjectId: user.id,
+        userId,
+      });
+    }
+
+    yield* queries.deleteUser(user.id);
+  }).pipe(inTransaction(sql));
 
   yield* auth.signOut.pipe(Effect.orDie);
 });
