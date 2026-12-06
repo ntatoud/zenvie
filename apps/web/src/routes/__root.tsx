@@ -24,8 +24,10 @@ const REGISTER_SERVICE_WORKER = `navigator.serviceWorker?.register("/sw.js", { u
 export const Route = createRootRouteWithContext<RouterContext>()({
   // The current User, or `null`: read on the server for the first page, then
   // kept in the query cache until a Sign-in or a Sign-up drops it. The Feature
-  // flags never hold a navigation back; with none read yet, a failed read
-  // turns every flag off rather than failing the page (ADR 0008).
+  // flags never hold a navigation back: in the browser, the cached ones, or
+  // every flag off with none (the server's read failed), while they are read
+  // again for the next navigation. The server waits for them, and turns every
+  // flag off when the read fails rather than failing the page (ADR 0008).
   beforeLoad: async ({ context }) => {
     const [currentUser, featureFlags] = await Promise.all([
       context.queryClient.query({
