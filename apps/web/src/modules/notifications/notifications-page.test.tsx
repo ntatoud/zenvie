@@ -75,6 +75,21 @@ const sharedWishlist = (handle: string, name: string): NotificationJson => ({
   wishlist: { id: WISHLIST_ID, name },
 });
 
+/** An unread Notification that `reserver` reserved the reader's Secret Wish on @alice's Wishlist. */
+const secretWishReserved = (reserver: string): NotificationJson => ({
+  ...unread(10),
+  kind: "secret-wish-reserved",
+  owner: { handle: "alice" },
+  reserver: {
+    displayName: reserver,
+    handle: reserver,
+    id: `0196f0c4-0000-7000-8000-${hexOf(reserver)}`,
+    pictureHash: null,
+  },
+  wish: { title: "Concert tickets" },
+  wishlistId: WISHLIST_ID,
+});
+
 interface Sent {
   readonly method: string;
   readonly path: string;
@@ -334,6 +349,36 @@ describe("the Notifications page", () => {
         {
           method: "POST",
           path: `/api/notifications/${unread(9).id}/read`,
+        },
+      ]);
+    });
+  });
+
+  it("words a Secret Wish reserved, marks it read and opens its Wishlist", async () => {
+    const sent = serve([secretWishReserved("bob")]);
+    const router = await renderPage();
+
+    const row = item(
+      "@bob reserved your Secret Wish Concert tickets for @alice"
+    );
+
+    await expect
+      .element(row.getByRole("emphasis"))
+      .toHaveTextContent("Concert tickets");
+
+    await row.getByRole("link").click();
+
+    await expect
+      .element(page.getByRole("heading", { name: "Wishlist page" }))
+      .toBeVisible();
+    expect(router.state.location.pathname).toBe(
+      `/friends/alice/${WISHLIST_ID}`
+    );
+    await vi.waitFor(() => {
+      expect(sent).toStrictEqual([
+        {
+          method: "POST",
+          path: `/api/notifications/${secretWishReserved("bob").id}/read`,
         },
       ]);
     });

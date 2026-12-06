@@ -17,6 +17,7 @@ import { WishNotFound } from "@zenvie/contracts/wishlists/wish";
 
 import { inTransaction } from "#/modules/database/index.ts";
 import { Friends } from "#/modules/friends/index.ts";
+import { Notifications } from "#/modules/notifications/index.ts";
 import { makeReservationQueries } from "#/modules/wishlists/lib/reservation-queries.ts";
 
 type Reservation = typeof MyReservation.Type;
@@ -98,6 +99,7 @@ type Queries = Effect.Success<typeof makeReservationQueries>;
 interface Deps {
   readonly queries: Queries;
   readonly friends: Friends["Service"];
+  readonly notifications: Notifications["Service"];
 }
 
 /**
@@ -180,7 +182,22 @@ const reserve = Effect.fn("Reservations.reserve")(function* reserve(
     wishId,
   });
 
-  return yield* Effect.fromOption(inserted, () => WishAlreadyReserved.make({}));
+  const reservation = yield* Effect.fromOption(inserted, () =>
+    WishAlreadyReserved.make({})
+  );
+
+  // A Secret Wish's creator learns another Friend reserved it; `leave` skips
+  // the creator's own Reservation. The Owner never added one, so never hears.
+  if (wish.addedById !== null) {
+    yield* deps.notifications.leave({
+      causedBy: userId,
+      kind: "secret-wish-reserved",
+      subjectId: wishId,
+      userId: wish.addedById,
+    });
+  }
+
+  return reservation;
 });
 
 const editComment = Effect.fn("Reservations.editComment")(function* editComment(
@@ -293,6 +310,7 @@ export class Reservations extends Context.Service<
     Effect.gen(function* layer() {
       const deps = {
         friends: yield* Friends,
+        notifications: yield* Notifications,
         queries: yield* makeReservationQueries,
       };
 
@@ -312,5 +330,5 @@ export class Reservations extends Context.Service<
         }),
       });
     })
-  ).pipe(Layer.provide(Friends.layer));
+  ).pipe(Layer.provide([Friends.layer, Notifications.layer]));
 }

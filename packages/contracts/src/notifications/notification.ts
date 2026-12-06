@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { Inviter } from "#/friends/friend.ts";
+import { PictureHash } from "#/profile-pictures/profile-picture.ts";
 import { ArchiveReason } from "#/wishlists/archived-wish.ts";
 
 /** The kinds of Notification, which the server stores as they are. */
@@ -13,7 +13,19 @@ export const NotificationKind = Schema.Literals([
   "reservations-cancelled",
   "friend-left",
   "shared-wishlist",
+  "secret-wish-reserved",
 ]);
+
+/**
+ * Another User a Notification is about, with the hash of their Profile picture
+ * (`null` for none).
+ */
+const OtherUser = Schema.Struct({
+  displayName: Schema.String,
+  handle: Schema.String,
+  id: Schema.String,
+  pictureHash: PictureHash,
+});
 
 const notificationFields = {
   id: Schema.String,
@@ -25,7 +37,7 @@ const notificationFields = {
 /** The User is now Friends with `friend`: one of them accepted the other's Invite link. */
 export const NewFriendNotification = Schema.Struct({
   ...notificationFields,
-  friend: Inviter,
+  friend: OtherUser,
   kind: NotificationKind.pick(["new-friend"]),
 });
 
@@ -100,8 +112,21 @@ export const FriendLeftNotification = Schema.Struct({
 export const SharedWishlistNotification = Schema.Struct({
   ...notificationFields,
   kind: NotificationKind.pick(["shared-wishlist"]),
-  owner: Inviter,
+  owner: OtherUser,
   wishlist: Schema.Struct({ id: Schema.String, name: Schema.String }),
+});
+
+/**
+ * Another Friend, `reserver`, reserved a Secret Wish the User added to
+ * `owner`'s Wishlist. Read live, like a new Friend; opens that Wishlist.
+ */
+export const SecretWishReservedNotification = Schema.Struct({
+  ...notificationFields,
+  kind: NotificationKind.pick(["secret-wish-reserved"]),
+  owner: Schema.Struct({ handle: Schema.String }),
+  reserver: OtherUser,
+  wish: Schema.Struct({ title: Schema.String }),
+  wishlistId: Schema.String,
 });
 
 // Plain structs, not classes: the web app words each kind in the reader's
@@ -116,6 +141,7 @@ export const Notification = Schema.Union([
   ReservationsCancelledNotification,
   FriendLeftNotification,
   SharedWishlistNotification,
+  SecretWishReservedNotification,
 ]);
 
 /** How many unread Notifications the User can see. */
