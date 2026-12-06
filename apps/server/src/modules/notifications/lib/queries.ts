@@ -11,6 +11,7 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { seenBy } from "#/modules/audiences/index.ts";
 import { countColumn, db, makeCountRows } from "#/modules/database/index.ts";
+import { reserverIdOf } from "#/modules/reservations/index.ts";
 
 type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;
 
@@ -73,11 +74,12 @@ const reservesSecretWish = (eb: NotificationsTable) =>
     eb
       .selectFrom("wishes")
       .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
-      .innerJoin("reservations", "reservations.wishId", "wishes.id")
       .select("wishes.id")
       .whereRef("wishes.id", "=", "notifications.subjectId")
       .whereRef("wishes.addedById", "=", "notifications.userId")
-      .whereRef("reservations.userId", "<>", "notifications.userId")
+      .where((wish) =>
+        wish("notifications.userId", "<>", reserverIdOf(wish.ref("wishes.id")))
+      )
       .where("wishes.deletedAt", "is", null)
       .where("wishlists.deletedAt", "is", null)
       .where((wish) =>
@@ -94,12 +96,10 @@ const reservesSecretWish = (eb: NotificationsTable) =>
 
 /** Whether the Notification's User still holds a Reservation on the Wish `subjectId`. */
 const holdsReservation = (eb: NotificationsTable) =>
-  eb.exists(
-    eb
-      .selectFrom("reservations")
-      .select("reservations.wishId")
-      .whereRef("reservations.wishId", "=", "notifications.subjectId")
-      .whereRef("reservations.userId", "=", "notifications.userId")
+  eb(
+    "notifications.userId",
+    "=",
+    reserverIdOf(eb.ref("notifications.subjectId"))
   );
 
 /**
@@ -292,11 +292,10 @@ export const makeNotificationsQueries = Effect.gen(
             )
             .leftJoin("wishlists as hosted", "hosted.id", "wishes.wishlistId")
             .leftJoin("users as hosts", "hosts.id", "hosted.ownerId")
-            .leftJoin("reservations", "reservations.wishId", "wishes.id")
-            .leftJoin(
-              "users as reservers",
-              "reservers.id",
-              "reservations.userId"
+            .leftJoin("users as reservers", (join) =>
+              join.on((eb) =>
+                eb("reservers.id", "=", reserverIdOf(eb.ref("wishes.id")))
+              )
             )
             .select([
               "notifications.id",

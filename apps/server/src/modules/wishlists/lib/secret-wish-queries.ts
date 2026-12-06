@@ -6,6 +6,10 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 import { seenBy } from "#/modules/audiences/index.ts";
 import { db } from "#/modules/database/index.ts";
 import {
+  makeReservationQueries,
+  makeReserverQueries,
+} from "#/modules/reservations/index.ts";
+import {
   SecretWishRow,
   secretWishesWithReservation,
 } from "#/modules/wishlists/lib/friend-wishlist-queries.ts";
@@ -53,18 +57,6 @@ const makeSecretWishReadQueries = Effect.gen(
       },
     });
 
-    const reserverOf = SqlSchema.findOneOption({
-      Request: Schema.String,
-      Result: Schema.Struct({ userId: Schema.String }),
-      execute: (wishId) =>
-        execute(
-          db
-            .selectFrom("reservations")
-            .select("userId")
-            .where("wishId", "=", wishId)
-        ),
-    });
-
     const secretWish = SqlSchema.findOne({
       Request: Schema.String,
       Result: SecretWishRow,
@@ -75,7 +67,7 @@ const makeSecretWishReadQueries = Effect.gen(
     return {
       addedBy: (byCreator: typeof ByCreator.Type, locked: boolean) =>
         addedBy({ ...byCreator, locked }).pipe(Effect.orDie),
-      reserverOf: (wishId: string) => reserverOf(wishId).pipe(Effect.orDie),
+      reserverOf: (yield* makeReserverQueries).reserverOf,
       secretWish: (wishId: string) => secretWish(wishId).pipe(Effect.orDie),
     };
   }
@@ -85,6 +77,7 @@ const makeSecretWishReadQueries = Effect.gen(
 const makeSecretWishWriteQueries = Effect.gen(
   function* makeSecretWishWriteQueries() {
     const execute = yield* executor;
+    const reservations = yield* makeReservationQueries;
 
     const insert = SqlSchema.findOne({
       Request: Schema.Struct({
@@ -97,16 +90,6 @@ const makeSecretWishWriteQueries = Effect.gen(
         execute(db.insertInto("wishes").values(values).returning("id")),
     });
 
-    const reserve = SqlSchema.void({
-      Request: ByCreator,
-      execute: ({ userId, wishId }) =>
-        execute(
-          db
-            .insertInto("reservations")
-            .values({ comment: null, userId, wishId })
-        ),
-    });
-
     const update = SqlSchema.findOneOption({
       Request: Schema.Struct({ ...ByCreator.fields, content: Content }),
       Result: Schema.Struct({ id: Schema.String }),
@@ -116,25 +99,14 @@ const makeSecretWishWriteQueries = Effect.gen(
         ),
     });
 
-    // Its creator's own Reservation goes with it: no trace of what they
-    // deleted themselves.
     const softDelete = SqlSchema.void({
       Request: ByCreator,
       execute: (byCreator) =>
         execute(
-          db
-            .deleteFrom("reservations")
-            .where("wishId", "=", byCreator.wishId)
-            .where("userId", "=", byCreator.userId)
-        ).pipe(
-          Effect.andThen(
-            execute(
-              liveAddedBy(byCreator).set({
-                deletedAt: new Date(),
-                updatedAt: new Date(),
-              })
-            )
-          )
+          liveAddedBy(byCreator).set({
+            deletedAt: new Date(),
+            updatedAt: new Date(),
+          })
         ),
     });
 
@@ -148,10 +120,13 @@ const makeSecretWishWriteQueries = Effect.gen(
           Effect.map(({ id }) => id),
           Effect.orDie
         ),
-      reserve: (byCreator: typeof ByCreator.Type) =>
-        reserve(byCreator).pipe(Effect.orDie),
+      reserve: reservations.reserveNew,
+      // Its creator's own Reservation goes first: no trace of what they
+      // deleted themselves.
       softDelete: (byCreator: typeof ByCreator.Type) =>
-        softDelete(byCreator).pipe(Effect.orDie),
+        reservations
+          .remove(byCreator)
+          .pipe(Effect.andThen(softDelete(byCreator)), Effect.orDie),
       update: (
         byCreator: typeof ByCreator.Type,
         content: typeof Content.Type

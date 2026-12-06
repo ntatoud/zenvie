@@ -12,7 +12,7 @@ import { WishlistNotFound } from "@zenvie/contracts/wishlists/wishlist";
 import { inTransaction } from "#/modules/database/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
 import type { WishSubject } from "#/modules/notifications/index.ts";
-import { makeReserverQueries } from "#/modules/wishlists/lib/reserver-queries.ts";
+import { makeReserverQueries } from "#/modules/reservations/index.ts";
 import { makeWishQueries } from "#/modules/wishlists/lib/wish-queries.ts";
 
 type WishlistMissing = typeof WishlistNotFound.Type;
