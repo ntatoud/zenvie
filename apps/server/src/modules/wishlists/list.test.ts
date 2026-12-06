@@ -5,16 +5,14 @@ import { afterAll, describe, expect, it } from "vite-plus/test";
 import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 
 import {
-  apiRequest,
-  cookiesOf,
-  signUpRequest,
+  bodyOf,
+  callAs,
+  signUpNext,
+  statusOf,
   testApp,
   TestDatabase,
 } from "#/modules/testing/index.ts";
-
-const decodeList = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(ListedWishlist))
-);
+import type { TestUser as Caller } from "#/modules/testing/index.ts";
 
 // One memo map: the handler and `database` share one PGlite database, so a
 // test can seed Wishlists with the dates and deletions create cannot set.
@@ -24,27 +22,7 @@ const handler = testApp(TestDatabase, { memoMap });
 
 const database = ManagedRuntime.make(TestDatabase, { memoMap });
 
-let users = 0;
-
-interface Caller {
-  readonly email: string;
-  readonly session: string;
-}
-
-const signUp = async (): Promise<Caller> => {
-  users += 1;
-  const email = `lister${users}@example.com`;
-
-  const response = await handler(
-    signUpRequest({
-      displayName: `Lister ${users}`,
-      email,
-      password: "correct horse battery",
-    })
-  );
-
-  return { email, session: cookiesOf(response) };
-};
+const signUp = async () => await signUpNext(handler, "lister");
 
 interface Seed {
   readonly name: string;
@@ -99,15 +77,11 @@ const seedWishes = async (
   );
 };
 
-const list = async (caller: Caller) => {
-  const response = await handler(
-    apiRequest("GET", "/wishlists", caller.session)
+const list = async (caller: Caller) =>
+  await bodyOf(
+    Schema.Array(ListedWishlist),
+    callAs(handler, caller, "GET", "/wishlists")
   );
-
-  expect(response.status).toBe(200);
-
-  return decodeList(await response.json());
-};
 
 const namesOf = (wishlists: readonly ListedWishlist[]) =>
   wishlists.map(({ name }) => name);
@@ -252,8 +226,8 @@ describe("GET /api/wishlists", () => {
   });
 
   it("refuses a caller with no Session", async () => {
-    const response = await handler(apiRequest("GET", "/wishlists"));
-
-    expect(response.status).toBe(401);
+    await expect(
+      statusOf(callAs(handler, undefined, "GET", "/wishlists"))
+    ).resolves.toBe(401);
   });
 });

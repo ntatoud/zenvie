@@ -7,39 +7,19 @@ import {
 } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { ReservedGroup } from "@zenvie/contracts/wishlists/reserved";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
-import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
 import {
-  apiRequest as request,
+  addWish,
   befriendUsers,
-  signUpUser,
+  bodyOf,
+  callAs,
+  createWishlist,
+  signUpNext,
   TEST_PASSWORD,
+  tagOf,
   testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
-
-const decodeSecret = Schema.decodeUnknownSync(
-  Schema.toCodecJson(FriendSecretWish)
-);
-
-const decodeOpened = Schema.decodeUnknownSync(
-  Schema.toCodecJson(OpenedFriendWishlist)
-);
-
-const decodeReserved = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(ReservedGroup))
-);
-
-const decodeWishes = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(OwnedWish))
-);
-
-const decodeWish = Schema.decodeUnknownSync(Schema.toCodecJson(OwnedWish));
-const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
-
-const decodeTag = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
-);
 
 const handler = testApp();
 
@@ -48,9 +28,9 @@ const call = async (
   method: "DELETE" | "GET" | "POST" | "PUT",
   path: string,
   body?: ApiBody
-) => await handler(request(method, path, user.cookie, body));
+) => await callAs(handler, user, method, path, body);
 
-/** The body of a call that must answer `status`. */
+/** The body of a call that must answer `status`: JSON, or `null` for a 204. */
 const expectStatus = async (response: Response, status: number) => {
   expect(response.status).toBe(status);
 
@@ -65,16 +45,10 @@ const expectStatus = async (response: Response, status: number) => {
 
 const statusAndTag = async (response: Response) => ({
   status: response.status,
-  tag: decodeTag(await response.json())._tag,
+  tag: await tagOf(response),
 });
 
-let users = 0;
-
-const join = async (): Promise<TestUser> => {
-  users += 1;
-
-  return await signUpUser(handler, `secret_${users}`, `Secret ${users}`);
-};
+const join = async () => await signUpNext(handler, "secret");
 
 const wishFields = (title: string) => ({
   imageUrl: null,
@@ -88,23 +62,8 @@ const ALL_FRIENDS = { kind: "all-friends" };
 
 /** A Wishlist of `owner` with `audience`, holding one Wish of theirs. */
 const wishlistOf = async (owner: TestUser, audience: ApiBody = ALL_FRIENDS) => {
-  const { id } = decodeWishlist(
-    await expectStatus(
-      await call(owner, "POST", "/wishlists", {
-        audience,
-        currency: "EUR",
-        name: `List ${users}`,
-      }),
-      201
-    )
-  );
-
-  const wish = decodeWish(
-    await expectStatus(
-      await call(owner, "POST", `/wishlists/${id}/wishes`, wishFields("Own")),
-      201
-    )
-  );
+  const { id } = await createWishlist(handler, owner, { audience });
+  const wish = await addWish(handler, owner, id, { title: "Own" });
 
   return { id, wishId: wish.id };
 };
@@ -129,23 +88,23 @@ const secretOf = async (
   wishlistId: string,
   extra: ApiBody = {}
 ) =>
-  decodeSecret(
-    await expectStatus(
-      await addSecret(friend, owner, wishlistId, {
-        ...wishFields("Secret"),
-        ...extra,
-      }),
-      201
-    )
+  await bodyOf(
+    FriendSecretWish,
+    addSecret(friend, owner, wishlistId, {
+      ...wishFields("Secret"),
+      ...extra,
+    }),
+    201
   );
 
-const openedBy = async (viewer: TestUser, owner: TestUser, id: string) =>
-  decodeOpened(
-    await expectStatus(
-      await call(viewer, "GET", `/friends/${owner.handle}/wishlists/${id}`),
-      200
-    )
-  ).wishlist;
+const openedBy = async (viewer: TestUser, owner: TestUser, id: string) => {
+  const { wishlist } = await bodyOf(
+    OpenedFriendWishlist,
+    call(viewer, "GET", `/friends/${owner.handle}/wishlists/${id}`)
+  );
+
+  return wishlist;
+};
 
 const secretsSeenBy = async (viewer: TestUser, owner: TestUser, id: string) => {
   const { secretWishes } = await openedBy(viewer, owner, id);
@@ -163,10 +122,14 @@ const reserveAs = async (user: TestUser, wishId: string) => {
   );
 };
 
-const reservationsOf = async (user: TestUser) =>
-  decodeReserved(
-    await expectStatus(await call(user, "GET", "/reservations"), 200)
-  ).flatMap(({ reservations }) => reservations);
+const reservationsOf = async (user: TestUser) => {
+  const groups = await bodyOf(
+    Schema.Array(ReservedGroup),
+    call(user, "GET", "/reservations")
+  );
+
+  return groups.flatMap(({ reservations }) => reservations);
+};
 
 const reservedIdsOf = async (user: TestUser) => {
   const reservations = await reservationsOf(user);
@@ -289,7 +252,7 @@ describe("Secret Wishes", () => {
       });
 
       expect(secret).toMatchObject({
-        addedBy: { displayName: "Secret 2", id: alice.id },
+        addedBy: { displayName: alice.handle, id: alice.id },
         isMine: true,
         note: "She said so in May",
         reservation: { isMine: true, reserver: { id: alice.id } },
@@ -378,11 +341,9 @@ describe("Secret Wishes", () => {
       const { id, wishId } = await wishlistOf(owner);
       await secretOf(alice, owner, id);
 
-      const wishes = decodeWishes(
-        await expectStatus(
-          await call(owner, "GET", `/wishlists/${id}/wishes`),
-          200
-        )
+      const wishes = await bodyOf(
+        Schema.Array(OwnedWish),
+        call(owner, "GET", `/wishlists/${id}/wishes`)
       );
 
       const history = await expectStatus(
@@ -454,14 +415,12 @@ describe("Secret Wishes", () => {
         )
       ).resolves.toStrictEqual({ status: 404, tag: "WishNotFound" });
 
-      const edited = decodeSecret(
-        await expectStatus(
-          await call(alice, "PUT", `/secret-wishes/${secret.id}`, {
-            ...wishFields("Edited"),
-            price: 2500,
-          }),
-          200
-        )
+      const edited = await bodyOf(
+        FriendSecretWish,
+        call(alice, "PUT", `/secret-wishes/${secret.id}`, {
+          ...wishFields("Edited"),
+          price: 2500,
+        })
       );
 
       expect(edited).toMatchObject({ price: 2500, title: "Edited" });
@@ -536,8 +495,9 @@ describe("Secret Wishes", () => {
 
       const { name } = await openedBy(alice, owner, id);
 
-      const reserved = decodeReserved(
-        await expectStatus(await call(alice, "GET", "/reservations"), 200)
+      const reserved = await bodyOf(
+        Schema.Array(ReservedGroup),
+        call(alice, "GET", "/reservations")
       );
 
       const group = reserved.find((each) => each.owner.id === owner.id);
@@ -673,11 +633,9 @@ describe("Secret Wishes", () => {
         "WishDeleted"
       );
 
-      const wishes = decodeWishes(
-        await expectStatus(
-          await call(host, "GET", `/wishlists/${id}/wishes`),
-          200
-        )
+      const wishes = await bodyOf(
+        Schema.Array(OwnedWish),
+        call(host, "GET", `/wishlists/${id}/wishes`)
       );
 
       expect(wishes.map((wish) => wish.title)).toStrictEqual(["Own"]);
