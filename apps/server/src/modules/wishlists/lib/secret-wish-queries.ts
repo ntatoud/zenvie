@@ -36,9 +36,10 @@ const makeSecretWishReadQueries = Effect.gen(
   function* makeSecretWishReadQueries() {
     const execute = yield* executor;
 
-    // Whether `userId` still sees the Wishlist of the live Secret Wish
-    // `wishId` they added, on a live Wishlist. `locked` takes the row `for update`: a Reservation's insert, which
-    // holds a key share of it, waits for the transaction, or it for that.
+    // Whether `userId` still sees the live Wishlist of the live Secret Wish
+    // `wishId` they added. `locked` takes the row `for update`: a
+    // Reservation's insert, which holds a key share of it, waits for the
+    // transaction, or it for that.
     const addedBy = SqlSchema.findOneOption({
       Request: Schema.Struct({ ...ByCreator.fields, locked: Schema.Boolean }),
       Result: Schema.Struct({ seen: Schema.Boolean }),

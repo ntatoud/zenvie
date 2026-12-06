@@ -53,7 +53,7 @@ export const areFriends = (one: Id, other: Id) => {
  * Some naming nobody (ADR 0010), let no Friend in. `viewer` is an id, or a
  * column holding one.
  */
-const seenBy = (viewer: Id) => (eb: Wishlists) =>
+export const seenBy = (viewer: Id) => (eb: Wishlists) =>
   eb.or([
     eb("wishlists.audience", "=", "all-friends"),
     eb.and([

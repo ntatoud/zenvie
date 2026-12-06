@@ -9,8 +9,8 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 import {
   circleRows,
   friendRows,
-  friendSees,
-} from "#/modules/audiences/lib/seen-by.ts";
+  seenBy,
+} from "#/modules/audiences/lib/friend-sees.ts";
 import { countColumn, db, makeCountRows } from "#/modules/database/index.ts";
 
 type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;
@@ -179,7 +179,8 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
   });
 
   // Each side of a Friendship, the Owner on the other: the Friend, when the
-  // Wishlist's Audience lets them in.
+  // Wishlist's Audience lets them in. The row is the Friendship, so only the
+  // Audience half is checked.
   const viewersOf = SqlSchema.findAll({
     Request: OwnedWishlist,
     Result: Schema.Struct({ friendId: Schema.String }),
@@ -194,7 +195,7 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
                 .selectFrom("wishlists")
                 .select("wishlists.id")
                 .where("wishlists.id", "=", id)
-                .where(friendSees(eb.ref(`friendships.${friend}`)))
+                .where(seenBy(eb.ref(`friendships.${friend}`)))
             )
           );
 
