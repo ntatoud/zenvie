@@ -9,7 +9,7 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 import {
   circleRows,
   friendRows,
-  seenBy,
+  friendSees,
 } from "#/modules/audiences/lib/seen-by.ts";
 import { countColumn, db, makeCountRows } from "#/modules/database/index.ts";
 
@@ -194,7 +194,7 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
                 .selectFrom("wishlists")
                 .select("wishlists.id")
                 .where("wishlists.id", "=", id)
-                .where(seenBy(eb.ref(`friendships.${friend}`)))
+                .where(friendSees(eb.ref(`friendships.${friend}`)))
             )
           );
 

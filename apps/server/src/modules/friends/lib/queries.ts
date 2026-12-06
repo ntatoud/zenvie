@@ -117,33 +117,26 @@ const makeFriendReadQueries = Effect.gen(function* makeFriendReadQueries() {
       execute(friendsQuery(userId).where("users.handle", "=", handle)),
   });
 
-  const friendshipQuery = ({ firstUserId, secondUserId }: typeof Pair.Type) =>
-    db
-      .selectFrom("friendships")
-      .select("firstUserId")
-      .where("firstUserId", "=", firstUserId)
-      .where("secondUserId", "=", secondUserId);
-
-  const friendship = SqlSchema.findOneOption({
-    Request: Pair,
-    Result: Schema.Struct({ firstUserId: Schema.String }),
-    execute: (pair) => execute(friendshipQuery(pair)),
-  });
-
   // `for share`: a removal of the Friendship waits until the transaction
   // that read it ends.
   const heldFriendship = SqlSchema.findOneOption({
     Request: Pair,
     Result: Schema.Struct({ firstUserId: Schema.String }),
-    execute: (pair) => execute(friendshipQuery(pair).forShare()),
+    execute: ({ firstUserId, secondUserId }) =>
+      execute(
+        db
+          .selectFrom("friendships")
+          .select("firstUserId")
+          .where("firstUserId", "=", firstUserId)
+          .where("secondUserId", "=", secondUserId)
+          .forShare()
+      ),
   });
 
   return {
     friendWithHandle: (userId: string, handle: string) =>
       friendWithHandle({ handle, userId }).pipe(Effect.orDie),
     friendsOf: (userId: string) => friendsOf(userId).pipe(Effect.orDie),
-    friendship: (pair: typeof Pair.Type) =>
-      friendship(pair).pipe(Effect.map(Option.isSome), Effect.orDie),
     heldFriendship: (pair: typeof Pair.Type) =>
       heldFriendship(pair).pipe(Effect.map(Option.isSome), Effect.orDie),
   };
