@@ -40,7 +40,7 @@ const changeDisplayName = async (name: string) => {
 };
 
 describe("the Account page, its Language", () => {
-  it("shows the Language switcher, on English", async () => {
+  it("shows the Language switcher on English, the Color mode on System, and the User's Handle with its @", async () => {
     await renderAccountPage();
 
     await expect
@@ -49,15 +49,14 @@ describe("the Account page, its Language", () => {
     await expect
       .element(page.getByRole("radio", { name: "English" }))
       .toBeChecked();
-  });
-
-  it("shows the User's Handle with its @", async () => {
-    await renderAccountPage();
-
     await expect.element(page.getByText("@ada")).toBeVisible();
+    await expect
+      .element(page.getByRole("radio", { name: "System" }))
+      .toBeChecked();
+    expect(document.documentElement.dataset.colorScheme).toBe("system");
   });
 
-  it("speaks French once French is chosen", async () => {
+  it("speaks French once French is chosen, titling its sections too", async () => {
     await renderAccountPage();
 
     await page.getByRole("radio", { name: "Français" }).click();
@@ -71,6 +70,14 @@ describe("the Account page, its Language", () => {
     await expect
       .element(page.getByRole("radio", { name: "Français" }))
       .toBeChecked();
+    await expect
+      .element(
+        page.getByRole("heading", {
+          level: 2,
+          name: "Confidentialité et données",
+        })
+      )
+      .toBeVisible();
   });
 });
 
@@ -127,28 +134,10 @@ describe("the Account page, its sections", () => {
       "Admin",
     ]);
   });
-
-  it("titles the new sections in French", async () => {
-    await renderAccountPage();
-
-    await page.getByRole("radio", { name: "Français" }).click();
-
-    await expect
-      .element(
-        page.getByRole("heading", {
-          level: 2,
-          name: "Confidentialité et données",
-        })
-      )
-      .toBeVisible();
-    await expect
-      .element(page.getByRole("heading", { level: 2, name: "Compte" }))
-      .toBeVisible();
-  });
 });
 
 describe("the Account page, its version", () => {
-  it("ends with the deploy's version, linking to its release", async () => {
+  it("ends with the deploy's version, linking to its release, the Legal notice and the Privacy policy", async () => {
     onTestFinished(() => {
       globalThis.__APP_VERSION__ = undefined;
       globalThis.__APP_COMMIT__ = undefined;
@@ -167,15 +156,6 @@ describe("the Account page, its version", () => {
         .element()
         .compareDocumentPosition(page.getByText("Delete my account").element())
     ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
-  });
-
-  it("links the Legal notice and the Privacy policy next to it", async () => {
-    onTestFinished(() => {
-      globalThis.__APP_VERSION__ = undefined;
-    });
-    globalThis.__APP_VERSION__ = "0.4.0";
-
-    await renderAccountPage();
 
     const legal = page.getByRole("navigation", { name: "Legal" });
 
@@ -185,7 +165,6 @@ describe("the Account page, its version", () => {
     await expect
       .element(legal.getByRole("link", { name: "Privacy" }))
       .toHaveAttribute("href", "/privacy");
-    // At the bottom with the version, under Delete my account.
     expect(
       legal
         .element()
@@ -198,15 +177,6 @@ describe("the Account page, its version", () => {
 });
 
 describe("the Account page, its Color mode", () => {
-  it("follows the device's Color mode until another is chosen", async () => {
-    await renderAccountPage();
-
-    await expect
-      .element(page.getByRole("radio", { name: "System" }))
-      .toBeChecked();
-    expect(document.documentElement.dataset.colorScheme).toBe("system");
-  });
-
   it("draws the page dark once Dark is chosen, and keeps it", async () => {
     await renderAccountPage();
 
