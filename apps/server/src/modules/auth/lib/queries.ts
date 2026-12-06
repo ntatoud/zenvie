@@ -14,7 +14,6 @@ const UserRow = Schema.Struct({
   id: Schema.String,
 });
 
-/** The User of a Session, with their Role, as `Authenticated` reads them. */
 const SignedInUserRow = Schema.Struct({
   displayName: Schema.String,
   email: Schema.String,
@@ -43,14 +42,9 @@ const NewUser = Schema.Struct({
   id: Schema.String,
 });
 
-/**
- * The User with `id`, if enabled: only an enabled User may hold a Session. The
- * one rule both Session lookups share.
- */
 const enabledWithId = (id: string) =>
   db.selectFrom("users").where("id", "=", id).where("enabled", "=", true);
 
-/** The queries that read the `users` table. */
 const makeUserReadQueries = Effect.gen(function* makeUserReadQueries() {
   const execute = yield* executor;
 
@@ -92,7 +86,6 @@ const makeUserReadQueries = Effect.gen(function* makeUserReadQueries() {
   };
 });
 
-/** The queries that write the `users` table. */
 const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
   const execute = yield* executor;
 
@@ -103,8 +96,6 @@ const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
     execute: () => execute(db.selectNoFrom(sql<string>`uuidv7()`.as("id"))),
   });
 
-  // `insertUser` and `enabledUser` keep their errors: yielded's Provisioning
-  // and SessionClaims log them and answer PasswordUnavailable.
   const insertUser = SqlSchema.findOne({
     Request: NewUser,
     Result: Schema.Struct({ id: Schema.String }),
@@ -118,7 +109,6 @@ const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
       execute(db.updateTable("users").set({ role }).where("id", "=", id)),
   });
 
-  // Answers the User as `Authenticated` reads them, Role included.
   const setDisplayName = SqlSchema.findOne({
     Request: Schema.Struct({ displayName: Schema.String, id: Schema.String }),
     Result: SignedInUserRow,
@@ -132,8 +122,6 @@ const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
       ),
   });
 
-  // Answers the User as `Authenticated` reads them, Role included. Keeps its
-  // SqlError: another User taking the Handle first trips `users_handle_key`.
   const setHandle = SqlSchema.findOne({
     Request: Schema.Struct({ handle: Schema.String, id: Schema.String }),
     Result: SignedInUserRow,
@@ -147,10 +135,6 @@ const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
       ),
   });
 
-  // Every row that references the User goes with it (`on delete cascade`):
-  // Friendships, Wishlists with their Wishes and the Reservations on them,
-  // the User's own Reservations, and yielded's rows but one. A pending
-  // sign-in step names its subject by text, with no key, so it goes first.
   const deleteUser = SqlSchema.void({
     Request: Schema.String,
     execute: (id) =>

@@ -15,11 +15,9 @@ const CHUNK_AT = 12;
 const DATA_AT = 20;
 const HEADER_BYTES = 30;
 
-// Each chunk: its FourCC, its size, its data, and a pad byte when odd.
 const CHUNK_HEADER_BYTES = 8;
 const IMAGE_CHUNKS = new Set(["VP8 ", "VP8L"]);
 
-// `VP8 `, lossy: a key frame's start code, then two 14-bit dimensions.
 const VP8_START_CODE = "9d012a";
 const VP8_START_CODE_AT = 23;
 const VP8_START_CODE_END = 26;
@@ -27,12 +25,9 @@ const VP8_WIDTH_AT = 26;
 const VP8_HEIGHT_AT = 28;
 const FOURTEEN_BITS = 16_384;
 
-// `VP8L`, lossless: a signature byte, then 14 bits of width - 1 and 14 of
-// height - 1, in one little-endian word.
 const VP8L_SIGNATURE = 0x2f;
 const VP8L_SIZE_AT = 21;
 
-// `VP8X`, extended: 4 bytes of flags, then two 24-bit dimensions minus one.
 const VP8X_WIDTH_AT = 24;
 const VP8X_HEIGHT_AT = 27;
 const SIXTEEN_BITS = 65_536;
@@ -75,11 +70,6 @@ const vp8xSize = (_bytes: Uint8Array, view: DataView): Option.Option<Size> =>
     width: uint24(view, VP8X_WIDTH_AT) + 1,
   });
 
-/**
- * Whether the RIFF size is the file's, and the chunks tile it to its last
- * byte, one of them image data: a header alone, or a file cut short, is not
- * a picture.
- */
 const isWhole = (bytes: Uint8Array, view: DataView) => {
   if (view.getUint32(RIFF_SIZE_AT, true) + WEBP_AT !== bytes.length) {
     return false;
@@ -98,7 +88,6 @@ const isWhole = (bytes: Uint8Array, view: DataView) => {
   return hasImage && at === bytes.length;
 };
 
-/** How each kind of first chunk holds the canvas size. */
 const sizeOfChunk = new Map([
   ["VP8 ", vp8Size],
   ["VP8L", vp8lSize],

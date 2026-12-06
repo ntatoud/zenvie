@@ -18,7 +18,6 @@ import { webpSize } from "#/modules/profile-pictures/lib/webp.ts";
 
 type Queries = Effect.Success<typeof makePictureQueries>;
 
-// 128 bits of SHA-256: the URL changes exactly when the bytes do.
 const HASH_LENGTH = 32;
 
 const hashOf = (bytes: Uint8Array) =>

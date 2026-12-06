@@ -11,7 +11,6 @@ const Picture = Schema.Struct({
   userId: Schema.String,
 });
 
-/** The queries of `user_pictures` and `users.picture_hash`. */
 export const makePictureQueries = Effect.gen(function* makePictureQueries() {
   const execute = yield* executor;
 
@@ -36,8 +35,6 @@ export const makePictureQueries = Effect.gen(function* makePictureQueries() {
       ),
   });
 
-  // The bytes only while the User has a picture, and, given a hash, only
-  // while it is their current one.
   const bytesOf = SqlSchema.findOneOption({
     Request: Schema.Struct({
       hash: Schema.NullOr(Schema.String),

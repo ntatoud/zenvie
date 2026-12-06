@@ -6,7 +6,6 @@ import { AppAuth, signInRequirement } from "#/modules/auth/lib/auth.ts";
 
 export const Persistence = AuthPersistence.make(AppAuth);
 
-/** The columns of `users` that yielded reads; the others are ours. */
 const users = AuthPersistence.table({
   columns: {
     enabled: { name: "enabled", type: "boolean" },
@@ -17,10 +16,6 @@ const users = AuthPersistence.table({
   unique: [["id"]],
 });
 
-/**
- * Users are ours; yielded's tables are named `auth_<role>` and created by our
- * migration `0002_create_users_and_auth`.
- */
 export const storage = Persistence.managed({
   prefix: "auth",
   subjects: {

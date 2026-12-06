@@ -31,8 +31,6 @@ export const PictureBodyLimitLive = Layer.succeed(
         HttpIncomingMessage.MaxBodySize,
         ByteSize.bytes(PROFILE_PICTURE_MAX_BYTES)
       ),
-      // The payload decoder dies on a failed read: one stopped at
-      // `MaxBodySize` is a body too large.
       Effect.catchDefect((defect) =>
         HttpServerError.isHttpServerError(defect) &&
         defect.reason._tag === "RequestParseError" &&

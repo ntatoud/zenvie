@@ -17,7 +17,6 @@ import { makeNotificationsQueries } from "#/modules/notifications/lib/queries.ts
 
 type Queries = Effect.Success<typeof makeNotificationsQueries>;
 
-/** A kind about a Wish, and what it is worded from; its subject is the Wish. */
 export type WishSubject =
   | {
       readonly kind: "wish-changed" | "wish-deleted";
@@ -28,31 +27,25 @@ export type WishSubject =
       readonly details: typeof WishArchivedDetails.Type;
     };
 
-/** A kind, the id of its subject, and what it is worded from. */
 type Subject =
   | {
       readonly kind: "new-friend" | "shared-wishlist" | "secret-wish-reserved";
-      /** The new Friend, the Wishlist, or the Secret Wish. */
       readonly subjectId: string;
     }
   | (WishSubject & {
-      /** The Wish. */
       readonly subjectId: string;
     })
   | {
       readonly kind: "wishlist-deleted";
-      /** The Wishlist. */
       readonly subjectId: string;
       readonly details: typeof WishlistDetails.Type;
     }
   | {
       readonly kind: "reservations-cancelled" | "friend-left";
-      /** The Friend who ended the Friendship, or deleted themselves. */
       readonly subjectId: string;
       readonly details: typeof FriendDetails.Type;
     };
 
-/** A Notification to leave `userId`, because `causedBy` acted. */
 type NewNotification = Subject & {
   readonly userId: string;
   readonly causedBy: string;
@@ -68,8 +61,6 @@ const leave = (queries: Queries, notification: NewNotification) =>
         userId: notification.userId,
       });
 
-// The list applies the same filter as the delete: a change that hides a
-// subject may commit between the two (READ COMMITTED).
 const list = Effect.fn("Notifications.list")(function* list(
   queries: Queries,
   userId: string

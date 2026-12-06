@@ -9,8 +9,6 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db, makeCountOf, makeLockUser } from "#/modules/database/index.ts";
 
-// `count` is a bigint, which drivers answer as a string. A correlated
-// subquery, so an insert and an update return it too.
 const columns = [
   "id",
   "name",
@@ -114,7 +112,6 @@ const makeCircleWriteQueries = Effect.gen(function* makeCircleWriteQueries() {
   return {
     insert: (values: typeof Named.Type) => refusingTakenName(insert(values)),
     remove: (circle: typeof OwnedBy.Type) => remove(circle).pipe(Effect.orDie),
-    /** The renamed Circle, or none when it is not the Owner's. */
     rename: (circle: typeof OwnedBy.Type, name: string) =>
       refusingTakenName(rename({ ...circle, name })),
   };
@@ -125,7 +122,6 @@ const Member = Schema.Struct({
   friendId: Schema.String,
 });
 
-/** The Owner's Circle with this id, if any. */
 const ownedCircle = ({ id, ownerId }: typeof OwnedBy.Type) =>
   db
     .selectFrom("circles")
@@ -133,7 +129,6 @@ const ownedCircle = ({ id, ownerId }: typeof OwnedBy.Type) =>
     .where("id", "=", id)
     .where("ownerId", "=", ownerId);
 
-/** The queries of `circle_members`, who is in which Circle. */
 const makeMemberQueries = Effect.gen(function* makeMemberQueries() {
   const execute = yield* executor;
 
@@ -195,7 +190,6 @@ const makeMemberQueries = Effect.gen(function* makeMemberQueries() {
         Effect.map((rows) => new Set(rows.map(({ friendId }) => friendId))),
         Effect.orDie
       ),
-    /** Whether the Owner holds the Circle, which stays until the transaction ends. */
     holdCircle: (circle: typeof OwnedBy.Type) =>
       held(circle).pipe(Effect.map(Option.isSome), Effect.orDie),
     insertMember: (member: typeof Member.Type) =>

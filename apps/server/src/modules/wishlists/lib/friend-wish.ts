@@ -8,7 +8,6 @@ import type {
   SecretWishRow,
 } from "#/modules/wishlists/lib/friend-wishlist-queries.ts";
 
-/** The fields of a Wish as `userId` sees it: only the reserver is told it changed. */
 const friendWishFields = (
   userId: string,
   {
@@ -35,11 +34,9 @@ const friendWishFields = (
   };
 };
 
-/** A Wish of the Owner as `userId`, their Friend, sees it. */
 export const friendWish = (userId: string, row: typeof FriendWishRow.Type) =>
   FriendWish.make(friendWishFields(userId, row));
 
-/** A Secret Wish as `userId`, a Friend of the Owner, sees it. */
 export const friendSecretWish = (
   userId: string,
   { adderDisplayName, adderId, ...row }: typeof SecretWishRow.Type

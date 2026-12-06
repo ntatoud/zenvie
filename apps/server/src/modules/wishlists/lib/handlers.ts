@@ -10,7 +10,6 @@ import { SecretWishes } from "#/modules/wishlists/lib/secret-wishes.ts";
 import { Wishlists } from "#/modules/wishlists/lib/service.ts";
 import { Wishes } from "#/modules/wishlists/lib/wishes.ts";
 
-/** Runs `run` as the signed-in User. */
 const asUser = <A, E, R>(run: (id: string) => Effect.Effect<A, E, R>) =>
   CurrentUser.use(({ id }) => run(id));
 
@@ -24,9 +23,6 @@ export const WishlistsHandlers = HttpApiBuilder.group(
     const reservations = yield* Reservations;
     const secretWishes = yield* SecretWishes;
 
-    // Every handler acts as the signed-in User, on their own Wishlists and
-    // Wishes only, but the Friend's Wishlists, the Reservations and the
-    // Secret Wishes, which act on a Friend's.
     return handlers.handleAll({
       addSecretWish: ({ params, payload }) =>
         asUser((id) => secretWishes.add(id, params.handle, params.id, payload)),

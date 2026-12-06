@@ -69,7 +69,6 @@ const makeMe = Effect.gen(function* makeMe() {
   };
 });
 
-/** The signed-in User's Data export and deleting them, password first. */
 export class Me extends Context.Service<Me>()("@zenvie/server/me/Me", {
   make: makeMe,
 }) {

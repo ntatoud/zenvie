@@ -31,7 +31,6 @@ const WishlistRow = Schema.Struct({
   name: Schema.String,
 });
 
-/** A Wish as exported, its archive flat as the table keeps it. */
 const WishRow = Schema.Struct({
   ...Struct.omit(ExportedWish.fields, ["archived"]),
   archiveReason: Schema.NullOr(ArchiveReason),
@@ -39,7 +38,6 @@ const WishRow = Schema.Struct({
   groupId: Schema.String,
 });
 
-/** A name or a User, under the id of the Wishlist whose Audience holds it. */
 const NamedRow = Schema.Struct({ groupId: Schema.String, name: Schema.String });
 
 const toWish = (row: typeof WishRow.Type) =>
@@ -81,12 +79,6 @@ const liveWishlists = (ownerId: string) =>
     .where("wishlists.ownerId", "=", ownerId)
     .where("wishlists.deletedAt", "is", null);
 
-/**
- * The queries of the Wishlists part of a Data export: what the User sees of
- * their own Wishlists, where a Wishlist or a Wish deleted, a Secret Wish a
- * Friend added and every Reservation stay out; and the Secret Wishes the User
- * added on a Friend's Wishlists, deleted ones included.
- */
 export const makeWishlistExportQueries = Effect.gen(
   function* makeWishlistExportQueries() {
     const execute = yield* executor;
@@ -206,7 +198,6 @@ export const makeWishlistExportQueries = Effect.gen(
         ),
     });
 
-    /** The User's live Wishlists, oldest first, each with its live Wishes. */
     const wishlistsOf = Effect.fn("DataExport.wishlistsOf")(
       function* wishlistsOf(ownerId: string) {
         const [lists, wishRows, circleRows, friendRows] = yield* Effect.all([

@@ -10,7 +10,6 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
 
-// yielded keeps a Session's dates as epoch milliseconds.
 const fromMillis = (column: string) =>
   sql<Date>`to_timestamp(${sql.ref(column)} / 1000.0)`;
 

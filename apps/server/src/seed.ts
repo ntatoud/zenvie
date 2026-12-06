@@ -24,14 +24,11 @@ const first = <A>(rows: readonly A[], what: string) => found(rows[0], what);
 
 const DAY_MS = 86_400_000;
 
-/** `YYYY-MM-DD`, the date part of an ISO timestamp. */
 const ISO_DATE_LENGTH = 10;
 
-/** The UTC calendar date `days` from today. */
 const inDays = (days: number): string =>
   new Date(Date.now() + days * DAY_MS).toISOString().slice(0, ISO_DATE_LENGTH);
 
-/** Every dev User's id, by Handle. */
 const userIds = Effect.gen(function* userIds() {
   const execute = yield* executor;
 
@@ -51,7 +48,6 @@ const seedFriendships = Effect.fn(function* seedFriendships(idOf: IdOf) {
     const aId = yield* idOf(a);
     const bId = yield* idOf(b);
 
-    // `friendships_ordered_pair`: the smaller id first.
     const [firstUserId, secondUserId] = aId < bId ? [aId, bId] : [bId, aId];
 
     yield* execute(
@@ -67,7 +63,6 @@ const seedFriendships = Effect.fn(function* seedFriendships(idOf: IdOf) {
 
 const HOUR_MS = 3_600_000;
 
-/** The Notifications; one already there about the same Friend is kept. */
 const seedNotifications = Effect.fn(function* seedNotifications(idOf: IdOf) {
   const execute = yield* executor;
 
@@ -99,7 +94,6 @@ const seedNotifications = Effect.fn(function* seedNotifications(idOf: IdOf) {
   }
 });
 
-/** The Circles, a Circle already there kept with its members; their ids by Owner and name. */
 const seedCircles = Effect.fn(function* seedCircles(idOf: IdOf) {
   const execute = yield* executor;
   const ids = new Map<string, string>();
@@ -173,10 +167,6 @@ const seedAudience = Effect.fn(function* seedAudience(
   }
 });
 
-/**
- * The Reservation of a Wish, and as the app does, the Notification another
- * Friend's Reservation of a Secret Wish leaves its creator.
- */
 const seedReservation = Effect.fn(function* seedReservation(
   wishId: string,
   wish: SeedWish,
@@ -193,7 +183,6 @@ const seedReservation = Effect.fn(function* seedReservation(
     })
   );
 
-  // As Notifications.leave: none when the Secret Wish's creator reserves it.
   if (addedById !== null && addedById !== reserverId) {
     yield* execute(
       db.insertInto("notifications").values({
@@ -205,7 +194,6 @@ const seedReservation = Effect.fn(function* seedReservation(
   }
 });
 
-/** A Wish, a Secret one when `addedById` is set, and its Reservation. */
 const seedWish = Effect.fn(function* seedWish(
   idOf: IdOf,
   wishlistId: string,
@@ -243,7 +231,6 @@ const seedWish = Effect.fn(function* seedWish(
   }
 });
 
-/** A Wishlist with its Audience, Wishes and Secret Wishes, unless its Owner holds one of the name. */
 const seedWishlist = Effect.fn(function* seedWishlist(
   ids: { readonly idOf: IdOf; readonly circleIdOf: CircleIdOf },
   wishlist: SeedWishlist
@@ -304,7 +291,6 @@ export const seed = Effect.gen(function* seed() {
 
   const idOf = yield* userIds;
 
-  // The others keep their generated picture, so both looks of a User show.
   yield* seedProfilePictures([yield* idOf("friend"), yield* idOf("admin")]);
 
   yield* seedFriendships(idOf);

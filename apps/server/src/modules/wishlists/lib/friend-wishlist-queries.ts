@@ -21,29 +21,19 @@ import {
 } from "#/modules/wishlists/lib/queries.ts";
 import { wishColumns } from "#/modules/wishlists/lib/wish-queries.ts";
 
-/**
- * The live Wishes a Friend sees, neither deleted nor archived, each with its
- * Reservation, newest first: narrow it with a `where`.
- */
 const liveWishesWithReservation = () =>
   wishesWithReservation()
     .select(wishColumns.map((column) => `wishes.${column}` as const))
     .where("wishes.deletedAt", "is", null)
     .where("wishes.archivedAt", "is", null)
-    // uuidv7 ids grow with time: they break a tie of `created_at`.
     .orderBy("wishes.createdAt", "desc")
     .orderBy("wishes.id", "desc");
 
-/** The Secret Wishes a Friend sees, with who added each: narrow it with a `where`. */
 export const secretWishesWithReservation = () =>
   liveWishesWithReservation()
     .innerJoin("users as adders", "adders.id", "wishes.addedById")
     .select(["adders.displayName as adderDisplayName", "adders.id as adderId"]);
 
-/**
- * A Friend's Wish with who reserved it, before the caller is told apart: a
- * plain struct, to spread into a `FriendWish`.
- */
 export const FriendWishRow = Schema.Struct({
   ...OwnedWish.fields,
   reservationComment: Schema.NullOr(Schema.String),
@@ -52,23 +42,19 @@ export const FriendWishRow = Schema.Struct({
   updatedSinceReserved: Schema.NullOr(Schema.Boolean),
 });
 
-/** A Secret Wish's row: a Friend's Wish, and who added it. */
 export const SecretWishRow = Schema.Struct({
   ...FriendWishRow.fields,
   adderDisplayName: Schema.String,
   adderId: Schema.String,
 });
 
-/** `viewerId`, reading the Wishlists of `ownerId`, a Friend of theirs. */
 const Viewer = Schema.Struct({
   ownerId: Schema.String,
   viewerId: Schema.String,
 });
 
-/** As `Viewer`, on `today`, a `YYYY-MM-DD` date. */
 const OwnerOn = Schema.Struct({ ...Viewer.fields, today: Schema.String });
 
-/** The live Wishlists of `ownerId` that `viewerId` sees. */
 const seenWishlists = ({ ownerId, viewerId }: typeof Viewer.Type) =>
   liveWishlists(ownerId).where(friendSees(viewerId));
 
@@ -110,7 +96,6 @@ export const makeFriendWishlistQueries = Effect.gen(
         ),
     });
 
-    // Neither deleted nor archived: an archived Wish has left the Wishlist.
     const visibleWishesOf = SqlSchema.findAll({
       Request: Schema.String,
       Result: FriendWishRow,
@@ -135,7 +120,6 @@ export const makeFriendWishlistQueries = Effect.gen(
         ),
     });
 
-    /** Runs `query` for the Wishlists `viewer.viewerId` sees, on today's date. */
     const onToday = <A, E, R>(
       viewer: typeof Viewer.Type,
       query: (owner: typeof OwnerOn.Type) => Effect.Effect<A, E, R>

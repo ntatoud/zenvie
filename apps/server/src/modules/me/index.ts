@@ -8,12 +8,6 @@ import {
   ProfilePictures,
 } from "#/modules/profile-pictures/index.ts";
 
-/**
- * The signed-in User's endpoints of the `Api`, under `/api/me`: its own `Me`
- * (the Data export, deleting the User), the auth module's `Users` (Handle,
- * display name) and the profile-pictures module's `ProfilePictures`. Requires the database,
- * `withAuth` around the Api routes, and `AuthenticatedLive`.
- */
 export const MeModule = MeHandlers.pipe(
   Layer.provide([
     Me.layer,

@@ -11,7 +11,6 @@ import { Users } from "#/modules/auth/index.ts";
 import { Me } from "#/modules/me/lib/service.ts";
 import { ProfilePictures } from "#/modules/profile-pictures/index.ts";
 
-/** Makes the JSON answer download as a file, named for the User and the day. */
 const downloadAs = (dataExport: typeof DataExport.Type) =>
   HttpEffect.appendPreResponseHandler((_request, response) =>
     Effect.succeed(

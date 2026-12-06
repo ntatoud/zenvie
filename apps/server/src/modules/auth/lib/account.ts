@@ -11,10 +11,6 @@ import { makeUserQueries } from "#/modules/auth/lib/queries.ts";
 
 type AuthClient = Effect.Success<typeof AppAuth>;
 
-/**
- * Revokes the Session `credential` names, outside the request's own: no
- * credential command reaches the response.
- */
 const revokeSession = (
   auth: AuthClient,
   request: Auth.AuthRequest["Service"],
@@ -29,8 +25,6 @@ const revokeSession = (
     Effect.orDie
   );
 
-// yielded has no password-only check, so this signs in and revokes the new
-// Session at once, in a finalizer so an aborted request still revokes it.
 const confirmPassword = Effect.fn("Accounts.confirmPassword")(
   function* confirmPassword(
     auth: AuthClient,
@@ -91,11 +85,6 @@ const makeAccounts = Effect.gen(function* makeAccounts() {
   };
 });
 
-/**
- * What the `me` module needs of a User's account, which yielded and the
- * `users` table keep: their password, details and Sessions, deleting their
- * row, and signing them out.
- */
 export class Accounts extends Context.Service<Accounts>()(
   "@zenvie/server/auth/Accounts",
   {

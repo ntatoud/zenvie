@@ -3,10 +3,6 @@ import { Schema } from "effect";
 
 import { AuthApi } from "@zenvie/contracts/auth/auth";
 
-/**
- * What Sign-up hands to the User row, beside the email: its display name, its
- * Handle, and the id Sign-up picked for it, to find it once registered.
- */
 const Registration = Schema.Struct({
   displayName: Schema.String,
   handle: Schema.String,
@@ -21,8 +17,6 @@ export const AppAuth = Auth.make(AuthApi, {
   defaultStrategy: "password",
   sessions: Sessions.stateful(),
   strategies: {
-    // yielded only registers with a password reset configured. Reset is out
-    // of scope: the contract exposes no reset action, so no code is ever sent.
     password: Password.make({
       registration: Registration,
       reset: Password.resetCode(),
@@ -30,7 +24,6 @@ export const AppAuth = Auth.make(AuthApi, {
   },
 });
 
-/** A password alone proves who the User is. */
 export const signInRequirement = Sessions.AuthenticationRequirement.make({
   alternatives: [
     {

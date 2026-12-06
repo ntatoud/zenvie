@@ -14,11 +14,9 @@ import { db } from "#/modules/database/index.ts";
 
 const Row = Schema.Struct({ enabled: Schema.Boolean, name: FeatureFlag });
 
-/** The queries of the `featureFlags` table. */
 const makeFlagQueries = Effect.gen(function* makeFlagQueries() {
   const execute = yield* executor;
 
-  // Only the rows of flags the code still declares.
   const rows = SqlSchema.findAll({
     Request: Schema.Void,
     Result: Row,

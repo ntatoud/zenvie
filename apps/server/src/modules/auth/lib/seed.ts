@@ -10,22 +10,12 @@ import { AppAuth } from "#/modules/auth/lib/auth.ts";
 import { AuthLive } from "#/modules/auth/lib/live.ts";
 import { makeUserQueries } from "#/modules/auth/lib/queries.ts";
 
-/**
- * yielded's request context for a trusted local caller, such as a script: a
- * guest, with no incoming credentials, whose issued credentials (none, for a
- * registration) go nowhere.
- */
 const localRequest = Auth.AuthRequest.of({
   credentialCommandSink: () => Effect.void,
   credentials: {},
   invocation: Operations.guest,
 });
 
-/**
- * Creates the dev Users (`DEV_USERS`) with `DEV_USER_PASSWORD` and their Role,
- * through yielded's registration as Sign-up does, but without a request. A User
- * already there is kept as is, so it can run again.
- */
 export const seedDevUsers = Effect.gen(function* seedDevUsers() {
   const queries = yield* makeUserQueries;
   const auth = yield* AppAuth;
@@ -50,7 +40,6 @@ export const seedDevUsers = Effect.gen(function* seedDevUsers() {
         Effect.orDie
       );
 
-    // Sign-up never grants a Role: only the seed sets one, after registering.
     yield* queries.setRole(id, role);
 
     yield* Effect.logInfo(`Created ${email}`);

@@ -33,7 +33,6 @@ const refuseUsedEmail = (queries: Queries, email: string) =>
       )
     );
 
-// A reserved Handle is refused as a used one, so it is not told apart.
 const refuseUsedHandle = (queries: Queries, handle: string) =>
   queries
     .userWithHandle(handle)
@@ -78,8 +77,6 @@ const signUp = Effect.fn("Users.signUp")(function* signUp(
       )
     );
 
-  // yielded accepted without creating the User: another one holds the
-  // email.
   const user = yield* queries
     .userWithId(id)
     .pipe(Effect.flatMap(Effect.fromOption(() => EmailAlreadyUsed.make({}))));
@@ -114,7 +111,6 @@ const changeHandle = Effect.fn("Users.changeHandle")(function* changeHandle(
     );
 });
 
-// A Handle may start with its `@`; an email has its `@` further on.
 const emailOf = (queries: Queries, login: string) =>
   login.slice(1).includes("@")
     ? Effect.succeed(login)
@@ -123,8 +119,6 @@ const emailOf = (queries: Queries, login: string) =>
         Effect.map((user) => user.email)
       );
 
-// Every refusal is the same SignInRefused, so Sign-in never tells which
-// emails or Handles exist.
 const signIn = Effect.fn("Users.signIn")(function* signIn(
   queries: Queries,
   auth: AuthClient,
@@ -132,7 +126,6 @@ const signIn = Effect.fn("Users.signIn")(function* signIn(
 ) {
   const email = yield* emailOf(queries, input.login);
 
-  // Any other failure is the server's, not a wrong password.
   yield* auth
     .signIn({ email, password: input.password })
     .pipe(
@@ -144,8 +137,6 @@ const signIn = Effect.fn("Users.signIn")(function* signIn(
     );
 });
 
-// Refused outside development; a failed sign-in means the User was not
-// seeded, or their password changed.
 const devSignIn = Effect.fn("Users.devSignIn")(function* devSignIn(
   auth: AuthClient,
   devTools: boolean,
@@ -170,8 +161,6 @@ const makeUsers = Effect.gen(function* makeUsers() {
   const appUrl = yield* AppUrl;
 
   return {
-    // The Session's claims keep the old name; nothing reads it, since
-    // `Authenticated` reads the User from the database.
     changeDisplayName: (id: string, displayName: string) =>
       queries
         .setDisplayName(id, displayName)
@@ -182,8 +171,6 @@ const makeUsers = Effect.gen(function* makeUsers() {
     signIn: (input: typeof SignInInput.Type) => signIn(queries, auth, input),
     signUp: (input: typeof SignUpInput.Type, language: Locale) =>
       signUp(queries, auth, input).pipe(
-        // The User exists by now: a failed or slow send is logged, and the
-        // Sign-up stands.
         Effect.tap((user) =>
           welcomeEmail(user, appUrl, language).pipe(
             Effect.flatMap(emails.send),

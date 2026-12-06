@@ -80,8 +80,6 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
     return { circleIds, friendIds, kind: audience.kind };
   });
 
-  // Writes the members, then the kind, and returns the Wishlist. The kind
-  // goes last: a Some read before its rows would name nobody.
   const writeAudience = (
     ownerId: string,
     wishlistId: string,
@@ -91,8 +89,6 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
       .replace({ ...members, wishlistId })
       .pipe(Effect.andThen(update(ownerId, wishlistId, { audience: kind })));
 
-  // Each Friend the Wishlist became visible to, but those in `before`,
-  // learns that it was shared with them; never with whom else.
   const tellNewViewers = Effect.fn("Wishlists.tellNewViewers")(
     function* tellNewViewers(
       ownerId: string,
@@ -173,7 +169,6 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
     return changed;
   }, inTransaction(sql));
 
-  // Each User who held a Reservation on it learns it is gone.
   const remove = Effect.fn("Wishlists.delete")(function* remove(
     ownerId: string,
     id: string
@@ -214,10 +209,6 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
   };
 });
 
-/**
- * The Wishlists of their Owner. Every action takes the Owner's id and touches
- * only their live Wishlists: another User's, or a deleted one, is not found.
- */
 export class Wishlists extends Context.Service<Wishlists>()(
   "@zenvie/server/wishlists/Wishlists",
   {

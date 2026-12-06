@@ -58,8 +58,6 @@ const makeSecretWishes = Effect.gen(function* makeSecretWishes() {
     return yield* read(userId, wishId);
   }, inTransaction(sql));
 
-  // The caller's own Secret Wish on a Wishlist they still see, of a
-  // Friend; any other is not found.
   const ownSecretWish = Effect.fn("SecretWishes.ownSecretWish")(
     function* ownSecretWish(userId: string, wishId: string, locked: boolean) {
       const wish = yield* queries.addedBy({ userId, wishId }, locked);
@@ -108,12 +106,6 @@ const makeSecretWishes = Effect.gen(function* makeSecretWishes() {
   return { add, delete: remove, edit };
 });
 
-/**
- * The Secret Wishes Friends add to an Owner's Wishlists. A Friend adds one to
- * a Wishlist they see; only its creator edits or deletes it, while they still
- * see its Wishlist. Anything else, the Owner's every call included, is not
- * found: the Owner never learns one exists.
- */
 export class SecretWishes extends Context.Service<SecretWishes>()(
   "@zenvie/server/wishlists/SecretWishes",
   {

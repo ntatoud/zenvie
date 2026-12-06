@@ -17,10 +17,8 @@ type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;
 
 type NotificationsTable = ExpressionBuilder<Tables, "notifications">;
 
-/** Past it, a Notification is deleted on its User's next list. */
 const expiry = sql<Date>`now() - interval '90 days'`;
 
-/** Whether the Wishlist `subjectId` is live, its Owner a Friend, and its Audience lets the User in. */
 const seesWishlist = (eb: NotificationsTable) =>
   eb.exists(
     eb
@@ -31,11 +29,6 @@ const seesWishlist = (eb: NotificationsTable) =>
       .where(friendSees(eb.ref("notifications.userId")))
   );
 
-/**
- * Whether the Secret Wish `subjectId` is still one the User added, live on a
- * live Wishlist of a Friend whose Audience holds them, and reserved by someone
- * else.
- */
 const reservesSecretWish = (eb: NotificationsTable) =>
   eb.exists(
     eb
@@ -52,7 +45,6 @@ const reservesSecretWish = (eb: NotificationsTable) =>
       .where(friendSees(eb.ref("notifications.userId")))
   );
 
-/** Whether the Notification's User still holds a Reservation on the Wish `subjectId`. */
 const holdsReservation = (eb: NotificationsTable) =>
   eb(
     "notifications.userId",
@@ -94,18 +86,12 @@ const isVisible = (eb: NotificationsTable) =>
     ]),
   ]);
 
-/** The User in table `alias`, as the web app shows them. */
 const userCard = (alias: "owners" | "reservers" | "users") => {
   const user = sql.table(alias);
 
   return sql`jsonb_build_object('id', ${user}.id, 'displayName', ${user}.display_name, 'handle', ${user}.handle, 'pictureHash', ${user}.picture_hash)`;
 };
 
-/**
- * A listed Notification as one row: its kind, and what it is worded from,
- * which a new Friend, a shared Wishlist and a Secret Wish reserved read live,
- * and the other kinds keep in `details`.
- */
 const NotificationRow = Schema.Struct({
   details: Schema.Record(Schema.String, Schema.Unknown),
   id: Schema.String,
@@ -116,7 +102,6 @@ const NotificationRow = Schema.Struct({
 
 const decodeNotification = Schema.decodeUnknownEffect(Notification);
 
-/** The row as the contract's Notification: its details spread into it. */
 const toNotification = ({ details, ...row }: typeof NotificationRow.Type) =>
   decodeNotification({ ...row, ...details });
 
@@ -137,9 +122,6 @@ export const makeNotificationsQueries = Effect.gen(
     const execute = yield* executor;
     const countRows = yield* makeCountRows;
 
-    // An unread one of the same kind and subject is moved to the top and
-    // takes the new details, never repeated; a read one stays as it is, and a
-    // new one joins it.
     const upsert = SqlSchema.void({
       Request: NewNotification,
       execute: ({ details, ...notification }) =>
@@ -182,9 +164,6 @@ export const makeNotificationsQueries = Effect.gen(
         ),
     });
 
-    // A Secret Wish reserved is worded from the Wish as it is now, so a read
-    // one would repeat a new one: it keeps one row per Wish, made unread and
-    // moved to the top again.
     const leave = (notification: typeof NewNotification.Type) =>
       notification.kind === "secret-wish-reserved"
         ? revive(notification).pipe(
@@ -222,8 +201,6 @@ export const makeNotificationsQueries = Effect.gen(
         ),
     });
 
-    // A new Friend, a shared Wishlist and a Secret Wish reserved are read
-    // live, as they are now.
     const list = SqlSchema.findAll({
       Request: Schema.String,
       Result: NotificationRow,
@@ -280,7 +257,6 @@ export const makeNotificationsQueries = Effect.gen(
         execute(
           db
             .updateTable("notifications")
-            // An unread one keeps its time; a read one is never changed.
             .set({ readAt: sql`coalesce(read_at, now())` })
             .where("id", "=", id)
             .where("userId", "=", userId)
@@ -343,7 +319,6 @@ export const makeNotificationsQueries = Effect.gen(
       remove: (owned: typeof OwnedNotification.Type) =>
         remove(owned).pipe(Effect.map(Option.isSome), Effect.orDie),
       removeRead: (userId: string) => removeRead(userId).pipe(Effect.orDie),
-      // The filter of the list, without its deletes.
       unreadCount: (userId: string) =>
         countRows(
           db

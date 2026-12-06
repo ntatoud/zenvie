@@ -17,10 +17,6 @@ import {
 } from "#/modules/reservations/index.ts";
 import { makeWishlistExportQueries } from "#/modules/wishlists/index.ts";
 
-/**
- * The queries of the `me` module: the Data export, assembled from the part
- * each module keeps, and who holds a Reservation on the User's Wishlists.
- */
 export const makeMeQueries = Effect.gen(function* makeMeQueries() {
   const accounts = yield* Accounts;
   const circles = yield* makeCircleExportQueries;
@@ -43,7 +39,6 @@ export const makeMeQueries = Effect.gen(function* makeMeQueries() {
       )
     );
 
-  /** The Data export of the User `id`, made now. */
   const dataExportOf = Effect.fn("DataExport.of")(function* dataExportOf(
     id: string
   ) {

@@ -16,7 +16,6 @@ type Queries = Effect.Success<typeof makeCircleQueries>;
 
 const found = Effect.fromOption(() => CircleNotFound.make({}));
 
-/** Fails with `CircleNotFound` when `isOwned` answers false. */
 const requireOwnedCircle = (isOwned: Effect.Effect<boolean>) =>
   isOwned.pipe(
     Effect.flatMap((owns) =>
@@ -39,8 +38,6 @@ const friendsIn = Effect.fn("Circles.friends")(function* friendsIn(
   return all.filter((friend) => members.has(friend.id));
 });
 
-// Holds the Circle and the Friendship until the insert commits: a delete of
-// either waits for it, then takes the new row with it.
 const addFriend = Effect.fn("Circles.addFriend")(function* addFriend(
   queries: Queries,
   friends: Friends["Service"],
@@ -118,12 +115,6 @@ const makeCircles = Effect.gen(function* makeCircles() {
   };
 });
 
-/**
- * The Circles of their Owner, and the Friends in each. Every action takes the
- * Owner's id and touches only their Circles: another User's is not found, so
- * a Friend in it learns nothing of it. Only a Friend goes in a Circle; adding
- * one already in it, or removing one not in it, is no error.
- */
 export class Circles extends Context.Service<Circles>()(
   "@zenvie/server/circles/Circles",
   {

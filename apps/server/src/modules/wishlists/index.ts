@@ -17,5 +17,4 @@ export const WishlistsModule = WishlistsHandlers.pipe(
   ])
 );
 
-/** The Wishlists and Secret Wishes of a Data export; the `me` module reads them. */
 export { makeWishlistExportQueries } from "#/modules/wishlists/lib/data-export-queries.ts";

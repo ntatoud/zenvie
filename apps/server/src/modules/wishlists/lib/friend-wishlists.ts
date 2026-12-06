@@ -24,7 +24,6 @@ const makeFriendWishlists = Effect.gen(function* makeFriendWishlists() {
       }))
     );
 
-  // The Wishlist with its Wishes as `userId` sees them, or null.
   const withWishes = Effect.fn("FriendWishlists.withWishes")(
     function* withWishes(
       userId: string,
@@ -88,12 +87,6 @@ const makeFriendWishlists = Effect.gen(function* makeFriendWishlists() {
   return { list, open };
 });
 
-/**
- * A Friend's Wishlists, as the caller sees them: only a Friend reads them, so
- * another User, the Owner included, is not found. So is a Wishlist that is
- * deleted, unknown, another Owner's or outside the caller's Audience, with the
- * same error: the caller cannot tell these cases apart.
- */
 export class FriendWishlists extends Context.Service<FriendWishlists>()(
   "@zenvie/server/wishlists/FriendWishlists",
   {

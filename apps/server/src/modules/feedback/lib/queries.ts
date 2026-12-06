@@ -12,7 +12,6 @@ const Since = Schema.Struct({ since: Schema.Date, userId: Schema.String });
 export const makeFeedbackQueries = Effect.gen(function* makeFeedbackQueries() {
   const execute = yield* executor;
 
-  // `count` is a bigint, which the driver reads as text.
   const sentSince = SqlSchema.findOne({
     Request: Since,
     Result: Schema.Struct({
@@ -43,8 +42,6 @@ export const makeFeedbackQueries = Effect.gen(function* makeFeedbackQueries() {
       execute(db.deleteFrom("feedbackSends").where("sentAt", "<=", before)),
   });
 
-  // Rows of one User at one instant are alike: deleting any one of them
-  // releases the send.
   const release = SqlSchema.void({
     Request: Schema.Struct({ sentAt: Schema.Date, userId: Schema.String }),
     execute: ({ sentAt, userId }) =>
@@ -66,12 +63,9 @@ export const makeFeedbackQueries = Effect.gen(function* makeFeedbackQueries() {
     insert: (userId: string, sentAt: Date) =>
       insert({ sentAt, userId }).pipe(Effect.orDie),
     lockUser: yield* makeLockUser,
-    /** Every User's rows sent at or before `before`. */
     prune: (before: Date) => prune(before).pipe(Effect.orDie),
-    /** Deletes one row of the User sent at `sentAt`: that send no longer counts. */
     release: (userId: string, sentAt: Date) =>
       release({ sentAt, userId }).pipe(Effect.orDie),
-    /** How many the User sent after `since`, and when the first of them. */
     sentSince: (userId: string, since: Date) =>
       sentSince({ since, userId }).pipe(Effect.orDie),
   };

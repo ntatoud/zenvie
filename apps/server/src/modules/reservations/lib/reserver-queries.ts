@@ -8,7 +8,6 @@ import {
   reserverIdOf,
 } from "#/modules/reservations/lib/fragments.ts";
 
-/** The content a reserver is told about when it changes, and who to tell. */
 const ReservedWish = Schema.Struct({
   note: Schema.NullOr(Schema.String),
   ownerName: Schema.String,
@@ -31,7 +30,6 @@ const WishlistReserver = Schema.Struct({
 export const makeReserverQueries = Effect.gen(function* makeReserverQueries() {
   const execute = yield* executor;
 
-  // The Wish `wishId` and the User who reserved it, deleted or not.
   const reservedWish = SqlSchema.findOneOption({
     Request: Schema.String,
     Result: ReservedWish,
@@ -51,8 +49,6 @@ export const makeReserverQueries = Effect.gen(function* makeReserverQueries() {
       ),
   });
 
-  // Each User with a Reservation on a Wish of the Wishlist not deleted
-  // before it, once: one whose Wish was deleted was told then.
   const reserversOfWishlist = SqlSchema.findAll({
     Request: Schema.String,
     Result: WishlistReserver,
@@ -77,7 +73,6 @@ export const makeReserverQueries = Effect.gen(function* makeReserverQueries() {
     execute: (wishId) => execute(reserverIdOf(wishId)),
   });
 
-  // Each User holding a Reservation on a Wish of `ownerId`'s Wishlists, once.
   const reserversOfOwner = SqlSchema.findAll({
     Request: Schema.String,
     Result: Schema.Struct({ userId: Schema.String }),
@@ -92,7 +87,6 @@ export const makeReserverQueries = Effect.gen(function* makeReserverQueries() {
 
   return {
     reservedWish: (wishId: string) => reservedWish(wishId).pipe(Effect.orDie),
-    /** Who holds the Reservation of the Wish `wishId`, if anyone. */
     reserverOf: (wishId: string) => reserverOf(wishId).pipe(Effect.orDie),
     reserversOfOwner: (ownerId: string) =>
       reserversOfOwner(ownerId).pipe(

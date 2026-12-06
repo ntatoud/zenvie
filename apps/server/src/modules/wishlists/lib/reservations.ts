@@ -25,7 +25,6 @@ type ReservedRow = Effect.Success<
   ReturnType<Effect.Success<typeof makeReservationQueries>["reservedBy"]>
 >[number];
 
-/** Where a reserved Wish stands; a deleted Wish wins over its deleted Wishlist. */
 const stateOf = ({
   archiveReason,
   wishDeleted,
@@ -44,10 +43,6 @@ const stateOf = ({
     : { _tag: "Archived", reason: archiveReason };
 };
 
-/**
- * The rows of a User's Reservations, in their order, as groups: one per
- * Owner.
- */
 const groupByOwner = (
   rows: readonly ReservedRow[]
 ): (typeof ReservedGroup.Type)[] => {
@@ -87,7 +82,6 @@ const groupByOwner = (
   return [...groups.values()];
 };
 
-/** The comment as kept: trimmed by the contract, and empty is none. */
 const kept = (comment: string | null) =>
   comment === null || comment === "" ? null : comment;
 
@@ -99,26 +93,15 @@ interface Deps {
   readonly notifications: Notifications["Service"];
 }
 
-/**
- * Who sees a Wish outside their Audience: nobody (`"audience"`), or only the
- * Friend who reserved it before losing sight (`"reserver"`), to cancel it.
- */
 type Sight = "audience" | "reserver";
 
 interface Lookup {
   readonly userId: string;
   readonly wishId: string;
-  /** Holds the Friendship until the transaction ends. */
   readonly hold?: boolean;
   readonly sight?: Sight;
 }
 
-/**
- * The live Wish `wishId` of a Friend of `userId`, in sight as `sight` says
- * (`"audience"` by default); the Owner's own is `OwnWish`, but a Secret Wish
- * on their Wishlist, which they never learn of, is not found. Any other Wish is
- * not found, as if it did not exist.
- */
 const friendWish = Effect.fn(function* friendWish(
   { friends, queries }: Deps,
   { hold = false, sight = "audience", userId, wishId }: Lookup
@@ -127,7 +110,6 @@ const friendWish = Effect.fn(function* friendWish(
     .liveWish({ userId, wishId })
     .pipe(Effect.flatMap(Effect.fromOption(() => WishNotFound.make({}))));
 
-  // A Secret Wish on the Owner's own Wishlist is unknown to them.
   if (wish.ownerId === userId) {
     return yield* Effect.fail(
       wish.secret ? WishNotFound.make({}) : OwnWish.make({})
@@ -151,7 +133,6 @@ const friendWish = Effect.fn(function* friendWish(
   return wish;
 });
 
-/** As `friendWish`, but the Owner's own is not found: they reserved nothing. */
 const reservedWish = (deps: Deps, lookup: Lookup) =>
   friendWish(deps, lookup).pipe(
     Effect.catchTag("OwnWish", () => Effect.fail(WishNotFound.make({}))),
@@ -185,8 +166,6 @@ const reserve = Effect.fn("Reservations.reserve")(function* reserve(
     WishAlreadyReserved.make({})
   );
 
-  // A Secret Wish's creator learns another Friend reserved it; `leave` skips
-  // the creator's own Reservation. The Owner never added one, so never hears.
   if (wish.addedById !== null) {
     yield* deps.notifications.leave({
       causedBy: userId,
@@ -221,7 +200,6 @@ const cancel = Effect.fn("Reservations.cancel")(function* cancel(
   userId: string,
   wishId: string
 ) {
-  // The reserver cancels it even after losing sight of its Wishlist.
   const wish = yield* reservedWish(deps, { sight: "reserver", userId, wishId });
 
   if (wish.archived) {
@@ -280,11 +258,6 @@ const makeReservations = Effect.gen(function* makeReservations() {
   };
 });
 
-/**
- * A Friend's Reservations of the Wishes of their Friends. A Wish that is not
- * a Friend's live Wish is not found, whoever owns it; only the author of a
- * Reservation edits or cancels it.
- */
 export class Reservations extends Context.Service<Reservations>()(
   "@zenvie/server/wishlists/Reservations",
   {

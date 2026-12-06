@@ -7,10 +7,6 @@ import { AppAuth } from "#/modules/auth/lib/auth.ts";
 import { makeUserQueries } from "#/modules/auth/lib/queries.ts";
 import { Persistence } from "#/modules/auth/lib/storage.ts";
 
-/**
- * Sign-up's User row, written in yielded's registration transaction, with the
- * id Sign-up picked and a first auth revision.
- */
 export const ProvisioningLive = Layer.effect(
   Persistence.Provisioning,
   Effect.gen(function* ProvisioningLive() {
@@ -40,7 +36,6 @@ export const ProvisioningLive = Layer.effect(
   })
 );
 
-/** What a Session carries: the User's display name. */
 export const SessionClaimsLive = Layer.effect(
   AppAuth.strategies.password.SessionClaims,
   Effect.gen(function* SessionClaimsLive() {
@@ -53,7 +48,6 @@ export const SessionClaimsLive = Layer.effect(
 
           return { displayName };
         },
-        // yielded only takes PasswordUnavailable: keep the cause in the log.
         Effect.tapCause((cause) =>
           Effect.logWarning("Could not read the Session claims", cause)
         ),

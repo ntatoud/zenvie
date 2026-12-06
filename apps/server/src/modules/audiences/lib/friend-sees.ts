@@ -7,13 +7,11 @@ type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;
 
 type Wishlists = ExpressionBuilder<Tables, "wishlists">;
 
-/** The Circles a Wishlist's Some names. */
 export const circleRows = (eb: Wishlists) =>
   eb
     .selectFrom("wishlistAudienceCircles")
     .whereRef("wishlistAudienceCircles.wishlistId", "=", "wishlists.id");
 
-/** The Friends a Wishlist's Some names. */
 export const friendRows = (eb: Wishlists) =>
   eb
     .selectFrom("wishlistAudienceFriends")
@@ -21,10 +19,6 @@ export const friendRows = (eb: Wishlists) =>
 
 type Id = string | Expression<string>;
 
-/**
- * Whether the Users `one` and `other` are Friends, either way round. Each is
- * an id, or a column holding one.
- */
 export const areFriends = (one: Id, other: Id) => {
   const eb = expressionBuilder<Tables>();
 
@@ -78,9 +72,5 @@ export const seenBy = (viewer: Id) => (eb: Wishlists) =>
     ]),
   ]);
 
-/**
- * Whether `viewer` sees the Wishlist: a Friend of its Owner, and in its
- * Audience. `viewer` is an id, or a column holding one.
- */
 export const friendSees = (viewer: Id) => (eb: Wishlists) =>
   eb.and([areFriends(viewer, eb.ref("wishlists.ownerId")), seenBy(viewer)(eb)]);

@@ -19,7 +19,6 @@ import { Notifications } from "#/modules/notifications/index.ts";
 
 const TOKEN_BYTES = 16;
 
-/** 128 random bits, base64url: 22 characters. */
 const newToken = Effect.sync(() =>
   Base64Url.encode(
     globalThis.crypto.getRandomValues(new Uint8Array(TOKEN_BYTES))
@@ -74,8 +73,6 @@ const invite = Effect.fn("Friends.invite")(function* invite(
   return Invite.make({ inviter: yield* inviterWithToken(queries, token) });
 });
 
-// The inviter learns that their link was accepted; the User who accepted it
-// already knows.
 const accept = Effect.fn("Friends.accept")(function* accept(
   queries: Queries,
   notifications: Notifications["Service"],
@@ -127,9 +124,6 @@ const removal = Effect.fn("Friends.removal")(function* removal(
   });
 });
 
-// The Friendship goes first: once it is gone, nothing new crosses it and the
-// deletes that follow take every one left. Only the other User is told, and
-// only of their own Reservations: an Owner never learns of Reservations.
 const remove = Effect.fn("Friends.remove")(function* remove(
   queries: Queries,
   notifications: Notifications["Service"],
@@ -169,8 +163,6 @@ const makeFriends = Effect.gen(function* makeFriends() {
     accept: (userId: string, token: string) =>
       accept(queries, notifications, userId, token).pipe(inTransaction(sql)),
     friend: (userId: string, handle: string) => friend(queries, userId, handle),
-    // Inside a transaction, a removal of the Friendship waits for it to
-    // end, then deletes what it wrote across the Friendship.
     holdFriendship: (userId: string, otherId: string) =>
       queries
         .heldFriendship(pairOf(userId, otherId))
@@ -188,11 +180,6 @@ const makeFriends = Effect.gen(function* makeFriends() {
   };
 });
 
-/**
- * Accepting an Invite link makes both Users Friends at once: sending it was
- * the inviter's consent. Ending a Friendship undoes everything across it,
- * both ways: Reservations, Circles, Audiences and Secret Wishes.
- */
 export class Friends extends Context.Service<Friends>()(
   "@zenvie/server/friends/Friends",
   {

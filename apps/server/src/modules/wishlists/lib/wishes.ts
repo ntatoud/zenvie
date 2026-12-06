@@ -22,7 +22,6 @@ type ReservedWish = Option.Option.Value<
   >
 >;
 
-/** What a reserver is told changed: the title, link, price or note. */
 const changed = (
   before: ReservedWish,
   after: Pick<ReservedWish, "note" | "price" | "title" | "url">
@@ -42,8 +41,6 @@ const makeWishes = Effect.gen(function* makeWishes() {
   const notifications = yield* Notifications;
   const sql = yield* SqlClient.SqlClient;
 
-  // Leaves the User who reserved the Wish `id` what `subject` says of it,
-  // when `reserved` holds them.
   const tellReserver = (
     ownerId: string,
     id: string,
@@ -150,11 +147,6 @@ const makeWishes = Effect.gen(function* makeWishes() {
   };
 });
 
-/**
- * The Wishes of their Owner. Every action takes the Owner's id and touches
- * only Wishes of their live Wishlists: another User's is not found. An
- * archived Wish leaves `live` for `archived` until it is restored.
- */
 export class Wishes extends Context.Service<Wishes>()(
   "@zenvie/server/wishlists/Wishes",
   {
