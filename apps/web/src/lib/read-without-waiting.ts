@@ -30,9 +30,5 @@ export const readWithoutWaiting = async <T, Key extends QueryKey>(
     return queryClient.getQueryData<T>(options.queryKey) ?? fallback;
   }
 
-  try {
-    return await read;
-  } catch {
-    return fallback;
-  }
+  return await read.catch(() => fallback);
 };
