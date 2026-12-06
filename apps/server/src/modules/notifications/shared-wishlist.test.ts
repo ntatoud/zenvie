@@ -143,8 +143,9 @@ const some = (circleIds: readonly string[], friendIds: readonly string[]) => ({
 describe("/api/notifications, a shared Wishlist", () => {
   afterAll(dispose);
 
-  it("tells every Friend when a Wishlist is created for All Friends", async () => {
+  it("tells every Friend when a Wishlist is created for All Friends, and no stranger", async () => {
     const { alice, bob, carol } = await ownerAndFriends();
+    const stranger = await signUp("stranger");
 
     await createWishlist(alice, "Birthday");
 
@@ -152,6 +153,7 @@ describe("/api/notifications, a shared Wishlist", () => {
     await expect(sharedWithMe(bob)).resolves.toStrictEqual(shared);
     await expect(sharedWithMe(carol)).resolves.toStrictEqual(shared);
     await expect(sharedWithMe(alice)).resolves.toStrictEqual([]);
+    await expect(sharedWithMe(stranger)).resolves.toStrictEqual([]);
   });
 
   it("tells only the Friends a Some names, by name or Circle", async () => {
