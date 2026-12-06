@@ -7,7 +7,7 @@ import {
 } from "effect/http-api";
 
 import { Authenticated } from "#/auth/authenticated.ts";
-import { RequiredPermission } from "#/auth/permissions.ts";
+import { documented } from "#/auth/permissions.ts";
 import {
   AcceptedInvite,
   Friend,
@@ -26,13 +26,12 @@ export class FriendsApi extends HttpApiGroup.make("friends")
     HttpApiEndpoint.get("list", "/friends", {
       success: Schema.Array(Friend),
     })
-      .annotate(RequiredPermission, "friends:list")
       .middleware(Authenticated)
       .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "The signed-in User's Friends, by display name, each with the date they became Friends.",
-        })
+        documented(
+          "friends:list",
+          "The signed-in User's Friends, by display name, each with the date they became Friends."
+        )
       )
   )
   .add(
@@ -41,13 +40,12 @@ export class FriendsApi extends HttpApiGroup.make("friends")
       params: { handle: Schema.String },
       success: Friend,
     })
-      .annotate(RequiredPermission, "friends:read")
       .middleware(Authenticated)
       .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "One Friend of the signed-in User, by Handle in any letter case. 404 when no User has that Handle or they are not a Friend, the caller included.",
-        })
+        documented(
+          "friends:read",
+          "One Friend of the signed-in User, by Handle in any letter case. 404 when no User has that Handle or they are not a Friend, the caller included."
+        )
       )
   )
   .add(
@@ -56,13 +54,12 @@ export class FriendsApi extends HttpApiGroup.make("friends")
       params: { handle: Schema.String },
       success: FriendRemoval,
     })
-      .annotate(RequiredPermission, "friends:remove")
       .middleware(Authenticated)
       .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "What removing a Friend would cancel: how many Reservations the signed-in User holds on the Friend's Wishes, archived and deleted ones included. Theirs on the caller's Wishes are not counted. 404 as for reading a Friend.",
-        })
+        documented(
+          "friends:remove",
+          "What removing a Friend would cancel: how many Reservations the signed-in User holds on the Friend's Wishes, archived and deleted ones included. Theirs on the caller's Wishes are not counted. 404 as for reading a Friend."
+        )
       )
   )
   .add(
@@ -70,39 +67,36 @@ export class FriendsApi extends HttpApiGroup.make("friends")
       error: FriendNotFound.pipe(HttpApiSchema.status(HTTP_NOT_FOUND)),
       params: { handle: Schema.String },
     })
-      .annotate(RequiredPermission, "friends:remove")
       .middleware(Authenticated)
       .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Ends the Friendship with a Friend, cancels every Reservation across it, both ways, archived and deleted Wishes included, and takes each out of the other's Circles and out of the Audiences of the other's Wishlists, in one transaction: a Some left naming nobody becomes Only me. The Friend gets no message. 404 as for reading a Friend.",
-        })
+        documented(
+          "friends:remove",
+          "Ends the Friendship with a Friend, cancels every Reservation across it, both ways, archived and deleted Wishes included, and takes each out of the other's Circles and out of the Audiences of the other's Wishlists, in one transaction: a Some left naming nobody becomes Only me. The Friend gets no message. 404 as for reading a Friend."
+        )
       )
   )
   .add(
     HttpApiEndpoint.get("inviteLink", "/friends/invite-link", {
       success: InviteLink,
     })
-      .annotate(RequiredPermission, "invite-link:read")
       .middleware(Authenticated)
       .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "The token of the signed-in User's Invite link, created on first use. The link is `/invite/<token>`.",
-        })
+        documented(
+          "invite-link:read",
+          "The token of the signed-in User's Invite link, created on first use. The link is `/invite/<token>`."
+        )
       )
   )
   .add(
     HttpApiEndpoint.post("regenerateInviteLink", "/friends/invite-link", {
       success: InviteLink,
     })
-      .annotate(RequiredPermission, "invite-link:regenerate")
       .middleware(Authenticated)
       .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Replaces the signed-in User's Invite link with a new token. The old token stops working at once; existing Friendships stay.",
-        })
+        documented(
+          "invite-link:regenerate",
+          "Replaces the signed-in User's Invite link with a new token. The old token stops working at once; existing Friendships stay."
+        )
       )
   )
   .add(
@@ -123,13 +117,12 @@ export class FriendsApi extends HttpApiGroup.make("friends")
       params: TokenParams,
       success: AcceptedInvite,
     })
-      .annotate(RequiredPermission, "friends:add")
       .middleware(Authenticated)
       .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Makes the signed-in User and the link's owner Friends, and answers the inviter's Handle. Already being Friends is no error; accepting one's own link creates nothing.",
-        })
+        documented(
+          "friends:add",
+          "Makes the signed-in User and the link's owner Friends, and answers the inviter's Handle. Already being Friends is no error; accepting one's own link creates nothing."
+        )
       )
   )
   .annotateMerge(

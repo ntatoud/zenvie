@@ -1,4 +1,5 @@
 import { Context, Schema } from "effect";
+import { OpenApi } from "effect/http-api";
 
 /** A Role a User may hold, beside none. Admin is the only one (ADR 0003). */
 export const Role = Schema.Literal("admin");
@@ -74,3 +75,13 @@ export class RequiredPermission extends Context.Service<
   RequiredPermission,
   typeof Permission.Type
 >()("@zenvie/contracts/auth/RequiredPermission") {}
+
+/** The annotations declaring an endpoint's Permission and OpenAPI description. */
+export const documented = (
+  permission: typeof Permission.Type,
+  description: string
+) =>
+  Context.merge(
+    Context.make(RequiredPermission, permission),
+    OpenApi.annotations({ description })
+  );
