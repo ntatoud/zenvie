@@ -54,7 +54,7 @@ new ConfiguredRuleTester().run("no-low-value-comments", rule, {
     ),
     passes("// owner/repo#123 tracks the upstream fix.\nconst a = 1;"),
     passes("// Matches `#123` literally.\nconst a = 1;"),
-    passes("// oxlint-disable-next-line no-console\nconst a = 1;"),
+    passes("// prettier-ignore\nconst a = 1;"),
     passes(
       "/** @param name The display name, never the email. */\nconst greet = (name: string) => name;"
     ),
