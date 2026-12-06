@@ -16,8 +16,11 @@ const Pair = Schema.Struct({
   secondUserId: Schema.String,
 });
 
-/** The Friends of `userId`, each with the date they became Friends. */
-const friendsQuery = (userId: string) =>
+/**
+ * Each Friendship of `userId` joined to the Friend: a Friendship holds the
+ * pair once, the smaller id first, so the Friend is whichever is not them.
+ */
+export const friendshipsWith = (userId: string) =>
   db
     .selectFrom("friendships")
     .innerJoin("users", (join) =>
@@ -33,14 +36,17 @@ const friendsQuery = (userId: string) =>
           ]),
         ])
       )
-    )
-    .select([
-      "users.id",
-      "users.displayName",
-      "users.handle",
-      "users.pictureHash",
-      "friendships.createdAt as friendsSince",
-    ]);
+    );
+
+/** The Friends of `userId`, each with the date they became Friends. */
+const friendsQuery = (userId: string) =>
+  friendshipsWith(userId).select([
+    "users.id",
+    "users.displayName",
+    "users.handle",
+    "users.pictureHash",
+    "friendships.createdAt as friendsSince",
+  ]);
 
 /** The queries of Invite links. */
 const makeInviteQueries = Effect.gen(function* makeInviteQueries() {

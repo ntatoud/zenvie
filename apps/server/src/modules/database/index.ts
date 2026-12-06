@@ -26,3 +26,9 @@ export {
 export { nameTransforms } from "#/modules/database/lib/names.ts";
 
 export { replaceDataOnce } from "#/modules/database/lib/replace-data.ts";
+
+export {
+  FriendNameRow,
+  groupBy,
+  toFriendName,
+} from "#/modules/database/lib/group-by.ts";

@@ -1,4 +1,4 @@
-// The Reservation's SQL lives here, with no endpoint: friends, auth,
+// The Reservation's SQL lives here, with no endpoint: friends, me,
 // notifications and wishlists all read it, and the rule that an Owner never
 // learns of a Reservation needs one home.
 export {
