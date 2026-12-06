@@ -14,9 +14,9 @@ import {
   bodyOf,
   callAs,
   createWishlist,
+  refusalOf,
   signUpNext,
   TEST_PASSWORD,
-  tagOf,
   testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
@@ -42,11 +42,6 @@ const expectStatus = async (response: Response, status: number) => {
 
   return body;
 };
-
-const statusAndTag = async (response: Response) => ({
-  status: response.status,
-  tag: await tagOf(response),
-});
 
 const join = async () => await signUpNext(handler, "secret");
 
@@ -312,9 +307,7 @@ describe("Secret Wishes", () => {
         await addSecret(alice, stranger, strangers.id, wishFields("A")),
       ];
 
-      await expect(
-        Promise.all(refusals.map(statusAndTag))
-      ).resolves.toStrictEqual(
+      await expect(Promise.all(refusals.map(refusalOf))).resolves.toStrictEqual(
         Array.from({ length: 4 }, () => ({
           status: 404,
           tag: "FriendNotFound",
@@ -405,7 +398,7 @@ describe("Secret Wishes", () => {
       await reserveAs(bob, secret.id);
 
       await expect(
-        statusAndTag(
+        refusalOf(
           await call(
             bob,
             "PUT",
@@ -436,7 +429,7 @@ describe("Secret Wishes", () => {
       const { wishId } = await wishlistOf(owner);
 
       await expect(
-        statusAndTag(
+        refusalOf(
           await call(alice, "PUT", `/secret-wishes/${wishId}`, wishFields("X"))
         )
       ).resolves.toStrictEqual({ status: 404, tag: "WishNotFound" });
@@ -451,11 +444,11 @@ describe("Secret Wishes", () => {
       await reserveAs(bob, secret.id);
 
       await expect(
-        statusAndTag(await call(alice, "DELETE", `/secret-wishes/${secret.id}`))
+        refusalOf(await call(alice, "DELETE", `/secret-wishes/${secret.id}`))
       ).resolves.toStrictEqual({ status: 409, tag: "SecretWishReserved" });
 
       await expect(
-        statusAndTag(await call(bob, "DELETE", `/secret-wishes/${secret.id}`))
+        refusalOf(await call(bob, "DELETE", `/secret-wishes/${secret.id}`))
       ).resolves.toStrictEqual({ status: 404, tag: "WishNotFound" });
 
       await expectStatus(
@@ -559,12 +552,12 @@ describe("Secret Wishes", () => {
         await call(alice, "DELETE", `/secret-wishes/${secret.id}`),
       ];
 
-      await expect(
-        Promise.all(refusals.map(statusAndTag))
-      ).resolves.toStrictEqual([
-        { status: 404, tag: "WishNotFound" },
-        { status: 404, tag: "WishNotFound" },
-      ]);
+      await expect(Promise.all(refusals.map(refusalOf))).resolves.toStrictEqual(
+        [
+          { status: 404, tag: "WishNotFound" },
+          { status: 404, tag: "WishNotFound" },
+        ]
+      );
 
       await expect(secretsSeenBy(bob, owner, id)).resolves.toMatchObject([
         { addedBy: { id: alice.id }, id: secret.id },

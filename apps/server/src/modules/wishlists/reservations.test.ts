@@ -6,10 +6,10 @@ import {
   befriendUsers,
   callAs,
   createWishlist,
+  refusalOf,
   reservationSeenBy,
   signUpUser,
   statusOf,
-  tagOf,
   testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
@@ -18,11 +18,6 @@ import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 const UNKNOWN_WISH = "0190a4c4-0000-7000-8000-000000000000";
 
 /** The status and error tag of an answer. */
-const refusal = async (response: Response) => ({
-  status: response.status,
-  tag: await tagOf(response),
-});
-
 const wish = (title: string, fields: Partial<ApiBody> = {}) => ({
   imageUrl: null,
   note: null,
@@ -160,21 +155,23 @@ describe("/api/wishes/:id/reservation, racing and repeating", () => {
     const refused = answers.find(({ status }) => status === 409);
 
     expect(refused).toBeDefined();
-    await expect(refusal(refused ?? Response.error())).resolves.toStrictEqual({
-      status: 409,
-      tag: "WishAlreadyReserved",
-    });
+    await expect(refusalOf(refused ?? Response.error())).resolves.toStrictEqual(
+      {
+        status: 409,
+        tag: "WishAlreadyReserved",
+      }
+    );
   });
 
   it("refuses a second Reservation, even by the same Friend", async () => {
     const pen = await addWish(alice.cookie, wishlistId, "A pen");
     await reserve(bob, pen);
 
-    await expect(refusal(await reserve(bob, pen))).resolves.toStrictEqual({
+    await expect(refusalOf(await reserve(bob, pen))).resolves.toStrictEqual({
       status: 409,
       tag: "WishAlreadyReserved",
     });
-    await expect(refusal(await reserve(carol, pen))).resolves.toStrictEqual({
+    await expect(refusalOf(await reserve(carol, pen))).resolves.toStrictEqual({
       status: 409,
       tag: "WishAlreadyReserved",
     });
@@ -183,7 +180,7 @@ describe("/api/wishes/:id/reservation, racing and repeating", () => {
   it("refuses the Owner reserving their own Wish", async () => {
     const mug = await addWish(alice.cookie, wishlistId, "A mug");
 
-    await expect(refusal(await reserve(alice, mug))).resolves.toStrictEqual({
+    await expect(refusalOf(await reserve(alice, mug))).resolves.toStrictEqual({
       status: 403,
       tag: "OwnWish",
     });
@@ -203,13 +200,13 @@ describe("/api/wishes/:id/reservation, who may reserve", () => {
 
     const notFound = { status: 404, tag: "WishNotFound" };
 
-    await expect(refusal(await reserve(dave, cup))).resolves.toStrictEqual(
+    await expect(refusalOf(await reserve(dave, cup))).resolves.toStrictEqual(
       notFound
     );
     await expect(
-      refusal(await reserve(bob, UNKNOWN_WISH))
+      refusalOf(await reserve(bob, UNKNOWN_WISH))
     ).resolves.toStrictEqual(notFound);
-    await expect(refusal(await reserve(bob, gone))).resolves.toStrictEqual(
+    await expect(refusalOf(await reserve(bob, gone))).resolves.toStrictEqual(
       notFound
     );
   });
@@ -223,11 +220,11 @@ describe("/api/wishes/:id/reservation, who may reserve", () => {
 
     const archivedWish = { status: 409, tag: "WishArchived" };
 
-    await expect(refusal(await reserve(carol, kite))).resolves.toStrictEqual(
+    await expect(refusalOf(await reserve(carol, kite))).resolves.toStrictEqual(
       archivedWish
     );
     await expect(
-      refusal(await reservation("DELETE", bob, ball))
+      refusalOf(await reservation("DELETE", bob, ball))
     ).resolves.toStrictEqual(archivedWish);
   });
 });
@@ -263,10 +260,10 @@ describe("/api/wishes/:id/reservation, editing the comment", () => {
     await reserve(bob, cap, "Red");
 
     await expect(
-      refusal(await reservation("PUT", carol, cap, "Mine now"))
+      refusalOf(await reservation("PUT", carol, cap, "Mine now"))
     ).resolves.toStrictEqual({ status: 404, tag: "ReservationNotFound" });
     await expect(
-      refusal(await reservation("PUT", alice, cap, "Peek"))
+      refusalOf(await reservation("PUT", alice, cap, "Peek"))
     ).resolves.toStrictEqual({ status: 404, tag: "WishNotFound" });
     await expect(
       reservationSeenBy(handler, carol, alice.handle, cap)
@@ -282,7 +279,7 @@ describe("/api/wishes/:id/reservation, cancelling", () => {
     await reserve(bob, tent);
 
     await expect(
-      refusal(await reservation("DELETE", carol, tent))
+      refusalOf(await reservation("DELETE", carol, tent))
     ).resolves.toStrictEqual({ status: 404, tag: "ReservationNotFound" });
 
     const cancelled = await reservation("DELETE", bob, tent);
@@ -292,7 +289,7 @@ describe("/api/wishes/:id/reservation, cancelling", () => {
       reservationSeenBy(handler, carol, alice.handle, tent)
     ).resolves.toBeNull();
     await expect(
-      refusal(await reservation("DELETE", bob, tent))
+      refusalOf(await reservation("DELETE", bob, tent))
     ).resolves.toStrictEqual({ status: 404, tag: "ReservationNotFound" });
 
     const again = await reserve(carol, tent);

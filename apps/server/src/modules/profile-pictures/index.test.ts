@@ -11,10 +11,10 @@ import {
   callAs,
   PROFILE_PICTURE,
   profilePictureRequest,
+  refusalOf,
   setProfilePicture,
   signUpNext,
   statusOf,
-  tagOf,
   TEST_APP_URL,
   TEST_PASSWORD,
   testApp,
@@ -168,11 +168,6 @@ const pictureHashOfMe = async (user: TestUser) => {
 const newUser = async () => await signUpNext(handler, "picture");
 
 /** The status and the error tag `response` answers. */
-const refusal = async (response: Response) => ({
-  status: response.status,
-  tag: await tagOf(response),
-});
-
 describe("Profile pictures", () => {
   it("gives a new User no picture", async () => {
     const user = await newUser();
@@ -253,7 +248,7 @@ describe("Profile pictures", () => {
     const user = await newUser();
 
     await expect(
-      refusal(await getPicture(user.id, "anything"))
+      refusalOf(await getPicture(user.id, "anything"))
     ).resolves.toStrictEqual({ status: 404, tag: "PictureNotFound" });
   });
 
@@ -266,7 +261,7 @@ describe("Profile pictures", () => {
       new TextEncoder().encode("RIFF\u0000\u0000\u0000\u0000AVI LIST")
     );
 
-    await expect(refusal(response)).resolves.toStrictEqual({
+    await expect(refusalOf(response)).resolves.toStrictEqual({
       status: 415,
       tag: "PictureNotWebp",
     });
@@ -286,7 +281,7 @@ describe("Profile pictures", () => {
 
     const response = await putPicture(user.cookie, body);
 
-    await expect(refusal(response)).resolves.toStrictEqual({
+    await expect(refusalOf(response)).resolves.toStrictEqual({
       status: 415,
       tag: "PictureNotWebp",
     });
@@ -302,7 +297,7 @@ describe("Profile pictures", () => {
 
     const response = await putPicture(user.cookie, body);
 
-    await expect(refusal(response)).resolves.toStrictEqual({
+    await expect(refusalOf(response)).resolves.toStrictEqual({
       status: 422,
       tag: "PictureWrongSize",
     });
@@ -317,7 +312,7 @@ describe("Profile pictures", () => {
       extended(256, 256, 200 * 1024 + 1)
     );
 
-    await expect(refusal(response)).resolves.toStrictEqual({
+    await expect(refusalOf(response)).resolves.toStrictEqual({
       status: 413,
       tag: "PictureTooLarge",
     });
@@ -328,7 +323,7 @@ describe("Profile pictures", () => {
 
     const { read, response } = await putEndless(user.cookie, 200 * 1024 + 1);
 
-    await expect(refusal(response)).resolves.toStrictEqual({
+    await expect(refusalOf(response)).resolves.toStrictEqual({
       status: 413,
       tag: "PictureTooLarge",
     });
@@ -340,7 +335,7 @@ describe("Profile pictures", () => {
 
     const { read, response } = await putEndless(user.cookie);
 
-    await expect(refusal(response)).resolves.toStrictEqual({
+    await expect(refusalOf(response)).resolves.toStrictEqual({
       status: 413,
       tag: "PictureTooLarge",
     });

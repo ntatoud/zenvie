@@ -8,6 +8,7 @@ import {
   bodyOf,
   callAs,
   createCircle as createCircleAs,
+  racedStatuses,
   signUpNext,
   statusOf,
   tagOf,
@@ -40,15 +41,7 @@ const namesOf = async (owner: User) => {
   return circles.map(({ name }) => name);
 };
 
-const byNumber = (left: number, right: number) => left - right;
-
 /** The statuses of two requests sent together, in ascending order. */
-const racedStatuses = async (...responses: Promise<Response>[]) => {
-  const statuses = await Promise.all(responses.map(statusOf));
-
-  return statuses.toSorted(byNumber);
-};
-
 const NOBODY: User = { cookie: "", email: "", handle: "", id: "" };
 
 const UNKNOWN_ID = "0190a0a0-0000-7000-8000-000000000000";

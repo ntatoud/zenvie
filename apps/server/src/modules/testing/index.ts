@@ -435,6 +435,19 @@ export const tagOf = async (response: Response | Promise<Response>) => {
   return decodeTagged(await answer.json())._tag;
 };
 
+/** What a refused request answers: its status and the `_tag` of its error. */
+export const refusalOf = async (response: Response | Promise<Response>) => ({
+  status: await statusOf(response),
+  tag: await tagOf(response),
+});
+
+/** The statuses of requests sent together, in ascending order. */
+export const racedStatuses = async (...responses: Promise<Response>[]) => {
+  const statuses = await Promise.all(responses.map(statusOf));
+
+  return statuses.toSorted((left, right) => left - right);
+};
+
 /** The JSON body of `response`, decoded with `schema`, once it answers `status`. */
 export const bodyOf = async <
   S extends Schema.Top & { readonly DecodingServices: never },

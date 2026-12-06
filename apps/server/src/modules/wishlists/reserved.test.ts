@@ -9,9 +9,9 @@ import {
   befriendUsers,
   bodyOf,
   createWishlist as createWishlistFor,
+  refusalOf,
   reservationSeenBy,
   signUpUser,
-  tagOf,
   testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
@@ -20,11 +20,6 @@ import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 const UNKNOWN_WISH = "0190a4c4-0000-7000-8000-000000000000";
 
 /** The status and error tag of an answer. */
-const refusal = async (response: Response) => ({
-  status: response.status,
-  tag: await tagOf(response),
-});
-
 const wish = (title: string, fields: Partial<ApiBody> = {}) => ({
   imageUrl: null,
   note: null,
@@ -310,20 +305,20 @@ describe("/api/reservations, dismissing", () => {
     const stillLive = { status: 409, tag: "ReservationStillLive" };
     const notFound = { status: 404, tag: "ReservationNotFound" };
 
-    await expect(refusal(await dismiss(bob, cup))).resolves.toStrictEqual(
+    await expect(refusalOf(await dismiss(bob, cup))).resolves.toStrictEqual(
       stillLive
     );
-    await expect(refusal(await dismiss(bob, mug))).resolves.toStrictEqual(
+    await expect(refusalOf(await dismiss(bob, mug))).resolves.toStrictEqual(
       stillLive
     );
 
     await write(alice, "DELETE", `/wishes/${cup}`);
 
-    await expect(refusal(await dismiss(carol, cup))).resolves.toStrictEqual(
+    await expect(refusalOf(await dismiss(carol, cup))).resolves.toStrictEqual(
       notFound
     );
     await expect(
-      refusal(await dismiss(bob, UNKNOWN_WISH))
+      refusalOf(await dismiss(bob, UNKNOWN_WISH))
     ).resolves.toStrictEqual(notFound);
   });
 });
@@ -345,7 +340,7 @@ describe("/api/reservations, a deleted Wish or Wishlist", () => {
 
     expect(dismissed.status).toBe(204);
     await expect(entry(bob, vase)).resolves.toBeUndefined();
-    await expect(refusal(await dismiss(bob, vase))).resolves.toStrictEqual({
+    await expect(refusalOf(await dismiss(bob, vase))).resolves.toStrictEqual({
       status: 404,
       tag: "ReservationNotFound",
     });

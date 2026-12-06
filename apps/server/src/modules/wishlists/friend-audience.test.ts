@@ -14,8 +14,8 @@ import {
   callAs,
   createCircle,
   createWishlist,
+  refusalOf,
   signUpNext,
-  tagOf,
   testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
@@ -102,11 +102,6 @@ const namesSeenBy = async (viewer: Viewer, owner: Viewer) => {
 
   return listed.map(({ name }) => name).toSorted();
 };
-
-const statusAndTag = async (response: Response) => ({
-  status: response.status,
-  tag: await tagOf(response),
-});
 
 const ALL_FRIENDS = { kind: "all-friends" };
 
@@ -244,7 +239,7 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
       const answers = await Promise.all(
         paths.map(
           async ([viewer, id]) =>
-            await statusAndTag(
+            await refusalOf(
               await call(
                 viewer,
                 "GET",
@@ -269,7 +264,7 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
         { comment: null }
       );
 
-      await expect(statusAndTag(reserve)).resolves.toStrictEqual({
+      await expect(refusalOf(reserve)).resolves.toStrictEqual({
         status: 404,
         tag: "WishNotFound",
       });
@@ -295,7 +290,7 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
         { comment: "Still mine" }
       );
 
-      await expect(statusAndTag(edit)).resolves.toStrictEqual({
+      await expect(refusalOf(edit)).resolves.toStrictEqual({
         status: 404,
         tag: "WishNotFound",
       });
@@ -321,9 +316,9 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
         hidden.flatMap((wishId) => [
           call(outsider, "PUT", `/wishes/${wishId}/reservation`, {
             comment: "Hers",
-          }).then(statusAndTag),
+          }).then(refusalOf),
           call(outsider, "DELETE", `/wishes/${wishId}/reservation`).then(
-            statusAndTag
+            refusalOf
           ),
         ])
       );
