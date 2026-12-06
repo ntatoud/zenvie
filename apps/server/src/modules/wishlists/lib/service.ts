@@ -18,10 +18,10 @@ import type {
 import { makeAudienceQueries } from "#/modules/audiences/index.ts";
 import { inTransaction } from "#/modules/database/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
+import { makeReserverQueries } from "#/modules/reservations/index.ts";
 import { todayUtc } from "#/modules/wishlists/lib/order.ts";
 import { makeWishlistQueries } from "#/modules/wishlists/lib/queries.ts";
 import type { WishlistChanges } from "#/modules/wishlists/lib/queries.ts";
-import { makeReserverQueries } from "#/modules/wishlists/lib/reserver-queries.ts";
 
 type NotFound = typeof WishlistNotFound.Type;
 

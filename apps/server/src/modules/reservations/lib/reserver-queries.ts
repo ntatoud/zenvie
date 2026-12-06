@@ -22,9 +22,8 @@ const WishlistReserver = Schema.Struct({
 });
 
 /**
- * The queries that find who holds a Reservation on a Wish or a Wishlist, for
- * the Notifications an Owner's change leaves them. A SqlError, or a row that
- * does not decode, is a defect.
+ * The queries that find who holds a Reservation on a Wish, a Wishlist or any
+ * Wish of an Owner. A SqlError, or a row that does not decode, is a defect.
  */
 export const makeReserverQueries = Effect.gen(function* makeReserverQueries() {
   const execute = yield* executor;
@@ -75,8 +74,43 @@ export const makeReserverQueries = Effect.gen(function* makeReserverQueries() {
       ),
   });
 
+  const reserverOf = SqlSchema.findOneOption({
+    Request: Schema.String,
+    Result: Schema.Struct({ userId: Schema.String }),
+    execute: (wishId) =>
+      execute(
+        db
+          .selectFrom("reservations")
+          .select("userId")
+          .where("wishId", "=", wishId)
+      ),
+  });
+
+  // Each User holding a Reservation on a Wish of `ownerId`'s Wishlists, once.
+  const reserversOfOwner = SqlSchema.findAll({
+    Request: Schema.String,
+    Result: Schema.Struct({ userId: Schema.String }),
+    execute: (ownerId) =>
+      execute(
+        db
+          .selectFrom("reservations")
+          .innerJoin("wishes", "wishes.id", "reservations.wishId")
+          .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+          .select("reservations.userId")
+          .distinct()
+          .where("wishlists.ownerId", "=", ownerId)
+      ),
+  });
+
   return {
     reservedWish: (wishId: string) => reservedWish(wishId).pipe(Effect.orDie),
+    /** Who holds the Reservation of the Wish `wishId`, if anyone. */
+    reserverOf: (wishId: string) => reserverOf(wishId).pipe(Effect.orDie),
+    reserversOfOwner: (ownerId: string) =>
+      reserversOfOwner(ownerId).pipe(
+        Effect.map((rows) => rows.map(({ userId }) => userId)),
+        Effect.orDie
+      ),
     reserversOfWishlist: (wishlistId: string) =>
       reserversOfWishlist(wishlistId).pipe(Effect.orDie),
   };

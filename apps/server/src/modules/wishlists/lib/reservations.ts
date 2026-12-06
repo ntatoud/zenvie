@@ -18,7 +18,7 @@ import { WishNotFound } from "@zenvie/contracts/wishlists/wish";
 import { inTransaction } from "#/modules/database/index.ts";
 import { Friends } from "#/modules/friends/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
-import { makeReservationQueries } from "#/modules/wishlists/lib/reservation-queries.ts";
+import { makeReservationQueries } from "#/modules/reservations/index.ts";
 
 type Reservation = typeof MyReservation.Type;
 

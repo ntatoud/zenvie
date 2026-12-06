@@ -2,12 +2,14 @@ import { Effect, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 import { sql } from "kysely";
 
+import { ExportedReservation } from "@zenvie/contracts/auth/data-export";
 import { ArchiveReason } from "@zenvie/contracts/wishlists/archived-wish";
 import { MyReservation } from "@zenvie/contracts/wishlists/reservation";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { seenBy } from "#/modules/audiences/index.ts";
 import { db } from "#/modules/database/index.ts";
+import { updatedSinceReserved } from "#/modules/reservations/lib/fragments.ts";
 
 const ByUser = Schema.Struct({ userId: Schema.String, wishId: Schema.String });
 
@@ -15,16 +17,6 @@ const Written = Schema.Struct({
   ...ByUser.fields,
   comment: Schema.NullOr(Schema.String),
 });
-
-/**
- * "Updated since you reserved it": the Owner changed the Wish's content after
- * the Reservation was made. Null without a Reservation. The one place the
- * rule lives, for Reserved and a Friend's Wishlist alike.
- */
-export const updatedSinceReserved =
-  sql<boolean>`wishes.content_updated_at > reservations.created_at`.as(
-    "updatedSinceReserved"
-  );
 
 /** A Secret Wish: one a Friend added, which its Owner never learns of. */
 const secret = sql<boolean>`wishes.added_by_id is not null`.as("secret");
@@ -156,6 +148,18 @@ const makeReservationWriteQueries = Effect.gen(
         ),
     });
 
+    // A Secret Wish's creator reserves it as it is created: no other
+    // Reservation can exist yet.
+    const reserveNew = SqlSchema.void({
+      Request: ByUser,
+      execute: ({ userId, wishId }) =>
+        execute(
+          db
+            .insertInto("reservations")
+            .values({ comment: null, userId, wishId })
+        ),
+    });
+
     const updateComment = SqlSchema.findOneOption({
       Request: Written,
       Result: MyReservation,
@@ -187,6 +191,8 @@ const makeReservationWriteQueries = Effect.gen(
       insert: (values: typeof Written.Type) =>
         insert(values).pipe(Effect.orDie),
       remove: (byUser: typeof ByUser.Type) => remove(byUser).pipe(Effect.orDie),
+      reserveNew: (byUser: typeof ByUser.Type) =>
+        reserveNew(byUser).pipe(Effect.orDie),
       updateComment: (values: typeof Written.Type) =>
         updateComment(values).pipe(Effect.orDie),
     };
@@ -222,7 +228,40 @@ const makeReservedQueries = Effect.gen(function* makeReservedQueries() {
     execute: (userId) => execute(reservedByQuery(userId)),
   });
 
+  // Only the User's own Reservations: never another's, even on a Secret
+  // Wish the User added.
+  const exportedBy = SqlSchema.findAll({
+    Request: Schema.String,
+    Result: ExportedReservation,
+    execute: (userId) =>
+      execute(
+        db
+          .selectFrom("reservations")
+          .innerJoin("wishes", "wishes.id", "reservations.wishId")
+          .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+          .innerJoin("users", "users.id", "wishlists.ownerId")
+          .select((eb) => [
+            eb("wishes.archivedAt", "is not", null).as("archived"),
+            "reservations.comment",
+            eb
+              .or([
+                eb("wishes.deletedAt", "is not", null),
+                eb("wishlists.deletedAt", "is not", null),
+              ])
+              .as("deleted"),
+            "users.handle as ownerHandle",
+            "reservations.createdAt as reservedAt",
+            "wishes.title as wishTitle",
+          ])
+          .where("reservations.userId", "=", userId)
+          .orderBy("reservations.createdAt")
+          .orderBy("wishes.id")
+      ),
+  });
+
   return {
+    /** The User's Reservations, as their data export lists them. */
+    exportedBy: (userId: string) => exportedBy(userId).pipe(Effect.orDie),
     reservedBy: (userId: string) => reservedBy(userId).pipe(Effect.orDie),
   };
 });

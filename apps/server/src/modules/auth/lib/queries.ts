@@ -6,6 +6,7 @@ import { Role } from "@zenvie/contracts/auth/permissions";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
+import { makeReserverQueries } from "#/modules/reservations/index.ts";
 
 const UserRow = Schema.Struct({
   displayName: Schema.String,
@@ -159,22 +160,6 @@ const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
       ),
   });
 
-  // Each User holding a Reservation on a Wish of `id`'s Wishlists, once.
-  const reserversOf = SqlSchema.findAll({
-    Request: Schema.String,
-    Result: Schema.Struct({ userId: Schema.String }),
-    execute: (id) =>
-      execute(
-        db
-          .selectFrom("reservations")
-          .innerJoin("wishes", "wishes.id", "reservations.wishId")
-          .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
-          .select("reservations.userId")
-          .distinct()
-          .where("wishlists.ownerId", "=", id)
-      ),
-  });
-
   return {
     deleteUser: (id: string) => deleteUser(id).pipe(Effect.orDie),
     insertUser,
@@ -182,11 +167,7 @@ const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
       Effect.map(({ id }) => id),
       Effect.orDie
     ),
-    reserversOf: (id: string) =>
-      reserversOf(id).pipe(
-        Effect.map((rows) => rows.map(({ userId }) => userId)),
-        Effect.orDie
-      ),
+    reserversOf: (yield* makeReserverQueries).reserversOfOwner,
     setDisplayName: (id: string, displayName: string) =>
       setDisplayName({ displayName, id }).pipe(Effect.orDie),
     setHandle: (id: string, handle: string) => setHandle({ handle, id }),

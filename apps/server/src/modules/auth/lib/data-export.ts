@@ -7,7 +7,6 @@ import {
   DataExport,
   ExportedFriend,
   ExportedProfilePicture,
-  ExportedReservation,
   ExportedSecretWish,
   ExportedSession,
   ExportedUser,
@@ -19,6 +18,7 @@ import { AppUrl } from "#/env.ts";
 import { makeWishlistExportQueries } from "#/modules/auth/lib/data-export-wishlists.ts";
 import { db } from "#/modules/database/index.ts";
 import { makePictureQueries } from "#/modules/profile-pictures/index.ts";
+import { makeReservationQueries } from "#/modules/reservations/index.ts";
 
 // yielded keeps a Session's dates as epoch milliseconds.
 const fromMillis = (column: string) =>
@@ -36,6 +36,7 @@ export const makeDataExportQueries = Effect.gen(
     const execute = yield* executor;
     const wishlistExport = yield* makeWishlistExportQueries;
     const pictures = yield* makePictureQueries;
+    const reservations = yield* makeReservationQueries;
 
     const user = SqlSchema.findOne({
       Request: Schema.String,
@@ -117,37 +118,6 @@ export const makeDataExportQueries = Effect.gen(
         ),
     });
 
-    // Only the User's own Reservations: never another's, even on a Secret
-    // Wish the User added.
-    const reservations = SqlSchema.findAll({
-      Request: Schema.String,
-      Result: ExportedReservation,
-      execute: (id) =>
-        execute(
-          db
-            .selectFrom("reservations")
-            .innerJoin("wishes", "wishes.id", "reservations.wishId")
-            .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
-            .innerJoin("users", "users.id", "wishlists.ownerId")
-            .select((eb) => [
-              eb("wishes.archivedAt", "is not", null).as("archived"),
-              "reservations.comment",
-              eb
-                .or([
-                  eb("wishes.deletedAt", "is not", null),
-                  eb("wishlists.deletedAt", "is not", null),
-                ])
-                .as("deleted"),
-              "users.handle as ownerHandle",
-              "reservations.createdAt as reservedAt",
-              "wishes.title as wishTitle",
-            ])
-            .where("reservations.userId", "=", id)
-            .orderBy("reservations.createdAt")
-            .orderBy("wishes.id")
-        ),
-    });
-
     const secretWishes = SqlSchema.findAll({
       Request: Schema.String,
       Result: ExportedSecretWish,
@@ -209,7 +179,7 @@ export const makeDataExportQueries = Effect.gen(
         friends: friends(id),
         inviteLink: inviteLink(id),
         profilePicture: profilePicture(id),
-        reservations: reservations(id),
+        reservations: reservations.exportedBy(id),
         secretWishes: secretWishes(id),
         sessions: sessions(id),
         user: user(id),

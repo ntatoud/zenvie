@@ -12,14 +12,13 @@ import {
   seenBy,
   sharedWithAllFriendsColumn,
 } from "#/modules/audiences/index.ts";
-import { db } from "#/modules/database/index.ts";
+import { wishesWithReservation as withReservation } from "#/modules/reservations/index.ts";
 import { inV1Order, isPast, todayUtc } from "#/modules/wishlists/lib/order.ts";
 import {
   eventDateColumn,
   liveWishlists,
   wishCountColumn,
 } from "#/modules/wishlists/lib/queries.ts";
-import { updatedSinceReserved } from "#/modules/wishlists/lib/reservation-queries.ts";
 import { wishColumns } from "#/modules/wishlists/lib/wish-queries.ts";
 
 /**
@@ -27,17 +26,8 @@ import { wishColumns } from "#/modules/wishlists/lib/wish-queries.ts";
  * Reservation, newest first: narrow it with a `where`.
  */
 const wishesWithReservation = () =>
-  db
-    .selectFrom("wishes")
-    .leftJoin("reservations", "reservations.wishId", "wishes.id")
-    .leftJoin("users", "users.id", "reservations.userId")
+  withReservation()
     .select(wishColumns.map((column) => `wishes.${column}` as const))
-    .select([
-      "reservations.comment as reservationComment",
-      "users.displayName as reserverDisplayName",
-      "users.id as reserverId",
-      updatedSinceReserved,
-    ])
     .where("wishes.deletedAt", "is", null)
     .where("wishes.archivedAt", "is", null)
     // uuidv7 ids grow with time: they break a tie of `created_at`.
