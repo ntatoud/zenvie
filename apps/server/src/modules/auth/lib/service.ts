@@ -25,8 +25,15 @@ import { makeUserQueries } from "#/modules/auth/lib/queries.ts";
 import { isReservedHandle } from "#/modules/auth/lib/reserved-handles.ts";
 import { inTransaction } from "#/modules/database/index.ts";
 import { Emails, welcomeEmail } from "#/modules/emails/index.ts";
+import { Notifications } from "#/modules/notifications/index.ts";
 
 type Queries = Effect.Success<typeof makeUserQueries>;
+
+interface DeleteDeps {
+  readonly queries: Queries;
+  readonly notifications: Notifications["Service"];
+  readonly sql: SqlClient.SqlClient;
+}
 
 type AuthClient = Effect.Success<typeof AppAuth>;
 
@@ -215,18 +222,35 @@ const confirmPassword = Effect.fn("Users.confirmPassword")(
   }
 );
 
-// Sign-out runs last, on the Session of the request, already gone with the
-// User: it clears the cookie.
+// Before the delete takes their Reservations, each Friend holding one on the
+// User's Wishlists learns the User left, once, by the display name the User
+// had: their Handle is free again. Sign-out runs last, on the Session of the
+// request, already gone with the User: it clears the cookie.
 const deleteMe = Effect.fn("Users.deleteMe")(function* deleteMe(
-  queries: Queries,
+  { notifications, queries, sql }: DeleteDeps,
   auth: AuthClient,
-  sql: SqlClient.SqlClient,
-  user: Pick<typeof User.Type, "email" | "id">,
+  user: Pick<typeof User.Type, "displayName" | "email" | "id">,
   password: string
 ) {
   yield* confirmPassword(auth, user, password);
 
-  yield* queries.deleteUser(user.id).pipe(inTransaction(sql));
+  yield* queries.reserversOf(user.id).pipe(
+    Effect.flatMap(
+      Effect.forEach(
+        (userId) =>
+          notifications.leave({
+            causedBy: user.id,
+            details: { friendName: user.displayName },
+            kind: "friend-left",
+            subjectId: user.id,
+            userId,
+          }),
+        { discard: true }
+      )
+    ),
+    Effect.andThen(queries.deleteUser(user.id)),
+    inTransaction(sql)
+  );
 
   yield* auth.signOut.pipe(Effect.orDie);
 });
@@ -268,7 +292,7 @@ export class Users extends Context.Service<
       input: typeof SignInInput.Type
     ) => Effect.Effect<void, typeof SignInRefused.Type, Auth.AuthRequest>;
     readonly deleteMe: (
-      user: Pick<typeof User.Type, "email" | "id">,
+      user: Pick<typeof User.Type, "displayName" | "email" | "id">,
       password: string
     ) => Effect.Effect<void, typeof WrongPassword.Type, Auth.AuthRequest>;
     readonly exportMyData: (
@@ -306,6 +330,7 @@ export class Users extends Context.Service<
       const dataExport = yield* makeDataExportQueries;
 
       const emails = yield* Emails;
+      const notifications = yield* Notifications;
       const appUrl = yield* AppUrl;
 
       return Users.of({
@@ -317,7 +342,7 @@ export class Users extends Context.Service<
             .pipe(Effect.withSpan("Users.changeDisplayName")),
         changeHandle: (id, handle) => changeHandle(queries, id, handle),
         deleteMe: (user, password) =>
-          deleteMe(queries, auth, sql, user, password),
+          deleteMe({ notifications, queries, sql }, auth, user, password),
         devSignIn: (email) => devSignIn(auth, devTools, email),
         exportMyData: (user, password) =>
           confirmPassword(auth, user, password).pipe(
@@ -341,5 +366,5 @@ export class Users extends Context.Service<
           ),
       });
     })
-  );
+  ).pipe(Layer.provide(Notifications.layer));
 }

@@ -1,4 +1,5 @@
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
+import { SqlClient } from "effect/sql";
 
 import type {
   ArchivedWish,
@@ -8,6 +9,9 @@ import { WishNotFound } from "@zenvie/contracts/wishlists/wish";
 import type { OwnedWish, WishInput } from "@zenvie/contracts/wishlists/wish";
 import { WishlistNotFound } from "@zenvie/contracts/wishlists/wishlist";
 
+import { inTransaction } from "#/modules/database/index.ts";
+import { Notifications } from "#/modules/notifications/index.ts";
+import { makeReserverQueries } from "#/modules/wishlists/lib/reserver-queries.ts";
 import { makeWishQueries } from "#/modules/wishlists/lib/wish-queries.ts";
 
 type WishlistMissing = typeof WishlistNotFound.Type;
@@ -17,6 +21,22 @@ type WishMissing = typeof WishNotFound.Type;
 const wishFound = Effect.fromOption(() => WishNotFound.make({}));
 
 const wishlistFound = Effect.fromOption(() => WishlistNotFound.make({}));
+
+type ReservedWish = Option.Option.Value<
+  Effect.Success<
+    ReturnType<Effect.Success<typeof makeReserverQueries>["reservedWish"]>
+  >
+>;
+
+/** What a reserver is told changed: the title, link, price or note. */
+const changed = (
+  before: ReservedWish,
+  after: Pick<ReservedWish, "note" | "price" | "title" | "url">
+) =>
+  before.title !== after.title ||
+  before.url !== after.url ||
+  before.price !== after.price ||
+  before.note !== after.note;
 
 /**
  * The Wishes of their Owner. Every action takes the Owner's id and touches
@@ -69,33 +89,106 @@ export class Wishes extends Context.Service<
           .ownedWishlist({ id, ownerId })
           .pipe(Effect.flatMap(wishlistFound));
 
+      const reservers = yield* makeReserverQueries;
+      const notifications = yield* Notifications;
+      const sql = yield* SqlClient.SqlClient;
+
+      // The Wish `id` and who reserved it, as they are now.
+      const reservedWish = (id: string) => reservers.reservedWish(id);
+
+      const edit = Effect.fn("Wishes.edit")(function* edit(
+        ownerId: string,
+        id: string,
+        input: typeof WishInput.Type
+      ) {
+        const before = yield* reservedWish(id);
+
+        const wish = yield* queries
+          .update({ id, ownerId }, input)
+          .pipe(Effect.flatMap(wishFound));
+
+        if (Option.isSome(before) && changed(before.value, wish)) {
+          yield* notifications.leave({
+            causedBy: ownerId,
+            details: {
+              ownerName: before.value.ownerName,
+              wishTitle: wish.title,
+            },
+            kind: "wish-changed",
+            subjectId: id,
+            userId: before.value.reserverId,
+          });
+        }
+
+        return wish;
+      }, inTransaction(sql));
+
+      const archive = Effect.fn("Wishes.archive")(function* archive(
+        ownerId: string,
+        id: string,
+        reason: typeof ArchiveReason.Type
+      ) {
+        const wish = yield* queries
+          .archive({ id, ownerId }, reason)
+          .pipe(Effect.flatMap(wishFound));
+
+        const reserved = yield* reservedWish(id);
+
+        if (Option.isSome(reserved)) {
+          yield* notifications.leave({
+            causedBy: ownerId,
+            details: {
+              ownerName: reserved.value.ownerName,
+              reason,
+              wishTitle: wish.title,
+            },
+            kind: "wish-archived",
+            subjectId: id,
+            userId: reserved.value.reserverId,
+          });
+        }
+
+        return wish;
+      }, inTransaction(sql));
+
+      const remove = Effect.fn("Wishes.delete")(function* remove(
+        ownerId: string,
+        id: string
+      ) {
+        yield* queries
+          .softDelete({ id, ownerId })
+          .pipe(Effect.flatMap(wishFound));
+
+        const reserved = yield* reservedWish(id);
+
+        if (Option.isSome(reserved)) {
+          yield* notifications.leave({
+            causedBy: ownerId,
+            details: {
+              ownerName: reserved.value.ownerName,
+              wishTitle: reserved.value.title,
+            },
+            kind: "wish-deleted",
+            subjectId: id,
+            userId: reserved.value.reserverId,
+          });
+        }
+      }, inTransaction(sql));
+
       return Wishes.of({
         add: (ownerId, wishlistId, input) =>
           ownedWishlist(ownerId, wishlistId).pipe(
             Effect.flatMap(() => queries.insert(wishlistId, input)),
             Effect.withSpan("Wishes.add")
           ),
-        archive: (ownerId, id, reason) =>
-          queries
-            .archive({ id, ownerId }, reason)
-            .pipe(Effect.flatMap(wishFound), Effect.withSpan("Wishes.archive")),
+        archive,
         archived: (ownerId, wishlistId) =>
           ownedWishlist(ownerId, wishlistId).pipe(
             Effect.flatMap(() => queries.archivedOf(wishlistId)),
             Effect.withSpan("Wishes.archived")
           ),
-        delete: (ownerId, id) =>
-          queries
-            .softDelete({ id, ownerId })
-            .pipe(
-              Effect.flatMap(wishFound),
-              Effect.asVoid,
-              Effect.withSpan("Wishes.delete")
-            ),
-        edit: (ownerId, id, input) =>
-          queries
-            .update({ id, ownerId }, input)
-            .pipe(Effect.flatMap(wishFound), Effect.withSpan("Wishes.edit")),
+        delete: remove,
+        edit,
         live: (ownerId, wishlistId) =>
           ownedWishlist(ownerId, wishlistId).pipe(
             Effect.flatMap(() => queries.liveOf(wishlistId)),
@@ -107,5 +200,5 @@ export class Wishes extends Context.Service<
             .pipe(Effect.flatMap(wishFound), Effect.withSpan("Wishes.restore")),
       });
     })
-  );
+  ).pipe(Layer.provide(Notifications.layer));
 }

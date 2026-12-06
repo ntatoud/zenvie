@@ -16,10 +16,12 @@ import type {
 } from "@zenvie/contracts/wishlists/wishlist";
 
 import { inTransaction } from "#/modules/database/index.ts";
+import { Notifications } from "#/modules/notifications/index.ts";
 import { makeAudienceQueries } from "#/modules/wishlists/lib/audience-queries.ts";
 import { todayUtc } from "#/modules/wishlists/lib/order.ts";
 import { makeWishlistQueries } from "#/modules/wishlists/lib/queries.ts";
 import type { WishlistChanges } from "#/modules/wishlists/lib/queries.ts";
+import { makeReserverQueries } from "#/modules/wishlists/lib/reserver-queries.ts";
 
 type NotFound = typeof WishlistNotFound.Type;
 
@@ -89,6 +91,8 @@ export class Wishlists extends Context.Service<
       const queries = yield* makeWishlistQueries;
       const audiences = yield* makeAudienceQueries;
       const sql = yield* SqlClient.SqlClient;
+      const reservers = yield* makeReserverQueries;
+      const notifications = yield* Notifications;
 
       const list = (ownerId: string) =>
         todayUtc.pipe(
@@ -192,20 +196,36 @@ export class Wishlists extends Context.Service<
         inTransaction(sql)
       );
 
+      // Each User who held a Reservation on it learns it is gone.
+      const remove = Effect.fn("Wishlists.delete")(function* remove(
+        ownerId: string,
+        id: string
+      ) {
+        yield* queries.softDelete({ id, ownerId }).pipe(Effect.flatMap(found));
+
+        const held = yield* reservers.reserversOfWishlist(id);
+
+        yield* Effect.forEach(
+          held,
+          ({ ownerName, reserverId, wishlistName }) =>
+            notifications.leave({
+              causedBy: ownerId,
+              details: { ownerName, wishlistName },
+              kind: "wishlist-deleted",
+              subjectId: id,
+              userId: reserverId,
+            }),
+          { discard: true }
+        );
+      }, inTransaction(sql));
+
       return Wishlists.of({
         changeCurrency: (ownerId, id, currency) =>
           update(ownerId, id, { currency }).pipe(
             Effect.withSpan("Wishlists.changeCurrency")
           ),
         create,
-        delete: (ownerId, id) =>
-          queries
-            .softDelete({ id, ownerId })
-            .pipe(
-              Effect.flatMap(found),
-              Effect.asVoid,
-              Effect.withSpan("Wishlists.delete")
-            ),
+        delete: remove,
         list,
         rename: (ownerId, id, name) =>
           update(ownerId, id, { name }).pipe(
@@ -218,5 +238,5 @@ export class Wishlists extends Context.Service<
           ),
       });
     })
-  );
+  ).pipe(Layer.provide(Notifications.layer));
 }

@@ -316,6 +316,15 @@ const makeFriendReservationQueries = Effect.gen(
         ),
     });
 
+    const displayName = SqlSchema.findOne({
+      Request: Schema.String,
+      Result: Schema.Struct({ displayName: Schema.String }),
+      execute: (userId) =>
+        execute(
+          db.selectFrom("users").select("displayName").where("id", "=", userId)
+        ),
+    });
+
     // Both ways: the Reservations of each on the other's Wishes.
     const deleteReservationsBetween = SqlSchema.void({
       Request: Pair,
@@ -352,6 +361,12 @@ const makeFriendReservationQueries = Effect.gen(
         ),
       deleteReservationsBetween: (pair: typeof Pair.Type) =>
         deleteReservationsBetween(pair).pipe(Effect.orDie),
+      /** The display name of `userId`, who must exist. */
+      displayName: (userId: string) =>
+        displayName(userId).pipe(
+          Effect.map((user) => user.displayName),
+          Effect.orDie
+        ),
     };
   }
 );
