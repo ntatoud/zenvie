@@ -1,44 +1,28 @@
-import { DateTime, Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { DateTime, Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { DataExport } from "@zenvie/contracts/auth/data-export";
-import { Circle } from "@zenvie/contracts/circles/circle";
-import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
-import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
-  apiRequest,
+  addWish,
   befriendUsers,
-  lazyWebHandler,
+  callAs,
+  createCircle,
+  createWishlist,
   signUpUser,
   TEST_PASSWORD,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
-
-const decodeExport = Schema.decodeUnknownSync(Schema.toCodecJson(DataExport));
-const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
-const decodeWish = Schema.decodeUnknownSync(Schema.toCodecJson(OwnedWish));
-const decodeCircle = Schema.decodeUnknownSync(Schema.toCodecJson(Circle));
-const decodeId = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }));
 
 /** The User's own sections as sent, every key kept. */
 const decodeOwnSections = Schema.decodeUnknownSync(
   Schema.Struct({ circles: Schema.Unknown, wishlists: Schema.Unknown })
 );
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
-/** The JSON body of `user`'s call, which must answer `status`. */
+/** `user`'s call, which must answer `status`. */
 const call = async (
   user: TestUser,
   method: "DELETE" | "POST" | "PUT",
@@ -46,56 +30,15 @@ const call = async (
   body?: ApiBody,
   status = 200
 ) => {
-  const response = await handler(apiRequest(method, path, user.cookie, body));
+  const response = await callAs(handler, user, method, path, body);
 
   expect(response.status, `${method} ${path}`).toBe(status);
-
-  if (status === 204) {
-    return null;
-  }
-
-  const json: unknown = await response.json();
-
-  return json;
 };
 
-const wishFields = (
-  title: string,
-  fields: {
-    imageUrl?: string;
-    note?: string;
-    price?: number;
-    url?: string;
-  } = {}
-) => ({
-  imageUrl: fields.imageUrl ?? null,
-  note: fields.note ?? null,
-  price: fields.price ?? null,
-  title,
-  url: fields.url ?? null,
-});
-
-const createWishlist = async (owner: TestUser, body: ApiBody) =>
-  decodeWishlist(await call(owner, "POST", "/wishlists", body, 201)).id;
-
-const addWish = async (
-  owner: TestUser,
-  wishlistId: string,
-  wish: ReturnType<typeof wishFields>
-) =>
-  decodeWish(
-    await call(owner, "POST", `/wishlists/${wishlistId}/wishes`, wish, 201)
-  ).id;
-
-const createCircle = async (owner: TestUser, name: string) =>
-  decodeCircle(await call(owner, "POST", "/circles", { name }, 201)).id;
-
 const exportOf = async (user: TestUser) => {
-  const response = await handler(
-    apiRequest("POST", "/me/export", user.cookie, {
-      password: TEST_PASSWORD,
-    })
-  );
+  const response = await callAs(handler, user, "POST", "/me/export", {
+    password: TEST_PASSWORD,
+  });
 
   expect(response.status).toBe(200);
 
@@ -103,6 +46,8 @@ const exportOf = async (user: TestUser) => {
 
   return json;
 };
+
+const decodeExport = Schema.decodeUnknownSync(Schema.toCodecJson(DataExport));
 
 const millis = (value: DateTime.Utc) => DateTime.toEpochMillis(value);
 
@@ -124,68 +69,66 @@ describe("exporting one's Wishlists and Circles", () => {
     await befriendUsers(handler, nia, kai);
     await befriendUsers(handler, nia, lou);
 
-    const family = await createCircle(nia, "Family");
-    await createCircle(nia, "Work");
+    const { id: family } = await createCircle(handler, nia, "Family");
+    await createCircle(handler, nia, "Work");
     await call(nia, "PUT", `/circles/${family}/friends/kai`, undefined, 204);
 
-    const birthday = await createWishlist(nia, {
+    const { id: birthday } = await createWishlist(handler, nia, {
       audience: { circleIds: [family], friendIds: [lou.id], kind: "some" },
-      currency: "EUR",
       eventDate: "2027-03-14",
-      name: "Birthday",
     });
 
-    await createWishlist(nia, {
+    await createWishlist(handler, nia, {
       audience: { kind: "only-me" },
       currency: "USD",
       name: "Private",
     });
 
-    const wedding = await createWishlist(nia, {
-      currency: "EUR",
+    const { id: wedding } = await createWishlist(handler, nia, {
       name: "Wedding",
     });
 
-    await addWish(nia, wedding, wishFields("Vase"));
+    await addWish(handler, nia, wedding, { title: "Vase" });
     await call(nia, "DELETE", `/wishlists/${wedding}`, undefined, 204);
 
-    const book = await addWish(
-      nia,
-      birthday,
-      wishFields("Book", {
-        imageUrl: "https://example.com/book.png",
-        note: "The blue cover",
-        price: 2500,
-        url: "https://example.com/book",
-      })
-    );
+    const book = await addWish(handler, nia, birthday, {
+      imageUrl: "https://example.com/book.png",
+      note: "The blue cover",
+      price: 2500,
+      title: "Book",
+      url: "https://example.com/book",
+    });
 
-    const lamp = await addWish(nia, birthday, wishFields("Lamp"));
-    const gone = await addWish(nia, birthday, wishFields("Gone"));
-    await call(nia, "POST", `/wishes/${lamp}/archive`, { reason: "Received" });
-    await call(nia, "DELETE", `/wishes/${gone}`, undefined, 204);
+    const lamp = await addWish(handler, nia, birthday, { title: "Lamp" });
+    const gone = await addWish(handler, nia, birthday, { title: "Gone" });
+    await call(nia, "POST", `/wishes/${lamp.id}/archive`, {
+      reason: "Received",
+    });
+    await call(nia, "DELETE", `/wishes/${gone.id}`, undefined, 204);
 
     await call(
       kai,
       "POST",
-      `/wishes/${book}/reservation`,
+      `/wishes/${book.id}/reservation`,
       { comment: "From Kai" },
       201
     );
-    decodeId(
-      await call(
-        kai,
-        "POST",
-        `/friends/nia/wishlists/${birthday}/secret-wishes`,
-        wishFields("Surprise", { note: "Kai's secret" }),
-        201
-      )
+    await call(
+      kai,
+      "POST",
+      `/friends/nia/wishlists/${birthday}/secret-wishes`,
+      {
+        imageUrl: null,
+        note: "Kai's secret",
+        price: null,
+        title: "Surprise",
+        url: null,
+      },
+      201
     );
 
     body = await exportOf(nia);
   });
-
-  afterAll(dispose);
 
   it("holds each live Wishlist, oldest first, with its details", () => {
     const { wishlists } = decodeExport(body);

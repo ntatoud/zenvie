@@ -1,40 +1,21 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { describe, expect, it } from "vite-plus/test";
 
 import { ArchivedWish } from "@zenvie/contracts/wishlists/archived-wish";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
-import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
+  addWish,
   apiRequest as request,
-  cookiesOf,
-  lazyWebHandler,
-  signUpRequest,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  bodyOf,
+  createWishlist,
+  signUpNext,
+  tagOf,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody } from "#/modules/testing/index.ts";
-
-const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
-
-const decodeWish = Schema.decodeUnknownSync(Schema.toCodecJson(OwnedWish));
-
-const decodeWishes = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(OwnedWish))
-);
-
-const decodeArchived = Schema.decodeUnknownSync(
-  Schema.toCodecJson(ArchivedWish)
-);
-
-const decodeHistory = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(ArchivedWish))
-);
 
 const Fields = Schema.Record(Schema.String, Schema.Unknown);
 
@@ -42,8 +23,8 @@ const decodeFields = Schema.decodeUnknownSync(Fields);
 
 const decodeFieldsList = Schema.decodeUnknownSync(Schema.Array(Fields));
 
-const decodeTagged = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
+const decodeArchived = Schema.decodeUnknownSync(
+  Schema.toCodecJson(ArchivedWish)
 );
 
 const NO_ID = "0190a0a0-0000-7000-8000-000000000000";
@@ -65,68 +46,30 @@ const book = {
   url: "https://example.com/book",
 } satisfies ApiBody;
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
-
-let users = 0;
+const handler = testApp();
 
 // A new User and their Wishlist.
 const owner = async () => {
-  users += 1;
+  const user = await signUpNext(handler, "archiver");
+  const wishlist = await createWishlist(handler, user);
 
-  const signedUp = await handler(
-    signUpRequest({
-      displayName: `Archiver ${users}`,
-      email: `archiver${users}@example.com`,
-      password: "correct horse battery",
-    })
-  );
-
-  const session = cookiesOf(signedUp);
-
-  const created = await handler(
-    request("POST", "/wishlists", session, {
-      currency: "EUR",
-      name: "Birthday",
-    })
-  );
-
-  const wishlist = decodeWishlist(await created.json());
-
-  return { session, wishlistId: wishlist.id };
+  return { session: user.cookie, wishlistId: wishlist.id };
 };
 
-const addOne = async (session: string, wishlistId: string, body: ApiBody) => {
-  const response = await handler(
-    request("POST", `/wishlists/${wishlistId}/wishes`, session, body)
+const addOne = async (session: string, wishlistId: string, body: ApiBody) =>
+  await addWish(handler, { cookie: session }, wishlistId, body);
+
+const wishesOf = async (session: string, wishlistId: string) =>
+  await bodyOf(
+    Schema.Array(OwnedWish),
+    handler(request("GET", `/wishlists/${wishlistId}/wishes`, session))
   );
 
-  expect(response.status).toBe(201);
-
-  return decodeWish(await response.json());
-};
-
-const wishesOf = async (session: string, wishlistId: string) => {
-  const response = await handler(
-    request("GET", `/wishlists/${wishlistId}/wishes`, session)
+const historyOf = async (session: string, wishlistId: string) =>
+  await bodyOf(
+    Schema.Array(ArchivedWish),
+    handler(history(session, wishlistId))
   );
-
-  expect(response.status).toBe(200);
-
-  return decodeWishes(await response.json());
-};
-
-const historyOf = async (session: string, wishlistId: string) => {
-  const response = await handler(history(session, wishlistId));
-
-  expect(response.status).toBe(200);
-
-  return decodeHistory(await response.json());
-};
 
 describe("/api/wishes/:id/archive and /api/wishlists/:id/history", () => {
   it("answers an empty History for a new Wishlist", async () => {
@@ -256,10 +199,11 @@ describe("/api/wishes/:id/archive, restoring", () => {
     const wish = await addOne(session, wishlistId, book);
     await handler(archive(session, wish.id, { reason: "NoLongerWanted" }));
 
-    const response = await handler(restore(session, wish.id));
+    const restored = await bodyOf(
+      OwnedWish,
+      handler(restore(session, wish.id))
+    );
 
-    expect(response.status).toBe(200);
-    const restored = decodeWish(await response.json());
     expect(restored).toStrictEqual(wish);
     await expect(wishesOf(session, wishlistId)).resolves.toStrictEqual([wish]);
     await expect(historyOf(session, wishlistId)).resolves.toStrictEqual([]);
@@ -334,17 +278,13 @@ describe("/api/wishes/:id/archive, a deleted Wish and another User", () => {
       handler(history(other.session, wishlistId)),
     ]);
 
-    const bodies = await Promise.all(
-      responses.map(async (response) => decodeTagged(await response.json()))
-    );
-
     expect(responses.map(({ status }) => status)).toStrictEqual([
       404, 404, 404,
     ]);
-    expect(bodies).toStrictEqual([
-      { _tag: "WishNotFound" },
-      { _tag: "WishNotFound" },
-      { _tag: "WishlistNotFound" },
+    await expect(Promise.all(responses.map(tagOf))).resolves.toStrictEqual([
+      "WishNotFound",
+      "WishNotFound",
+      "WishlistNotFound",
     ]);
     await expect(wishesOf(session, wishlistId)).resolves.toStrictEqual([live]);
     await expect(historyOf(session, wishlistId)).resolves.toStrictEqual([
@@ -354,8 +294,6 @@ describe("/api/wishes/:id/archive, a deleted Wish and another User", () => {
 });
 
 describe("/api/wishes/:id/archive, malformed ids and no Session", () => {
-  afterAll(dispose);
-
   it("refuses an id that is not a UUID", async () => {
     const { session } = await owner();
 

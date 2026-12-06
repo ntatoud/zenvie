@@ -1,56 +1,26 @@
-import { Schema, Layer } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { Circle } from "@zenvie/contracts/circles/circle";
 import {
   FriendWishlistList,
   OpenedFriendWishlist,
 } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { ReservedGroup } from "@zenvie/contracts/wishlists/reserved";
-import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
-import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
-  apiRequest as request,
+  addWish,
   befriendUsers,
-  lazyWebHandler,
-  signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  bodyOf,
+  callAs,
+  createCircle,
+  createWishlist,
+  refusalOf,
+  signUpNext,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
-const decodeList = Schema.decodeUnknownSync(
-  Schema.toCodecJson(FriendWishlistList)
-);
-
-const decodeOpened = Schema.decodeUnknownSync(
-  Schema.toCodecJson(OpenedFriendWishlist)
-);
-
-const decodeReserved = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(ReservedGroup))
-);
-
-const decodeWish = Schema.decodeUnknownSync(Schema.toCodecJson(OwnedWish));
-const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
-const decodeCircle = Schema.decodeUnknownSync(Schema.toCodecJson(Circle));
-
-const decodeId = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }));
-
-const decodeTag = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
-);
-
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 type Viewer = TestUser;
 
@@ -59,7 +29,7 @@ const call = async (
   method: "DELETE" | "GET" | "POST" | "PUT",
   path: string,
   body?: ApiBody
-) => await handler(request(method, path, viewer.cookie, body));
+) => await callAs(handler, viewer, method, path, body);
 
 /** The body of a call that must answer `status`. */
 const expectStatus = async (response: Response, status: number) => {
@@ -74,13 +44,7 @@ const expectStatus = async (response: Response, status: number) => {
   return body;
 };
 
-let viewers = 0;
-
-const join = async (): Promise<Viewer> => {
-  viewers += 1;
-
-  return await signUpUser(handler, `seer_${viewers}`, `Seer ${viewers}`);
-};
+const join = async () => await signUpNext(handler, "seer");
 
 const makeFriends = async (owner: Viewer, friend: Viewer) => {
   await befriendUsers(handler, owner, friend);
@@ -92,9 +56,7 @@ const circleOf = async (
   name: string,
   members: readonly Viewer[]
 ) => {
-  const { id } = decodeCircle(
-    await expectStatus(await call(owner, "POST", "/circles", { name }), 201)
-  );
+  const { id } = await createCircle(handler, owner, name);
 
   await Promise.all(
     members.map(async (member) => {
@@ -110,29 +72,11 @@ const circleOf = async (
 
 /** A Wishlist of `owner` with `audience`, holding one Wish. */
 const wishlistFor = async (owner: Viewer, name: string, audience: ApiBody) => {
-  const { id } = decodeWishlist(
-    await expectStatus(
-      await call(owner, "POST", "/wishlists", {
-        audience,
-        currency: "EUR",
-        name,
-      }),
-      201
-    )
-  );
+  const { id } = await createWishlist(handler, owner, { audience, name });
 
-  const wish = decodeWish(
-    await expectStatus(
-      await call(owner, "POST", `/wishlists/${id}/wishes`, {
-        imageUrl: null,
-        note: null,
-        price: null,
-        title: `A gift from ${name}`,
-        url: null,
-      }),
-      201
-    )
-  );
+  const wish = await addWish(handler, owner, id, {
+    title: `A gift from ${name}`,
+  });
 
   return { id, wishId: wish.id };
 };
@@ -144,24 +88,20 @@ const setAudience = async (owner: Viewer, id: string, audience: ApiBody) => {
   );
 };
 
-const listedBy = async (viewer: Viewer, owner: Viewer) =>
-  decodeList(
-    await expectStatus(
-      await call(viewer, "GET", `/friends/${owner.handle}/wishlists`),
-      200
-    )
-  ).wishlists;
+const listedBy = async (viewer: Viewer, owner: Viewer) => {
+  const { wishlists } = await bodyOf(
+    FriendWishlistList,
+    call(viewer, "GET", `/friends/${owner.handle}/wishlists`)
+  );
+
+  return wishlists;
+};
 
 const namesSeenBy = async (viewer: Viewer, owner: Viewer) => {
   const listed = await listedBy(viewer, owner);
 
   return listed.map(({ name }) => name).toSorted();
 };
-
-const statusAndTag = async (response: Response) => ({
-  status: response.status,
-  tag: decodeTag(await response.json())._tag,
-});
 
 const ALL_FRIENDS = { kind: "all-friends" };
 
@@ -219,8 +159,6 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
     };
   });
 
-  afterAll(dispose);
-
   describe("GET /api/friends/:handle/wishlists", () => {
     it("lists, for each Friend, All Friends and the Some naming them or a Circle of theirs, never Only me", async () => {
       await expect(namesSeenBy(twoCircles, owner)).resolves.toStrictEqual([
@@ -274,14 +212,12 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
 
   describe("GET /api/friends/:handle/wishlists/:id", () => {
     it("opens a Wishlist in the Friend's Audience, saying whether it is shared with all Friends", async () => {
-      const opened = decodeOpened(
-        await expectStatus(
-          await call(
-            picked,
-            "GET",
-            `/friends/${owner.handle}/wishlists/${lists.byName.id}`
-          ),
-          200
+      const opened = await bodyOf(
+        OpenedFriendWishlist,
+        call(
+          picked,
+          "GET",
+          `/friends/${owner.handle}/wishlists/${lists.byName.id}`
         )
       );
 
@@ -303,7 +239,7 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
       const answers = await Promise.all(
         paths.map(
           async ([viewer, id]) =>
-            await statusAndTag(
+            await refusalOf(
               await call(
                 viewer,
                 "GET",
@@ -328,7 +264,7 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
         { comment: null }
       );
 
-      await expect(statusAndTag(reserve)).resolves.toStrictEqual({
+      await expect(refusalOf(reserve)).resolves.toStrictEqual({
         status: 404,
         tag: "WishNotFound",
       });
@@ -354,7 +290,7 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
         { comment: "Still mine" }
       );
 
-      await expect(statusAndTag(edit)).resolves.toStrictEqual({
+      await expect(refusalOf(edit)).resolves.toStrictEqual({
         status: 404,
         tag: "WishNotFound",
       });
@@ -380,9 +316,9 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
         hidden.flatMap((wishId) => [
           call(outsider, "PUT", `/wishes/${wishId}/reservation`, {
             comment: "Hers",
-          }).then(statusAndTag),
+          }).then(refusalOf),
           call(outsider, "DELETE", `/wishes/${wishId}/reservation`).then(
-            statusAndTag
+            refusalOf
           ),
         ])
       );
@@ -411,15 +347,9 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
         "Shrinking"
       );
 
-      const seenByOther = decodeOpened(
-        await expectStatus(
-          await call(
-            outsider,
-            "GET",
-            `/friends/${owner.handle}/wishlists/${target.id}`
-          ),
-          200
-        )
+      const seenByOther = await bodyOf(
+        OpenedFriendWishlist,
+        call(outsider, "GET", `/friends/${owner.handle}/wishlists/${target.id}`)
       );
 
       expect(seenByOther.wishlist.wishes[0]?.reservation).toMatchObject({
@@ -427,8 +357,9 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
         reserver: { id: picked.id },
       });
 
-      const reserved = decodeReserved(
-        await expectStatus(await call(picked, "GET", "/reservations"), 200)
+      const reserved = await bodyOf(
+        Schema.Array(ReservedGroup),
+        call(picked, "GET", "/reservations")
       );
 
       expect(
@@ -478,16 +409,15 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
         url: null,
       };
 
-      const { id } = decodeId(
-        await expectStatus(
-          await call(
-            oneCircle,
-            "POST",
-            `/friends/${owner.handle}/wishlists/${lists.circleA.id}/secret-wishes`,
-            fields
-          ),
-          201
-        )
+      const { id } = await bodyOf(
+        Schema.Struct({ id: Schema.String }),
+        call(
+          oneCircle,
+          "POST",
+          `/friends/${owner.handle}/wishlists/${lists.circleA.id}/secret-wishes`,
+          fields
+        ),
+        201
       );
 
       const edited = await call(oneCircle, "PUT", `/secret-wishes/${id}`, {

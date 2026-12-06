@@ -1,68 +1,31 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
 import { OpenApi } from "effect/http-api";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { Api } from "@zenvie/contracts/api";
-import { SignedUpUser } from "@zenvie/contracts/auth/sign-up";
 
-import { AppLayer } from "#/app.ts";
-import {
-  cookiesOf,
-  lazyWebHandler,
-  signUpRequest as signUp,
-  TEST_APP_URL,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
-} from "#/modules/testing/index.ts";
-
-const decodeUser = Schema.decodeUnknownSync(Schema.toCodecJson(SignedUpUser));
-
-const PASSWORD = "correct horse battery";
-
-const me = (cookie?: string): Request =>
-  new Request(`${TEST_APP_URL}/api/me`, {
-    headers: cookie === undefined ? {} : { cookie },
-  });
+import { callAs, signUpUser, testApp } from "#/modules/testing/index.ts";
 
 describe("/api/me", () => {
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(dispose);
+  const handler = testApp();
 
   it("answers the User of the Session", async () => {
-    const signedUp = await handler(
-      signUp({
-        displayName: "Ada Lovelace",
-        email: "ada@example.com",
-        handle: "ada",
-        password: PASSWORD,
-      })
-    );
+    const ada = await signUpUser(handler, "ada", "Ada Lovelace");
 
-    const user = decodeUser(await signedUp.json());
-
-    const response = await handler(me(cookiesOf(signedUp)));
+    const response = await callAs(handler, ada, "GET", "/me");
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual({
       displayName: "Ada Lovelace",
       email: "ada@example.com",
       handle: "ada",
-      id: user.id,
+      id: ada.id,
       pictureHash: null,
       role: null,
     });
   });
 
   it("answers 401 SignedOut without a Session", async () => {
-    const response = await handler(me());
+    const response = await callAs(handler, undefined, "GET", "/me");
 
     expect(response.status).toBe(401);
     await expect(response.json()).resolves.toStrictEqual({

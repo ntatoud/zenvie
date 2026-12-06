@@ -1,234 +1,171 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { Circle } from "@zenvie/contracts/circles/circle";
 import { Friend } from "@zenvie/contracts/friends/friend";
 
-import { AppLayer } from "#/app.ts";
 import {
-  apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
-  signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  bodyOf,
+  callAs,
+  createCircle,
+  signUpNext,
+  statusOf,
+  tagOf,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { TestUser as User } from "#/modules/testing/index.ts";
-
-const decodeCircle = Schema.decodeUnknownSync(Schema.toCodecJson(Circle));
-
-const decodeCircles = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(Circle))
-);
-
-const decodeFriends = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(Friend))
-);
-
-const decodeTag = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
-);
 
 const NOBODY: User = { cookie: "", email: "", handle: "", id: "" };
 
 const UNKNOWN_ID = "0190a0a0-0000-7000-8000-000000000000";
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
-let users = 0;
-
-const signUp = async (): Promise<User> => {
-  users += 1;
-
-  return await signUpUser(
-    handler,
-    `member_${users}`,
-    `Member ${String(users).padStart(2, "0")}`
-  );
-};
-
-const befriend = async (inviter: User, invitee: User) => {
-  await befriendUsers(handler, inviter, invitee);
-};
+const signUp = async () => await signUpNext(handler, "member");
 
 const unfriend = async (user: User, friend: User) => {
-  const response = await handler(
-    request("DELETE", `/friends/${friend.handle}`, user.cookie)
-  );
-
-  expect(response.status).toBe(204);
+  await expect(
+    statusOf(callAs(handler, user, "DELETE", `/friends/${friend.handle}`))
+  ).resolves.toBe(204);
 };
 
-const createCircle = async (owner: User, name: string) => {
-  const response = await handler(
-    request("POST", "/circles", owner.cookie, { name })
-  );
-
-  expect(response.status).toBe(201);
-
-  return decodeCircle(await response.json());
-};
+const circleOf = async (owner: User, name: string) =>
+  await createCircle(handler, owner, name);
 
 const add = async (owner: User, circleId: string, handle: string) =>
-  await handler(
-    request("PUT", `/circles/${circleId}/friends/${handle}`, owner.cookie)
-  );
+  await callAs(handler, owner, "PUT", `/circles/${circleId}/friends/${handle}`);
 
 const takeOut = async (owner: User, circleId: string, handle: string) =>
-  await handler(
-    request("DELETE", `/circles/${circleId}/friends/${handle}`, owner.cookie)
+  await callAs(
+    handler,
+    owner,
+    "DELETE",
+    `/circles/${circleId}/friends/${handle}`
   );
 
 const friendsOf = async (owner: User, circleId: string) =>
-  await handler(request("GET", `/circles/${circleId}/friends`, owner.cookie));
+  await callAs(handler, owner, "GET", `/circles/${circleId}/friends`);
+
+/** The Friends in the Circle, as its Owner reads them. */
+const friendsIn = async (owner: User, circleId: string) =>
+  await bodyOf(Schema.Array(Friend), friendsOf(owner, circleId));
 
 /** The Handles of the Friends in the Circle, as its Owner reads them. */
 const handlesIn = async (owner: User, circleId: string) => {
-  const response = await friendsOf(owner, circleId);
+  const friends = await friendsIn(owner, circleId);
 
-  expect(response.status).toBe(200);
-
-  return decodeFriends(await response.json()).map(({ handle }) => handle);
+  return friends.map(({ handle }) => handle);
 };
 
 const countOf = async (owner: User, circleId: string) => {
-  const response = await handler(request("GET", "/circles", owner.cookie));
-
-  const circles = decodeCircles(await response.json());
+  const circles = await bodyOf(
+    Schema.Array(Circle),
+    callAs(handler, owner, "GET", "/circles")
+  );
 
   return circles.find(({ id }) => id === circleId)?.friendCount;
 };
 
-const tagOf = async (response: Response) =>
-  decodeTag(await response.json())._tag;
-
 describe("/api/circles/:id/friends", () => {
-  afterAll(async () => {
-    await dispose();
-  });
-
   describe("adding and removing Friends", () => {
     let owner = NOBODY;
     let first = NOBODY;
     let second = NOBODY;
-
-    let family = decodeCircle({
-      createdAt: new Date().toISOString(),
-      friendCount: 0,
-      id: UNKNOWN_ID,
-      name: "",
-    });
-
-    let work = family;
+    let family = "";
+    let work = "";
 
     beforeAll(async () => {
       owner = await signUp();
       first = await signUp();
       second = await signUp();
 
-      await befriend(owner, first);
-      await befriend(second, owner);
+      await befriendUsers(handler, owner, first);
+      await befriendUsers(handler, second, owner);
 
-      family = await createCircle(owner, "Family");
-      work = await createCircle(owner, "Work");
+      ({ id: family } = await circleOf(owner, "Family"));
+      ({ id: work } = await circleOf(owner, "Work"));
     });
 
     it("lists no Friend in a new Circle: a new Friend starts in none", async () => {
-      await expect(handlesIn(owner, family.id)).resolves.toStrictEqual([]);
+      await expect(handlesIn(owner, family)).resolves.toStrictEqual([]);
     });
 
     it("adds Friends to a Circle and lists them by display name, each with the date they became Friends", async () => {
       const added = await Promise.all([
-        add(owner, family.id, second.handle),
-        add(owner, family.id, first.handle.toUpperCase()),
+        statusOf(add(owner, family, second.handle)),
+        statusOf(add(owner, family, first.handle.toUpperCase())),
       ]);
 
-      expect(added.map(({ status }) => status)).toStrictEqual([204, 204]);
+      expect(added).toStrictEqual([204, 204]);
 
-      const response = await friendsOf(owner, family.id);
-      const friends = decodeFriends(await response.json());
+      const friends = await friendsIn(owner, family);
 
       expect(friends.map(({ handle }) => handle)).toStrictEqual([
         first.handle,
         second.handle,
       ]);
       expect(friends.map(({ id }) => id)).toStrictEqual([first.id, second.id]);
-      await expect(countOf(owner, family.id)).resolves.toBe(2);
+      await expect(countOf(owner, family)).resolves.toBe(2);
     });
 
     it("adds a Friend already in the Circle again with no error, and keeps them once", async () => {
-      const again = await add(owner, family.id, first.handle);
-
-      expect(again.status).toBe(204);
-      await expect(countOf(owner, family.id)).resolves.toBe(2);
+      await expect(statusOf(add(owner, family, first.handle))).resolves.toBe(
+        204
+      );
+      await expect(countOf(owner, family)).resolves.toBe(2);
     });
 
     it("puts one Friend in several Circles", async () => {
-      await expect(
-        add(owner, work.id, first.handle).then(({ status }) => status)
-      ).resolves.toBe(204);
+      await expect(statusOf(add(owner, work, first.handle))).resolves.toBe(204);
 
-      await expect(handlesIn(owner, work.id)).resolves.toStrictEqual([
+      await expect(handlesIn(owner, work)).resolves.toStrictEqual([
         first.handle,
       ]);
-      await expect(handlesIn(owner, family.id)).resolves.toContain(
-        first.handle
-      );
+      await expect(handlesIn(owner, family)).resolves.toContain(first.handle);
     });
 
     it("takes a Friend out of one Circle, who stays in the others and stays a Friend", async () => {
-      const removed = await takeOut(owner, work.id, first.handle);
-
-      expect(removed.status).toBe(204);
-      await expect(handlesIn(owner, work.id)).resolves.toStrictEqual([]);
-      await expect(handlesIn(owner, family.id)).resolves.toContain(
-        first.handle
+      await expect(statusOf(takeOut(owner, work, first.handle))).resolves.toBe(
+        204
       );
-
-      const friend = await handler(
-        request("GET", `/friends/${first.handle}`, owner.cookie)
-      );
-
-      expect(friend.status).toBe(200);
+      await expect(handlesIn(owner, work)).resolves.toStrictEqual([]);
+      await expect(handlesIn(owner, family)).resolves.toContain(first.handle);
+      await expect(
+        statusOf(callAs(handler, owner, "GET", `/friends/${first.handle}`))
+      ).resolves.toBe(200);
     });
 
     it("takes out a Friend not in the Circle with no error", async () => {
-      const removed = await takeOut(owner, work.id, second.handle);
-
-      expect(removed.status).toBe(204);
+      await expect(statusOf(takeOut(owner, work, second.handle))).resolves.toBe(
+        204
+      );
     });
 
     it("answers 404 FriendNotFound for a User who is not a Friend, and adds no one", async () => {
       const stranger = await signUp();
 
-      const added = await add(owner, family.id, stranger.handle);
-      const removed = await takeOut(owner, family.id, stranger.handle);
+      const added = await add(owner, family, stranger.handle);
+      const removed = await takeOut(owner, family, stranger.handle);
 
       expect([added.status, removed.status]).toStrictEqual([404, 404]);
       await expect(tagOf(added)).resolves.toBe("FriendNotFound");
       await expect(tagOf(removed)).resolves.toBe("FriendNotFound");
-      await expect(countOf(owner, family.id)).resolves.toBe(2);
+      await expect(countOf(owner, family)).resolves.toBe(2);
     });
 
     it.each([
       ["a Handle no User holds", "nobody_here"],
       ["a Handle with a NUL", "nul\u0000handle"],
     ])("answers 404 FriendNotFound for %s", async (_case, handle) => {
-      const response = await add(owner, family.id, encodeURIComponent(handle));
+      const response = await add(owner, family, encodeURIComponent(handle));
 
       expect(response.status).toBe(404);
       await expect(tagOf(response)).resolves.toBe("FriendNotFound");
     });
 
     it("answers 404 FriendNotFound for the Owner's own Handle", async () => {
-      const response = await add(owner, family.id, owner.handle);
+      const response = await add(owner, family, owner.handle);
 
       expect(response.status).toBe(404);
       await expect(tagOf(response)).resolves.toBe("FriendNotFound");
@@ -237,29 +174,28 @@ describe("/api/circles/:id/friends", () => {
     it("answers 404 CircleNotFound for an id no Circle holds, and 400 for one that is not a UUID", async () => {
       const unknown = await add(owner, UNKNOWN_ID, first.handle);
       const listed = await friendsOf(owner, UNKNOWN_ID);
-      const malformed = await add(owner, "not-a-uuid", first.handle);
 
-      expect([unknown.status, listed.status, malformed.status]).toStrictEqual([
-        404, 404, 400,
-      ]);
+      expect([unknown.status, listed.status]).toStrictEqual([404, 404]);
       await expect(tagOf(unknown)).resolves.toBe("CircleNotFound");
       await expect(tagOf(listed)).resolves.toBe("CircleNotFound");
+      await expect(
+        statusOf(add(owner, "not-a-uuid", first.handle))
+      ).resolves.toBe(400);
     });
 
     it("answers 401 without a Session", async () => {
-      const responses = await Promise.all([
-        handler(request("GET", `/circles/${family.id}/friends`)),
-        handler(
-          request("PUT", `/circles/${family.id}/friends/${first.handle}`)
-        ),
-        handler(
-          request("DELETE", `/circles/${family.id}/friends/${first.handle}`)
-        ),
-      ]);
+      const statuses = await Promise.all(
+        [
+          ["GET", `/circles/${family}/friends`],
+          ["PUT", `/circles/${family}/friends/${first.handle}`],
+          ["DELETE", `/circles/${family}/friends/${first.handle}`],
+        ].map(
+          async ([method = "", path = ""]) =>
+            await statusOf(callAs(handler, undefined, method, path))
+        )
+      );
 
-      expect(responses.map(({ status }) => status)).toStrictEqual([
-        401, 401, 401,
-      ]);
+      expect(statuses).toStrictEqual([401, 401, 401]);
     });
   });
 
@@ -272,10 +208,8 @@ describe("/api/circles/:id/friends", () => {
       owner = await signUp();
       friend = await signUp();
 
-      await befriend(owner, friend);
-      const circle = await createCircle(owner, "Close friends");
-
-      circleId = circle.id;
+      await befriendUsers(handler, owner, friend);
+      ({ id: circleId } = await circleOf(owner, "Close friends"));
       await add(owner, circleId, friend.handle);
     });
 
@@ -311,11 +245,11 @@ describe("/api/circles/:id/friends", () => {
         const friend = await signUp();
         const bystander = await signUp();
 
-        await befriend(owner, friend);
-        await befriend(owner, bystander);
+        await befriendUsers(handler, owner, friend);
+        await befriendUsers(handler, owner, bystander);
 
-        const ownersCircle = await createCircle(owner, "Owner's");
-        const friendsCircle = await createCircle(friend, "Friend's");
+        const ownersCircle = await circleOf(owner, "Owner's");
+        const friendsCircle = await circleOf(friend, "Friend's");
 
         await add(owner, ownersCircle.id, friend.handle);
         await add(owner, ownersCircle.id, bystander.handle);
@@ -332,7 +266,7 @@ describe("/api/circles/:id/friends", () => {
           handlesIn(friend, friendsCircle.id)
         ).resolves.toStrictEqual([]);
 
-        await befriend(friend, owner);
+        await befriendUsers(handler, friend, owner);
 
         await expect(handlesIn(owner, ownersCircle.id)).resolves.toStrictEqual([
           bystander.handle,

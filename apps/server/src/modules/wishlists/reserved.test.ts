@@ -1,46 +1,25 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { ReservedGroup } from "@zenvie/contracts/wishlists/reserved";
-import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
-import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
+  addWish as addWishTo,
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
+  bodyOf,
+  createWishlist as createWishlistFor,
+  refusalOf,
   reservationSeenBy,
   signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
-
-const decodeReserved = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(ReservedGroup))
-);
-
-const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
-
-const decodeWish = Schema.decodeUnknownSync(Schema.toCodecJson(OwnedWish));
-
-const decodeTagged = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
-);
 
 /** A Wish id no Wish has. */
 const UNKNOWN_WISH = "0190a4c4-0000-7000-8000-000000000000";
 
 /** The status and error tag of an answer. */
-const refusal = async (response: Response) => {
-  const { _tag: tag } = decodeTagged(await response.json());
-
-  return { status: response.status, tag };
-};
-
 const wish = (title: string, fields: Partial<ApiBody> = {}) => ({
   imageUrl: null,
   note: null,
@@ -50,24 +29,15 @@ const wish = (title: string, fields: Partial<ApiBody> = {}) => ({
   ...fields,
 });
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 const signUp = async (displayName: string) =>
   await signUpUser(handler, displayName.toLowerCase(), displayName);
 
 const createWishlist = async (owner: TestUser, name: string) => {
-  const created = await handler(
-    request("POST", "/wishlists", owner.cookie, { currency: "EUR", name })
-  );
+  const { id } = await createWishlistFor(handler, owner, { name });
 
-  expect(created.status).toBe(201);
-
-  return decodeWishlist(await created.json()).id;
+  return id;
 };
 
 const addWish = async (
@@ -76,18 +46,12 @@ const addWish = async (
   title: string,
   fields: Partial<ApiBody> = {}
 ) => {
-  const response = await handler(
-    request(
-      "POST",
-      `/wishlists/${wishlistId}/wishes`,
-      owner.cookie,
-      wish(title, fields)
-    )
-  );
+  const { id } = await addWishTo(handler, owner, wishlistId, {
+    title,
+    ...fields,
+  });
 
-  expect(response.status).toBe(201);
-
-  return decodeWish(await response.json()).id;
+  return id;
 };
 
 /** Sends the Owner's write, which must succeed. */
@@ -116,13 +80,11 @@ const reserve = async (
   expect(response.status).toBe(201);
 };
 
-const reservedOf = async (user: TestUser) => {
-  const response = await handler(request("GET", "/reservations", user.cookie));
-
-  expect(response.status).toBe(200);
-
-  return decodeReserved(await response.json());
-};
+const reservedOf = async (user: TestUser) =>
+  await bodyOf(
+    Schema.Array(ReservedGroup),
+    handler(request("GET", "/reservations", user.cookie))
+  );
 
 /** The caller's Reservation of `wishId` in Reserved, if any. */
 const entry = async (user: TestUser, wishId: string) => {
@@ -343,20 +305,20 @@ describe("/api/reservations, dismissing", () => {
     const stillLive = { status: 409, tag: "ReservationStillLive" };
     const notFound = { status: 404, tag: "ReservationNotFound" };
 
-    await expect(refusal(await dismiss(bob, cup))).resolves.toStrictEqual(
+    await expect(refusalOf(await dismiss(bob, cup))).resolves.toStrictEqual(
       stillLive
     );
-    await expect(refusal(await dismiss(bob, mug))).resolves.toStrictEqual(
+    await expect(refusalOf(await dismiss(bob, mug))).resolves.toStrictEqual(
       stillLive
     );
 
     await write(alice, "DELETE", `/wishes/${cup}`);
 
-    await expect(refusal(await dismiss(carol, cup))).resolves.toStrictEqual(
+    await expect(refusalOf(await dismiss(carol, cup))).resolves.toStrictEqual(
       notFound
     );
     await expect(
-      refusal(await dismiss(bob, UNKNOWN_WISH))
+      refusalOf(await dismiss(bob, UNKNOWN_WISH))
     ).resolves.toStrictEqual(notFound);
   });
 });
@@ -378,7 +340,7 @@ describe("/api/reservations, a deleted Wish or Wishlist", () => {
 
     expect(dismissed.status).toBe(204);
     await expect(entry(bob, vase)).resolves.toBeUndefined();
-    await expect(refusal(await dismiss(bob, vase))).resolves.toStrictEqual({
+    await expect(refusalOf(await dismiss(bob, vase))).resolves.toStrictEqual({
       status: 404,
       tag: "ReservationNotFound",
     });
@@ -408,8 +370,6 @@ describe("/api/reservations, a deleted Wish or Wishlist", () => {
 });
 
 describe("/api/reservations, without a Session", () => {
-  afterAll(dispose);
-
   it("answers 401 without a Session", async () => {
     const listed = await handler(request("GET", "/reservations"));
 

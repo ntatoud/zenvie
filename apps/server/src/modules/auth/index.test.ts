@@ -35,15 +35,33 @@ import {
   SeededDatabase,
   signInRequest as signIn,
   signUpRequest as signUp,
+  tagOf,
   TEST_APP_URL,
+  testApp,
   TestDatabase,
-  TestEnv,
   TestEmails,
+  TestEnv,
 } from "#/modules/testing/index.ts";
 
 const decodeUser = Schema.decodeUnknownSync(Schema.toCodecJson(SignedUpUser));
 
 const PASSWORD = "correct horse battery";
+
+/** A Sign-up of `displayName` by `email`, and `handle` when given. */
+const join = (displayName: string, email: string, handle?: string) =>
+  handle === undefined
+    ? signUp({ displayName, email, password: PASSWORD })
+    : signUp({ displayName, email, handle, password: PASSWORD });
+
+/** What a refusal answers: its status, its error and the cookies it sets. */
+const refusalOf = async (response: Response) => ({
+  cookies: response.headers.getSetCookie(),
+  status: response.status,
+  tag: await tagOf(response),
+});
+
+const sortedStatuses = (responses: readonly Response[]) =>
+  responses.map(({ status }) => status).toSorted((left, right) => left - right);
 
 const getSession = (cookie: string): Request =>
   new Request(`${TEST_APP_URL}/api/auth/getSession`, {
@@ -67,21 +85,12 @@ const me = (cookie?: string): Request =>
     headers: cookie === undefined ? {} : { cookie },
   });
 
-const { handler: signUpHandler, dispose: disposeSignUp } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const signUpHandler = testApp();
 
 describe("/api/auth/sign-up", () => {
   it("creates the User and signs them in", async () => {
     const response = await signUpHandler(
-      signUp({
-        displayName: "  Ada Lovelace ",
-        email: "ada@example.com",
-        password: PASSWORD,
-      })
+      join("  Ada Lovelace ", "ada@example.com")
     );
 
     expect(response.status).toBe(201);
@@ -98,13 +107,7 @@ describe("/api/auth/sign-up", () => {
   });
 
   it("sets a Session cookie without Secure on loopback HTTP", async () => {
-    const response = await signUpHandler(
-      signUp({
-        displayName: "Lin",
-        email: "lin@example.com",
-        password: PASSWORD,
-      })
-    );
+    const response = await signUpHandler(join("Lin", "lin@example.com"));
 
     const [cookie] = response.headers.getSetCookie();
     expect(cookie).toContain("HttpOnly");
@@ -113,11 +116,7 @@ describe("/api/auth/sign-up", () => {
 
   it("stores the email trimmed and lowercased", async () => {
     const response = await signUpHandler(
-      signUp({
-        displayName: "Grace",
-        email: "  Grace.Hopper@Example.COM ",
-        password: PASSWORD,
-      })
+      join("Grace", "  Grace.Hopper@Example.COM ")
     );
 
     expect(response.status).toBe(201);
@@ -129,52 +128,24 @@ describe("/api/auth/sign-up", () => {
 
 describe("/api/auth/sign-up, an email taken or racing", () => {
   it("refuses an email already used, whatever its letter case", async () => {
-    await signUpHandler(
-      signUp({
-        displayName: "Alan",
-        email: "alan@example.com",
-        password: PASSWORD,
-      })
-    );
+    await signUpHandler(join("Alan", "alan@example.com"));
 
-    const response = await signUpHandler(
-      signUp({
-        displayName: "Not Alan",
-        email: "ALAN@example.com",
-        password: PASSWORD,
-      })
-    );
+    const response = await signUpHandler(join("Not Alan", "ALAN@example.com"));
 
-    expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toMatchObject({
-      _tag: "EmailAlreadyUsed",
+    await expect(refusalOf(response)).resolves.toStrictEqual({
+      cookies: [],
+      status: 409,
+      tag: "EmailAlreadyUsed",
     });
-    expect(response.headers.getSetCookie()).toStrictEqual([]);
   });
 
   it("refuses the second of two Sign-ups racing for one email", async () => {
     const responses = await Promise.all([
-      signUpHandler(
-        signUp({
-          displayName: "Mae",
-          email: "mae@example.com",
-          password: PASSWORD,
-        })
-      ),
-      signUpHandler(
-        signUp({
-          displayName: "Not Mae",
-          email: "MAE@example.com",
-          password: PASSWORD,
-        })
-      ),
+      signUpHandler(join("Mae", "mae@example.com")),
+      signUpHandler(join("Not Mae", "MAE@example.com")),
     ]);
 
-    expect(
-      responses
-        .map(({ status }) => status)
-        .toSorted((left, right) => left - right)
-    ).toStrictEqual([201, 409]);
+    expect(sortedStatuses(responses)).toStrictEqual([201, 409]);
   });
 });
 
@@ -199,11 +170,7 @@ describe("/api/auth/sign-up, the display name and email", () => {
   it("counts the display name in characters", async () => {
     // 26 characters, 52 UTF-16 units.
     const response = await signUpHandler(
-      signUp({
-        displayName: "😀".repeat(26),
-        email: "smiles@example.com",
-        password: PASSWORD,
-      })
+      join("😀".repeat(26), "smiles@example.com")
     );
 
     expect(response.status).toBe(201);
@@ -229,12 +196,7 @@ describe("/api/auth/sign-up, the display name and email", () => {
 describe("/api/auth/sign-up, the Handle", () => {
   it("stores the Handle trimmed and lowercased", async () => {
     const response = await signUpHandler(
-      signUp({
-        displayName: "Katherine",
-        email: "katherine@example.com",
-        handle: "  Kat_Johnson ",
-        password: PASSWORD,
-      })
+      join("Katherine", "katherine@example.com", "  Kat_Johnson ")
     );
 
     expect(response.status).toBe(201);
@@ -242,29 +204,17 @@ describe("/api/auth/sign-up, the Handle", () => {
   });
 
   it("refuses a Handle already used, whatever its letter case", async () => {
-    await signUpHandler(
-      signUp({
-        displayName: "Hedy",
-        email: "hedy@example.com",
-        handle: "hedy",
-        password: PASSWORD,
-      })
-    );
+    await signUpHandler(join("Hedy", "hedy@example.com", "hedy"));
 
     const response = await signUpHandler(
-      signUp({
-        displayName: "Not Hedy",
-        email: "not.hedy@example.com",
-        handle: "HEDY",
-        password: PASSWORD,
-      })
+      join("Not Hedy", "not.hedy@example.com", "HEDY")
     );
 
-    expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toMatchObject({
-      _tag: "HandleAlreadyUsed",
+    await expect(refusalOf(response)).resolves.toStrictEqual({
+      cookies: [],
+      status: 409,
+      tag: "HandleAlreadyUsed",
     });
-    expect(response.headers.getSetCookie()).toStrictEqual([]);
   });
 });
 
@@ -286,17 +236,13 @@ describe("/api/auth/sign-up, a reserved Handle", () => {
   // Before the list below signs anyone up, so no User holds `admin` yet.
   it("refuses a reserved Handle in any letter case, with spaces around it", async () => {
     const response = await signUpHandler(
-      signUp({
-        displayName: "Shouting",
-        email: "shouting@example.com",
-        handle: "  ADMIN ",
-        password: PASSWORD,
-      })
+      join("Shouting", "shouting@example.com", "  ADMIN ")
     );
 
-    expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toMatchObject({
-      _tag: "HandleAlreadyUsed",
+    await expect(refusalOf(response)).resolves.toStrictEqual({
+      cookies: [],
+      status: 409,
+      tag: "HandleAlreadyUsed",
     });
   });
 
@@ -309,11 +255,11 @@ describe("/api/auth/sign-up, a reserved Handle", () => {
         signUp({ displayName: "Reserved", email, handle, password: PASSWORD })
       );
 
-      expect(response.status).toBe(409);
-      await expect(response.json()).resolves.toMatchObject({
-        _tag: "HandleAlreadyUsed",
+      await expect(refusalOf(response)).resolves.toStrictEqual({
+        cookies: [],
+        status: 409,
+        tag: "HandleAlreadyUsed",
       });
-      expect(response.headers.getSetCookie()).toStrictEqual([]);
 
       // No User was created: the email is still free.
       const retry = await signUpHandler(
@@ -331,12 +277,7 @@ describe("/api/auth/sign-up, a reserved Handle", () => {
 
   it("accepts a Handle near a reserved one", async () => {
     const response = await signUpHandler(
-      signUp({
-        displayName: "Admins",
-        email: "admins@example.com",
-        handle: "admins",
-        password: PASSWORD,
-      })
+      join("Admins", "admins@example.com", "admins")
     );
 
     expect(response.status).toBe(201);
@@ -344,33 +285,13 @@ describe("/api/auth/sign-up, a reserved Handle", () => {
 });
 
 describe("/api/auth/sign-up, a Handle racing", () => {
-  afterAll(disposeSignUp);
-
   it("refuses the second of two Sign-ups racing for one Handle", async () => {
     const responses = await Promise.all([
-      signUpHandler(
-        signUp({
-          displayName: "Joan",
-          email: "joan@example.com",
-          handle: "joan",
-          password: PASSWORD,
-        })
-      ),
-      signUpHandler(
-        signUp({
-          displayName: "Not Joan",
-          email: "not.joan@example.com",
-          handle: "Joan",
-          password: PASSWORD,
-        })
-      ),
+      signUpHandler(join("Joan", "joan@example.com", "joan")),
+      signUpHandler(join("Not Joan", "not.joan@example.com", "Joan")),
     ]);
 
-    expect(
-      responses
-        .map(({ status }) => status)
-        .toSorted((left, right) => left - right)
-    ).toStrictEqual([201, 409]);
+    expect(sortedStatuses(responses)).toStrictEqual([201, 409]);
   });
 
   it.each([
@@ -399,22 +320,11 @@ describe("/api/auth/sign-up, a Handle racing", () => {
 describe("/api/auth/sign-up on HTTPS", () => {
   const origin = "https://wishlist.example";
 
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(
-        Layer.provide([
-          TestDatabase,
-          TestEmails,
-          ConfigProvider.layer(
-            ConfigProvider.fromEnvRecord({ APP_URL: origin })
-          ),
-        ])
-      ),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(dispose);
+  const handler = testApp(TestDatabase, {
+    env: ConfigProvider.layer(
+      ConfigProvider.fromEnvRecord({ APP_URL: origin })
+    ),
+  });
 
   it("sets a Secure Session cookie", async () => {
     const response = await handler(
@@ -436,12 +346,7 @@ describe("/api/auth/sign-up on HTTPS", () => {
   });
 });
 
-const { handler: signInHandler, dispose: disposeSignIn } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const signInHandler = testApp();
 
 const signedUpForSignIn = async (email: string): Promise<SignedUpUser> => {
   const response = await signInHandler(
@@ -452,8 +357,6 @@ const signedUpForSignIn = async (email: string): Promise<SignedUpUser> => {
 };
 
 describe("/api/auth/signIn", () => {
-  afterAll(disposeSignIn);
-
   it("signs the User in, with a Session readable afterwards", async () => {
     const user = await signedUpForSignIn("ada@example.com");
 
@@ -515,12 +418,7 @@ const signInByLogin = (body: {
     method: "POST",
   });
 
-const { handler: loginHandler, dispose: disposeLogin } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const loginHandler = testApp();
 
 const signedUpByHandle = async (
   email: string,
@@ -565,29 +463,20 @@ describe("/api/auth/sign-in", () => {
   ])(
     "refuses %s with 401 SignInRefused, without a Session",
     async (_case, login, password) => {
-      await loginHandler(
-        signUp({
-          displayName: "Dee",
-          email: "dee@example.com",
-          handle: "dee",
-          password: PASSWORD,
-        })
-      );
+      await loginHandler(join("Dee", "dee@example.com", "dee"));
 
       const response = await loginHandler(signInByLogin({ login, password }));
 
-      expect(response.status).toBe(401);
-      await expect(response.json()).resolves.toStrictEqual({
-        _tag: "SignInRefused",
+      await expect(refusalOf(response)).resolves.toStrictEqual({
+        cookies: [],
+        status: 401,
+        tag: "SignInRefused",
       });
-      expect(response.headers.getSetCookie()).toStrictEqual([]);
     }
   );
 });
 
 describe("/api/auth/sign-in, without a login", () => {
-  afterAll(disposeLogin);
-
   it("answers 400 without a login", async () => {
     const response = await loginHandler(
       signInByLogin({ login: "  ", password: PASSWORD })
@@ -597,13 +486,7 @@ describe("/api/auth/sign-in, without a login", () => {
   });
 });
 
-const { handler: signOutHandler, dispose: disposeSignOut } = lazyWebHandler(
-  () =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-      { disableLogger: true }
-    )
-);
+const signOutHandler = testApp();
 
 const signedIn = async (email: string): Promise<string> => {
   const response = await signOutHandler(signIn({ email, password: PASSWORD }));
@@ -613,13 +496,7 @@ const signedIn = async (email: string): Promise<string> => {
 
 describe("/api/auth/signOut", () => {
   it("ends the Session, so its cookie is anonymous afterwards", async () => {
-    const signedUp = await signOutHandler(
-      signUp({
-        displayName: "Ada",
-        email: "ada@example.com",
-        password: PASSWORD,
-      })
-    );
+    const signedUp = await signOutHandler(join("Ada", "ada@example.com"));
 
     const session = cookiesOf(signedUp);
 
@@ -640,16 +517,8 @@ describe("/api/auth/signOut", () => {
 });
 
 describe("/api/auth/signOut, another device", () => {
-  afterAll(disposeSignOut);
-
   it("leaves the User's Session on another device active", async () => {
-    await signOutHandler(
-      signUp({
-        displayName: "Grace",
-        email: "grace@example.com",
-        password: PASSWORD,
-      })
-    );
+    await signOutHandler(join("Grace", "grace@example.com"));
 
     const laptop = await signedIn("grace@example.com");
     const phone = await signedIn("grace@example.com");
@@ -677,14 +546,7 @@ const devSignIn = (email: string): Request =>
   });
 
 describe("pnpm db:seed", () => {
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([SeededDatabase, TestEnv, TestEmails])),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(dispose);
+  const handler = testApp(SeededDatabase);
 
   it.each([
     ["user@zenvie.dev", null],
@@ -703,25 +565,14 @@ describe("pnpm db:seed", () => {
 });
 
 describe("/api/auth/dev-sign-in in development", () => {
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(
-        Layer.provide([
-          SeededDatabase,
-          TestEmails,
-          ConfigProvider.layer(
-            ConfigProvider.fromEnvRecord({
-              APP_URL: TEST_APP_URL,
-              NODE_ENV: "development",
-            })
-          ),
-        ])
-      ),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(dispose);
+  const handler = testApp(SeededDatabase, {
+    env: ConfigProvider.layer(
+      ConfigProvider.fromEnvRecord({
+        APP_URL: TEST_APP_URL,
+        NODE_ENV: "development",
+      })
+    ),
+  });
 
   it("signs in as a seeded User by email", async () => {
     const response = await handler(devSignIn("USER@zenvie.dev"));
@@ -737,21 +588,15 @@ describe("/api/auth/dev-sign-in in development", () => {
   it("refuses an email no seeded User has", async () => {
     const response = await handler(devSignIn("nobody@zenvie.dev"));
 
-    expect(response.status).toBe(404);
-    await expect(response.json()).resolves.toMatchObject({
-      _tag: "DevSignInUnavailable",
+    await expect(refusalOf(response)).resolves.toStrictEqual({
+      cookies: [],
+      status: 404,
+      tag: "DevSignInUnavailable",
     });
-    expect(response.headers.getSetCookie()).toStrictEqual([]);
   });
 
   it("refuses a User who signed up with another password", async () => {
-    await handler(
-      signUp({
-        displayName: "Real",
-        email: "real@example.com",
-        password: PASSWORD,
-      })
-    );
+    await handler(join("Real", "real@example.com"));
 
     const response = await handler(devSignIn("real@example.com"));
 
@@ -760,14 +605,7 @@ describe("/api/auth/dev-sign-in in development", () => {
 });
 
 describe("/api/auth/dev-sign-in outside development", () => {
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([SeededDatabase, TestEnv, TestEmails])),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(dispose);
+  const handler = testApp(SeededDatabase);
 
   it("refuses even a seeded User", async () => {
     const response = await handler(devSignIn("user@zenvie.dev"));
@@ -782,14 +620,7 @@ describe("pnpm db:seed run twice", () => {
     Layer.provideMerge(SeededDatabase)
   );
 
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([SeededTwice, TestEnv, TestEmails])),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(dispose);
+  const handler = testApp(SeededTwice);
 
   it("keeps the Admin an Admin", async () => {
     const response = await handler(signIn({ email: "admin@zenvie.dev" }));
@@ -952,13 +783,7 @@ describe("a password a User signs up with", () => {
   // The tests hash at the production cost: they run `AuthLive`, as the host
   // does. OWASP's Argon2id minimum: 19 MiB, 2 passes, 1 lane.
   it("is hashed with Argon2id at the production cost", async () => {
-    const response = await handler(
-      signUp({
-        displayName: "Hash",
-        email: "hash@example.com",
-        password: PASSWORD,
-      })
-    );
+    const response = await handler(join("Hash", "hash@example.com"));
 
     expect(response.status).toBe(201);
 
