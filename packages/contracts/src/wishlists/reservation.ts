@@ -25,18 +25,15 @@ export const ReservationComment = Schema.String.pipe(
   )
 );
 
-/** What a Friend sends to reserve a Wish, or to edit their comment. */
 export const ReservationInput = Schema.Struct({
   comment: Schema.NullOr(ReservationComment),
 });
 
-/** The caller's Reservation of a Wish, as its author sees it. */
 export const MyReservation = Schema.Struct({
   comment: Schema.NullOr(Schema.String),
   wishId: Schema.String,
 });
 
-/** Someone already reserved this Wish: at most one Reservation per Wish. */
 export const WishAlreadyReserved = Schema.TaggedStruct(
   "WishAlreadyReserved",
   {}
@@ -45,7 +42,6 @@ export const WishAlreadyReserved = Schema.TaggedStruct(
 /** The caller owns this Wish: an Owner never reserves on their own Wishlist. */
 export const OwnWish = Schema.TaggedStruct("OwnWish", {});
 
-/** The Wish is archived: its Reservation can be neither made nor cancelled. */
 export const WishArchived = Schema.TaggedStruct("WishArchived", {});
 
 /**

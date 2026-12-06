@@ -7,7 +7,7 @@ import {
 } from "effect/http-api";
 
 import { Authenticated } from "#/auth/authenticated.ts";
-import { RequiredPermission } from "#/auth/permissions.ts";
+import { documented } from "#/auth/permissions.ts";
 import { CircleNotFound } from "#/circles/circle.ts";
 import { FriendNotFound } from "#/friends/friend.ts";
 import {
@@ -81,14 +81,12 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
   .add(
     HttpApiEndpoint.get("list", "/wishlists", {
       success: Schema.Array(ListedWishlist),
-    })
-      .annotate(RequiredPermission, "wishlists:read")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "The signed-in User's live Wishlists: upcoming ones, soonest event date first; then undated ones, newest first; then past ones, most recent event date first. A Wishlist is past once its event date is before today in UTC.",
-        })
+    }).annotateMerge(
+      documented(
+        "wishlists:read",
+        "The signed-in User's live Wishlists: upcoming ones, soonest event date first; then undated ones, newest first; then past ones, most recent event date first. A Wishlist is past once its event date is before today in UTC."
       )
+    )
   )
   .add(
     HttpApiEndpoint.post("create", "/wishlists", {
@@ -99,13 +97,12 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       ],
       payload: NewWishlist,
       success: Wishlist.pipe(HttpApiSchema.status(HTTP_CREATED)),
-    })
-      .annotate(RequiredPermission, "wishlists:create")
-      .annotateMerge(
-        OpenApi.annotations({
-          description: `Creates a Wishlist of the signed-in User, shown to All Friends unless \`audience\` says otherwise. 404 when a Some names a Circle or a Friend that is not the caller's; 409 when they already have ${WISHLIST_LIMIT} live Wishlists, the most a User may own; a deleted one does not count.`,
-        })
+    }).annotateMerge(
+      documented(
+        "wishlists:create",
+        `Creates a Wishlist of the signed-in User, shown to All Friends unless \`audience\` says otherwise. 404 when a Some names a Circle or a Friend that is not the caller's; 409 when they already have ${WISHLIST_LIMIT} live Wishlists, the most a User may own; a deleted one does not count.`
       )
+    )
   )
   .add(
     HttpApiEndpoint.put("rename", "/wishlists/:id/name", {
@@ -113,13 +110,7 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       params,
       payload: Rename,
       success: Wishlist,
-    })
-      .annotate(RequiredPermission, "wishlists:update")
-      .annotateMerge(
-        OpenApi.annotations({
-          description: "Renames the Wishlist.",
-        })
-      )
+    }).annotateMerge(documented("wishlists:update", "Renames the Wishlist."))
   )
   .add(
     HttpApiEndpoint.put("changeCurrency", "/wishlists/:id/currency", {
@@ -127,13 +118,12 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       params,
       payload: ChangeCurrency,
       success: Wishlist,
-    })
-      .annotate(RequiredPermission, "wishlists:update")
-      .annotateMerge(
-        OpenApi.annotations({
-          description: "Changes the currency of the Wishlist's prices.",
-        })
+    }).annotateMerge(
+      documented(
+        "wishlists:update",
+        "Changes the currency of the Wishlist's prices."
       )
+    )
   )
   .add(
     HttpApiEndpoint.put("setEventDate", "/wishlists/:id/event-date", {
@@ -141,14 +131,12 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       params,
       payload: SetEventDate,
       success: Wishlist,
-    })
-      .annotate(RequiredPermission, "wishlists:update")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Sets the event date of the Wishlist, or clears it with null. For information only.",
-        })
+    }).annotateMerge(
+      documented(
+        "wishlists:update",
+        "Sets the event date of the Wishlist, or clears it with null. For information only."
       )
+    )
   )
   .add(
     HttpApiEndpoint.put("setAudience", "/wishlists/:id/audience", {
@@ -156,41 +144,35 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       params,
       payload: SetAudience,
       success: Wishlist,
-    })
-      .annotate(RequiredPermission, "wishlists:update")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Sets who among the caller's Friends sees the Wishlist: All Friends, Only me, or Some, naming at least one of the caller's Circles or Friends. 404 for a Circle or a Friend that is not the caller's, whoever it is.",
-        })
+    }).annotateMerge(
+      documented(
+        "wishlists:update",
+        "Sets who among the caller's Friends sees the Wishlist: All Friends, Only me, or Some, naming at least one of the caller's Circles or Friends. 404 for a Circle or a Friend that is not the caller's, whoever it is."
       )
+    )
   )
   .add(
     HttpApiEndpoint.delete("delete", "/wishlists/:id", {
       error: notFound,
       params,
-    })
-      .annotate(RequiredPermission, "wishlists:delete")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Deletes the Wishlist. It no longer counts toward the one-Wishlist limit.",
-        })
+    }).annotateMerge(
+      documented(
+        "wishlists:delete",
+        "Deletes the Wishlist. It no longer counts toward the one-Wishlist limit."
       )
+    )
   )
   .add(
     HttpApiEndpoint.get("wishes", "/wishlists/:id/wishes", {
       error: notFound,
       params,
       success: Schema.Array(OwnedWish),
-    })
-      .annotate(RequiredPermission, "wishes:read")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "The live Wishes of the Wishlist that are not archived, newest first.",
-        })
+    }).annotateMerge(
+      documented(
+        "wishes:read",
+        "The live Wishes of the Wishlist that are not archived, newest first."
       )
+    )
   )
   .add(
     HttpApiEndpoint.post("addWish", "/wishlists/:id/wishes", {
@@ -198,13 +180,9 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       params,
       payload: WishInput,
       success: OwnedWish.pipe(HttpApiSchema.status(HTTP_CREATED)),
-    })
-      .annotate(RequiredPermission, "wishes:create")
-      .annotateMerge(
-        OpenApi.annotations({
-          description: "Adds a Wish to the Wishlist.",
-        })
-      )
+    }).annotateMerge(
+      documented("wishes:create", "Adds a Wish to the Wishlist.")
+    )
   )
   .add(
     HttpApiEndpoint.put("editWish", "/wishes/:id", {
@@ -212,25 +190,13 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       params: wishParams,
       payload: WishInput,
       success: OwnedWish,
-    })
-      .annotate(RequiredPermission, "wishes:update")
-      .annotateMerge(
-        OpenApi.annotations({
-          description: "Replaces a Wish's fields.",
-        })
-      )
+    }).annotateMerge(documented("wishes:update", "Replaces a Wish's fields."))
   )
   .add(
     HttpApiEndpoint.delete("deleteWish", "/wishes/:id", {
       error: wishNotFound,
       params: wishParams,
-    })
-      .annotate(RequiredPermission, "wishes:delete")
-      .annotateMerge(
-        OpenApi.annotations({
-          description: "Deletes a Wish.",
-        })
-      )
+    }).annotateMerge(documented("wishes:delete", "Deletes a Wish."))
   )
   .add(
     HttpApiEndpoint.post("archiveWish", "/wishes/:id/archive", {
@@ -238,56 +204,48 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       params: wishParams,
       payload: ArchiveWish,
       success: ArchivedWish,
-    })
-      .annotate(RequiredPermission, "wishes:archive")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Archives a live Wish with a reason, moving it to History. 404 for a Wish already archived.",
-        })
+    }).annotateMerge(
+      documented(
+        "wishes:archive",
+        "Archives a live Wish with a reason, moving it to History. 404 for a Wish already archived."
       )
+    )
   )
   .add(
     HttpApiEndpoint.delete("restoreWish", "/wishes/:id/archive", {
       error: wishNotFound,
       params: wishParams,
       success: OwnedWish,
-    })
-      .annotate(RequiredPermission, "wishes:archive")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Restores an archived Wish to the Wishlist. 404 for a Wish that is not archived.",
-        })
+    }).annotateMerge(
+      documented(
+        "wishes:archive",
+        "Restores an archived Wish to the Wishlist. 404 for a Wish that is not archived."
       )
+    )
   )
   .add(
     HttpApiEndpoint.get("history", "/wishlists/:id/history", {
       error: notFound,
       params,
       success: Schema.Array(ArchivedWish),
-    })
-      .annotate(RequiredPermission, "wishes:read")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "The archived Wishes of the Wishlist, with their reason, most recently archived first.",
-        })
+    }).annotateMerge(
+      documented(
+        "wishes:read",
+        "The archived Wishes of the Wishlist, with their reason, most recently archived first."
       )
+    )
   )
   .add(
     HttpApiEndpoint.get("friendWishlists", "/friends/:handle/wishlists", {
       error: friendNotFound,
       params: { handle: Schema.String },
       success: FriendWishlistList,
-    })
-      .annotate(RequiredPermission, "friend-wishlists:read")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "A Friend, by their Handle in any letter case, and their live Wishlists whose Audience includes the caller, each saying only whether it is shared with all Friends: upcoming dated ones, soonest first; then undated ones, newest first; then past ones, most recent date first. A Wishlist is past once its event date is before today (UTC). 404 for a User who is not a Friend, the caller included.",
-        })
+    }).annotateMerge(
+      documented(
+        "friend-wishlists:read",
+        "A Friend, by their Handle in any letter case, and their live Wishlists whose Audience includes the caller, each saying only whether it is shared with all Friends: upcoming dated ones, soonest first; then undated ones, newest first; then past ones, most recent date first. A Wishlist is past once its event date is before today (UTC). 404 for a User who is not a Friend, the caller included."
       )
+    )
   )
   .add(
     HttpApiEndpoint.get(
@@ -298,14 +256,12 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
         params: { handle: Schema.String, id: WishlistId },
         success: OpenedFriendWishlist,
       }
-    )
-      .annotate(RequiredPermission, "friend-wishlists:read")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "One live Wishlist of a Friend, by their Handle in any letter case: its Owner, then its live Wishes not archived, newest first, each with its Reservation; apart from them, the Secret Wishes Friends added, each with who added it. The same 404 for a User who is not a Friend, the caller included, and for a Wishlist deleted, unknown, another Owner's, or outside the caller's Audience.",
-        })
+    ).annotateMerge(
+      documented(
+        "friend-wishlists:read",
+        "One live Wishlist of a Friend, by their Handle in any letter case: its Owner, then its live Wishes not archived, newest first, each with its Reservation; apart from them, the Secret Wishes Friends added, each with who added it. The same 404 for a User who is not a Friend, the caller included, and for a Wishlist deleted, unknown, another Owner's, or outside the caller's Audience."
       )
+    )
   )
   .add(
     HttpApiEndpoint.post("reserveWish", "/wishes/:id/reservation", {
@@ -318,14 +274,12 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       params: wishParams,
       payload: ReservationInput,
       success: MyReservation.pipe(HttpApiSchema.status(HTTP_CREATED)),
-    })
-      .annotate(RequiredPermission, "reservations:create")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Reserves a Wish of a Friend, with an optional comment: trimmed, empty means none. 404 for a Wish that is not a Friend's live Wish, or whose Wishlist's Audience leaves out the caller; 403 for the caller's own; 409 when someone already reserved it, or when it is archived.",
-        })
+    }).annotateMerge(
+      documented(
+        "reservations:create",
+        "Reserves a Wish of a Friend, with an optional comment: trimmed, empty means none. 404 for a Wish that is not a Friend's live Wish, or whose Wishlist's Audience leaves out the caller; 403 for the caller's own; 409 when someone already reserved it, or when it is archived."
       )
+    )
   )
   .add(
     HttpApiEndpoint.put("editReservation", "/wishes/:id/reservation", {
@@ -333,39 +287,33 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       params: wishParams,
       payload: ReservationInput,
       success: MyReservation,
-    })
-      .annotate(RequiredPermission, "reservations:update")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Replaces the comment of the caller's Reservation of a Friend's Wish. 404 when the caller did not reserve it, or once its Wishlist's Audience leaves them out.",
-        })
+    }).annotateMerge(
+      documented(
+        "reservations:update",
+        "Replaces the comment of the caller's Reservation of a Friend's Wish. 404 when the caller did not reserve it, or once its Wishlist's Audience leaves them out."
       )
+    )
   )
   .add(
     HttpApiEndpoint.delete("cancelReservation", "/wishes/:id/reservation", {
       error: [wishNotFound, reservationNotFound, wishArchived],
       params: wishParams,
-    })
-      .annotate(RequiredPermission, "reservations:delete")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Cancels the caller's Reservation of a Friend's Wish, even once its Wishlist's Audience leaves them out. 404 when the caller did not reserve it, the same 404 as an unknown Wish for one outside their Audience; 409 once the Wish is archived.",
-        })
+    }).annotateMerge(
+      documented(
+        "reservations:delete",
+        "Cancels the caller's Reservation of a Friend's Wish, even once its Wishlist's Audience leaves them out. 404 when the caller did not reserve it, the same 404 as an unknown Wish for one outside their Audience; 409 once the Wish is archived."
       )
+    )
   )
   .add(
     HttpApiEndpoint.get("reserved", "/reservations", {
       success: Schema.Array(ReservedGroup),
-    })
-      .annotate(RequiredPermission, "reservations:read")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "The caller's Reservations, grouped by the Owner of their Wish, by Owner name: active, archived with the reason, or left on a deleted Wish or Wishlist. Active ones come first, then archived, then deleted; newest first within each.",
-        })
+    }).annotateMerge(
+      documented(
+        "reservations:read",
+        "The caller's Reservations, grouped by the Owner of their Wish, by Owner name: active, archived with the reason, or left on a deleted Wish or Wishlist. Active ones come first, then archived, then deleted; newest first within each."
       )
+    )
   )
   .add(
     HttpApiEndpoint.delete("dismissReservation", "/reservations/:id", {
@@ -374,14 +322,12 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
         ReservationStillLive.pipe(HttpApiSchema.status(HTTP_CONFLICT)),
       ],
       params: wishParams,
-    })
-      .annotate(RequiredPermission, "reservations:delete")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Dismisses the caller's Reservation of a deleted Wish, or of a Wish on a deleted Wishlist, by the Wish's id: the Reservation is deleted. 404 when the caller has no Reservation of it; 409 while the Wish is still on its Wishlist, archived or not.",
-        })
+    }).annotateMerge(
+      documented(
+        "reservations:delete",
+        "Dismisses the caller's Reservation of a deleted Wish, or of a Wish on a deleted Wishlist, by the Wish's id: the Reservation is deleted. 404 when the caller has no Reservation of it; 409 while the Wish is still on its Wishlist, archived or not."
       )
+    )
   )
   .add(
     HttpApiEndpoint.post(
@@ -393,14 +339,12 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
         payload: SecretWishInput,
         success: FriendSecretWish.pipe(HttpApiSchema.status(HTTP_CREATED)),
       }
-    )
-      .annotate(RequiredPermission, "secret-wishes:create")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Adds a Secret Wish to a Friend's live Wishlist, by their Handle in any letter case: the Owner never learns it exists. Reserved by the caller unless `reserve` is false. The same 404 as `GET /friends/:handle/wishlists/:id`: for a User who is not a Friend, the caller included, and for a Wishlist deleted, unknown, another Owner's, Only me, or outside the caller's Audience.",
-        })
+    ).annotateMerge(
+      documented(
+        "secret-wishes:create",
+        "Adds a Secret Wish to a Friend's live Wishlist, by their Handle in any letter case: the Owner never learns it exists. Reserved by the caller unless `reserve` is false. The same 404 as `GET /friends/:handle/wishlists/:id`: for a User who is not a Friend, the caller included, and for a Wishlist deleted, unknown, another Owner's, Only me, or outside the caller's Audience."
       )
+    )
   )
   .add(
     HttpApiEndpoint.put("editSecretWish", "/secret-wishes/:id", {
@@ -408,14 +352,12 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       params: wishParams,
       payload: SecretWishInput,
       success: FriendSecretWish,
-    })
-      .annotate(RequiredPermission, "secret-wishes:update")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Replaces the fields of a Secret Wish the caller added; `reserve` is ignored. 404 for one another Friend added, an Owner's Wish, or once its Wishlist's Audience leaves the caller out.",
-        })
+    }).annotateMerge(
+      documented(
+        "secret-wishes:update",
+        "Replaces the fields of a Secret Wish the caller added; `reserve` is ignored. 404 for one another Friend added, an Owner's Wish, or once its Wishlist's Audience leaves the caller out."
       )
+    )
   )
   .add(
     HttpApiEndpoint.delete("deleteSecretWish", "/secret-wishes/:id", {
@@ -424,14 +366,12 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
         SecretWishReserved.pipe(HttpApiSchema.status(HTTP_CONFLICT)),
       ],
       params: wishParams,
-    })
-      .annotate(RequiredPermission, "secret-wishes:delete")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Deletes a Secret Wish the caller added, with the caller's own Reservation of it. 404 as for an edit; 409 while another Friend holds its Reservation.",
-        })
+    }).annotateMerge(
+      documented(
+        "secret-wishes:delete",
+        "Deletes a Secret Wish the caller added, with the caller's own Reservation of it. 404 as for an edit; 409 while another Friend holds its Reservation."
       )
+    )
   )
   .middleware(Authenticated)
   .annotateMerge(

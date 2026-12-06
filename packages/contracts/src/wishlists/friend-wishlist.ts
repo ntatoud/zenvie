@@ -72,7 +72,6 @@ const OpenWishlist = Schema.Struct({
   wishes: Schema.Array(FriendWish),
 });
 
-/** One of a Friend's Wishlists, opened: its Owner, and it with its Wishes. */
 export const OpenedFriendWishlist = Schema.Struct({
   owner: WishlistOwner,
   wishlist: OpenWishlist,

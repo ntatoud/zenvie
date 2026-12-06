@@ -7,7 +7,7 @@ import {
 } from "effect/http-api";
 
 import { Authenticated } from "#/auth/authenticated.ts";
-import { RequiredPermission } from "#/auth/permissions.ts";
+import { documented } from "#/auth/permissions.ts";
 import {
   Circle,
   CircleId,
@@ -40,27 +40,24 @@ export class CirclesApi extends HttpApiGroup.make("circles")
   .add(
     HttpApiEndpoint.get("list", "/circles", {
       success: Schema.Array(Circle),
-    })
-      .annotate(RequiredPermission, "circles:read")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "The signed-in User's Circles, by name in any letter case, each with how many Friends it holds.",
-        })
+    }).annotateMerge(
+      documented(
+        "circles:read",
+        "The signed-in User's Circles, by name in any letter case, each with how many Friends it holds."
       )
+    )
   )
   .add(
     HttpApiEndpoint.post("create", "/circles", {
       error: [nameTaken, limitReached],
       payload: CircleInput,
       success: Circle.pipe(HttpApiSchema.status(HTTP_CREATED)),
-    })
-      .annotate(RequiredPermission, "circles:create")
-      .annotateMerge(
-        OpenApi.annotations({
-          description: `Creates an empty Circle. 409 when another of the caller's Circles holds the name in any letter case, or when they already hold ${MAX_CIRCLES}.`,
-        })
+    }).annotateMerge(
+      documented(
+        "circles:create",
+        `Creates an empty Circle. 409 when another of the caller's Circles holds the name in any letter case, or when they already hold ${MAX_CIRCLES}.`
       )
+    )
   )
   .add(
     HttpApiEndpoint.put("rename", "/circles/:id/name", {
@@ -68,67 +65,57 @@ export class CirclesApi extends HttpApiGroup.make("circles")
       params,
       payload: CircleInput,
       success: Circle,
-    })
-      .annotate(RequiredPermission, "circles:update")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Renames the Circle. 409 when another of the caller's Circles holds the name in any letter case.",
-        })
+    }).annotateMerge(
+      documented(
+        "circles:update",
+        "Renames the Circle. 409 when another of the caller's Circles holds the name in any letter case."
       )
+    )
   )
   .add(
     HttpApiEndpoint.delete("delete", "/circles/:id", {
       error: notFound,
       params,
-    })
-      .annotate(RequiredPermission, "circles:delete")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Deletes the Circle and takes it out of every Audience: a Some left naming nobody becomes Only me. Its Friends stay the caller's Friends.",
-        })
+    }).annotateMerge(
+      documented(
+        "circles:delete",
+        "Deletes the Circle and takes it out of every Audience: a Some left naming nobody becomes Only me. Its Friends stay the caller's Friends."
       )
+    )
   )
   .add(
     HttpApiEndpoint.get("friends", "/circles/:id/friends", {
       error: notFound,
       params,
       success: Schema.Array(Friend),
-    })
-      .annotate(RequiredPermission, "circles:read")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "The Friends in the Circle, by display name, each with the date they became Friends.",
-        })
+    }).annotateMerge(
+      documented(
+        "circles:read",
+        "The Friends in the Circle, by display name, each with the date they became Friends."
       )
+    )
   )
   .add(
     HttpApiEndpoint.put("addFriend", "/circles/:id/friends/:handle", {
       error: [notFound, friendNotFound],
       params: memberParams,
-    })
-      .annotate(RequiredPermission, "circles:update")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Puts a Friend, by Handle in any letter case, in the Circle. A Friend already in it is no error. 404 when no User has that Handle or they are not a Friend.",
-        })
+    }).annotateMerge(
+      documented(
+        "circles:update",
+        "Puts a Friend, by Handle in any letter case, in the Circle. A Friend already in it is no error. 404 when no User has that Handle or they are not a Friend."
       )
+    )
   )
   .add(
     HttpApiEndpoint.delete("removeFriend", "/circles/:id/friends/:handle", {
       error: [notFound, friendNotFound],
       params: memberParams,
-    })
-      .annotate(RequiredPermission, "circles:update")
-      .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Takes a Friend, by Handle in any letter case, out of the Circle; they stay a Friend. A Friend not in it is no error. 404 when no User has that Handle or they are not a Friend.",
-        })
+    }).annotateMerge(
+      documented(
+        "circles:update",
+        "Takes a Friend, by Handle in any letter case, out of the Circle; they stay a Friend. A Friend not in it is no error. 404 when no User has that Handle or they are not a Friend."
       )
+    )
   )
   .middleware(Authenticated)
   .annotateMerge(

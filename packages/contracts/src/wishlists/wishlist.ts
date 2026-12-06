@@ -96,7 +96,6 @@ export const Rename = Schema.Struct({ name: WishlistName });
 
 export const ChangeCurrency = Schema.Struct({ currency: Currency });
 
-/** Sets the event date, or clears it with `null`. */
 export const SetEventDate = Schema.Struct({
   eventDate: Schema.NullOr(EventDate),
 });

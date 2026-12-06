@@ -4,10 +4,8 @@ import { validationMessage } from "#/validation-message.ts";
 
 const Id = Schema.String.check(Schema.isUUID());
 
-/** The kinds of Audience, which the server stores as they are. */
 export const AudienceKind = Schema.Literals(["all-friends", "only-me", "some"]);
 
-/** Every Friend of the Owner sees the Wishlist: the default. */
 export const AllFriends = Schema.Struct({
   kind: AudienceKind.pick(["all-friends"]),
 });
@@ -33,10 +31,8 @@ export const Some = Schema.Struct(someFields).check(
 );
 
 // Plain structs, not classes: a client sends them as object literals.
-/** Who among the Owner's Friends sees a Wishlist. */
 export const Audience = Schema.Union([AllFriends, OnlyMe, Some]);
 
-/** What a change of Audience sends. */
 export const SetAudience = Schema.Struct({ audience: Audience });
 
 /**
@@ -48,5 +44,4 @@ const OwnedSome = Schema.Struct({
   friendCount: Schema.Int,
 });
 
-/** An Audience as its Owner reads it. */
 export const OwnedAudience = Schema.Union([AllFriends, OnlyMe, OwnedSome]);

@@ -17,7 +17,6 @@ const EMAIL_MAX_LENGTH = 256;
 // first, with a 400.
 const isYieldedEmail = Schema.is(YieldedEmail);
 
-/** Trimmed and lowercased: one User per email, whatever its letter case. */
 export const Email = Schema.String.pipe(
   Schema.decode(
     SchemaTransformation.composeTransformation(
@@ -109,7 +108,6 @@ export const SignUpInput = Schema.Struct({
   password: Password,
 });
 
-/** The User that Sign-up created, now signed in. */
 export class SignedUpUser extends Schema.Class<
   SignedUpUser,
   { readonly brand: unique symbol }

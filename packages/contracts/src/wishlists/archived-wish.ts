@@ -2,14 +2,12 @@ import { Schema } from "effect";
 
 import { OwnedWish } from "#/wishlists/wish.ts";
 
-/** Why the Owner archived a Wish. */
 export const ArchiveReason = Schema.Literals([
   "Received",
   "AlreadyHave",
   "NoLongerWanted",
 ]);
 
-/** What the Owner sends to archive a Wish: exactly one reason. */
 export const ArchiveWish = Schema.Struct({ reason: ArchiveReason });
 
 /**

@@ -1,7 +1,7 @@
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api";
 
 import { Authenticated } from "#/auth/authenticated.ts";
-import { RequiredPermission } from "#/auth/permissions.ts";
+import { documented } from "#/auth/permissions.ts";
 import {
   FeatureFlag,
   FeatureFlagStates,
@@ -25,13 +25,12 @@ export class FeatureFlagsApi extends HttpApiGroup.make("featureFlags")
       payload: SetFeatureFlag,
       success: FeatureFlagStates,
     })
-      .annotate(RequiredPermission, "feature-flags:update")
       .middleware(Authenticated)
       .annotateMerge(
-        OpenApi.annotations({
-          description:
-            "Turns a Feature flag on or off, for every User at once, and answers every flag. 400 for a name no flag has.",
-        })
+        documented(
+          "feature-flags:update",
+          "Turns a Feature flag on or off, for every User at once, and answers every flag. 400 for a name no flag has."
+        )
       )
   )
   .annotateMerge(
