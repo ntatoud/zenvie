@@ -179,6 +179,38 @@ const seedAudience = Effect.fn(function* seedAudience(
   }
 });
 
+/**
+ * The Reservation of a Wish, and as the app does, the Notification another
+ * Friend's Reservation of a Secret Wish leaves its creator.
+ */
+const seedReservation = Effect.fn(function* seedReservation(
+  wishId: string,
+  wish: SeedWish,
+  addedById: string | null,
+  reserverId: string
+) {
+  const execute = yield* executor;
+
+  yield* execute(
+    db.insertInto("reservations").values({
+      comment: wish.comment ?? null,
+      userId: reserverId,
+      wishId,
+    })
+  );
+
+  // As Notifications.leave: none when the Secret Wish's creator reserves it.
+  if (addedById !== null && addedById !== reserverId) {
+    yield* execute(
+      db.insertInto("notifications").values({
+        kind: "secret-wish-reserved",
+        subjectId: wishId,
+        userId: addedById,
+      })
+    );
+  }
+});
+
 /** A Wish, a Secret one when `addedById` is set, and its Reservation. */
 const seedWish = Effect.fn(function* seedWish(
   idOf: IdOf,
@@ -208,12 +240,11 @@ const seedWish = Effect.fn(function* seedWish(
   );
 
   if (wish.reservedBy !== undefined) {
-    yield* execute(
-      db.insertInto("reservations").values({
-        comment: wish.comment ?? null,
-        userId: yield* idOf(wish.reservedBy),
-        wishId,
-      })
+    yield* seedReservation(
+      wishId,
+      wish,
+      addedById,
+      yield* idOf(wish.reservedBy)
     );
   }
 });

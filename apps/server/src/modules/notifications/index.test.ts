@@ -18,7 +18,7 @@ import {
   TestEnv,
   TestEmails,
 } from "#/modules/testing/index.ts";
-import type { TestUser } from "#/modules/testing/index.ts";
+import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
 const decodeList = Schema.decodeUnknownSync(
   Schema.toCodecJson(Schema.Array(Notification))
@@ -61,9 +61,16 @@ const notificationsOf = async (user: TestUser) => {
   return decodeList(await response.json());
 };
 
-/** The Handle of the Friend a new Friend Notification is about. */
-const friendHandle = (notification: typeof Notification.Type) =>
-  notification.kind === "new-friend" ? notification.friend.handle : null;
+/** The Handle of the User a new Friend or a Secret Wish reserved is about. */
+const friendHandle = (notification: typeof Notification.Type) => {
+  if (notification.kind === "new-friend") {
+    return notification.friend.handle;
+  }
+
+  return notification.kind === "secret-wish-reserved"
+    ? notification.reserver.handle
+    : null;
+};
 
 /** `user`'s Notifications, each as its kind, the Handle it is about and whether it is read. */
 const summariesOf = async (user: TestUser) => {
@@ -177,6 +184,207 @@ describe("/api/notifications, a new Friend", () => {
       [bob.handle, true],
     ]);
     expect(after[1]?.id).toBe(first?.id);
+  });
+});
+
+const call = async (
+  user: TestUser,
+  method: "DELETE" | "POST" | "PUT",
+  path: string,
+  body?: ApiBody
+) => {
+  const response = await handler(request(method, path, user.cookie, body));
+  expect(response.status).toBeLessThan(300);
+
+  return response;
+};
+
+const decodeId = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }));
+
+/** A new Wishlist of `owner`, seen by All Friends. */
+const wishlistOf = async (owner: TestUser) => {
+  const response = await call(owner, "POST", "/wishlists", {
+    audience: { kind: "all-friends" },
+    currency: "EUR",
+    name: "Birthday",
+  });
+
+  return decodeId(await response.json()).id;
+};
+
+/** A Secret Wish `adder` adds, unreserved unless `reserve`, to `owner`'s Wishlist. */
+const secretWishOf = async (
+  adder: TestUser,
+  owner: TestUser,
+  wishlistId: string,
+  reserve = false
+) => {
+  const response = await call(
+    adder,
+    "POST",
+    `/friends/${owner.handle}/wishlists/${wishlistId}/secret-wishes`,
+    {
+      imageUrl: null,
+      note: null,
+      price: null,
+      reserve,
+      title: "Concert tickets",
+      url: null,
+    }
+  );
+
+  return decodeId(await response.json()).id;
+};
+
+const reserve = async (user: TestUser, wishId: string) =>
+  await call(user, "POST", `/wishes/${wishId}/reservation`, { comment: null });
+
+/** `user`'s Secret Wish reserved Notifications. */
+const reservedOf = async (user: TestUser) => {
+  const notifications = await notificationsOf(user);
+
+  return notifications.filter(
+    (notification) => notification.kind === "secret-wish-reserved"
+  );
+};
+
+/**
+ * `owner`'s Wishlist, Friends with `adder` and `reserver`, and a Secret Wish
+ * `adder` added to it, left for another Friend to reserve. `adder` has read
+ * and deleted the Notifications the setup left them.
+ */
+const secretWish = async () => {
+  const owner = await signUp("alice");
+  const adder = await signUp("bob");
+  const reserver = await signUp("carol");
+  await befriendUsers(handler, owner, adder);
+  await befriendUsers(handler, owner, reserver);
+  const wishlistId = await wishlistOf(owner);
+  const wishId = await secretWishOf(adder, owner, wishlistId);
+  await call(adder, "POST", "/notifications/read-all");
+  await call(adder, "DELETE", "/notifications/read");
+
+  return { adder, owner, reserver, wishId, wishlistId };
+};
+
+describe("/api/notifications, a Secret Wish reserved", () => {
+  it("leaves the Friend who added it an unread Notification, worded from the Wish, its Owner and its reserver", async () => {
+    const { adder, owner, reserver, wishId, wishlistId } = await secretWish();
+
+    await reserve(reserver, wishId);
+
+    await expect(reservedOf(adder)).resolves.toMatchObject([
+      {
+        kind: "secret-wish-reserved",
+        owner: { handle: owner.handle },
+        read: false,
+        reserver: {
+          displayName: "carol",
+          handle: reserver.handle,
+          id: reserver.id,
+        },
+        wish: { title: "Concert tickets" },
+        wishlistId,
+      },
+    ]);
+    await expect(unreadCountOf(adder)).resolves.toBe(1);
+  });
+
+  it("never reaches the Owner, nor the reserver", async () => {
+    const { owner, reserver, wishId } = await secretWish();
+
+    await reserve(reserver, wishId);
+
+    await expect(reservedOf(owner)).resolves.toStrictEqual([]);
+    await expect(reservedOf(reserver)).resolves.toStrictEqual([]);
+  });
+
+  it("leaves none when its creator reserves it, at once or later", async () => {
+    const { adder, owner, wishId, wishlistId } = await secretWish();
+    await secretWishOf(adder, owner, wishlistId, true);
+
+    await reserve(adder, wishId);
+
+    await expect(reservedOf(adder)).resolves.toStrictEqual([]);
+  });
+
+  it("leaves none for a Wish of the Owner's own", async () => {
+    const { adder, owner, reserver, wishlistId } = await secretWish();
+
+    const response = await call(
+      owner,
+      "POST",
+      `/wishlists/${wishlistId}/wishes`,
+      {
+        imageUrl: null,
+        note: null,
+        price: null,
+        title: "Scarf",
+        url: null,
+      }
+    );
+
+    await reserve(reserver, decodeId(await response.json()).id);
+
+    await expect(reservedOf(adder)).resolves.toStrictEqual([]);
+  });
+
+  it("leaves none when the Reservation is cancelled, and hides the one it left", async () => {
+    const { adder, reserver, wishId } = await secretWish();
+    await reserve(reserver, wishId);
+
+    await call(reserver, "DELETE", `/wishes/${wishId}/reservation`);
+
+    await expect(unreadCountOf(adder)).resolves.toBe(0);
+    await expect(reservedOf(adder)).resolves.toStrictEqual([]);
+  });
+
+  it("replaces a read one when the Wish is reserved again: one row per Wish", async () => {
+    const { adder, owner, reserver, wishId } = await secretWish();
+    const other = await signUp("dave");
+    await befriendUsers(handler, owner, other);
+    await reserve(reserver, wishId);
+    const [first] = await reservedOf(adder);
+    await markRead(adder, first?.id ?? "");
+    await call(reserver, "DELETE", `/wishes/${wishId}/reservation`);
+
+    await reserve(other, wishId);
+
+    await expect(reservedOf(adder)).resolves.toMatchObject([
+      { id: first?.id, read: false, reserver: { handle: other.handle } },
+    ]);
+  });
+
+  it("hides once its creator no longer sees the Wishlist", async () => {
+    const { adder, owner, reserver, wishId, wishlistId } = await secretWish();
+    await reserve(reserver, wishId);
+
+    await call(owner, "PUT", `/wishlists/${wishlistId}/audience`, {
+      audience: { kind: "only-me" },
+    });
+
+    await expect(unreadCountOf(adder)).resolves.toBe(0);
+    await expect(reservedOf(adder)).resolves.toStrictEqual([]);
+  });
+
+  it("hides once the Wishlist is deleted", async () => {
+    const { adder, owner, reserver, wishId, wishlistId } = await secretWish();
+    await reserve(reserver, wishId);
+
+    await call(owner, "DELETE", `/wishlists/${wishlistId}`);
+
+    await expect(unreadCountOf(adder)).resolves.toBe(0);
+    await expect(reservedOf(adder)).resolves.toStrictEqual([]);
+  });
+
+  it("hides once its creator and the Owner are no longer Friends", async () => {
+    const { adder, owner, reserver, wishId } = await secretWish();
+    await reserve(reserver, wishId);
+
+    await unfriend(owner, adder);
+
+    await expect(unreadCountOf(adder)).resolves.toBe(0);
+    await expect(reservedOf(adder)).resolves.toStrictEqual([]);
   });
 });
 

@@ -557,6 +557,7 @@
   "notifications_wishlist_deleted": "{owner} deleted the Wishlist {wishlist}, where you reserved Wishes",
   "notifications_reservations_cancelled": "You and {friend} are no longer Friends; your Reservations on their Wishlists ended",
   "notifications_friend_left": "{friend} left Zenvie; your Reservations on their Wishlists ended",
+  "notifications_secret_wish_reserved": "@{reserver} reserved your Secret Wish {title} for @{owner}",
   "notifications_mark_all_read": "Mark all read",
   "notifications_delete_all_read": "Delete all read",
   "notifications_delete": "Delete this Notification",

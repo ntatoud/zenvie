@@ -23,7 +23,7 @@ import { wordingOf } from "#/modules/notifications/notification-wording.ts";
 type Kind = (typeof Notification.Type)["kind"];
 
 const ICONS: Record<
-  Exclude<Kind, "new-friend" | "shared-wishlist">,
+  Exclude<Kind, "new-friend" | "shared-wishlist" | "secret-wish-reserved">,
   RemixiconComponentType
 > = {
   "friend-left": RiLogoutBoxRLine,
@@ -34,13 +34,52 @@ const ICONS: Record<
   "wishlist-deleted": RiDeleteBinLine,
 };
 
+// Stands in for the title while the message is worded, so the title can be
+// set in italics wherever the reader's Language puts it.
+const TITLE = "\u{E000}";
+
+/**
+ * `message`, worded with `TITLE` for the title, with `title` in italics. No
+ * text is dropped: a second `TITLE` gets the title in plain text.
+ */
+const withTitle = (message: string, title: string) => {
+  const [before = "", ...after] = message.split(TITLE);
+
+  return (
+    <>
+      {before}
+      <em>{title}</em>
+      {after.join(title)}
+    </>
+  );
+};
+
+/** The Wishlist a Notification opens, as its route's params, if it opens one. */
+const wishlistOf = (notification: typeof Notification.Type) => {
+  if (notification.kind === "shared-wishlist") {
+    return {
+      handle: notification.owner.handle,
+      wishlistId: notification.wishlist.id,
+    };
+  }
+
+  if (notification.kind === "secret-wish-reserved") {
+    return {
+      handle: notification.owner.handle,
+      wishlistId: notification.wishlistId,
+    };
+  }
+
+  return null;
+};
+
 const linkClassName =
   "focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-inset";
 
 /**
  * What tapping the Notification opens, holding `children`: a new Friend's
- * page, a shared Wishlist, or Reserved for every other kind, which never
- * hides (ADR 0016).
+ * page, a Wishlist, or Reserved for every other kind, which never hides
+ * (ADR 0016).
  */
 const NotificationLink = ({
   notification,
@@ -64,15 +103,14 @@ const NotificationLink = ({
     );
   }
 
-  if (notification.kind === "shared-wishlist") {
+  const wishlist = wishlistOf(notification);
+
+  if (wishlist !== null) {
     return (
       <Link
         className={linkClassName}
         onClick={onOpen}
-        params={{
-          handle: notification.owner.handle,
-          wishlistId: notification.wishlist.id,
-        }}
+        params={wishlist}
         to="/friends/$handle/$wishlistId"
       >
         {children}
@@ -87,28 +125,47 @@ const NotificationLink = ({
   );
 };
 
-/** What a Notification says; a shared Wishlist's name gives way last. */
+/**
+ * What a Notification says; a shared Wishlist's name gives way last, and a
+ * Secret Wish's title is set in italics.
+ */
 const NotificationWording = ({
   notification,
 }: {
   readonly notification: typeof Notification.Type;
-}) =>
-  notification.kind === "shared-wishlist" ? (
-    <span className="flex min-w-0 gap-1">
-      <span className="truncate">
-        {m.notifications_shared_wishlist({
-          handle: notification.owner.handle,
-        })}
-      </span>{" "}
-      <em className="max-w-1/2 shrink-0 truncate pr-0.5">
-        {notification.wishlist.name}
-      </em>
-    </span>
-  ) : (
-    wordingOf(notification)
-  );
+}) => {
+  if (notification.kind === "shared-wishlist") {
+    return (
+      <span className="flex min-w-0 gap-1">
+        <span className="truncate">
+          {m.notifications_shared_wishlist({
+            handle: notification.owner.handle,
+          })}
+        </span>{" "}
+        <em className="max-w-1/2 shrink-0 truncate pr-0.5">
+          {notification.wishlist.name}
+        </em>
+      </span>
+    );
+  }
 
-/** The mark of a Notification: the Friend's it is about, or an icon of its kind. */
+  if (notification.kind === "secret-wish-reserved") {
+    const { owner, reserver, wish } = notification;
+
+    return withTitle(
+      m.notifications_secret_wish_reserved({
+        owner: owner.handle,
+        reserver: reserver.handle,
+        title: TITLE,
+      }),
+      wish.title
+    );
+  }
+
+  return wordingOf(notification);
+};
+
+/** The mark of a Notification: the User's it is about, or an icon of its kind. */
 const NotificationMark = ({
   notification,
 }: {
@@ -124,6 +181,12 @@ const NotificationMark = ({
     const { owner } = notification;
 
     return <UserMark pictureHash={owner.pictureHash} userId={owner.id} />;
+  }
+
+  if (notification.kind === "secret-wish-reserved") {
+    const { reserver } = notification;
+
+    return <UserMark pictureHash={reserver.pictureHash} userId={reserver.id} />;
   }
 
   const Icon = ICONS[notification.kind];

@@ -97,6 +97,13 @@ const broken = Effect.gen(function* broken() {
     FROM reservations r JOIN wishes w ON w.id = r.wish_id
     WHERE w.added_by_id = r.user_id
     UNION ALL
+    SELECT 'Secret Wish reserved Notification to someone who did not add it, or reserved it'
+    FROM notifications n
+    JOIN wishes w ON w.id = n.subject_id
+    JOIN reservations r ON r.wish_id = w.id
+    WHERE n.kind = 'secret-wish-reserved'
+      AND (w.added_by_id IS DISTINCT FROM n.user_id OR r.user_id = n.user_id)
+    UNION ALL
     SELECT 'New Friend Notification about someone not a Friend'
     FROM notifications n
     WHERE n.kind = 'new-friend'
@@ -164,7 +171,7 @@ describe("pnpm db:seed's data", () => {
         assert.deepStrictEqual(yield* landmarks, {
           audiences: ["all-friends", "only-me", "some"],
           lonely: ["hugo"],
-          notified: ["admin", "friend", "user"],
+          notified: ["admin", "alice", "friend", "user"],
           pictures: ["admin", "friend"],
           userReservations: [
             "user:Dutch oven",

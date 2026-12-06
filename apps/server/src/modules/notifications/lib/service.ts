@@ -32,8 +32,8 @@ export type WishSubject =
 /** A kind, the id of its subject, and what it is worded from. */
 type Subject =
   | {
-      readonly kind: "new-friend" | "shared-wishlist";
-      /** The new Friend, or the Wishlist. */
+      readonly kind: "new-friend" | "shared-wishlist" | "secret-wish-reserved";
+      /** The new Friend, the Wishlist, or the Secret Wish. */
       readonly subjectId: string;
     }
   | (WishSubject & {
