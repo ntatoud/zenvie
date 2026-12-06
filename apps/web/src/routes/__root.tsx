@@ -12,19 +12,14 @@ import { CATCH_INSTALL_PROMPT } from "#/modules/pwa/install-prompt.ts";
 import { RootDocument } from "#/modules/root/root-document.tsx";
 import type { RouterContext } from "#/router.tsx";
 
-// Imported, not linked by `?url`: TanStack Start then links it in the head
-// of every page, from the build's manifest, and in dev from the module graph,
-// bundled (`experimental.bundledDev`) or not. Tailwind skips a `?url` import,
-// so the bundled dev server would send the stylesheet uncompiled.
+// Not a `?url` import: Start links it in every head, and Tailwind skips `?url` in the bundled dev server.
 import "#/styles.css";
 
 // Not in development: the worker would serve Vite's modules from its cache.
 const REGISTER_SERVICE_WORKER = `navigator.serviceWorker?.register("/sw.js", { updateViaCache: "none" });`;
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  // The Feature flags never hold a navigation back: the browser uses the cached
-  // ones, or all off, while they are read again. The server waits for them and
-  // turns every flag off when the read fails (ADR 0008).
+  // Flags never hold a navigation back in the browser; the server waits, and turns all off on failure (ADR 0008).
   beforeLoad: async ({ context }) => {
     const [currentUser, featureFlags] = await Promise.all([
       context.queryClient.query({
@@ -42,14 +37,12 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   },
   head: ({ match }) => ({
     links: [
-      // With the `language` cookie, so its name is in the User's Language.
       {
         crossOrigin: "use-credentials",
         href: "/manifest.webmanifest",
         rel: "manifest",
       },
-      // The tab's icon dresses for Christmas with the theme; an installed app keeps its manifest's. No
-      // flags when `beforeLoad` failed, as in `RootDocument`.
+      // No flags when `beforeLoad` failed, as in `RootDocument`.
       {
         href: match.context.featureFlags?.["christmas-theme"]
           ? "/icons/icon-christmas.svg"
@@ -66,8 +59,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         name: "viewport",
       },
       { content: m.app_description(), name: "description" },
-      // iOS reads the status bar of an installed app from here only; the page
-      // already pads under it (`viewport-fit=cover`).
       {
         content: "black-translucent",
         name: "apple-mobile-web-app-status-bar-style",

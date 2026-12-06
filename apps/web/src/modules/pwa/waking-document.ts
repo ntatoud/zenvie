@@ -6,24 +6,21 @@ import {
   CHRISTMAS_BACKGROUND_COLOR,
 } from "#/modules/pwa/web-app-manifest.ts";
 
-/** What this page asks the service worker (`service-worker/sw.js`), and the answer it waits for. */
+// Messages shared with `service-worker/sw.js`.
 const WAIT_PAGE_MESSAGE = "wait-page";
 const PAGE_READY_MESSAGE = "page-ready";
 
-/** Where it reports how it ended (`@zenvie/contracts/system/waking-report`), as it reloads. */
 const WAKING_REPORTS_URL = "/api/waking-reports";
 
-/** The colors of the icon it draws (`public/icons/icon.svg` and `icon-christmas.svg`). */
+// The colors of `public/icons/icon.svg` and `icon-christmas.svg`.
 const ICON_COLORS = {
   christmas: { background: "#c2152f", bow: "#0a7e3a", box: "#f9f5ec" },
   default: { background: "#213bdb", bow: "#f3ba25", box: "#fbfaf6" },
 } as const;
 
 /**
- * Shown by the service worker while a navigation is slow (a database waking
- * up), cached once so it holds everything it needs. It reloads when the worker
- * says the page answered, or after 20 seconds, and reports how it ended, so a
- * failing worker shows as a server warning.
+ * Shown by the service worker while a navigation is slow. Self-contained: it
+ * reloads when the page answered or after 20 seconds, and reports how it ended.
  */
 export const wakingDocument = ({
   christmas,

@@ -6,11 +6,7 @@ import type {
 
 import { toast } from "@zenvie/ui/toast";
 
-/**
- * Reads the queries under each key again, from the context a mutation's
- * callbacks receive. For a callback that does more; one that only
- * invalidates spreads `invalidateOnSuccess` or `invalidateOnSettled` instead.
- */
+/** Invalidates the queries under each key, from a mutation callback's context. */
 export const invalidate = async (
   { client }: Pick<MutationFunctionContext, "client">,
   ...keys: readonly QueryKey[]
@@ -22,13 +18,9 @@ export const invalidate = async (
   );
 };
 
-// Each answers the options of any mutation: they read only the context.
 type AnyMutationOptions = MutationOptions<unknown, unknown, unknown>;
 
-/**
- * The options of a mutation that reads the queries under each key again once
- * it succeeds, to spread into `mutationOptions`.
- */
+/** Mutation options that invalidate the keys on success. */
 export const invalidateOnSuccess = (
   ...keys: readonly QueryKey[]
 ): Pick<AnyMutationOptions, "onSuccess"> => ({
@@ -37,10 +29,7 @@ export const invalidateOnSuccess = (
   },
 });
 
-/**
- * The options of a mutation that reads the queries under each key again once
- * it settles, done or failed: a failure may have changed some of them too.
- */
+/** Mutation options that invalidate the keys once settled: a failure may have changed them too. */
 export const invalidateOnSettled = (
   ...keys: readonly QueryKey[]
 ): Pick<AnyMutationOptions, "onSettled"> => ({
@@ -49,10 +38,7 @@ export const invalidateOnSettled = (
   },
 });
 
-/**
- * The options of a mutation that says in a toast it failed, with `message`,
- * called when it fails.
- */
+/** Mutation options that toast `message` on failure. */
 export const toastingFailure = (
   message: () => string
 ): Pick<AnyMutationOptions, "onError"> => ({

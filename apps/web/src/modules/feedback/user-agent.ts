@@ -4,11 +4,7 @@ type Context = typeof FeedbackContext.Type;
 
 const UNKNOWN = "Unknown";
 
-/**
- * Each browser by the token that names it, most specific first: Edge, Opera
- * and Samsung Internet also say `Chrome/`, and every browser on iOS says
- * `Safari/`. Safari gives its version after `Version/`.
- */
+// Most specific first: Edge, Opera and Samsung Internet also say `Chrome/`.
 const browsers: readonly (readonly [string, RegExp])[] = [
   ["Edge", /Edg(?:e|A|iOS)?\/(?<version>\d+)/u],
   ["Opera", /OPR\/(?<version>\d+)/u],
@@ -38,17 +34,12 @@ const iosVersion = /(?:iPhone|CPU) OS (?<version>\d+(?:_\d+)*)/u;
 
 const androidVersion = /Android (?<version>[\d.]+)/u;
 
-/** The name of the OS when `pattern` matches, without a version. */
 const named =
   (pattern: string, name: string) =>
   (userAgent: string): string | undefined =>
     userAgent.includes(pattern) ? name : undefined;
 
-/**
- * Each OS's reader, most specific first: its name and version when the user
- * agent names it. Windows and macOS froze the version they send (Windows 11
- * says `Windows NT 10.0`), so none is given for them.
- */
+// Most specific first. Windows and macOS froze their version: none is given.
 const systems: readonly ((userAgent: string) => string | undefined)[] = [
   (userAgent) => {
     const version = iosVersion.exec(userAgent)?.groups?.version;
@@ -100,10 +91,7 @@ const readDevice = (
   return userAgent.includes("Android") ? "tablet" : "desktop";
 };
 
-/**
- * The browser, the OS and the device type a user agent names, for a
- * Feedback's context. `touchPoints` is `navigator.maxTouchPoints`.
- */
+/** `touchPoints` is `navigator.maxTouchPoints`. */
 export const parseUserAgent = (
   userAgent: string,
   touchPoints: number

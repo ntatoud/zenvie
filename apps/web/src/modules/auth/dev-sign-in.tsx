@@ -23,15 +23,10 @@ import { toast } from "@zenvie/ui/toast";
 import { api } from "#/lib/api.ts";
 import { useSwitchUser } from "#/modules/auth/current-user.ts";
 
-/**
- * Whether the sign-in pages offer Dev sign-in: in development, and in a Deploy
- * Preview, whose database holds the seed alone (ADR 0006). The server answers
- * it in the same two cases (`DevTools`, apps/server/src/env.ts).
- */
+/** Offered in development and in a Deploy Preview, as the server answers (ADR 0006). */
 export const DEV_SIGN_IN_OFFERED =
   import.meta.env.DEV || globalThis.__NETLIFY_CONTEXT__ === "deploy-preview";
 
-// The Users signed in as most often get a button; the others are searched for.
 const PINNED_HANDLES = new Set<string>(["user", "friend", "admin"]);
 
 const pinnedUsers = DEV_USERS.filter(({ handle }) =>
@@ -52,11 +47,7 @@ const labelOf = ({
 
 const noUser: string | null = null;
 
-/**
- * Signs in as a User of `pnpm db:seed` in one click, where `DEV_SIGN_IN_OFFERED`.
- * Lands on `redirect`, `/` by default. Pages float it above their title
- * (`PublicPageHeader`'s `end`): the page looks as it does without it.
- */
+/** Signs in as a seeded User in one click, then lands on `redirect`. */
 export const DevSignIn = ({
   redirect = "/",
 }: {
@@ -108,7 +99,6 @@ export const DevSignIn = ({
               void signInAs(email);
             }
           }}
-          // Nothing stays chosen: choosing a User signs in as them.
           value={noUser}
         >
           <ComboboxInput

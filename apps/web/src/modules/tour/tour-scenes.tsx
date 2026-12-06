@@ -33,11 +33,7 @@ const NO_ACTIONS: WishActions = {
   remove: nothing,
 };
 
-/**
- * A scene's stage: two tilted tiles in a color of the logo behind the app's
- * components, which pop in one after the other, and a sticker that bobs at
- * the corner.
- */
+/** Two tilted tiles behind the app's components, and a sticker bobbing at the corner. */
 const Stage = ({
   children,
   sticker,
@@ -45,7 +41,6 @@ const Stage = ({
 }: {
   readonly children: ReactNode;
   readonly sticker: ReactNode;
-  /** The tiles' fill: the logo's box or bow, one slide each in turn. */
   readonly tone: string;
 }) => (
   <div className="relative w-full max-w-sm md:max-w-lg">
@@ -62,16 +57,13 @@ const Stage = ({
   </div>
 );
 
-/** A label on a scene, a chip that reads on any tile. */
 const Caption = ({ children }: { readonly children: ReactNode }) => (
   <figcaption className="bg-card text-card-foreground self-center rounded-full px-3 py-1 text-xs font-medium shadow-sm">
     {children}
   </figcaption>
 );
 
-/** Slide 1: my Wishlist in the list of mine, and its Wishes. */
-// The gift sits 0.15em low in its own box (the headroom of its viewBox, and its
-// `top`), so it is lifted back to the middle of the sticker.
+// The gift sits 0.15em low in its own box: lifted back to the sticker's middle.
 const WishlistsScene = () => (
   <Stage
     sticker={<GiftMark className="-translate-y-[0.15em] text-3xl" />}
@@ -93,7 +85,6 @@ const WishlistsScene = () => (
   </Stage>
 );
 
-/** Slide 2: my Friends, and my Wishlist shown to two of them. */
 const FriendsScene = () => (
   <Stage sticker={<RiGroupLine aria-hidden />} tone="bg-logo-bow">
     <Friends friends={sampleFriends()} />
@@ -103,7 +94,6 @@ const FriendsScene = () => (
   </Stage>
 );
 
-/** Slide 3: a reserved Wish as a Friend sees it, and as I see it. */
 const ReservationsScene = () => (
   <Stage sticker={<RiBookmarkLine aria-hidden />} tone="bg-primary">
     <div className="grid grid-cols-2 gap-3">
@@ -131,7 +121,6 @@ const ReservationsScene = () => (
   </Stage>
 );
 
-/** Slide 4: the Secret Wishes of a Friend's Wishlist, one of them mine. */
 const SecretWishesScene = () => (
   <Stage sticker={<RiEyeOffLine aria-hidden />} tone="bg-logo-bow">
     <SecretWishes
@@ -141,7 +130,6 @@ const SecretWishesScene = () => (
   </Stage>
 );
 
-/** The scene of each slide: the app's own components, with sample data. */
 export const TOUR_SCENES = {
   friends: FriendsScene,
   reservations: ReservationsScene,

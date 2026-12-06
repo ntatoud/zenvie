@@ -9,15 +9,12 @@ import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { m } from "@zenvie/i18n/messages";
 
-// The sample data of the Tour's scenes, decoded through the API's own schemas,
-// so the app's components draw them as they draw real ones. Built at render
-// time: their words are messages, in the request's Language.
+// Sample data of the Tour's scenes, decoded through the API's schemas and built at render time (messages follow the Language).
 
 export const SAMPLE_CURRENCY = "EUR";
 
 const CREATED_AT = new Date("2026-01-01T00:00:00Z");
 
-// Ids are UUIDs where a schema asks for one; each seeds a generated picture.
 const IDS = {
   boots: "00000000-0000-4000-8000-000000000002",
   camera: "00000000-0000-4000-8000-000000000004",
@@ -42,7 +39,6 @@ const wish = (id: string, title: string, price: number | null) => ({
   url: null,
 });
 
-// Prices in minor units of `SAMPLE_CURRENCY`.
 const PRICES = {
   boots: 12_000,
   novel: 2200,
@@ -56,17 +52,14 @@ const teapot = () =>
 const boots = () => wish(IDS.boots, m.tour_sample_wish_boots(), PRICES.boots);
 const novel = () => wish(IDS.novel, m.tour_sample_wish_novel(), PRICES.novel);
 
-/** My birthday's Wishes, as their Owner sees them. */
 export const sampleOwnedWishes = (): readonly OwnedWish[] =>
   [teapot(), boots(), novel()].map((sample) =>
     Schema.decodeUnknownSync(OwnedWish)(sample)
   );
 
-/** The hiking boots, as their Owner sees them: no Reservation in sight. */
 export const sampleOwnedBoots = (): OwnedWish =>
   Schema.decodeUnknownSync(OwnedWish)(boots());
 
-/** The hiking boots, as a Friend sees them: Léa reserved them. */
 export const sampleReservedBoots = (): FriendWish =>
   Schema.decodeUnknownSync(FriendWish)({
     ...boots(),
@@ -78,7 +71,6 @@ export const sampleReservedBoots = (): FriendWish =>
     },
   });
 
-/** The Secret Wishes of Tom's Wishlist: mine, and Léa's, which Inès reserved. */
 export const sampleSecretWishes =
   (): readonly (typeof FriendSecretWish.Type)[] => [
     Schema.decodeUnknownSync(FriendSecretWish)({
@@ -100,7 +92,6 @@ export const sampleSecretWishes =
     }),
   ];
 
-/** Tom's Wishlist, which my Secret Wish goes on. */
 export const sampleSecretWishTarget = () => ({
   currency: SAMPLE_CURRENCY,
   handle: "tom",
@@ -108,7 +99,6 @@ export const sampleSecretWishTarget = () => ({
   wishlistId: IDS.tomsWishlist,
 });
 
-/** My birthday, in the list of my Wishlists, shown to two Friends only. */
 export const sampleWishlist = (): ListedWishlist =>
   Schema.decodeUnknownSync(ListedWishlist)({
     audience: {
@@ -135,7 +125,6 @@ const friend = (id: string, displayName: string, handle: string) =>
     pictureHash: null,
   });
 
-/** My Friends: Léa, Tom and Inès. */
 export const sampleFriends = (): readonly Friend[] => [
   friend(IDS.lea, m.tour_sample_friend_lea(), "lea"),
   friend(IDS.tom, m.tour_sample_friend_tom(), "tom"),
