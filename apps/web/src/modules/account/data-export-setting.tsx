@@ -32,10 +32,6 @@ const useDataExportForm = (controller: ResponsiveDialogController) => {
   });
 };
 
-/**
- * The Account row that downloads the User's Data export, behind a dialog that
- * says what the file holds and asks for the password again.
- */
 export const DataExportSetting = () => {
   const controller = useResponsiveDialogController();
   const form = useDataExportForm(controller);
@@ -56,7 +52,6 @@ export const DataExportSetting = () => {
       </Button>
       <ResponsiveDialog
         controller={controller}
-        // Mounted while closed: each open starts with no password typed.
         onOpenChange={(open) => {
           if (open) {
             form.reset(emptyDataExport);

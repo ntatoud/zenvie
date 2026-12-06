@@ -14,10 +14,8 @@ import { ReservationDialog } from "#/modules/friends/reservation-dialog.tsx";
 import { UpdatedSinceReserved } from "#/modules/reserved/updated-since-reserved.tsx";
 import { WishCardBody } from "#/modules/wishlists/wish-card-body.tsx";
 
-/** A Friend's Wish, or a Secret Wish: what the card shows of either. */
 type CardWish = Omit<FriendWish, "brand">;
 
-/** Who reserved the Wish, the caller named "you". */
 const reservedBy = (reservation: NonNullable<FriendWish["reservation"]>) =>
   reservation.isMine
     ? m.friends_wish_reserved_by_you()
@@ -65,8 +63,6 @@ const MyReservation = ({
   readonly ownerName: string;
   readonly wish: CardWish;
 }) => {
-  // The item opens the dialog, rendered outside the menu, through its
-  // controller (ui-sdk: "Opening from a Menu Item").
   const edit = useResponsiveDialogController();
 
   const cancel = useCancelReservation();
@@ -97,7 +93,6 @@ const MyReservation = ({
   );
 };
 
-/** Who reserved the Wish, as a badge in the corner of its image. */
 const ReservationBadge = ({
   reservation,
 }: {
@@ -111,7 +106,6 @@ const ReservationBadge = ({
   </Badge>
 );
 
-/** The comment of a Reservation: mine opens its menu, another's is text. */
 const ReservationComment = ({
   ownerName,
   reservation,
@@ -147,7 +141,6 @@ const ReservationComment = ({
   );
 };
 
-/** Reserve a Wish nobody has reserved, through the dialog of its comment. */
 const ReserveButton = ({
   ownerName,
   wish,
@@ -178,12 +171,6 @@ const ReserveButton = ({
   );
 };
 
-/**
- * A Wish of a Friend's Wishlist as a card: its content, and, once reserved,
- * a badge of who reserved it and their comment, the trigger of a menu on my
- * own; available, a button to reserve it. `byline` goes under its content,
- * `actions` in the corner of its image, above the link of the card.
- */
 export const FriendWishCard = ({
   actions,
   byline,

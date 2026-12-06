@@ -6,7 +6,6 @@ import { Button } from "@zenvie/ui/button";
 
 import { TOUR_SCENES } from "#/modules/tour/tour-scenes.tsx";
 
-/** The Tour's slides, in order. Their words are messages, called at render time. */
 const SLIDES = [
   {
     description: m.tour_wishlists_description,
@@ -35,12 +34,7 @@ const LAST = SLIDES.length - 1;
 const dotClass = (current: boolean) =>
   `h-2 rounded-full transition-[width,background-color] duration-300 ${current ? "bg-primary w-6" : "bg-primary/25 w-2"}`;
 
-/**
- * The Tour, offered right after Sign-up: four slides on what the app offers.
- * Skip, on every slide, and Done, on the last, go on to `redirect`, in place of
- * the Tour, so browser Back does not bring it back. Nothing records whether the
- * User took it.
- */
+/** The Tour, offered after Sign-up. Skip and Done replace it with `redirect`, so Back does not bring it back. */
 export const TourPage = ({ redirect }: { readonly redirect: string }) => {
   const navigate = useNavigate();
   const [index, setIndex] = useState(0);
@@ -76,13 +70,10 @@ export const TourPage = ({ redirect }: { readonly redirect: string }) => {
     </div>
   );
 
-  // A phone: the scene above the words, the controls at the bottom. From `md`:
-  // the scene on the left, the words and the controls on the right. The scene's
-  // box and the words' keep one size on every slide, in either Language, so
-  // nothing around them moves; the stage inside fits its scene.
+  // The scene's and the words' boxes keep one size on every slide and Language,
+  // so nothing around them moves.
   return (
     <div className="flex flex-1 flex-col gap-6 md:grid md:grid-cols-[3fr_2fr] md:items-center md:gap-16">
-      {/* The app as it will look, with sample data: the title and description say it. */}
       <div
         key={`scene-${index}`}
         aria-hidden

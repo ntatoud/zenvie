@@ -34,7 +34,6 @@ export const DeleteCircleDialog = ({
   readonly circle: Circle;
   readonly controller: AlertDialogController;
 }) => {
-  // Deleted, or already gone: either way the Circle is no more.
   const settle = async (context: { readonly client: QueryClient }) => {
     controller.close();
     toast.success(m.circles_deleted({ name }));

@@ -25,7 +25,6 @@ function AlertDialogContent<Payload = unknown>({
   "className" | "children"
 > & {
   className?: string | undefined;
-  /** A function gets the content's state, such as the `payload` of a `useConfirm` question. */
   children?: ReactNode | ((state: DialogContentState<Payload>) => ReactNode);
   size?: "default" | "sm";
 }): ReactElement {
@@ -194,7 +193,6 @@ function useConfirm<Payload>(): Confirm<Payload> {
   return useState(() => createConfirm<Payload>())[0];
 }
 
-/** What `useConfirm` gives. */
 type Confirm<Payload> = ReturnType<typeof createConfirm<Payload>>;
 
 export { useAlertDialogController, useConfirm };

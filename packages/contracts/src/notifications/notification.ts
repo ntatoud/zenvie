@@ -3,7 +3,6 @@ import { Schema } from "effect";
 import { PictureHash } from "#/profile-pictures/profile-picture.ts";
 import { ArchiveReason } from "#/wishlists/archived-wish.ts";
 
-/** The kinds of Notification, which the server stores as they are. */
 export const NotificationKind = Schema.Literals([
   "new-friend",
   "wish-changed",
@@ -63,42 +62,36 @@ export const WishlistDetails = Schema.Struct({
 
 export const FriendDetails = Schema.Struct({ friendName: Schema.String });
 
-/** The Owner changed the title, link, price or note of a Wish the User reserved. */
 export const WishChangedNotification = Schema.Struct({
   ...notificationFields,
   ...WishDetails.fields,
   kind: NotificationKind.pick(["wish-changed"]),
 });
 
-/** The Owner archived a Wish the User reserved, for `reason`. */
 export const WishArchivedNotification = Schema.Struct({
   ...notificationFields,
   ...WishArchivedDetails.fields,
   kind: NotificationKind.pick(["wish-archived"]),
 });
 
-/** The Owner deleted a Wish the User reserved. */
 export const WishDeletedNotification = Schema.Struct({
   ...notificationFields,
   ...WishDetails.fields,
   kind: NotificationKind.pick(["wish-deleted"]),
 });
 
-/** The Owner deleted a Wishlist on which the User reserved Wishes. */
 export const WishlistDeletedNotification = Schema.Struct({
   ...notificationFields,
   ...WishlistDetails.fields,
   kind: NotificationKind.pick(["wishlist-deleted"]),
 });
 
-/** `friendName` ended their Friendship with the User, which cancelled the User's Reservations on their Wishlists. */
 export const ReservationsCancelledNotification = Schema.Struct({
   ...notificationFields,
   ...FriendDetails.fields,
   kind: NotificationKind.pick(["reservations-cancelled"]),
 });
 
-/** `friendName` deleted themselves, which ended the User's Reservations on their Wishlists. */
 export const FriendLeftNotification = Schema.Struct({
   ...notificationFields,
   ...FriendDetails.fields,
@@ -131,7 +124,6 @@ export const SecretWishReservedNotification = Schema.Struct({
 
 // Plain structs, not classes: the web app words each kind in the reader's
 // Language, so the server sends what it is about, never text.
-/** A Notification, by its kind, with what the web app words it from. */
 export const Notification = Schema.Union([
   NewFriendNotification,
   WishChangedNotification,
@@ -144,7 +136,6 @@ export const Notification = Schema.Union([
   SecretWishReservedNotification,
 ]);
 
-/** How many unread Notifications the User can see. */
 export const UnreadCount = Schema.Struct({ count: Schema.Int });
 
 /** The User has no Notification with that id. A plain tagged struct on the wire. */

@@ -4,11 +4,6 @@ import type { User } from "@zenvie/contracts/auth/current-user";
 
 import type { InviteView } from "#/modules/invite/get-invite.ts";
 
-/**
- * The `loader` rule of `/invite/$token`: a dead or unknown token answers the
- * 404 page; the User's own link goes to Friends; a Friend's, to their
- * Wishlist. Any other invite opens.
- */
 export const assertInviteOpens: (
   invite: InviteView | null,
   currentUser: typeof User.Type | null

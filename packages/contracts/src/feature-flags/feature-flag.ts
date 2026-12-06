@@ -7,7 +7,6 @@ import { Schema } from "effect";
  */
 export const FEATURE_FLAGS = ["christmas-theme", "tour"] as const;
 
-/** The name of a Feature flag. */
 export const FeatureFlag = Schema.Literals(FEATURE_FLAGS);
 
 /**
@@ -17,7 +16,6 @@ export const FeatureFlag = Schema.Literals(FEATURE_FLAGS);
  */
 export const FeatureFlagKind = Schema.Literals(["release", "operational"]);
 
-/** The kind of each Feature flag. */
 export const FEATURE_FLAG_KINDS = {
   // The app dressed for Christmas: its colors, its icon and its title bar.
   "christmas-theme": "operational",
@@ -28,12 +26,10 @@ export const FEATURE_FLAG_KINDS = {
   typeof FeatureFlagKind.Type
 >;
 
-/** The kind of `flag`, widened so a comparison with any kind type-checks. */
 export const featureFlagKind = (
   flag: typeof FeatureFlag.Type
 ): typeof FeatureFlagKind.Type => FEATURE_FLAG_KINDS[flag];
 
-/** Whether each Feature flag is on. */
 export const FeatureFlagStates = Schema.Record(FeatureFlag, Schema.Boolean);
 
 /** Every Feature flag off: what a flag without a row is. */
@@ -41,7 +37,6 @@ export const ALL_FLAGS_OFF = Schema.decodeUnknownSync(FeatureFlagStates)(
   Object.fromEntries(FEATURE_FLAGS.map((flag) => [flag, false]))
 );
 
-/** Turns one Feature flag on or off. */
 export const SetFeatureFlag = Schema.Struct({ enabled: Schema.Boolean });
 
 /**

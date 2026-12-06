@@ -3,9 +3,10 @@ import { page } from "vite-plus/test/browser";
 
 import type { FriendWishlistList } from "@zenvie/contracts/wishlists/friend-wishlist";
 
+import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import type { ErrorBody } from "#/lib/test-utils.tsx";
 import { FriendWishlists } from "#/modules/friends/friend-wishlists.tsx";
-import { ALICE, renderRoutes, stubApi } from "#/modules/friends/test-utils.tsx";
-import type { ErrorBody } from "#/modules/friends/test-utils.tsx";
+import { ALICE } from "#/modules/friends/test-utils.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
 
@@ -39,7 +40,6 @@ const housewarming = summary({
   wishCount: 4,
 });
 
-/** Answers every request with `body` and `status`. */
 const serve = (
   body: typeof FriendWishlistList.Encoded | ErrorBody,
   status = 200

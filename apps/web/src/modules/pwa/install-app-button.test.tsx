@@ -18,7 +18,6 @@ const offerInstallPrompt = () => {
   return prompt;
 };
 
-/** Renders the button, and resets what the test did to the page afterwards. */
 const renderInstallAppButton = async () => {
   onTestFinished(() => {
     globalThis.__installPrompt = null;
@@ -28,7 +27,6 @@ const renderInstallAppButton = async () => {
   await render(<InstallAppButton />);
 };
 
-/** Renders the button and presses it. */
 const pressInstallAppButton = async () => {
   await renderInstallAppButton();
 

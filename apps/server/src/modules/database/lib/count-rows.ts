@@ -4,7 +4,6 @@ import type { Compilable } from "kysely";
 
 import { executor } from "@zenvie/effect-kysely/kysely";
 
-/** `count(*)` as `count`, an int: a bigint, which drivers answer as text. */
 export const countColumn = sql<number>`count(*)::int`.as("count");
 
 const decodeCount = Schema.decodeUnknownEffect(

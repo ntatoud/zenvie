@@ -1,16 +1,11 @@
 import type { DEV_USERS } from "@zenvie/contracts/auth/dev-sign-in";
 import type { ArchiveReason } from "@zenvie/contracts/wishlists/archived-wish";
 
-/**
- * The seed inserts past the services' rules, so this data must keep them
- * itself; `seed.test.ts` checks every rule.
- */
 export type SeedHandle = (typeof DEV_USERS)[number]["handle"];
 
 export interface SeedWish {
   readonly title: string;
   readonly url?: string;
-  /** In cents. */
   readonly price?: number;
   readonly note?: string;
   readonly archived?: typeof ArchiveReason.Type;
@@ -27,7 +22,6 @@ export type SeedAudience =
   | { readonly kind: "only-me" }
   | {
       readonly kind: "some";
-      /** Names of the Owner's Circles. */
       readonly circles?: readonly string[];
       readonly friends?: readonly SeedHandle[];
     };
@@ -36,7 +30,6 @@ export interface SeedWishlist {
   readonly owner: SeedHandle;
   /** Unique per Owner: the seed skips a Wishlist whose Owner holds the name. */
   readonly name: string;
-  /** Days from the day the seed runs, so an upcoming event stays upcoming. */
   readonly eventInDays?: number;
   readonly audience: SeedAudience;
   readonly wishes: readonly SeedWish[];
@@ -49,7 +42,6 @@ interface SeedCircle {
   readonly members: readonly SeedHandle[];
 }
 
-/** `hugo` has no Friend, for the empty states; `gabrielle` is a Friend of a Friend of a Friend. */
 export const FRIENDSHIPS: readonly (readonly [SeedHandle, SeedHandle])[] = [
   ["user", "friend"],
   ["user", "admin"],
@@ -69,15 +61,12 @@ export const FRIENDSHIPS: readonly (readonly [SeedHandle, SeedHandle])[] = [
 ];
 
 interface SeedNotification {
-  /** Who reads it. */
   readonly user: SeedHandle;
-  /** The new Friend it is about: one of `FRIENDSHIPS`, so it shows. */
   readonly friend: SeedHandle;
   readonly hoursAgo: number;
   readonly read?: boolean;
 }
 
-/** New Friend Notifications of the dev Users the sign-in page offers, read and unread. */
 export const NOTIFICATIONS: readonly SeedNotification[] = [
   { friend: "emma", hoursAgo: 2, user: "user" },
   { friend: "chloe", hoursAgo: 26, user: "user" },

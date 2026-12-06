@@ -10,18 +10,18 @@ Every feature is a module in `src/modules/<name>/`, and its `index.ts` is its on
 src/modules/<name>/
   index.ts           <Name>Module, the Layer of its endpoints
   lib/               hidden: only the module's own files import it
-    service.ts         the service, a Context.Service holding the module's queries (no repository)
+    service.ts         the service, a Context.Service holding the module's queries (no repository), its type inferred from its make
     handlers.ts        thin handlers that call the service
   index.test.ts      tests through the endpoints
 ```
 
 To add one, copy `src/modules/wishlists`:
 
-1. In `packages/contracts/src/<name>/`: the schemas and the `HttpApiGroup`, `.add`ed in `packages/contracts/src/api.ts`. An error an endpoint declares is a `Schema.TaggedStruct` with its status set on the endpoint (ADR 0002). Paths are relative; `/api` is the `Api` prefix. An endpoint only a signed-in User reaches adds `.middleware(Authenticated)` and declares exactly one Permission with `.annotate(RequiredPermission, "<resource>:<action>")` (ADR 0003; a test fails without it); its handler then gets `CurrentUser`. A new Permission goes in `packages/contracts/src/auth/permissions.ts`.
-2. `lib/service.ts`: the service and its queries. A `SqlError` is a defect (`Effect.orDie`) unless the contract declares an error for it; decode rows with `SqlSchema`. Keep the queries in the service while it only runs them. Once it holds logic of its own (a transaction, a rule checked before a write, a call to another module), move the queries to `lib/queries.ts`.
+1. In `packages/contracts/src/<name>/`: the schemas and the `HttpApiGroup`, `.add`ed in `packages/contracts/src/api.ts`. An error an endpoint declares is a `Schema.TaggedStruct` with its status set on the endpoint (ADR 0002). Paths are relative; `/api` is the `Api` prefix. An endpoint only a signed-in User reaches adds `.middleware(Authenticated)` and declares exactly one Permission and its description with `.annotateMerge(documented("<resource>:<action>", description))` (ADR 0003; a test fails without it, `zenvie/prefer-shared-helpers` refuses a bare `.annotate(RequiredPermission, ...)`); its handler then gets `CurrentUser`. A new Permission goes in `packages/contracts/src/auth/permissions.ts`.
+2. `lib/service.ts`: the service and its queries. Write `Context.Service<X>()(id, { make })` and type the parameters inline in `make`, never an interface beside it (`zenvie/inferred-services`). A `SqlError` is a defect (`Effect.orDie`) unless the contract declares an error for it; decode rows with `SqlSchema`. Keep the queries in the service while it only runs them. Once it holds logic of its own (a transaction, a rule checked before a write, a call to another module), move the queries to `lib/queries.ts`.
 3. `lib/handlers.ts`: one handler per endpoint, calling the service. An endpoint of a feature behind a Feature flag declares `FeatureOff` with status 404 and its handler starts with `FeatureFlags.requireOn` (ADR 0008).
 4. `index.ts`: export `<Name>Module`, the handlers with the service's Layer provided, and add it to `ApiRoutes` in `src/app.ts`.
-5. `index.test.ts`: through `lazyWebHandler(() => HttpRouter.toWebHandler(AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])), { disableLogger: true }))` with plain `Request`s. `toWebHandler` alone builds its PGlite database as soon as the describe block is collected, so every block of a file boots at once and its first test can time out. Test the module at its endpoints, never its `lib/`. `AppLayer` needs `Emails`: `TestEmails` drops each email, `recordedEmails()` keeps them for a test to read.
+5. `index.test.ts`: `const handler = testApp(database?, { emails, env, layers, memoMap, routes })` from `#/modules/testing`, with plain `Request`s. It builds the app lazily and disposes it after the file: `toWebHandler` alone builds its PGlite database as soon as the describe block is collected, so every block of a file boots at once and its first test can time out. Test the module at its endpoints, never its `lib/`. Emails are dropped unless a test passes `recordedEmails().layer` to read them. Use the module's helpers and add a new one there, never a copy in the test: `zenvie/prefer-shared-helpers` refuses `HttpRouter.toWebHandler` in a test and a local declaration under a helper's name.
 
 ## Database
 

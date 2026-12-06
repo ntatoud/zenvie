@@ -6,7 +6,6 @@ import { DEV_USER_PASSWORD } from "@zenvie/contracts/auth/dev-sign-in";
 import { MigratedDatabase } from "#/modules/database/index.ts";
 import { seed } from "#/seed.ts";
 
-// Seeds DATABASE_URL, migrated first, then exits.
 NodeRuntime.runMain(
   seed.pipe(
     Effect.andThen(

@@ -3,7 +3,6 @@ interface ShareContent {
   readonly url: string;
 }
 
-/** The message as sent: the User's words, then an empty line, then the link. */
 export const shareText = (message: string, url: string): string => {
   const words = message.trim();
 
@@ -28,10 +27,8 @@ const shareUrls = {
     `https://wa.me/?text=${encodedText(content)}`,
 } satisfies Record<string, (content: ShareContent) => string>;
 
-/** An app the Invite link can be sent through. */
 export type ShareTarget = keyof typeof shareUrls;
 
-/** In the order the drawer shows them. */
 export const shareTargets: readonly ShareTarget[] = [
   "whatsapp",
   "facebook",

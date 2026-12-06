@@ -15,10 +15,6 @@ import {
 import { AppAuth } from "#/modules/auth/lib/auth.ts";
 import { makeUserQueries } from "#/modules/auth/lib/queries.ts";
 
-/**
- * Reads the User and Role from the database, not the Session claims, so a
- * Role change takes effect on the next request.
- */
 export const AuthenticatedLive = Layer.effect(
   Authenticated,
   Effect.gen(function* AuthenticatedLive() {
@@ -29,8 +25,6 @@ export const AuthenticatedLive = Layer.effect(
       httpEffect,
       { endpoint }
     ) {
-      // Fails closed: a test checks that every endpoint behind Authenticated
-      // declares its Permission, so this only fires on an untested endpoint.
       const required = Context.getOption(
         endpoint.annotations,
         RequiredPermission
@@ -44,8 +38,6 @@ export const AuthenticatedLive = Layer.effect(
         );
       }
 
-      // yielded's request boundary (`withAuth`) puts the AuthRequest in every
-      // request; without it, the routes were mounted without `withAuth`.
       const request = yield* Effect.serviceOption(Auth.AuthRequest);
 
       if (Option.isNone(request)) {

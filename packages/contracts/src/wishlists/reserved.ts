@@ -33,7 +33,6 @@ export const ReservedWish = Schema.Struct({
   wishlistName: Schema.String,
 });
 
-/** The caller's Reservations on the Wishes of one Owner, newest first. */
 export const ReservedGroup = Schema.Struct({
   owner: Schema.Struct({
     displayName: Schema.String,

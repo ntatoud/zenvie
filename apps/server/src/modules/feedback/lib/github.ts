@@ -23,7 +23,6 @@ const JWT_BACKDATE_SECONDS = 60;
 
 const JWT_LIFETIME_SECONDS = 540;
 
-// Past this, each call fails and the User sees an error.
 const TIMEOUT = Duration.fromInputUnsafe("10 seconds");
 
 const InstallationToken = Schema.Struct({ token: Schema.String });
@@ -43,7 +42,6 @@ export interface IssueNotFiled {
 
 const toBase64Url = (text: string) => Buffer.from(text).toString("base64url");
 
-/** The App's JWT, signed RS256 with its private key, at `nowSeconds`. */
 const appJwt = (app: GithubAppConfig, nowSeconds: number) => {
   const header = toBase64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
 
@@ -64,11 +62,6 @@ const appJwt = (app: GithubAppConfig, nowSeconds: number) => {
   return `${header}.${claims}.${signature}`;
 };
 
-/**
- * Logs why an issue was not filed, and fails with `IssueNotFiled`. Logs the
- * error's message only: an HttpClientError carries its request, whose
- * headers hold the token.
- */
 const notFiled =
   <E extends { readonly message: string }>(mayBeFiled: (error: E) => boolean) =>
   <A, R>(self: Effect.Effect<A, E, R>) =>
@@ -81,7 +74,6 @@ const notFiled =
       }))
     );
 
-// Nothing reached the issues endpoint yet.
 const notSent = () => false;
 
 /** GitHub refused the issue: it answered 4xx. A 5xx may follow a filed one. */

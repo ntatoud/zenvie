@@ -1,146 +1,103 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { describe, expect, it } from "vite-plus/test";
 
 import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
-  apiRequest as request,
-  cookiesOf,
-  lazyWebHandler,
-  signUpRequest,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  bodyOf,
+  callAs,
+  createWishlist,
+  signUpNext,
+  statusOf,
+  tagOf,
+  testApp,
 } from "#/modules/testing/index.ts";
-import type { ApiBody } from "#/modules/testing/index.ts";
+import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
-const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
+const handler = testApp();
 
-const decodeTagged = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
-);
+type As = TestUser | undefined;
 
-const decodeList = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(ListedWishlist))
-);
+const NO_ID = "0190a0a0-0000-7000-8000-000000000000";
 
-const list = (cookie?: string) => request("GET", "/wishlists", cookie);
+const list = async (user?: As) =>
+  await callAs(handler, user, "GET", "/wishlists");
 
-const create = (cookie: string | undefined, body: ApiBody) =>
-  request("POST", "/wishlists", cookie, body);
+const create = async (user: As, body: ApiBody) =>
+  await callAs(handler, user, "POST", "/wishlists", body);
 
-const rename = (cookie: string | undefined, id: string, name: string) =>
-  request("PUT", `/wishlists/${id}/name`, cookie, { name });
+const rename = async (user: As, id: string, name: string) =>
+  await callAs(handler, user, "PUT", `/wishlists/${id}/name`, { name });
 
-const changeCurrency = (
-  cookie: string | undefined,
-  id: string,
-  currency: string
-) => request("PUT", `/wishlists/${id}/currency`, cookie, { currency });
+const changeCurrency = async (user: As, id: string, currency: string) =>
+  await callAs(handler, user, "PUT", `/wishlists/${id}/currency`, { currency });
 
-const setEventDate = (
-  cookie: string | undefined,
-  id: string,
-  eventDate: string | null
-) => request("PUT", `/wishlists/${id}/event-date`, cookie, { eventDate });
+const setEventDate = async (user: As, id: string, eventDate: string | null) =>
+  await callAs(handler, user, "PUT", `/wishlists/${id}/event-date`, {
+    eventDate,
+  });
 
-const remove = (cookie: string | undefined, id: string) =>
-  request("DELETE", `/wishlists/${id}`, cookie);
-
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const remove = async (user: As, id: string) =>
+  await callAs(handler, user, "DELETE", `/wishlists/${id}`);
 
 // Each test signs up a User of its own: the limit of Wishlists is per User.
-let users = 0;
-
-const signUp = async (): Promise<string> => {
-  users += 1;
-
-  const response = await handler(
-    signUpRequest({
-      displayName: `User ${users}`,
-      email: `user${users}@example.com`,
-      password: "correct horse battery",
-    })
-  );
-
-  return cookiesOf(response);
-};
+const signUp = async () => await signUpNext(handler, "user");
 
 /** The first of the User's live Wishlists, or `null` when they have none. */
-const myWishlist = async (session: string) => {
-  const response = await handler(list(session));
+const myWishlist = async (user: TestUser) => {
+  const [first] = await bodyOf(Schema.Array(ListedWishlist), list(user));
 
-  return decodeList(await response.json())[0] ?? null;
+  return first ?? null;
 };
 
-const statusOf = async (pending: Request): Promise<number> => {
-  const response = await handler(pending);
-
-  return response.status;
-};
-
-const createOne = async (session: string) => {
-  const response = await handler(
-    create(session, { currency: "EUR", name: "Birthday" })
-  );
-
-  expect(response.status).toBe(201);
-
-  return decodeWishlist(await response.json());
-};
+const createOne = async (user: TestUser) => await createWishlist(handler, user);
 
 // The live Wishlists a User may own, written out: a change to the limit is a
 // change to these tests too.
 const WISHLIST_LIMIT = 20;
 
-/** Creates `count` Wishlists of `session`; the Owner's lock runs them in turn. */
-const createMany = async (session: string, count: number) =>
+/** Creates `count` Wishlists of `user`; the Owner's lock runs them in turn. */
+const createMany = async (user: TestUser, count: number) =>
   await Promise.all(
-    Array.from({ length: count }, async () => await createOne(session))
+    Array.from({ length: count }, async () => await createOne(user))
   );
 
 describe("/api/wishlists", () => {
   it("answers an empty list when the User has no Wishlist, not an error", async () => {
-    const session = await signUp();
+    const user = await signUp();
 
-    const response = await handler(list(session));
+    const response = await list(user);
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual([]);
   });
 
   it("creates a Wishlist with its name trimmed, then answers it as mine", async () => {
-    const session = await signUp();
+    const user = await signUp();
 
-    const response = await handler(
-      create(session, { currency: "JPY", name: "  Birthday  " })
+    const created = await bodyOf(
+      Wishlist,
+      create(user, { currency: "JPY", name: "  Birthday  " }),
+      201
     );
 
-    expect(response.status).toBe(201);
-    const created = decodeWishlist(await response.json());
     expect(created.name).toBe("Birthday");
     expect(created.currency).toBe("JPY");
 
-    const found = await myWishlist(session);
+    const found = await myWishlist(user);
     expect(found?.id).toBe(created.id);
     expect(found?.name).toBe("Birthday");
   });
 
   it("creates a 20th live Wishlist, and refuses a 21st with WishlistLimitReached", async () => {
-    const session = await signUp();
-    await createMany(session, WISHLIST_LIMIT);
+    const user = await signUp();
+    await createMany(user, WISHLIST_LIMIT);
 
-    const response = await handler(
-      create(session, { currency: "EUR", name: "One too many" })
-    );
+    const response = await create(user, {
+      currency: "EUR",
+      name: "One too many",
+    });
 
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toStrictEqual({
@@ -149,21 +106,21 @@ describe("/api/wishlists", () => {
   });
 
   it("frees a place when the User deletes one of their 20 Wishlists", async () => {
-    const session = await signUp();
-    const [first] = await createMany(session, WISHLIST_LIMIT);
+    const user = await signUp();
+    const [first] = await createMany(user, WISHLIST_LIMIT);
 
-    await expect(statusOf(remove(session, first?.id ?? ""))).resolves.toBe(204);
+    await expect(statusOf(remove(user, first?.id ?? ""))).resolves.toBe(204);
 
-    await createOne(session);
+    await createOne(user);
   });
 
   it("lets only one of two racing creates at 19 Wishlists succeed", async () => {
-    const session = await signUp();
-    await createMany(session, WISHLIST_LIMIT - 1);
+    const user = await signUp();
+    await createMany(user, WISHLIST_LIMIT - 1);
 
     const statuses = await Promise.all([
-      statusOf(create(session, { currency: "EUR", name: "Left" })),
-      statusOf(create(session, { currency: "EUR", name: "Right" })),
+      statusOf(create(user, { currency: "EUR", name: "Left" })),
+      statusOf(create(user, { currency: "EUR", name: "Right" })),
     ]);
 
     expect(statuses.toSorted((left, right) => left - right)).toStrictEqual([
@@ -172,19 +129,15 @@ describe("/api/wishlists", () => {
   });
 
   it("deletes a Wishlist, which the Owner never sees again, and creates a new one", async () => {
-    const session = await signUp();
-    const first = await createOne(session);
+    const user = await signUp();
+    const first = await createOne(user);
 
-    const deleted = await handler(remove(session, first.id));
+    await expect(statusOf(remove(user, first.id))).resolves.toBe(204);
+    await expect(myWishlist(user)).resolves.toBeNull();
+    await expect(statusOf(rename(user, first.id, "Back"))).resolves.toBe(404);
 
-    expect(deleted.status).toBe(204);
-    await expect(myWishlist(session)).resolves.toBeNull();
-    await expect(statusOf(rename(session, first.id, "Back"))).resolves.toBe(
-      404
-    );
-
-    const second = await createOne(session);
-    const found = await myWishlist(session);
+    const second = await createOne(user);
+    const found = await myWishlist(user);
 
     expect(found?.id).toBe(second.id);
   });
@@ -192,97 +145,99 @@ describe("/api/wishlists", () => {
 
 describe("/api/wishlists, changing one", () => {
   it("renames a Wishlist", async () => {
-    const session = await signUp();
-    const wishlist = await createOne(session);
+    const user = await signUp();
+    const wishlist = await createOne(user);
 
-    const response = await handler(rename(session, wishlist.id, " Christmas "));
+    const renamed = await bodyOf(
+      Wishlist,
+      rename(user, wishlist.id, " Christmas ")
+    );
 
-    expect(response.status).toBe(200);
-    const renamed = decodeWishlist(await response.json());
     expect(renamed.name).toBe("Christmas");
-    const found = await myWishlist(session);
+    const found = await myWishlist(user);
     expect(found?.name).toBe("Christmas");
   });
 
   it("changes the currency of a Wishlist", async () => {
-    const session = await signUp();
-    const wishlist = await createOne(session);
+    const user = await signUp();
+    const wishlist = await createOne(user);
 
-    const response = await handler(changeCurrency(session, wishlist.id, "USD"));
+    const changed = await bodyOf(
+      Wishlist,
+      changeCurrency(user, wishlist.id, "USD")
+    );
 
-    expect(response.status).toBe(200);
-    const changed = decodeWishlist(await response.json());
     expect(changed.currency).toBe("USD");
-    const found = await myWishlist(session);
+    const found = await myWishlist(user);
     expect(found?.currency).toBe("USD");
   });
 });
 
 describe("/api/wishlists, its event date", () => {
   it("creates a Wishlist with no event date", async () => {
-    const session = await signUp();
+    const user = await signUp();
 
-    const created = await createOne(session);
+    const created = await createOne(user);
 
     expect(created.eventDate).toBeNull();
-    const found = await myWishlist(session);
+    const found = await myWishlist(user);
     expect(found?.eventDate).toBeNull();
   });
 
   it("creates a Wishlist with an event date, and answers it as mine", async () => {
-    const session = await signUp();
+    const user = await signUp();
 
-    const response = await handler(
-      create(session, {
+    const created = await bodyOf(
+      Wishlist,
+      create(user, {
         currency: "EUR",
         eventDate: "2026-12-25",
         name: "Christmas",
-      })
+      }),
+      201
     );
 
-    expect(response.status).toBe(201);
-    const created = decodeWishlist(await response.json());
     expect(created.eventDate).toBe("2026-12-25");
-    const found = await myWishlist(session);
+    const found = await myWishlist(user);
     expect(found?.eventDate).toBe("2026-12-25");
   });
 
   it("sets an event date", async () => {
-    const session = await signUp();
-    const wishlist = await createOne(session);
+    const user = await signUp();
+    const wishlist = await createOne(user);
 
-    const response = await handler(
-      setEventDate(session, wishlist.id, "2027-02-28")
+    const set = await bodyOf(
+      Wishlist,
+      setEventDate(user, wishlist.id, "2027-02-28")
     );
 
-    expect(response.status).toBe(200);
-    expect(decodeWishlist(await response.json()).eventDate).toBe("2027-02-28");
-    await expect(myWishlist(session)).resolves.toMatchObject({
+    expect(set.eventDate).toBe("2027-02-28");
+    await expect(myWishlist(user)).resolves.toMatchObject({
       eventDate: "2027-02-28",
     });
   });
 
   it("clears an event date", async () => {
-    const session = await signUp();
-    const wishlist = await createOne(session);
-    await handler(setEventDate(session, wishlist.id, "2027-02-28"));
+    const user = await signUp();
+    const wishlist = await createOne(user);
+    await setEventDate(user, wishlist.id, "2027-02-28");
 
-    const response = await handler(setEventDate(session, wishlist.id, null));
+    const cleared = await bodyOf(
+      Wishlist,
+      setEventDate(user, wishlist.id, null)
+    );
 
-    expect(response.status).toBe(200);
-    expect(decodeWishlist(await response.json()).eventDate).toBeNull();
-    await expect(myWishlist(session)).resolves.toMatchObject({
-      eventDate: null,
-    });
+    expect(cleared.eventDate).toBeNull();
+    await expect(myWishlist(user)).resolves.toMatchObject({ eventDate: null });
   });
 
   it("keeps a Wishlist whose event date has passed, as it was", async () => {
-    const session = await signUp();
-    const wishlist = await createOne(session);
+    const user = await signUp();
+    const wishlist = await createOne(user);
 
-    await handler(setEventDate(session, wishlist.id, "2001-01-01"));
+    await setEventDate(user, wishlist.id, "2001-01-01");
 
-    await expect(myWishlist(session)).resolves.toMatchObject({
+    await expect(myWishlist(user)).resolves.toMatchObject({
       eventDate: "2001-01-01",
       id: wishlist.id,
     });
@@ -297,28 +252,22 @@ describe("/api/wishlists, its event date", () => {
   ] as const;
 
   it.each(malformed)("refuses %s on create", async (_case, eventDate) => {
-    const session = await signUp();
+    const user = await signUp();
 
-    const response = await handler(
-      create(session, { currency: "EUR", eventDate, name: "Birthday" })
-    );
-
-    expect(response.status).toBe(400);
-    await expect(myWishlist(session)).resolves.toBeNull();
+    await expect(
+      statusOf(create(user, { currency: "EUR", eventDate, name: "Birthday" }))
+    ).resolves.toBe(400);
+    await expect(myWishlist(user)).resolves.toBeNull();
   });
 
   it.each(malformed)("refuses %s on set", async (_case, eventDate) => {
-    const session = await signUp();
-    const wishlist = await createOne(session);
+    const user = await signUp();
+    const wishlist = await createOne(user);
 
-    const response = await handler(
-      setEventDate(session, wishlist.id, eventDate)
-    );
-
-    expect(response.status).toBe(400);
-    await expect(myWishlist(session)).resolves.toMatchObject({
-      eventDate: null,
-    });
+    await expect(
+      statusOf(setEventDate(user, wishlist.id, eventDate))
+    ).resolves.toBe(400);
+    await expect(myWishlist(user)).resolves.toMatchObject({ eventDate: null });
   });
 });
 
@@ -329,30 +278,26 @@ describe("/api/wishlists, refusing", () => {
     ["an unknown currency", { currency: "ABC", name: "Birthday" }],
     ["a NUL character in the name", { currency: "EUR", name: "a\u0000b" }],
   ])("refuses %s", async (_case, body) => {
-    const session = await signUp();
+    const user = await signUp();
 
-    const response = await handler(create(session, body));
-
-    expect(response.status).toBe(400);
-    await expect(myWishlist(session)).resolves.toBeNull();
+    await expect(statusOf(create(user, body))).resolves.toBe(400);
+    await expect(myWishlist(user)).resolves.toBeNull();
   });
 
   it("accepts a name of 100 characters", async () => {
-    const session = await signUp();
+    const user = await signUp();
 
-    const response = await handler(
-      create(session, { currency: "EUR", name: "a".repeat(100) })
-    );
-
-    expect(response.status).toBe(201);
+    await expect(
+      statusOf(create(user, { currency: "EUR", name: "a".repeat(100) }))
+    ).resolves.toBe(201);
   });
 
   it("refuses an id that is not a UUID", async () => {
-    const session = await signUp();
+    const user = await signUp();
 
-    const response = await handler(rename(session, "not-a-uuid", "Name"));
-
-    expect(response.status).toBe(400);
+    await expect(statusOf(rename(user, "not-a-uuid", "Name"))).resolves.toBe(
+      400
+    );
   });
 });
 
@@ -371,28 +316,19 @@ describe("/api/wishlists, of another User", () => {
     const wishlist = await createOne(owner);
 
     const responses = await Promise.all([
-      handler(rename(other, wishlist.id, "Mine now")),
-      handler(changeCurrency(other, wishlist.id, "USD")),
-      handler(setEventDate(other, wishlist.id, "2026-12-25")),
-      handler(remove(other, wishlist.id)),
+      rename(other, wishlist.id, "Mine now"),
+      changeCurrency(other, wishlist.id, "USD"),
+      setEventDate(other, wishlist.id, "2026-12-25"),
+      remove(other, wishlist.id),
     ]);
-
-    const bodies = await Promise.all(
-      responses.map(async (response) => decodeTagged(await response.json()))
-    );
 
     expect(responses.map(({ status }) => status)).toStrictEqual([
       404, 404, 404, 404,
     ]);
-    expect(bodies).toStrictEqual([
-      { _tag: "WishlistNotFound" },
-      { _tag: "WishlistNotFound" },
-      { _tag: "WishlistNotFound" },
-      { _tag: "WishlistNotFound" },
-    ]);
-
-    const unchanged = await myWishlist(owner);
-    expect(unchanged).toMatchObject({
+    await expect(Promise.all(responses.map(tagOf))).resolves.toStrictEqual(
+      Array.from({ length: 4 }, () => "WishlistNotFound")
+    );
+    await expect(myWishlist(owner)).resolves.toMatchObject({
       currency: "EUR",
       eventDate: null,
       name: "Birthday",
@@ -401,37 +337,24 @@ describe("/api/wishlists, of another User", () => {
 });
 
 describe("/api/wishlists, without a Session", () => {
-  afterAll(dispose);
-
   it.each([
-    ["read", () => list()],
-    ["create", () => create(undefined, { currency: "EUR", name: "Birthday" })],
+    ["read", async () => await list()],
     [
-      "rename",
-      () => rename(undefined, "0190a0a0-0000-7000-8000-000000000000", "Name"),
+      "create",
+      async () =>
+        await create(undefined, { currency: "EUR", name: "Birthday" }),
     ],
+    ["rename", async () => await rename(undefined, NO_ID, "Name")],
     [
       "change the currency of",
-      () =>
-        changeCurrency(
-          undefined,
-          "0190a0a0-0000-7000-8000-000000000000",
-          "USD"
-        ),
+      async () => await changeCurrency(undefined, NO_ID, "USD"),
     ],
     [
       "set the event date of",
-      () =>
-        setEventDate(
-          undefined,
-          "0190a0a0-0000-7000-8000-000000000000",
-          "2026-12-25"
-        ),
+      async () => await setEventDate(undefined, NO_ID, "2026-12-25"),
     ],
-    ["delete", () => remove(undefined, "0190a0a0-0000-7000-8000-000000000000")],
+    ["delete", async () => await remove(undefined, NO_ID)],
   ])("refuses to %s a Wishlist without a Session", async (_action, make) => {
-    const response = await handler(make());
-
-    expect(response.status).toBe(401);
+    await expect(statusOf(make())).resolves.toBe(401);
   });
 });

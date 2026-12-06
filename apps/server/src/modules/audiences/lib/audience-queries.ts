@@ -17,10 +17,6 @@ type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;
 
 type Wishlists = ExpressionBuilder<Tables, "wishlists">;
 
-/**
- * How many Friends a Some lets in: those it names and the members of its
- * Circles, each once. A member of a Circle is always a Friend of its Owner.
- */
 const friendCount = (eb: Wishlists) =>
   eb
     .selectFrom(
@@ -85,17 +81,14 @@ export const audienceColumn = (eb: Wishlists) =>
     .end()
     .as("audience");
 
-/** All a Friend learns of a Wishlist's Audience: whether it is All Friends. */
 export const sharedWithAllFriendsColumn = (eb: Wishlists) =>
   eb("wishlists.audience", "=", "all-friends").as("sharedWithAllFriends");
 
-// `in ()` is no valid SQL: naming none holds none.
 const zeroWhenEmpty = (
   ids: readonly string[],
   count: () => Effect.Effect<number>
 ) => (ids.length === 0 ? Effect.succeed(0) : count());
 
-/** The Wishlist `id` of `ownerId`. */
 const OwnedWishlist = Schema.Struct({
   id: Schema.String,
   ownerId: Schema.String,
@@ -178,9 +171,6 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
       ),
   });
 
-  // Each side of a Friendship, the Owner on the other: the Friend, when the
-  // Wishlist's Audience lets them in. The row is the Friendship, so only the
-  // Audience half is checked.
   const viewersOf = SqlSchema.findAll({
     Request: OwnedWishlist,
     Result: Schema.Struct({ friendId: Schema.String }),
@@ -214,7 +204,6 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
   });
 
   return {
-    /** How many of `ids` are Circles of `ownerId`, each locked. */
     countLockedCircles: (ownerId: string, ids: readonly string[]) =>
       zeroWhenEmpty(ids, () =>
         countRows(
@@ -231,7 +220,6 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
             .select(countColumn)
         )
       ),
-    /** How many of `ids` are Friends of `ownerId`, each Friendship locked. */
     countLockedFriends: (ownerId: string, ids: readonly string[]) =>
       zeroWhenEmpty(ids, () =>
         countRows(
@@ -258,9 +246,7 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
             .select(countColumn)
         )
       ),
-    /** Locks the rows naming the Wishlist's current Circles and Friends. */
     lockRows: (wishlistId: string) => lockRows(wishlistId).pipe(Effect.orDie),
-    /** Makes `members` the only Circles and Friends the Wishlist names. */
     replace: (members: typeof Members.Type) =>
       Effect.gen(function* replace() {
         yield* clear(members.wishlistId);
@@ -273,7 +259,6 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
           yield* insertFriends(members);
         }
       }).pipe(Effect.orDie),
-    /** The ids of the Owner's Friends the Wishlist's Audience lets in. */
     viewersOf: (wishlist: typeof OwnedWishlist.Type) =>
       viewersOf(wishlist).pipe(
         Effect.map((rows) => rows.map(({ friendId }) => friendId)),

@@ -1,7 +1,5 @@
-import type { Auth } from "@yielded/auth";
 import { Context, Effect, Layer, Option } from "effect";
 
-import type { User } from "@zenvie/contracts/auth/current-user";
 import {
   DEV_USER_PASSWORD,
   DevSignInUnavailable,
@@ -35,7 +33,6 @@ const refuseUsedEmail = (queries: Queries, email: string) =>
       )
     );
 
-// A reserved Handle is refused as a used one, so it is not told apart.
 const refuseUsedHandle = (queries: Queries, handle: string) =>
   queries
     .userWithHandle(handle)
@@ -80,8 +77,6 @@ const signUp = Effect.fn("Users.signUp")(function* signUp(
       )
     );
 
-  // yielded accepted without creating the User: another one holds the
-  // email.
   const user = yield* queries
     .userWithId(id)
     .pipe(Effect.flatMap(Effect.fromOption(() => EmailAlreadyUsed.make({}))));
@@ -116,7 +111,6 @@ const changeHandle = Effect.fn("Users.changeHandle")(function* changeHandle(
     );
 });
 
-// A Handle may start with its `@`; an email has its `@` further on.
 const emailOf = (queries: Queries, login: string) =>
   login.slice(1).includes("@")
     ? Effect.succeed(login)
@@ -125,8 +119,6 @@ const emailOf = (queries: Queries, login: string) =>
         Effect.map((user) => user.email)
       );
 
-// Every refusal is the same SignInRefused, so Sign-in never tells which
-// emails or Handles exist.
 const signIn = Effect.fn("Users.signIn")(function* signIn(
   queries: Queries,
   auth: AuthClient,
@@ -134,7 +126,6 @@ const signIn = Effect.fn("Users.signIn")(function* signIn(
 ) {
   const email = yield* emailOf(queries, input.login);
 
-  // Any other failure is the server's, not a wrong password.
   yield* auth
     .signIn({ email, password: input.password })
     .pipe(
@@ -146,8 +137,6 @@ const signIn = Effect.fn("Users.signIn")(function* signIn(
     );
 });
 
-// Refused outside development; a failed sign-in means the User was not
-// seeded, or their password changed.
 const devSignIn = Effect.fn("Users.devSignIn")(function* devSignIn(
   auth: AuthClient,
   devTools: boolean,
@@ -163,77 +152,48 @@ const devSignIn = Effect.fn("Users.devSignIn")(function* devSignIn(
   );
 });
 
+const makeUsers = Effect.gen(function* makeUsers() {
+  const queries = yield* makeUserQueries;
+  const auth = yield* AppAuth;
+  const devTools = yield* DevTools;
+
+  const emails = yield* Emails;
+  const appUrl = yield* AppUrl;
+
+  return {
+    changeDisplayName: (id: string, displayName: string) =>
+      queries
+        .setDisplayName(id, displayName)
+        .pipe(Effect.withSpan("Users.changeDisplayName")),
+    changeHandle: (id: string, handle: string) =>
+      changeHandle(queries, id, handle),
+    devSignIn: (email: string) => devSignIn(auth, devTools, email),
+    signIn: (input: typeof SignInInput.Type) => signIn(queries, auth, input),
+    signUp: (input: typeof SignUpInput.Type, language: Locale) =>
+      signUp(queries, auth, input).pipe(
+        Effect.tap((user) =>
+          welcomeEmail(user, appUrl, language).pipe(
+            Effect.flatMap(emails.send),
+            Effect.ignore({
+              log: "Warn",
+              message: "Welcome email not sent",
+            })
+          )
+        )
+      ),
+  };
+});
+
 /**
  * yielded registers without saying whether the email was free, so Sign-up
  * checks email and Handle first and looks the User up by id after; the unique
  * keys are the backstop of a race. A reserved Handle is refused as a used one.
  */
-export class Users extends Context.Service<
-  Users,
+export class Users extends Context.Service<Users>()(
+  "@zenvie/server/auth/Users",
   {
-    readonly signUp: (
-      input: typeof SignUpInput.Type,
-      language: Locale
-    ) => Effect.Effect<
-      SignedUpUser,
-      typeof EmailAlreadyUsed.Type | typeof HandleAlreadyUsed.Type,
-      Auth.AuthRequest
-    >;
-    readonly signIn: (
-      input: typeof SignInInput.Type
-    ) => Effect.Effect<void, typeof SignInRefused.Type, Auth.AuthRequest>;
-    readonly devSignIn: (
-      email: string
-    ) => Effect.Effect<
-      void,
-      typeof DevSignInUnavailable.Type,
-      Auth.AuthRequest
-    >;
-    readonly changeDisplayName: (
-      id: string,
-      displayName: string
-    ) => Effect.Effect<typeof User.Type>;
-    readonly changeHandle: (
-      id: string,
-      handle: string
-    ) => Effect.Effect<typeof User.Type, typeof HandleAlreadyUsed.Type>;
+    make: makeUsers,
   }
->()("@zenvie/server/auth/Users") {
-  static readonly layer = Layer.effect(
-    Users,
-    Effect.gen(function* layer() {
-      const queries = yield* makeUserQueries;
-      const auth = yield* AppAuth;
-      const devTools = yield* DevTools;
-
-      const emails = yield* Emails;
-      const appUrl = yield* AppUrl;
-
-      return Users.of({
-        // The Session's claims keep the old name; nothing reads it, since
-        // `Authenticated` reads the User from the database.
-        changeDisplayName: (id, displayName) =>
-          queries
-            .setDisplayName(id, displayName)
-            .pipe(Effect.withSpan("Users.changeDisplayName")),
-        changeHandle: (id, handle) => changeHandle(queries, id, handle),
-        devSignIn: (email) => devSignIn(auth, devTools, email),
-        signIn: (input) => signIn(queries, auth, input),
-        signUp: (input, language) =>
-          signUp(queries, auth, input).pipe(
-            // The User exists by now: a failed or slow send is logged, and the
-            // Sign-up stands.
-            Effect.tap((user) =>
-              welcomeEmail(user, appUrl, language).pipe(
-                Effect.flatMap(emails.send),
-                Effect.ignore({
-                  log: "Warn",
-                  message: "Welcome email not sent",
-                })
-              )
-            )
-          ),
-      });
-    })
-  );
+) {
+  static readonly layer = Layer.effect(Users, makeUsers);
 }

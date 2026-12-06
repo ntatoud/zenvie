@@ -5,7 +5,6 @@ import { useMutation } from "@zenvie/effect-query/use-mutation";
 import { api } from "#/lib/api.ts";
 import { invalidateOnSettled } from "#/lib/invalidate.ts";
 
-/** A Friend, by Handle, in a Circle, by id. */
 interface Membership {
   readonly handle: string;
   readonly id: string;
@@ -20,7 +19,6 @@ export const useSaveMemberships = (
   membership: (value: string) => Membership,
   { friendMayBeGone = false }: { readonly friendMayBeGone?: boolean } = {}
 ) => {
-  // Saved or not, some may have changed: the counts and members are read again.
   const add = useMutation(
     api.circles.addFriend.mutationOptions(
       invalidateOnSettled(api.circles.key())

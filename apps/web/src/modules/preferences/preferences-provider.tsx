@@ -16,10 +16,7 @@ type AppPreferences = ReturnType<typeof createAppPreferences>;
 
 const PreferencesContext = createContext<AppPreferences | null>(null);
 
-/**
- * The Preferences of the app, kept in cookies so the server renders them too, and put on their `data-*` attributes.
- * Created once per render of the app: on the server, each request has its own, read from its `cookie` header.
- */
+/** The app's Preferences, kept in cookies so the server renders them; one set per request. */
 export const PreferencesProvider = ({
   children,
   cookie = null,
@@ -35,8 +32,7 @@ export const PreferencesProvider = ({
   return (
     <PreferencesContext value={preferences}>
       <Preferences preferences={Object.values(preferences)}>
-        {/* Messages are read at render time, and React Compiler memoizes what renders them: a new Language
-            mounts the app again, so every message reads it, without loading the page. */}
+        {/* A new Language mounts the app again: messages are read at render time and the Compiler memoizes them. */}
         <Fragment key={language}>{children}</Fragment>
       </Preferences>
     </PreferencesContext>

@@ -25,10 +25,6 @@ export const eventDateColumn = sql<
   string | null
 >`to_char(event_date, 'YYYY-MM-DD')`.as("eventDate");
 
-/**
- * How many live Wishes the Wishlist holds, neither deleted nor archived: the
- * Owner's only, a Secret Wish never counts.
- */
 export const wishCountColumn = (eb: ExpressionBuilder<Tables, "wishlists">) =>
   eb
     .selectFrom("wishes")
@@ -48,14 +44,12 @@ const columns = [
   audienceColumn,
 ] as const;
 
-/** The live (not deleted) Wishlists of `ownerId`. */
 export const liveWishlists = (ownerId: string) =>
   db
     .selectFrom("wishlists")
     .where("ownerId", "=", ownerId)
     .where("deletedAt", "is", null);
 
-// `YYYY-MM-DD`, `null` to clear it; left out, the column keeps its value.
 const EventDateField = Schema.optionalKey(Schema.NullOr(Schema.String));
 
 const NewRow = Schema.Struct({
@@ -65,7 +59,6 @@ const NewRow = Schema.Struct({
   ownerId: Schema.String,
 });
 
-/** What a rename, a change of currency, of event date or of Audience writes. */
 export const WishlistChanges = Schema.Struct({
   audience: Schema.optionalKey(AudienceKind),
   currency: Schema.optionalKey(Schema.String),
@@ -73,12 +66,10 @@ export const WishlistChanges = Schema.Struct({
   name: Schema.optionalKey(Schema.String),
 });
 
-/** The Owner whose Wishlists to list, on `today`, a `YYYY-MM-DD` date. */
 const OwnerOn = Schema.Struct({ ownerId: Schema.String, today: Schema.String });
 
 const OwnedBy = Schema.Struct({ id: Schema.String, ownerId: Schema.String });
 
-/** An update of the caller's live Wishlist `id`, or of no row. */
 const liveOwned = ({ id, ownerId }: typeof OwnedBy.Type) =>
   db
     .updateTable("wishlists")

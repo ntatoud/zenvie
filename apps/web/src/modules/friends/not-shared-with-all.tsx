@@ -12,7 +12,6 @@ export const NotSharedWithAll = ({
   className,
   name,
 }: {
-  /** Its text size, which differs on a card and on the page. */
   readonly className: string;
   readonly name: string;
 }) => (

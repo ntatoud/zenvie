@@ -48,10 +48,6 @@ const useWishMutation = (wishlist: Wishlist) => {
   };
 };
 
-/**
- * The form of a Wish, in a dialog, or a sheet on a phone: opened with `null`,
- * it adds a Wish to `wishlist`; opened with a Wish, it edits that Wish.
- */
 export const WishDialog = ({
   wishlist,
   controller,

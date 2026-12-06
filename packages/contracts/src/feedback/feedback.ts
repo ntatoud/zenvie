@@ -9,10 +9,8 @@ export const FEEDBACK_TEXT_MAX_LENGTH = 2000;
 /** The most Feedback a User sends in `FEEDBACK_WINDOW_HOURS`, to lower after launch. */
 export const FEEDBACK_LIMIT = 30;
 
-/** The window `FEEDBACK_LIMIT` counts over, in hours. */
 export const FEEDBACK_WINDOW_HOURS = 24;
 
-/** What a Feedback is about: Bug, Idea or Other. */
 export const FeedbackKind = Schema.Literals(["bug", "idea", "other"]);
 
 /** The text of a Feedback: trimmed, 10 to 2,000 characters. */
@@ -41,27 +39,19 @@ const ContextValue = Schema.String.check(
   Schema.isMaxLength(CONTEXT_VALUE_MAX_LENGTH)
 );
 
-/**
- * Where the Feedback was sent from, as the web app sees it. Nothing in it
- * identifies the User.
- */
 export const FeedbackContext = Schema.Struct({
   /** The browser and its version, as `Firefox 133`. */
   browser: ContextValue,
   device: Schema.Literals(["phone", "tablet", "desktop"]),
-  /** An installed PWA, or a browser tab. */
   display: Schema.Literals(["pwa", "tab"]),
-  /** The Language the app is shown in, as `fr`. */
   locale: ContextValue,
   /** The OS and its version, as `iOS 18.1`. */
   os: ContextValue,
   /** The route pattern, as `/wishlists/$id`, never the URL. */
   route: ContextValue,
-  /** The version of the app, as its footer shows it. */
   version: ContextValue,
 });
 
-/** A Feedback a User sends. A plain struct: a client sends an object literal. */
 export const FeedbackInput = Schema.Struct({
   context: FeedbackContext,
   kind: FeedbackKind,

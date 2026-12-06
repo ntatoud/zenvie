@@ -1,21 +1,18 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import type { ErrorBody } from "#/lib/test-utils.tsx";
 import { FriendWishlist } from "#/modules/friends/friend-wishlist.tsx";
 import {
   ALICE,
   friendWish,
   friendWishlist,
   myReservation,
-  renderRoutes,
   reservation,
-  stubApi,
   WISHLIST_ID,
 } from "#/modules/friends/test-utils.tsx";
-import type {
-  ErrorBody,
-  FriendWishlistJson,
-} from "#/modules/friends/test-utils.tsx";
+import type { FriendWishlistJson } from "#/modules/friends/test-utils.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
 
@@ -38,7 +35,6 @@ const novel = friendWish({
   title: "A novel",
 });
 
-/** Answers every request with `body` and `status`. */
 const serve = (body: FriendWishlistJson | ErrorBody, status = 200) =>
   stubApi(() => ({ body, status }));
 

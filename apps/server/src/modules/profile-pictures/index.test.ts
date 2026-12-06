@@ -1,34 +1,27 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
+import { Schema } from "effect";
 import { OpenApi } from "effect/http-api";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { Api } from "@zenvie/contracts/api";
 import { PictureHash } from "@zenvie/contracts/profile-pictures/profile-picture";
 
-import { AppLayer } from "#/app.ts";
 import {
-  apiRequest,
+  bodyOf,
   browserHeaders,
-  lazyWebHandler,
+  callAs,
   PROFILE_PICTURE,
   profilePictureRequest,
+  refusalOf,
   setProfilePicture,
-  signUpUser,
+  signUpNext,
+  statusOf,
   TEST_APP_URL,
   TEST_PASSWORD,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { TestUser } from "#/modules/testing/index.ts";
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 const bytes = (base64: string) =>
   Uint8Array.from(Buffer.from(base64, "base64"));
@@ -93,10 +86,6 @@ const extended = (width: number, height: number, length = 64) => {
 /** The first `length` bytes of `webp`, its RIFF size kept. */
 const cut = (webp: Uint8Array, length: number) => webp.slice(0, length);
 
-/**
- * `webp` cut or padded with zeros to `length` bytes, its RIFF size set to
- * match, as if it were whole.
- */
 const resized = (webp: Uint8Array, length: number) => {
   const copy = new Uint8Array(length);
 
@@ -147,17 +136,12 @@ const putEndless = async (cookie: string, declared?: number) => {
   return { read: () => read, response };
 };
 
-const decodeMe = Schema.decodeUnknownSync(
-  Schema.Struct({ pictureHash: PictureHash })
-);
-
 /** Sets `user`'s picture to `body`: its hash. */
 const setPicture = async (user: TestUser, body: Uint8Array<ArrayBuffer>) =>
   await setProfilePicture(handler, user, body);
 
-/** DELETEs the caller's picture, with `cookie` as their Session. */
-const deletePicture = async (cookie: string | undefined) =>
-  await handler(apiRequest("DELETE", "/me/picture", cookie));
+const deletePicture = async (user: TestUser | undefined) =>
+  await callAs(handler, user, "DELETE", "/me/picture");
 
 /** The picture at its public URL, read without a Session. */
 const getPicture = async (userId: string, hash: string) =>
@@ -165,30 +149,21 @@ const getPicture = async (userId: string, hash: string) =>
     new Request(`${TEST_APP_URL}/api/users/${userId}/picture/${hash}`)
   );
 
-/** The status of the picture at its public URL. */
-const pictureStatus = async (userId: string, hash: string) => {
-  const response = await getPicture(userId, hash);
-
-  return response.status;
-};
+const pictureStatus = async (userId: string, hash: string) =>
+  await statusOf(getPicture(userId, hash));
 
 const pictureHashOfMe = async (user: TestUser) => {
-  const response = await handler(apiRequest("GET", "/me", user.cookie));
+  const me = await bodyOf(
+    Schema.Struct({ pictureHash: PictureHash }),
+    callAs(handler, user, "GET", "/me")
+  );
 
-  return decodeMe(await response.json()).pictureHash;
+  return me.pictureHash;
 };
 
-let users = 0;
-
-const newUser = async () => {
-  users += 1;
-
-  return await signUpUser(handler, `picture_${users}`);
-};
+const newUser = async () => await signUpNext(handler, "picture");
 
 describe("Profile pictures", () => {
-  afterAll(dispose);
-
   it("gives a new User no picture", async () => {
     const user = await newUser();
 
@@ -267,12 +242,9 @@ describe("Profile pictures", () => {
   it("answers 404 for a User with no picture", async () => {
     const user = await newUser();
 
-    const response = await getPicture(user.id, "anything");
-
-    expect(response.status).toBe(404);
-    await expect(response.json()).resolves.toStrictEqual({
-      _tag: "PictureNotFound",
-    });
+    await expect(
+      refusalOf(await getPicture(user.id, "anything"))
+    ).resolves.toStrictEqual({ status: 404, tag: "PictureNotFound" });
   });
 
   it("refuses a body that is not a WebP, keeping the picture", async () => {
@@ -284,9 +256,9 @@ describe("Profile pictures", () => {
       new TextEncoder().encode("RIFF\u0000\u0000\u0000\u0000AVI LIST")
     );
 
-    expect(response.status).toBe(415);
-    await expect(response.json()).resolves.toStrictEqual({
-      _tag: "PictureNotWebp",
+    await expect(refusalOf(response)).resolves.toStrictEqual({
+      status: 415,
+      tag: "PictureNotWebp",
     });
     await expect(pictureHashOfMe(user)).resolves.toBe(hash);
   });
@@ -304,9 +276,9 @@ describe("Profile pictures", () => {
 
     const response = await putPicture(user.cookie, body);
 
-    expect(response.status).toBe(415);
-    await expect(response.json()).resolves.toStrictEqual({
-      _tag: "PictureNotWebp",
+    await expect(refusalOf(response)).resolves.toStrictEqual({
+      status: 415,
+      tag: "PictureNotWebp",
     });
     await expect(pictureHashOfMe(user)).resolves.toBeNull();
   });
@@ -320,9 +292,9 @@ describe("Profile pictures", () => {
 
     const response = await putPicture(user.cookie, body);
 
-    expect(response.status).toBe(422);
-    await expect(response.json()).resolves.toStrictEqual({
-      _tag: "PictureWrongSize",
+    await expect(refusalOf(response)).resolves.toStrictEqual({
+      status: 422,
+      tag: "PictureWrongSize",
     });
     await expect(pictureHashOfMe(user)).resolves.toBeNull();
   });
@@ -335,9 +307,9 @@ describe("Profile pictures", () => {
       extended(256, 256, 200 * 1024 + 1)
     );
 
-    expect(response.status).toBe(413);
-    await expect(response.json()).resolves.toStrictEqual({
-      _tag: "PictureTooLarge",
+    await expect(refusalOf(response)).resolves.toStrictEqual({
+      status: 413,
+      tag: "PictureTooLarge",
     });
   });
 
@@ -346,9 +318,9 @@ describe("Profile pictures", () => {
 
     const { read, response } = await putEndless(user.cookie, 200 * 1024 + 1);
 
-    expect(response.status).toBe(413);
-    await expect(response.json()).resolves.toStrictEqual({
-      _tag: "PictureTooLarge",
+    await expect(refusalOf(response)).resolves.toStrictEqual({
+      status: 413,
+      tag: "PictureTooLarge",
     });
     expect(read()).toBe(0);
   });
@@ -358,9 +330,9 @@ describe("Profile pictures", () => {
 
     const { read, response } = await putEndless(user.cookie);
 
-    expect(response.status).toBe(413);
-    await expect(response.json()).resolves.toStrictEqual({
-      _tag: "PictureTooLarge",
+    await expect(refusalOf(response)).resolves.toStrictEqual({
+      status: 413,
+      tag: "PictureTooLarge",
     });
     expect(read()).toBeLessThan(1024 * 1024);
     await expect(pictureHashOfMe(user)).resolves.toBeNull();
@@ -375,18 +347,16 @@ describe("Profile pictures", () => {
   });
 
   it("answers 401 without a Session", async () => {
-    const response = await putPicture(undefined, PROFILE_PICTURE);
-
-    expect(response.status).toBe(401);
+    await expect(
+      statusOf(putPicture(undefined, PROFILE_PICTURE))
+    ).resolves.toBe(401);
   });
 
   it("removes the picture: no hash in `me`, and its URL no longer found", async () => {
     const user = await newUser();
     const hash = await setPicture(user, PROFILE_PICTURE);
 
-    const response = await deletePicture(user.cookie);
-
-    expect(response.status).toBe(204);
+    await expect(statusOf(deletePicture(user))).resolves.toBe(204);
     await expect(pictureHashOfMe(user)).resolves.toBeNull();
     await expect(pictureStatus(user.id, hash)).resolves.toBe(404);
   });
@@ -394,9 +364,7 @@ describe("Profile pictures", () => {
   it("removes nothing, and succeeds, when there is no picture", async () => {
     const user = await newUser();
 
-    const response = await deletePicture(user.cookie);
-
-    expect(response.status).toBe(204);
+    await expect(statusOf(deletePicture(user))).resolves.toBe(204);
     await expect(pictureHashOfMe(user)).resolves.toBeNull();
   });
 
@@ -404,9 +372,7 @@ describe("Profile pictures", () => {
     const user = await newUser();
     const hash = await setPicture(user, PROFILE_PICTURE);
 
-    const response = await deletePicture(undefined);
-
-    expect(response.status).toBe(401);
+    await expect(statusOf(deletePicture(undefined))).resolves.toBe(401);
     await expect(pictureStatus(user.id, hash)).resolves.toBe(200);
   });
 
@@ -414,13 +380,13 @@ describe("Profile pictures", () => {
     const user = await newUser();
     const hash = await setPicture(user, PROFILE_PICTURE);
 
-    const deleted = await handler(
-      apiRequest("POST", "/me/delete", user.cookie, {
-        password: TEST_PASSWORD,
-      })
-    );
-
-    expect(deleted.status).toBe(204);
+    await expect(
+      statusOf(
+        callAs(handler, user, "POST", "/me/delete", {
+          password: TEST_PASSWORD,
+        })
+      )
+    ).resolves.toBe(204);
     await expect(pictureStatus(user.id, hash)).resolves.toBe(404);
   });
 });

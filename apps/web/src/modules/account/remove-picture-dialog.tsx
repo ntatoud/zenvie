@@ -18,11 +18,6 @@ import type { AlertDialogController } from "@zenvie/ui/alert-dialog";
 import { api } from "#/lib/api.ts";
 import { useUpdateCurrentUser } from "#/modules/auth/current-user.ts";
 
-/**
- * Asks before removing the User's Profile picture: adding it back means
- * picking and cropping the image again. A failure shows above the buttons,
- * the dialog kept open to try again.
- */
 export const RemovePictureDialog = ({
   user,
   controller,
@@ -48,7 +43,6 @@ export const RemovePictureDialog = ({
   return (
     <AlertDialog
       controller={controller}
-      // Each opening starts without the failure of the one before.
       onOpenChange={(open) => {
         if (open) {
           setFailed(false);

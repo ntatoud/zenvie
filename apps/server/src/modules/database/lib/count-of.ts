@@ -23,10 +23,7 @@ export const makeCountOf = <TB extends keyof DB>(
       Request: Schema.String,
       Result: Count,
       execute: (ownerId) =>
-        execute(
-          // `count` is a bigint, which the driver reads as text.
-          rowsOf(ownerId).select(sql<number>`count(*)::int`.as("count"))
-        ),
+        execute(rowsOf(ownerId).select(sql<number>`count(*)::int`.as("count"))),
     });
 
     return (ownerId: string) =>

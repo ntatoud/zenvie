@@ -41,7 +41,6 @@ const UNDER_CANES = new Set<string>([GIFTS[3], GIFTS[4]]);
 export const OpenGraphImage = ({
   christmas,
 }: {
-  /** In the Christmas theme's colors, which `[data-christmas-theme]` gives. */
   readonly christmas: boolean;
 }) => {
   const gifts = christmas

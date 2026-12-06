@@ -36,7 +36,6 @@ const ApiRoutes = HttpApiBuilder.layer(Api, {
     FeedbackModule,
     NotificationsModule,
   ]),
-  // The middleware of every endpoint only a signed-in User reaches.
   Layer.provide(AuthenticatedLive),
   withAuth
 );

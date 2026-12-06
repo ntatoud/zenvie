@@ -153,7 +153,6 @@ const tableHeadVariants = cva(
       pinEdge: { false: "", true: pinEdgeShadow },
       /** As narrow as its content: a checkbox, the actions of a row. */
       shrink: { false: "", true: "w-px" },
-      /** The header of a group of columns, centered over them. */
       spans: { false: "", true: "text-center" },
       sticky: { end: stickyEnd, false: "", start: stickyStart },
     },

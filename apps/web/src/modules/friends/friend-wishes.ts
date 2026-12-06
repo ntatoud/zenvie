@@ -21,7 +21,6 @@ import { toast } from "@zenvie/ui/toast";
 import { api } from "#/lib/api.ts";
 import { invalidate } from "#/lib/invalidate.ts";
 
-/** The Wishes of a Friend's Wishlist, split by Reservation, each in its order. */
 export const splitByReservation = (wishes: readonly FriendWish[]) => ({
   available: wishes.filter(({ reservation }) => reservation === null),
   reserved: wishes.filter(({ reservation }) => reservation !== null),
@@ -31,7 +30,6 @@ const isFriendNotFound = Schema.is(FriendNotFound);
 
 const MAX_RETRIES = 3;
 
-/** The query of a Friend and their Wishlists, by their Handle. */
 export const friendWishlistsQuery = (handle: string) =>
   api.wishlists.friendWishlists.queryOptions({
     input: { params: { handle } },
@@ -46,7 +44,6 @@ export const friendWishlistsQuery = (handle: string) =>
  */
 export const isWishlistId = Schema.is(WishlistId);
 
-/** The query of one of a Friend's Wishlists, for the page and its title alike. */
 export const friendWishlistQuery = (handle: string, wishlistId: string) =>
   api.wishlists.openFriendWishlist.queryOptions({
     enabled: isWishlistId(wishlistId),
@@ -56,7 +53,6 @@ export const friendWishlistQuery = (handle: string, wishlistId: string) =>
       !isFriendNotFound(error) && failures < MAX_RETRIES,
   });
 
-/** The heading of a Friend's Wishlist: its name, under it whose it is. */
 export const friendWishlistHeading = ({
   owner,
   wishlist,
@@ -68,7 +64,6 @@ export const friendWishlistHeading = ({
   title: wishlist.name,
 });
 
-/** Leaves a Friend's page for the Friends, once they are removed and it is out of reach. */
 export const useLeaveToFriends = () => {
   const navigate = useNavigate();
 
@@ -102,7 +97,6 @@ export const isStaleRefusal = Schema.is(StaleRefusalSchema);
 
 export type StaleRefusal = typeof StaleRefusalSchema.Type;
 
-/** What the toast of a stale refusal says. */
 const staleRefusalMessage = ({ _tag: tag }: StaleRefusal): string =>
   tag === "WishAlreadyReserved"
     ? m.friends_wish_already_reserved_toast()

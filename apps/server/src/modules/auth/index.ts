@@ -8,21 +8,12 @@ import { AuthHttp } from "#/modules/auth/lib/http.ts";
 import { AuthLive } from "#/modules/auth/lib/live.ts";
 import { Users } from "#/modules/auth/lib/service.ts";
 
-/** Creates the dev Users on the SqlClient in context; `pnpm db:seed` runs it. */
 export { seedDevUsers } from "#/modules/auth/lib/seed.ts";
 
-/** Changing a Handle or a display name; the `me` module serves both. */
 export { Users } from "#/modules/auth/lib/service.ts";
 
-/** A User's password, details, Sessions and row, for the `me` module. */
 export { Accounts } from "#/modules/auth/lib/account.ts";
 
-/**
- * The auth endpoints of the `Api`: yielded's `session` group (Sign-in,
- * Session reads, Sign-out) and our `auth` group (Sign-up, Dev sign-in), all
- * under `/api/auth`. Requires the database, `withAuth` around the Api routes,
- * and `AuthenticatedLive`. Nothing outside this module imports its `lib/`.
- */
 export const AuthModule = Layer.unwrap(
   AuthHttp.pipe(
     Effect.map((http) =>

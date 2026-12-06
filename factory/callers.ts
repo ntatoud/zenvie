@@ -30,7 +30,6 @@ const HUNKS = /^@@ -\d+(?:,\d+)? \+(?<start>\d+)(?:,(?<count>\d+))? @@/gmu;
 
 const isSource = (file: string) => SOURCE.test(file) && !TEST.test(file);
 
-/** The symbol a node's label names, or nothing for a file's own node. */
 const symbolOf = (label: string | undefined) => {
   const name = label?.replace(/\(\)$/u, "") ?? "";
 
@@ -41,7 +40,6 @@ const symbolOf = (label: string | undefined) => {
 const range = (start: number, count: number) =>
   Array.from({ length: Math.max(count, 1) }, (_, index) => start + index);
 
-/** The new-side lines the hunks of one file's diff touch. */
 const sectionLines = (section: string) =>
   [...section.matchAll(HUNKS)].flatMap(({ groups }) =>
     range(Number(groups?.start), Number(groups?.count ?? "1"))
@@ -160,7 +158,6 @@ const endOf = (rows: readonly string[], start: number) => {
   return next === -1 ? rows.length : next;
 };
 
-/** The exported declarations of `file` that existed at `base` and whose lines the diff touches. */
 const changedIn = (base: string, file: string, lines: ReadonlySet<number>) => {
   const before = atBase(base, file);
   const now = readFileSync(file, "utf-8");

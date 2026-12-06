@@ -1,39 +1,22 @@
 import { Schema } from "effect";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { FeedbackInput } from "@zenvie/contracts/feedback/feedback";
 
+import { bodies, stubApi } from "#/lib/test-utils.tsx";
+import type { Answer } from "#/lib/test-utils.tsx";
 import { renderAccountPage } from "#/modules/account/testing/render-account-page.tsx";
 
 const decodeFeedback = Schema.decodeUnknownSync(FeedbackInput);
 
 /**
  * Answers the Feedback endpoint as the server would, with `answer` for an
- * issue filed or a refusal, and keeps the Feedback the page sent to it.
- * Without `answer`, it answers as a local run does: no issue filed.
+ * issue filed or a refusal. Without `answer`, it answers as a local run does:
+ * no issue filed. Returns the requests the page sent to it.
  */
-const serveFeedback = (answer?: { status: number; body: object }) => {
-  const sent: (typeof FeedbackInput.Type)[] = [];
-
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
-  });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      const request = new Request(input, init);
-
-      sent.push(decodeFeedback(await request.json()));
-
-      return answer === undefined
-        ? Response.json({ issueUrl: null })
-        : Response.json(answer.body, { status: answer.status });
-    })
-  );
-
-  return sent;
-};
+const serveFeedback = (answer?: Answer) =>
+  stubApi(() => answer ?? { body: { issueUrl: null }, status: 200 });
 
 const dialog = () => page.getByRole("dialog");
 
@@ -43,7 +26,6 @@ const openFeedback = async () => {
   await page.getByRole("button", { name: "Send feedback" }).click();
 };
 
-/** Opens the dialog from the Account page, picks `kind`, writes `text` and sends. */
 const sendFeedback = async (kind: string, text: string) => {
   await openFeedback();
   await dialog().getByRole("radio", { name: kind }).click();
@@ -87,11 +69,12 @@ describe("sending feedback from the Account page", () => {
       .element(page.getByText("Thanks, your feedback is sent."))
       .toBeVisible();
     await expect.element(dialog()).not.toBeInTheDocument();
-    expect(sent.map(({ kind, text }) => ({ kind, text }))).toStrictEqual([
+    const feedback = bodies(sent).map((body) => decodeFeedback(body));
+    expect(feedback.map(({ kind, text }) => ({ kind, text }))).toStrictEqual([
       { kind: "idea", text: "A dark mode for the share page." },
     ]);
     // The test browser is a desktop Chromium, in a tab.
-    const contexts = sent.map(({ context }) => context);
+    const contexts = feedback.map(({ context }) => context);
     expect(contexts[0]?.browser).toMatch(/^Chrome \d+$/u);
     expect(contexts[0]?.os).toMatch(/^(?:macOS|Linux|Windows)$/u);
     expect(

@@ -30,10 +30,6 @@ const WishlistNotFound = () => (
   />
 );
 
-/**
- * One Wishlist of the User's, found by `id` among their live ones. An id none
- * of them has, a malformed one included, shows `WishlistNotFound`.
- */
 export const WishlistById = ({ id }: { readonly id: string }) => (
   <QueryStates
     // `flex-1` hands the page's height down to `WishlistNotFound`.

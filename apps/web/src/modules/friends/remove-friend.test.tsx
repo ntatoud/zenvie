@@ -3,10 +3,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { api } from "#/lib/api.ts";
+import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendWishlists } from "#/modules/friends/friend-wishlists.tsx";
 import { FriendsList } from "#/modules/friends/friends-list.tsx";
-import { ALICE, renderRoutes, stubApi } from "#/modules/friends/test-utils.tsx";
-import type { Answer } from "#/modules/friends/test-utils.tsx";
+import { ALICE } from "#/modules/friends/test-utils.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
 
@@ -41,7 +42,6 @@ const serve = ({
     };
   });
 
-/** The page at `/`, and the Friends list at `/friends`. */
 const renderAt = async (
   component: () => React.ReactNode,
   client = new QueryClient()
@@ -58,7 +58,6 @@ const openRemoval = async () => {
 
 const dialog = () => page.getByRole("alertdialog");
 
-/** The lines of the warning, one per kind of Reservation cancelled. */
 const cancelledLines = () =>
   dialog()
     .getByRole("listitem")

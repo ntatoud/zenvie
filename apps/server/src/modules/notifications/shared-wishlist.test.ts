@@ -1,49 +1,26 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { describe, expect, it } from "vite-plus/test";
 
-import { Circle } from "@zenvie/contracts/circles/circle";
 import {
   Notification,
   UnreadCount,
 } from "@zenvie/contracts/notifications/notification";
-import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
-  apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
-  signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  bodyOf,
+  callAs,
+  createCircle,
+  createWishlist,
+  signUpNext,
+  statusOf,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
-const decodeList = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(Notification))
-);
+const handler = testApp();
 
-const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
-const decodeCount = Schema.decodeUnknownSync(UnreadCount);
-const decodeCircle = Schema.decodeUnknownSync(Schema.toCodecJson(Circle));
-
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
-
-let users = 0;
-
-/** A new User, their Handle unique to the file. */
-const signUp = async (name: string): Promise<TestUser> => {
-  users += 1;
-
-  return await signUpUser(handler, `${name}_${users}`, name);
-};
+const signUp = async (name: string) => await signUpNext(handler, name, name);
 
 /** An Owner and two of their Friends, before any Wishlist. */
 const ownerAndFriends = async () => {
@@ -56,12 +33,13 @@ const ownerAndFriends = async () => {
   return { alice, bob, carol };
 };
 
-/** The shared Wishlist Notifications of `user`, each as what it shows. */
 const sharedWithMe = async (user: TestUser) => {
-  const response = await handler(request("GET", "/notifications", user.cookie));
-  expect(response.status).toBe(200);
+  const notifications = await bodyOf(
+    Schema.Array(Notification),
+    callAs(handler, user, "GET", "/notifications")
+  );
 
-  return decodeList(await response.json()).flatMap((notification) =>
+  return notifications.flatMap((notification) =>
     notification.kind === "shared-wishlist"
       ? [
           {
@@ -75,57 +53,57 @@ const sharedWithMe = async (user: TestUser) => {
 };
 
 const unreadCountOf = async (user: TestUser) => {
-  const response = await handler(
-    request("GET", "/notifications/unread-count", user.cookie)
+  const { count } = await bodyOf(
+    UnreadCount,
+    callAs(handler, user, "GET", "/notifications/unread-count")
   );
 
-  expect(response.status).toBe(200);
-
-  return decodeCount(await response.json()).count;
+  return count;
 };
 
 /** A Wishlist of `owner` named `name`; `audience` left out is All Friends. */
-const createWishlist = async (
+const wishlistOf = async (
   owner: TestUser,
   name: string,
   audience?: ApiBody
 ) => {
-  const body =
-    audience === undefined
-      ? { currency: "EUR", name }
-      : { audience, currency: "EUR", name };
-
-  const response = await handler(
-    request("POST", "/wishlists", owner.cookie, body)
+  const { id } = await createWishlist(
+    handler,
+    owner,
+    audience === undefined ? { name } : { audience, name }
   );
 
-  expect(response.status).toBe(201);
+  return id;
+};
 
-  return decodeWishlist(await response.json()).id;
+/** A call by `user` that must answer `status`. */
+const expectStatus = async (
+  status: number,
+  user: TestUser,
+  method: string,
+  path: string,
+  body?: ApiBody
+) => {
+  await expect(
+    statusOf(callAs(handler, user, method, path, body))
+  ).resolves.toBe(status);
 };
 
 const setAudience = async (owner: TestUser, id: string, audience: ApiBody) => {
-  const response = await handler(
-    request("PUT", `/wishlists/${id}/audience`, owner.cookie, { audience })
-  );
-
-  expect(response.status).toBe(200);
+  await expectStatus(200, owner, "PUT", `/wishlists/${id}/audience`, {
+    audience,
+  });
 };
 
-/** A Circle of `owner` holding `member`. */
 const circleOf = async (owner: TestUser, member: TestUser) => {
-  const created = await handler(
-    request("POST", "/circles", owner.cookie, { name: "Family" })
+  const { id } = await createCircle(handler, owner, "Family");
+
+  await expectStatus(
+    204,
+    owner,
+    "PUT",
+    `/circles/${id}/friends/${member.handle}`
   );
-
-  expect(created.status).toBe(201);
-  const { id } = decodeCircle(await created.json());
-
-  const added = await handler(
-    request("PUT", `/circles/${id}/friends/${member.handle}`, owner.cookie)
-  );
-
-  expect(added.status).toBe(204);
 
   return id;
 };
@@ -141,13 +119,11 @@ const some = (circleIds: readonly string[], friendIds: readonly string[]) => ({
 });
 
 describe("/api/notifications, a shared Wishlist", () => {
-  afterAll(dispose);
-
   it("tells every Friend when a Wishlist is created for All Friends, and no stranger", async () => {
     const { alice, bob, carol } = await ownerAndFriends();
     const stranger = await signUp("stranger");
 
-    await createWishlist(alice, "Birthday");
+    await wishlistOf(alice, "Birthday");
 
     const shared = [{ owner: alice.handle, read: false, wishlist: "Birthday" }];
     await expect(sharedWithMe(bob)).resolves.toStrictEqual(shared);
@@ -162,7 +138,7 @@ describe("/api/notifications, a shared Wishlist", () => {
     await befriendUsers(handler, alice, dave);
     const family = await circleOf(alice, carol);
 
-    await createWishlist(alice, "Wedding", some([family], [bob.id]));
+    await wishlistOf(alice, "Wedding", some([family], [bob.id]));
 
     await expect(sharedWithMe(bob)).resolves.toHaveLength(1);
     await expect(sharedWithMe(carol)).resolves.toHaveLength(1);
@@ -172,14 +148,14 @@ describe("/api/notifications, a shared Wishlist", () => {
   it("tells no one of an Only me Wishlist", async () => {
     const { alice, bob } = await ownerAndFriends();
 
-    await createWishlist(alice, "Secret", ONLY_ME);
+    await wishlistOf(alice, "Secret", ONLY_ME);
 
     await expect(sharedWithMe(bob)).resolves.toStrictEqual([]);
   });
 
   it("tells the Friends a widened Audience lets in, and only them", async () => {
     const { alice, bob, carol } = await ownerAndFriends();
-    const id = await createWishlist(alice, "Christmas", some([], [bob.id]));
+    const id = await wishlistOf(alice, "Christmas", some([], [bob.id]));
     const [first] = await sharedWithMe(bob);
 
     await setAudience(alice, id, ALL_FRIENDS);
@@ -192,7 +168,7 @@ describe("/api/notifications, a shared Wishlist", () => {
 
   it("tells no one when the Audience narrows", async () => {
     const { alice, bob, carol } = await ownerAndFriends();
-    const id = await createWishlist(alice, "Christmas", ONLY_ME);
+    const id = await wishlistOf(alice, "Christmas", ONLY_ME);
     await setAudience(alice, id, some([], [bob.id, carol.id]));
 
     await setAudience(alice, id, some([], [bob.id]));
@@ -203,7 +179,7 @@ describe("/api/notifications, a shared Wishlist", () => {
 
   it("tells no one of a Wishlist they see when a Friendship starts", async () => {
     const alice = await signUp("alice");
-    await createWishlist(alice, "Birthday");
+    await wishlistOf(alice, "Birthday");
     const bob = await signUp("bob");
 
     await befriendUsers(handler, alice, bob);
@@ -213,7 +189,7 @@ describe("/api/notifications, a shared Wishlist", () => {
 
   it("hides one, from the list and the count, once the Audience narrows past them", async () => {
     const { alice, bob } = await ownerAndFriends();
-    const id = await createWishlist(alice, "Birthday");
+    const id = await wishlistOf(alice, "Birthday");
 
     await setAudience(alice, id, ONLY_ME);
 
@@ -223,39 +199,29 @@ describe("/api/notifications, a shared Wishlist", () => {
 
   it("hides one once the Wishlist is deleted", async () => {
     const { alice, bob } = await ownerAndFriends();
-    const id = await createWishlist(alice, "Birthday");
+    const id = await wishlistOf(alice, "Birthday");
 
-    const deleted = await handler(
-      request("DELETE", `/wishlists/${id}`, alice.cookie)
-    );
-
-    expect(deleted.status).toBe(204);
+    await expectStatus(204, alice, "DELETE", `/wishlists/${id}`);
 
     await expect(sharedWithMe(bob)).resolves.toStrictEqual([]);
   });
 
   it("hides one once the Friendship ends", async () => {
     const { alice, bob } = await ownerAndFriends();
-    await createWishlist(alice, "Birthday");
+    await wishlistOf(alice, "Birthday");
 
-    const ended = await handler(
-      request("DELETE", `/friends/${alice.handle}`, bob.cookie)
-    );
-
-    expect(ended.status).toBe(204);
+    await expectStatus(204, bob, "DELETE", `/friends/${alice.handle}`);
 
     await expect(sharedWithMe(bob)).resolves.toStrictEqual([]);
   });
 
   it("shows the Wishlist's name as it is now", async () => {
     const { alice, bob } = await ownerAndFriends();
-    const id = await createWishlist(alice, "Birthday");
+    const id = await wishlistOf(alice, "Birthday");
 
-    const renamed = await handler(
-      request("PUT", `/wishlists/${id}/name`, alice.cookie, { name: "30th" })
-    );
-
-    expect(renamed.status).toBe(200);
+    await expectStatus(200, alice, "PUT", `/wishlists/${id}/name`, {
+      name: "30th",
+    });
 
     await expect(sharedWithMe(bob)).resolves.toMatchObject([
       { wishlist: "30th" },

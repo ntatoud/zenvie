@@ -38,10 +38,6 @@ const ICONS: Record<
 // set in italics wherever the reader's Language puts it.
 const TITLE = "\u{E000}";
 
-/**
- * `message`, worded with `TITLE` for the title, with `title` in italics. No
- * text is dropped: a second `TITLE` gets the title in plain text.
- */
 const withTitle = (message: string, title: string) => {
   const [before = "", ...after] = message.split(TITLE);
 
@@ -54,7 +50,6 @@ const withTitle = (message: string, title: string) => {
   );
 };
 
-/** The Wishlist a Notification opens, as its route's params, if it opens one. */
 const wishlistOf = (notification: typeof Notification.Type) => {
   if (notification.kind === "shared-wishlist") {
     return {
@@ -125,10 +120,6 @@ const NotificationLink = ({
   );
 };
 
-/**
- * What a Notification says; a shared Wishlist's name gives way last, and a
- * Secret Wish's title is set in italics.
- */
 const NotificationWording = ({
   notification,
 }: {
@@ -165,7 +156,6 @@ const NotificationWording = ({
   return wordingOf(notification);
 };
 
-/** The mark of a Notification: the User's it is about, or an icon of its kind. */
 const NotificationMark = ({
   notification,
 }: {
@@ -198,12 +188,6 @@ const NotificationMark = ({
   );
 };
 
-/**
- * One Notification, worded in the reader's Language: tapping it marks it read
- * and opens its subject, or Reserved for a Reservation; × deletes it. An unread one
- * carries a dot; a read one steps back. Every row has the same height: its
- * text holds to one line.
- */
 export const NotificationItem = ({
   notification,
   now,
@@ -211,7 +195,6 @@ export const NotificationItem = ({
   onDelete,
 }: {
   readonly notification: typeof Notification.Type;
-  /** What its time is counted back from. */
   readonly now: Date;
   readonly onOpen: () => void;
   readonly onDelete: () => void;

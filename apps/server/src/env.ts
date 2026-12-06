@@ -45,7 +45,6 @@ export const databaseUrlIn = (previewDatabaseUrl: string | undefined) =>
     ? Config.Redacted("DATABASE_URL")
     : Config.succeed(Redacted.make(previewDatabaseUrl));
 
-/** The pool's size when DATABASE_MAX_CONNECTIONS is unset. */
 const DEFAULT_DATABASE_MAX_CONNECTIONS = 10;
 
 export const DatabaseEnv = Config.all({
@@ -55,9 +54,6 @@ export const DatabaseEnv = Config.all({
   url: databaseUrlIn(globalThis.__NETLIFY_PREVIEW_DATABASE_URL__),
 });
 
-/**
- * PREVIEW_DATABASE_URL alone, never DATABASE_URL, which may be production.
- */
 export const PreviewBuildEnv = Config.all({
   context: Config.String("CONTEXT"),
   databaseUrl: Config.Redacted("PREVIEW_DATABASE_URL"),
@@ -79,7 +75,6 @@ export const devToolsIn = (netlifyContext: string | undefined) =>
 
 export const DevTools = devToolsIn(globalThis.__NETLIFY_CONTEXT__);
 
-/** A Redacted base64 text, decoded. */
 const fromBase64 = (encoded: Redacted.Redacted) =>
   Redacted.make(
     Buffer.from(Redacted.value(encoded), "base64").toString("utf-8")
@@ -121,10 +116,8 @@ const EmailFrom = Config.String("EMAIL_FROM");
 
 const SmtpUrl = Config.Redacted("SMTP_URL");
 
-/** The SMTP server the server sends emails through, and their sender. */
 const SmtpEnv = Config.all({ from: EmailFrom, url: SmtpUrl });
 
-/** `SmtpEnv`, each variable defaulting to Mailpit on its own. */
 const LocalSmtpEnv = Config.all({
   from: EmailFrom.pipe(Config.withDefault(LOCAL_EMAIL_FROM)),
   url: SmtpUrl.pipe(Config.withDefault(Redacted.make(LOCAL_SMTP_URL))),
@@ -150,11 +143,6 @@ export const smtpIn = (netlifyContext: string | undefined) => {
 
 export const Smtp = smtpIn(globalThis.__NETLIFY_CONTEXT__);
 
-/**
- * Every environment variable the server reads, for `assertEnv` to check them
- * all at startup. Nothing else in the server reads the environment: code that
- * needs a value takes the part of it above that it needs.
- */
 const Env = Config.all({
   appUrl: AppUrl,
   database: DatabaseEnv,
@@ -163,10 +151,6 @@ const Env = Config.all({
   smtp: Smtp,
 });
 
-/**
- * Reads `Env` from `process.env`, so a host fails at startup rather than on the
- * first request. Throws naming the first variable that is missing or invalid.
- */
 export const assertEnv = (): void => {
   const exit = Effect.runSyncExit(Env);
 

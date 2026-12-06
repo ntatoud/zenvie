@@ -5,7 +5,6 @@ import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
 import { api } from "#/lib/api.ts";
 
-/** The Wishlist of `id` among `wishlists`, as the Owner's page reads it. */
 const findWishlist = (
   wishlists: readonly ListedWishlist[],
   id: string

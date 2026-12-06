@@ -49,7 +49,6 @@ export const useDeleteSecretWish = (confirm: Confirm<SecretWish>) => {
   };
 };
 
-/** The question `useDeleteSecretWish` asks, of a Secret Wish on the Wishlist of `ownerName`. */
 export const DeleteSecretWishDialog = ({
   confirm,
   ownerName,

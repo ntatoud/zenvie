@@ -4,7 +4,6 @@ import { render } from "vitest-browser-react";
 
 import { UserMark } from "#/modules/app/user-mark.tsx";
 
-/** Renders one mark per id, side by side, and reads the picture each shows. */
 const picturesOf = async (
   ...userIds: readonly string[]
 ): Promise<readonly string[]> => {

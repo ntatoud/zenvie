@@ -12,7 +12,6 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
 
-/** The columns of an `OwnedWish`. */
 export const wishColumns = [
   "id",
   "title",
@@ -30,7 +29,6 @@ const archivedColumns = [
   "archiveReason",
 ] as const;
 
-/** The content of a Wish, as written to its row. */
 export const Content = Schema.Struct({
   imageUrl: Schema.NullOr(Schema.String),
   note: Schema.NullOr(Schema.String),
@@ -39,7 +37,6 @@ export const Content = Schema.Struct({
   url: Schema.NullOr(Schema.String),
 });
 
-/** The ids of the live Wishlists of `ownerId`. */
 const liveWishlistsOf = (ownerId: string) =>
   db
     .selectFrom("wishlists")
@@ -49,14 +46,9 @@ const liveWishlistsOf = (ownerId: string) =>
 
 const OwnedBy = Schema.Struct({ id: Schema.String, ownerId: Schema.String });
 
-/**
- * The Owner's own Wishes: a Secret Wish, which a Friend added, is never one,
- * and no query the Owner runs reaches it.
- */
 const ownersWishes = () =>
   db.selectFrom("wishes").where("addedById", "is", null);
 
-/** An update of the live Wish `id` on a live Wishlist of `ownerId`, or of no row. */
 const liveOwned = ({ id, ownerId }: typeof OwnedBy.Type) =>
   db
     .updateTable("wishes")
@@ -65,18 +57,12 @@ const liveOwned = ({ id, ownerId }: typeof OwnedBy.Type) =>
     .where("deletedAt", "is", null)
     .where("wishlistId", "in", liveWishlistsOf(ownerId));
 
-/**
- * What an edit of `content` sets: `contentUpdatedAt` moves only when the
- * content differs from the row's, so a write of the same content leaves the
- * time a reserver was last told about alone.
- */
 export const contentChange = (content: typeof Content.Type) => ({
   ...content,
   contentUpdatedAt: sql<Date>`case when (title, url, image_url, price, note) is distinct from (${content.title}::text, ${content.url}::text, ${content.imageUrl}::text, ${content.price}::integer, ${content.note}::text) then now() else content_updated_at end`,
   updatedAt: new Date(),
 });
 
-/** The queries that read the Wishes of an Owner. */
 const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
   const execute = yield* executor;
 
@@ -97,7 +83,6 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
           .where("wishlistId", "=", wishlistId)
           .where("deletedAt", "is", null)
           .where("archivedAt", "is", null)
-          // uuidv7 ids grow with time: they break a tie of `created_at`.
           .orderBy("createdAt", "desc")
           .orderBy("id", "desc")
       ),
@@ -127,7 +112,6 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
   };
 });
 
-/** The queries that write the content of a Wish. */
 const makeWishWriteQueries = Effect.gen(function* makeWishWriteQueries() {
   const execute = yield* executor;
 
@@ -172,7 +156,6 @@ const makeWishWriteQueries = Effect.gen(function* makeWishWriteQueries() {
   };
 });
 
-/** The queries that archive and restore a Wish. */
 const makeWishArchiveQueries = Effect.gen(function* makeWishArchiveQueries() {
   const execute = yield* executor;
 

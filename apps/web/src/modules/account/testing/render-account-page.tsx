@@ -27,7 +27,6 @@ export const ada = {
   role: null,
 } satisfies typeof User.Type;
 
-/** The Account page of the User the root route read, as `/account` renders it. */
 const AccountRoute = () => {
   const { currentUser } = useRouteContext({ strict: false });
 

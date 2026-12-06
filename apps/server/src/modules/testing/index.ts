@@ -2,9 +2,12 @@ import { openAsBlob } from "node:fs";
 
 import { PgliteClient } from "@effect/sql-pglite";
 import { ConfigProvider, Effect, Layer, Schema } from "effect";
-import { inject } from "vite-plus/test";
+import { HttpRouter } from "effect/http";
+import type { SqlClient } from "effect/sql";
+import { afterAll, inject } from "vite-plus/test";
 
 import { DEV_USER_PASSWORD } from "@zenvie/contracts/auth/dev-sign-in";
+import { Circle } from "@zenvie/contracts/circles/circle";
 import { InviteLink } from "@zenvie/contracts/friends/friend";
 import { HTTP_CREATED } from "@zenvie/contracts/http-status";
 import { ProfilePictureHash } from "@zenvie/contracts/profile-pictures/profile-picture";
@@ -12,14 +15,15 @@ import {
   FriendWishlistList,
   OpenedFriendWishlist,
 } from "@zenvie/contracts/wishlists/friend-wishlist";
+import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
+import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
+import { AppLayer } from "#/app.ts";
 import { nameTransforms } from "#/modules/database/index.ts";
 import { EmailNotSent, Emails } from "#/modules/emails/index.ts";
 import type { Email } from "#/modules/emails/index.ts";
 import type { Templates } from "#/modules/testing/templates.ts";
-
-// Tests build the app as the host does (`src/handler.ts`).
-export { lazyWebHandler } from "#/web-handler.ts";
+import { lazyWebHandler } from "#/web-handler.ts";
 
 // Race tests: a database of their own on a real Postgres.
 export {
@@ -55,11 +59,10 @@ export const TestDatabase = fromTemplate("migrated");
 /** A fresh database holding the dev Users, as after `pnpm db:seed`. */
 export const SeededDatabase = fromTemplate("seeded");
 
-/** The origin `TestEnv` serves the app on. */
 export const TEST_APP_URL = "http://localhost:3000";
 
 /** The server `Env` of the tests: the app on loopback HTTP. */
-export const TestEnv = ConfigProvider.layer(
+const TestEnv = ConfigProvider.layer(
   ConfigProvider.fromEnvRecord({ APP_URL: TEST_APP_URL })
 );
 
@@ -78,13 +81,45 @@ export const recordedEmails = () => {
 };
 
 /** `Emails` for a test that reads none of them: each one is dropped. */
-export const TestEmails = recordedEmails().layer;
+const TestEmails = recordedEmails().layer;
 
-/** `Emails` refusing each email, as an SMTP server that is down would. */
 export const FailingEmails = Layer.succeed(Emails, {
   send: () =>
     Effect.fail(new EmailNotSent({ cause: new Error("SMTP is down") })),
 });
+
+/**
+ * The app as the host builds it (`src/handler.ts`) on `database`, disposed
+ * after the file's tests: its request handler. Lazy, so the database boots on
+ * the first request, not when the describe block is collected.
+ */
+export const testApp = <E = never>(
+  database: Layer.Layer<SqlClient.SqlClient, E> = TestDatabase,
+  {
+    emails = TestEmails,
+    env = TestEnv,
+    layers = [],
+    memoMap,
+    routes = AppLayer,
+  }: {
+    readonly emails?: typeof TestEmails;
+    readonly env?: typeof TestEnv;
+    readonly layers?: readonly Layer.Layer<never>[];
+    readonly memoMap?: Layer.MemoMap;
+    readonly routes?: typeof AppLayer;
+  } = {}
+) => {
+  const { handler, dispose } = lazyWebHandler(() =>
+    HttpRouter.toWebHandler(
+      routes.pipe(Layer.provide([database, env, emails, ...layers])),
+      { disableLogger: true, memoMap }
+    )
+  );
+
+  afterAll(dispose);
+
+  return handler;
+};
 
 /** What the web app sends: its own origin, and the CSRF header of its client. */
 export const browserHeaders = {
@@ -102,7 +137,6 @@ type JsonValue =
   | readonly JsonValue[]
   | { readonly [key: string]: JsonValue };
 
-/** A JSON body the tests send. */
 export type ApiBody = Readonly<Record<string, JsonValue>>;
 
 /**
@@ -148,7 +182,6 @@ export const signUpRequest = (body: {
   });
 };
 
-/** The `name=value` pairs of the response's cookies, as a browser sends them back. */
 export const cookiesOf = (response: Response): string =>
   response.headers
     .getSetCookie()
@@ -176,10 +209,8 @@ const HTTP_OK = 200;
 /** What answers a test's requests: the app's web handler. */
 type Handler = (request: Request) => Promise<Response>;
 
-/** The password every User a test signs up with `signUpUser` holds. */
 export const TEST_PASSWORD = "correct horse battery";
 
-/** A User a test signed up, with their Session cookie. */
 export interface TestUser {
   readonly cookie: string;
   readonly email: string;
@@ -193,7 +224,6 @@ const decodeUserId = Schema.decodeUnknownSync(
 
 const decodeInviteLink = Schema.decodeUnknownSync(InviteLink);
 
-/** The response to `request`, or a throw when it answers another status. */
 const answered = async (handler: Handler, request: Request, status: number) => {
   const response = await handler(request);
 
@@ -206,7 +236,6 @@ const answered = async (handler: Handler, request: Request, status: number) => {
   return response;
 };
 
-/** Signs up the User `handle`, named `displayName`, with `TEST_PASSWORD`. */
 export const signUpUser = async (
   handler: Handler,
   handle: string,
@@ -256,7 +285,6 @@ export const PROFILE_PICTURE = Uint8Array.from(
 
 const decodePictureHash = Schema.decodeUnknownSync(ProfilePictureHash);
 
-/** A PUT of `body` as the Profile picture, with the Session `cookie` when given. */
 export const profilePictureRequest = (
   cookie: string | undefined,
   body: Uint8Array<ArrayBuffer>
@@ -290,7 +318,6 @@ export const setProfilePicture = async (
   return decodePictureHash(await response.json()).pictureHash;
 };
 
-/** A Feedback, as the web app sends it, from a phone's installed app. */
 export const feedbackBody = (overrides: ApiBody = {}) =>
   ({
     context: {
@@ -368,3 +395,124 @@ export const reservationSeenBy = async (
     .flatMap(({ wishlist }) => wishlist.wishes)
     .find(({ id }) => id === wishId)?.reservation;
 };
+
+/** Who a request comes from: a User, or nobody (no Session). */
+type As = Pick<TestUser, "cookie"> | undefined;
+
+export const callAs = async (
+  handler: Handler,
+  user: As,
+  method: string,
+  path: string,
+  body?: ApiBody
+) => await handler(apiRequest(method, path, user?.cookie, body));
+
+/** The status of a response, given or still pending. */
+export const statusOf = async (response: Response | Promise<Response>) => {
+  const { status } = await response;
+
+  return status;
+};
+
+const decodeTagged = Schema.decodeUnknownSync(
+  Schema.Struct({ _tag: Schema.String })
+);
+
+/** The `_tag` of the error a response answers, given or still pending. */
+export const tagOf = async (response: Response | Promise<Response>) => {
+  const answer = await response;
+
+  return decodeTagged(await answer.json())._tag;
+};
+
+/** What a refused request answers: its status and the `_tag` of its error. */
+export const refusalOf = async (response: Response | Promise<Response>) => ({
+  status: await statusOf(response),
+  tag: await tagOf(response),
+});
+
+/** The statuses of requests sent together, in ascending order. */
+export const racedStatuses = async (...responses: Promise<Response>[]) => {
+  const statuses = await Promise.all(responses.map(statusOf));
+
+  return statuses.toSorted((left, right) => left - right);
+};
+
+/** The JSON body of `response`, decoded with `schema`, once it answers `status`. */
+export const bodyOf = async <
+  S extends Schema.Top & { readonly DecodingServices: never },
+>(
+  schema: S,
+  response: Response | Promise<Response>,
+  status = HTTP_OK
+): Promise<S["Type"]> => {
+  const answer = await response;
+
+  if (answer.status !== status) {
+    throw new Error(`answered ${answer.status}, not ${status}`);
+  }
+
+  return Schema.decodeUnknownSync(Schema.toCodecJson(schema))(
+    await answer.json()
+  );
+};
+
+let nextUser = 0;
+
+/** Signs up a User of `prefix` and a number no other User of the file has. */
+export const signUpNext = async (
+  handler: Handler,
+  prefix: string,
+  displayName?: string
+) => {
+  nextUser += 1;
+
+  return await signUpUser(handler, `${prefix}_${nextUser}`, displayName);
+};
+
+/** A Wishlist of `owner`: Birthday in euros, unless `body` says otherwise. */
+export const createWishlist = async (
+  handler: Handler,
+  owner: Pick<TestUser, "cookie">,
+  body: ApiBody = {}
+) =>
+  await bodyOf(
+    Wishlist,
+    callAs(handler, owner, "POST", "/wishlists", {
+      currency: "EUR",
+      name: "Birthday",
+      ...body,
+    }),
+    HTTP_CREATED
+  );
+
+/** A Wish of `owner` on `wishlistId`, with no link, image, note or price unless `body` gives them. */
+export const addWish = async (
+  handler: Handler,
+  owner: Pick<TestUser, "cookie">,
+  wishlistId: string,
+  body: ApiBody = {}
+) =>
+  await bodyOf(
+    OwnedWish,
+    callAs(handler, owner, "POST", `/wishlists/${wishlistId}/wishes`, {
+      imageUrl: null,
+      note: null,
+      price: null,
+      title: "A wish",
+      url: null,
+      ...body,
+    }),
+    HTTP_CREATED
+  );
+
+export const createCircle = async (
+  handler: Handler,
+  owner: Pick<TestUser, "cookie">,
+  name: string
+) =>
+  await bodyOf(
+    Circle,
+    callAs(handler, owner, "POST", "/circles", { name }),
+    HTTP_CREATED
+  );

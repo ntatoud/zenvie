@@ -20,11 +20,6 @@ const archived: Readonly<
   Received: m.reserved_archived_received,
 };
 
-/**
- * Why a Reservation is no longer active, as its author reads it: "Alice has
- * received it", "A kite, removed by Alice". `null` while it is active. Call
- * at render time.
- */
 export const whyNotActive = (
   { state, title, wishlistName }: typeof ReservedWish.Type,
   { displayName: name }: Owner

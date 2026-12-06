@@ -25,7 +25,6 @@ const locate = (path: string): Location | undefined => {
   return { module, rest };
 };
 
-/** Undefined for a specifier that leaves the package. */
 const resolve = (
   specifier: string,
   filename: string,

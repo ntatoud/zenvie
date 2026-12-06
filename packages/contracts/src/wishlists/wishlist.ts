@@ -77,7 +77,6 @@ export class Wishlist extends Schema.Class<
   audience: OwnedAudience,
   createdAt: Schema.DateTimeUtcFromDate,
   currency: Schema.String,
-  /** `YYYY-MM-DD`, or `null` when unset. */
   eventDate: Schema.NullOr(Schema.String),
   id: Schema.String,
   name: Schema.String,
@@ -96,7 +95,6 @@ export const Rename = Schema.Struct({ name: WishlistName });
 
 export const ChangeCurrency = Schema.Struct({ currency: Currency });
 
-/** Sets the event date, or clears it with `null`. */
 export const SetEventDate = Schema.Struct({
   eventDate: Schema.NullOr(EventDate),
 });

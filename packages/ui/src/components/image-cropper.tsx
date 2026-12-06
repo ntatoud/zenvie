@@ -13,7 +13,6 @@ import type { CSSProperties, ReactElement } from "react";
 
 import { m } from "@zenvie/i18n/messages";
 
-/** A part of an image, in its own pixels from its top left corner. */
 interface ImageCropArea {
   x: number;
   y: number;

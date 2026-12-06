@@ -25,7 +25,6 @@ const fontsLoaded = Promise.all([
   }),
 ]);
 
-/** `OpenGraphImage` as a PNG, in the Language of the request. */
 export const renderOpenGraphImage = async ({
   christmas,
 }: {

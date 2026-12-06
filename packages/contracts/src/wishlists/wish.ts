@@ -8,7 +8,6 @@ export const NOTE_MAX_LENGTH = 1000;
 
 export const URL_MAX_LENGTH = 2048;
 
-/** The highest price, in minor units of the Wishlist's currency. */
 export const PRICE_MAX = 99_999_999;
 
 const trimmed = Schema.String.pipe(Schema.decode(SchemaTransformation.trim()));

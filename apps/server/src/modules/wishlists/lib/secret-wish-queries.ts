@@ -18,13 +18,11 @@ import {
   contentChange,
 } from "#/modules/wishlists/lib/wish-queries.ts";
 
-/** The Secret Wish `wishId`, as its creator `userId` acts on it. */
 const ByCreator = Schema.Struct({
   userId: Schema.String,
   wishId: Schema.String,
 });
 
-/** An update of the live Secret Wish `wishId` added by `userId`, or of no row. */
 const liveAddedBy = ({ userId, wishId }: typeof ByCreator.Type) =>
   db
     .updateTable("wishes")
@@ -73,7 +71,6 @@ const makeSecretWishReadQueries = Effect.gen(
   }
 );
 
-/** The queries that write a Secret Wish, and its creator's Reservation. */
 const makeSecretWishWriteQueries = Effect.gen(
   function* makeSecretWishWriteQueries() {
     const execute = yield* executor;

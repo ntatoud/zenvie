@@ -21,7 +21,6 @@ const specifierOf = (source: Node | null): string | undefined => {
   return undefined;
 };
 
-/** Calls `visit` with the specifier of every import, export-from and import(). */
 export const forEachImport = (
   visit: (specifier: string, node: Node) => void
 ): Visitor => {

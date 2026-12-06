@@ -14,7 +14,6 @@ const wishCount = (count: number): string => {
   return m.wishlists_wish_count_many({ count });
 };
 
-/** How many Wishes a Wishlist holds, on its row in a list of Wishlists. */
 export const WishCountLine = ({ count }: { readonly count: number }) => (
   <span className="flex items-center gap-1.5">
     <RiGiftLine aria-hidden className="size-3.5 shrink-0" />

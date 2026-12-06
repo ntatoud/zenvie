@@ -5,10 +5,8 @@ import type {
 
 import { m } from "#/paraglide/messages.js";
 
-/** The values a message shows, such as the maximum of a length, by the name its sentence gives them. */
 export type MessageParams = Readonly<Record<string, string | number>>;
 
-/** Words each message a contract check names, in the current Language. */
 type ValidationWording = {
   readonly [Key in ValidationKey]: (params: ValidationMessages[Key]) => string;
 };

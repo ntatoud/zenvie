@@ -1,9 +1,7 @@
 import { generateKeyPairSync, verify } from "node:crypto";
 
-import { ConfigProvider, Layer, Logger, Schema } from "effect";
-import { HttpRouter } from "effect/http";
+import { ConfigProvider, Logger, Schema } from "effect";
 import {
-  afterAll,
   afterEach,
   beforeEach,
   describe,
@@ -14,16 +12,14 @@ import {
 
 import { FEEDBACK_LIMIT } from "@zenvie/contracts/feedback/feedback";
 
-import { AppLayer } from "#/app.ts";
 import {
-  apiRequest as request,
+  testApp,
+  callAs,
   feedbackBody,
-  lazyWebHandler,
   sendFeedbackTimes,
-  signUpUser,
+  signUpNext,
   TEST_APP_URL,
   TestDatabase,
-  TestEmails,
 } from "#/modules/testing/index.ts";
 import type { TestUser as User } from "#/modules/testing/index.ts";
 
@@ -51,7 +47,6 @@ const INSTALLATION_TOKEN = "ghs_installation_token";
 
 const ISSUE_URL = "https://github.com/ntatoud/zenvie/issues/42";
 
-/** A request the server sent GitHub. */
 interface GithubCall {
   readonly authorization: string | null;
   readonly body: unknown;
@@ -139,25 +134,15 @@ const CapturedLogs = Logger.layer([
   }),
 ]);
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(
-      Layer.provide([TestDatabase, ProductionEnv, TestEmails, CapturedLogs])
-    ),
-    { disableLogger: true }
-  )
-);
+const handler = testApp(TestDatabase, {
+  env: ProductionEnv,
+  layers: [CapturedLogs],
+});
 
-let users = 0;
-
-const signUp = async (): Promise<User> => {
-  users += 1;
-
-  return await signUpUser(handler, `filing_user_${users}`);
-};
+const signUp = async () => await signUpNext(handler, "filing_user");
 
 const send = async (user: User) =>
-  await handler(request("POST", "/feedback", user.cookie, feedbackBody()));
+  await callAs(handler, user, "POST", "/feedback", feedbackBody());
 
 const decodeJwt = Schema.decodeUnknownSync(
   Schema.Struct({ exp: Schema.Int, iat: Schema.Int, iss: Schema.String })
@@ -190,8 +175,6 @@ describe("filing Feedback in production", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
-
-  afterAll(dispose);
 
   it("answers the URL of the issue it filed", async () => {
     const user = await signUp();

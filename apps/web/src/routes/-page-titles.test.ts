@@ -34,7 +34,6 @@ const rendersPage = (route: AnyRoute) => {
   );
 };
 
-/** What a `head` returns, as far as its title goes. */
 const Head = Schema.Struct({
   meta: Schema.optional(
     Schema.Array(

@@ -11,7 +11,6 @@ import { parseSync } from "oxc-parser";
 
 import { LIMIT, TOLERATED } from "../tolerated.ts";
 
-/** Rule → how many, per file. */
 type Counts = ReadonlyMap<string, ReadonlyMap<string, number>>;
 
 const LEDGER = "tolerated.ts";

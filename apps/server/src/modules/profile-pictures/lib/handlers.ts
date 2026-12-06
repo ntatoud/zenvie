@@ -15,8 +15,6 @@ const headers = {
   "netlify-cdn-cache-control": FOREVER,
 };
 
-// yielded's request boundary (`withAuth`) sets `cache-control: no-store` on
-// every answer after its handler runs; this runs after it, last.
 const keepForever = HttpEffect.appendPreResponseHandler((_request, response) =>
   Effect.succeed(HttpServerResponse.setHeaders(response, headers))
 );

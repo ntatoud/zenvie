@@ -6,7 +6,6 @@ import { HttpApiClient } from "effect/http-api";
 import { Api } from "@zenvie/contracts/api";
 import { handler } from "@zenvie/server/handler";
 
-/** Every request of the client goes to the API's handler, in process. */
 const inProcessFetch: typeof globalThis.fetch = async (input, init) =>
   await handler(new Request(input, init));
 

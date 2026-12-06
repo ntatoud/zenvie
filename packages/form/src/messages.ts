@@ -17,7 +17,6 @@ function isMessage(error: ValidationError): error is Message {
 
 export interface Message {
   readonly message?: string;
-  /** The values a message named by a schema check shows (`schemaFormOptions`). */
   readonly params?: MessageParams;
 }
 

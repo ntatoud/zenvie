@@ -18,7 +18,6 @@ function describedByOf(ids: readonly (string | false)[]): string | undefined {
 }
 
 interface FieldControl<Value> {
-  /** Sets the value, as the control's change handler, and drops the field's refusal by the server. */
   readonly change: (value: Value) => void;
   readonly describedBy: string | undefined;
   readonly errorId: string;

@@ -1,32 +1,18 @@
-import { Layer } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
-import { AppLayer } from "#/app.ts";
-import type { TestEmails } from "#/modules/testing/index.ts";
 import {
   browserHeaders,
   cookiesOf,
   FailingEmails,
-  lazyWebHandler,
   recordedEmails,
   signUpRequest,
   TEST_APP_URL,
+  testApp,
   TestDatabase,
-  TestEnv,
 } from "#/modules/testing/index.ts";
 
 const PASSWORD = "correct horse battery";
 
-const appWith = (emails: typeof TestEmails) =>
-  lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, emails])),
-      { disableLogger: true }
-    )
-  );
-
-/** A Sign-up of `handle`, with `headers` beside the web app's own. */
 const signUp = (handle: string, headers: Record<string, string> = {}) => {
   const request = signUpRequest({
     displayName: "Alice Martin",
@@ -49,9 +35,7 @@ const getSession = (cookie: string): Request =>
 
 describe("the Welcome email at Sign-up", () => {
   const emails = recordedEmails();
-  const { handler, dispose } = appWith(emails.layer);
-
-  afterAll(dispose);
+  const handler = testApp(TestDatabase, { emails: emails.layer });
 
   it("goes once to the new User, in HTML and plain text, naming their Handle, in English by default", async () => {
     const response = await handler(signUp("alice"));
@@ -99,9 +83,7 @@ describe("the Welcome email at Sign-up", () => {
 });
 
 describe("a Welcome email the transport refuses", () => {
-  const { handler, dispose } = appWith(FailingEmails);
-
-  afterAll(dispose);
+  const handler = testApp(TestDatabase, { emails: FailingEmails });
 
   it("leaves the Sign-up standing and the User signed in", async () => {
     const response = await handler(signUp("dora"));

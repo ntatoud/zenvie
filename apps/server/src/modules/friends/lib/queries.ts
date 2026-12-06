@@ -16,10 +16,6 @@ const Pair = Schema.Struct({
   secondUserId: Schema.String,
 });
 
-/**
- * Each Friendship of `userId` joined to the Friend: a Friendship holds the
- * pair once, the smaller id first, so the Friend is whichever is not them.
- */
 export const friendshipsWith = (userId: string) =>
   db
     .selectFrom("friendships")
@@ -38,7 +34,6 @@ export const friendshipsWith = (userId: string) =>
       )
     );
 
-/** The Friends of `userId`, each with the date they became Friends. */
 const friendsQuery = (userId: string) =>
   friendshipsWith(userId).select([
     "users.id",
@@ -48,11 +43,9 @@ const friendsQuery = (userId: string) =>
     "friendships.createdAt as friendsSince",
   ]);
 
-/** The queries of Invite links. */
 const makeInviteQueries = Effect.gen(function* makeInviteQueries() {
   const execute = yield* executor;
 
-  /** Sets the User's token to what `value` makes of `token`; answers the token kept. */
   const setToken = (value: (token: string) => string | RawBuilder<string>) =>
     SqlSchema.findOne({
       Request: Schema.Struct({ token: Schema.String, userId: Schema.String }),
@@ -103,7 +96,6 @@ const makeInviteQueries = Effect.gen(function* makeInviteQueries() {
   };
 });
 
-/** The queries that read Friends and Friendships. */
 const makeFriendReadQueries = Effect.gen(function* makeFriendReadQueries() {
   const execute = yield* executor;
 
@@ -179,7 +171,6 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
       ),
   });
 
-  // Both ways: each out of the other's Circles.
   const deleteCircleMembersBetween = SqlSchema.void({
     Request: Pair,
     execute: ({ firstUserId, secondUserId }) =>
@@ -281,13 +272,11 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
       deleteFriendship(pair).pipe(Effect.map(Option.isSome), Effect.orDie),
     deleteSecretWishesBetween: (pair: typeof Pair.Type) =>
       deleteSecretWishesBetween(pair).pipe(Effect.orDie),
-    // Whether it was new: already Friends inserts nothing.
     insertFriendship: (pair: typeof Pair.Type) =>
       insertFriendship(pair).pipe(Effect.map(Option.isSome), Effect.orDie),
   };
 });
 
-/** The queries of the Reservations held across a Friendship. */
 const makeFriendReservationQueries = Effect.gen(
   function* makeFriendReservationQueries() {
     const execute = yield* executor;
@@ -303,7 +292,6 @@ const makeFriendReservationQueries = Effect.gen(
 
     return {
       ...(yield* makeReservationsBetweenQueries),
-      /** The display name of `userId`, who must exist. */
       displayName: (userId: string) =>
         displayName(userId).pipe(
           Effect.map((user) => user.displayName),

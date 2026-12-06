@@ -21,13 +21,8 @@ const Written = Schema.Struct({
   comment: Schema.NullOr(Schema.String),
 });
 
-/** A Secret Wish: one a Friend added, which its Owner never learns of. */
 const secret = sql<boolean>`wishes.added_by_id is not null`.as("secret");
 
-/**
- * Every Reservation of `userId`, with its Wish, its Wishlist and their
- * Owner, ordered for the Reserved page.
- */
 const reservedByQuery = (userId: string) =>
   reservationsOnWishlists()
     .innerJoin("users", "users.id", "wishlists.ownerId")
@@ -52,21 +47,16 @@ const reservedByQuery = (userId: string) =>
     .where("reservations.userId", "=", userId)
     .orderBy("users.displayName")
     .orderBy("users.id")
-    // Active first, then archived, then deleted.
     .orderBy(
       sql`case when wishes.deleted_at is not null or wishlists.deleted_at is not null then 2 when wishes.archived_at is not null then 1 else 0 end`
     )
     .orderBy("reservations.createdAt", "desc")
     .orderBy("wishes.id", "desc");
 
-/** The queries that read a Wish and the Reservation on it. */
 const makeReservationReadQueries = Effect.gen(
   function* makeReservationReadQueries() {
     const execute = yield* executor;
 
-    // A live Wish on a live Wishlist: its Owner, whether it is archived or a
-    // Secret Wish, and who added it then, who reserved it, whether `userId`
-    // is a Friend of its Owner, and whether they see the Wishlist.
     const liveWish = SqlSchema.findOneOption({
       Request: ByUser,
       Result: Schema.Struct({
@@ -99,8 +89,6 @@ const makeReservationReadQueries = Effect.gen(
         ),
     });
 
-    // The User's Reservation of a Wish, and whether the Wish or its Wishlist
-    // is deleted.
     const reservationOf = SqlSchema.findOneOption({
       Request: ByUser,
       Result: Schema.Struct({ gone: Schema.Boolean }),
@@ -147,8 +135,6 @@ const makeReservationWriteQueries = Effect.gen(
         ),
     });
 
-    // A Secret Wish's creator reserves it as it is created: no other
-    // Reservation can exist yet.
     const reserveNew = SqlSchema.void({
       Request: ByUser,
       execute: ({ userId, wishId }) =>
@@ -198,12 +184,9 @@ const makeReservationWriteQueries = Effect.gen(
   }
 );
 
-/** The queries of the Reservations a User holds. */
 const makeReservedQueries = Effect.gen(function* makeReservedQueries() {
   const execute = yield* executor;
 
-  // Every Reservation of the User, whatever became of its Wish: the Wish
-  // and its Wishlist as they are, deleted or archived ones included.
   const reservedBy = SqlSchema.findAll({
     Request: Schema.String,
     Result: Schema.Struct({
@@ -227,8 +210,6 @@ const makeReservedQueries = Effect.gen(function* makeReservedQueries() {
     execute: (userId) => execute(reservedByQuery(userId)),
   });
 
-  // Only the User's own Reservations: never another's, even on a Secret
-  // Wish the User added.
   const exportedBy = SqlSchema.findAll({
     Request: Schema.String,
     Result: ExportedReservation,
@@ -256,7 +237,6 @@ const makeReservedQueries = Effect.gen(function* makeReservedQueries() {
   });
 
   return {
-    /** The User's Reservations, as their data export lists them. */
     exportedBy: (userId: string) => exportedBy(userId).pipe(Effect.orDie),
     reservedBy: (userId: string) => reservedBy(userId).pipe(Effect.orDie),
   };

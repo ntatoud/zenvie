@@ -2,7 +2,6 @@ import { Context, Effect, Layer, Option } from "effect";
 import { Base64Url } from "effect/encoding";
 import { SqlClient } from "effect/sql";
 
-import type { Friend } from "@zenvie/contracts/friends/friend";
 import {
   AcceptedInvite,
   FriendNotFound,
@@ -20,7 +19,6 @@ import { Notifications } from "#/modules/notifications/index.ts";
 
 const TOKEN_BYTES = 16;
 
-/** 128 random bits, base64url: 22 characters. */
 const newToken = Effect.sync(() =>
   Base64Url.encode(
     globalThis.crypto.getRandomValues(new Uint8Array(TOKEN_BYTES))
@@ -75,8 +73,6 @@ const invite = Effect.fn("Friends.invite")(function* invite(
   return Invite.make({ inviter: yield* inviterWithToken(queries, token) });
 });
 
-// The inviter learns that their link was accepted; the User who accepted it
-// already knows.
 const accept = Effect.fn("Friends.accept")(function* accept(
   queries: Queries,
   notifications: Notifications["Service"],
@@ -128,9 +124,6 @@ const removal = Effect.fn("Friends.removal")(function* removal(
   });
 });
 
-// The Friendship goes first: once it is gone, nothing new crosses it and the
-// deletes that follow take every one left. Only the other User is told, and
-// only of their own Reservations: an Owner never learns of Reservations.
 const remove = Effect.fn("Friends.remove")(function* remove(
   queries: Queries,
   notifications: Notifications["Service"],
@@ -161,76 +154,39 @@ const remove = Effect.fn("Friends.remove")(function* remove(
   return yield* queries.deleteReservationsBetween(pair);
 });
 
-/**
- * Accepting an Invite link makes both Users Friends at once: sending it was
- * the inviter's consent. Ending a Friendship undoes everything across it,
- * both ways: Reservations, Circles, Audiences and Secret Wishes.
- */
-export class Friends extends Context.Service<
-  Friends,
-  {
-    readonly list: (userId: string) => Effect.Effect<readonly Friend[]>;
-    readonly friend: (
-      userId: string,
-      handle: string
-    ) => Effect.Effect<Friend, typeof FriendNotFound.Type>;
-    readonly removal: (
-      userId: string,
-      handle: string
-    ) => Effect.Effect<typeof FriendRemoval.Type, typeof FriendNotFound.Type>;
-    readonly remove: (
-      userId: string,
-      handle: string
-    ) => Effect.Effect<void, typeof FriendNotFound.Type>;
-    readonly holdFriendship: (
-      userId: string,
-      otherId: string
-    ) => Effect.Effect<boolean>;
-    readonly inviteLink: (
-      userId: string
-    ) => Effect.Effect<typeof InviteLink.Type>;
-    readonly regenerateInviteLink: (
-      userId: string
-    ) => Effect.Effect<typeof InviteLink.Type>;
-    readonly invite: (
-      token: string
-    ) => Effect.Effect<typeof Invite.Type, typeof InviteNotFound.Type>;
-    readonly accept: (
-      userId: string,
-      token: string
-    ) => Effect.Effect<typeof AcceptedInvite.Type, typeof InviteNotFound.Type>;
-  }
->()("@zenvie/server/friends/Friends") {
-  static readonly layer = Layer.effect(
-    Friends,
-    Effect.gen(function* layer() {
-      const queries = yield* makeFriendsQueries;
-      const notifications = yield* Notifications;
-      const sql = yield* SqlClient.SqlClient;
+const makeFriends = Effect.gen(function* makeFriends() {
+  const queries = yield* makeFriendsQueries;
+  const notifications = yield* Notifications;
+  const sql = yield* SqlClient.SqlClient;
 
-      return Friends.of({
-        accept: (userId, token) =>
-          accept(queries, notifications, userId, token).pipe(
-            inTransaction(sql)
-          ),
-        friend: (userId, handle) => friend(queries, userId, handle),
-        // Inside a transaction, a removal of the Friendship waits for it to
-        // end, then deletes what it wrote across the Friendship.
-        holdFriendship: (userId, otherId) =>
-          queries
-            .heldFriendship(pairOf(userId, otherId))
-            .pipe(Effect.withSpan("Friends.holdFriendship")),
-        invite: (token) => invite(queries, token),
-        inviteLink: (userId) => inviteLink(queries, userId),
-        list: (userId) =>
-          queries.friendsOf(userId).pipe(Effect.withSpan("Friends.list")),
-        regenerateInviteLink: (userId) => regenerateInviteLink(queries, userId),
-        removal: (userId, handle) => removal(queries, userId, handle),
-        remove: (userId, handle) =>
-          remove(queries, notifications, userId, handle).pipe(
-            inTransaction(sql)
-          ),
-      });
-    })
-  ).pipe(Layer.provide(Notifications.layer));
+  return {
+    accept: (userId: string, token: string) =>
+      accept(queries, notifications, userId, token).pipe(inTransaction(sql)),
+    friend: (userId: string, handle: string) => friend(queries, userId, handle),
+    holdFriendship: (userId: string, otherId: string) =>
+      queries
+        .heldFriendship(pairOf(userId, otherId))
+        .pipe(Effect.withSpan("Friends.holdFriendship")),
+    invite: (token: string) => invite(queries, token),
+    inviteLink: (userId: string) => inviteLink(queries, userId),
+    list: (userId: string) =>
+      queries.friendsOf(userId).pipe(Effect.withSpan("Friends.list")),
+    regenerateInviteLink: (userId: string) =>
+      regenerateInviteLink(queries, userId),
+    removal: (userId: string, handle: string) =>
+      removal(queries, userId, handle),
+    remove: (userId: string, handle: string) =>
+      remove(queries, notifications, userId, handle).pipe(inTransaction(sql)),
+  };
+});
+
+export class Friends extends Context.Service<Friends>()(
+  "@zenvie/server/friends/Friends",
+  {
+    make: makeFriends,
+  }
+) {
+  static readonly layer = Layer.effect(Friends, makeFriends).pipe(
+    Layer.provide(Notifications.layer)
+  );
 }

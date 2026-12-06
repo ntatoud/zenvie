@@ -5,7 +5,6 @@ import { CurrentPassword } from "#/auth/sign-in.ts";
 import { PROFILE_PICTURE_TYPE } from "#/profile-pictures/profile-picture.ts";
 import { ArchiveReason } from "#/wishlists/archived-wish.ts";
 
-/** What a User sends to export their data: their password, typed again. */
 export const DataExportInput = Schema.Struct({ password: CurrentPassword });
 
 /**
@@ -14,7 +13,6 @@ export const DataExportInput = Schema.Struct({ password: CurrentPassword });
  */
 export const DATA_EXPORT_VERSION = 1;
 
-/** The User's details, as the app keeps them. */
 export const ExportedUser = Schema.Struct({
   displayName: Schema.String,
   email: Schema.String,
@@ -35,7 +33,6 @@ export const ExportedSession = Schema.Struct({
   signedInAt: Schema.DateTimeUtcFromDate,
 });
 
-/** Another User as the app shows them: by Handle and display name. */
 export const ExportedFriendName = Schema.Struct({
   displayName: Schema.String,
   handle: Schema.String,
@@ -55,7 +52,6 @@ export const ExportedAudience = Schema.Union([
   }),
 ]);
 
-/** When and why the Owner archived a Wish. */
 export const ExportedArchive = Schema.Struct({
   archivedAt: Schema.DateTimeUtcFromDate,
   reason: ArchiveReason,
@@ -68,7 +64,6 @@ export const ExportedArchive = Schema.Struct({
 export const ExportedWish = Schema.Struct({
   archived: Schema.NullOr(ExportedArchive),
   createdAt: Schema.DateTimeUtcFromDate,
-  /** The link to the Wish's image on another site, or `null`. */
   imageUrl: Schema.NullOr(Schema.String),
   note: Schema.NullOr(Schema.String),
   price: Schema.NullOr(Schema.Finite),
@@ -84,13 +79,11 @@ export const ExportedWishlist = Schema.Struct({
   audience: ExportedAudience,
   createdAt: Schema.DateTimeUtcFromDate,
   currency: Schema.String,
-  /** `YYYY-MM-DD`, or `null` when unset. */
   eventDate: Schema.NullOr(Schema.String),
   name: Schema.String,
   wishes: Schema.Array(ExportedWish),
 });
 
-/** One of the User's Circles with the Friends in it. */
 export const ExportedCircle = Schema.Struct({
   members: Schema.Array(ExportedFriendName),
   name: Schema.String,

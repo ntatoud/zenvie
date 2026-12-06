@@ -5,7 +5,6 @@ import { Button } from "@zenvie/ui/button";
 
 import { useSignOut } from "#/modules/auth/use-sign-out.ts";
 
-/** Signs the User out of this device. */
 export const SignOutButton = () => {
   const signOut = useSignOut();
 

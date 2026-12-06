@@ -1,17 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
 import { Schema } from "effect";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
-import { Toaster } from "@zenvie/ui/toast";
-
+import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import type { Answer } from "#/lib/test-utils.tsx";
 import { CirclesPage } from "#/modules/circles/circles-page.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
@@ -40,22 +32,9 @@ const family = circleOf("Family", 3, FAMILY_ID);
 const work = circleOf("Work", 1, "0196f0c4-0000-7000-8000-00000000fa02");
 const book = circleOf("Book club", 0, "0196f0c4-0000-7000-8000-00000000fa03");
 
-const InputSchema = Schema.Struct({ name: Schema.String });
-
-type Input = typeof InputSchema.Type;
-
-const decodeInput = Schema.decodeUnknownSync(Schema.NullOr(InputSchema));
-
-interface Sent {
-  readonly body: unknown;
-  readonly method: string;
-  readonly path: string;
-}
-
-interface Answer {
-  readonly body?: unknown;
-  readonly status: number;
-}
+const decodeInput = Schema.decodeUnknownSync(
+  Schema.UndefinedOr(Schema.Struct({ name: Schema.String }))
+);
 
 /**
  * Serves `/api/circles` from `circles`, which a create, a rename and a delete
@@ -72,11 +51,20 @@ const serve = ({
   readonly refusal?: Answer;
 }) => {
   let circles = [...initial];
-  const sent: Sent[] = [];
 
-  const write = (method: string, path: string, body: Input | null): Answer => {
+  return stubApi(({ body, method, path }) => {
+    if (method === "GET") {
+      return loadFails
+        ? { body: { message: "down" }, status: 500 }
+        : { body: circles, status: 200 };
+    }
+
+    if (refusal !== undefined) {
+      return refusal;
+    }
+
     const id = path.split("/")[3] ?? "";
-    const name = body?.name ?? "";
+    const name = decodeInput(body)?.name ?? "";
 
     if (method === "POST") {
       const created = circleOf(name, 0, "0196f0c4-0000-7000-8000-00000000fa09");
@@ -96,57 +84,12 @@ const serve = ({
     circles = circles.filter((circle) => circle.id !== id);
 
     return { status: 204 };
-  };
-
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
   });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      const request = new Request(input, init);
-      const { pathname } = new URL(request.url);
-
-      if (request.method === "GET") {
-        return loadFails
-          ? Response.json({ message: "down" }, { status: 500 })
-          : Response.json(circles);
-      }
-
-      const text = await request.text();
-      const body = decodeInput(text === "" ? null : JSON.parse(text));
-      sent.push({ body, method: request.method, path: pathname });
-
-      const answer = refusal ?? write(request.method, pathname, body);
-
-      return answer.body === undefined
-        ? new Response(null, { status: answer.status })
-        : Response.json(answer.body, { status: answer.status });
-    })
-  );
-
-  return sent;
 };
 
-const renderPage = async () => {
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ["/"] }),
-    routeTree: createRootRoute({ component: CirclesPage }),
-  });
+const renderPage = async () =>
+  await renderRoutes({ "/": CirclesPage }, { toasts: true });
 
-  await render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
-      }
-    >
-      <RouterProvider router={router} />
-      <Toaster />
-    </QueryClientProvider>
-  );
-};
-
-/** The rows of the list, each as its text. */
 const rows = () =>
   page
     .getByRole("list", { name: "Circles" })
@@ -257,37 +200,27 @@ describe("creating a Circle", () => {
     expect(sent).toStrictEqual([]);
   });
 
-  it("says on the field when the name is taken", async () => {
+  it.each([
+    [
+      "the name is taken",
+      "CircleNameTaken",
+      "You already have a Circle with this name.",
+    ],
+    [
+      "the User holds 20 Circles",
+      "CircleLimitReached",
+      "You already have 20 Circles, the most you can own. Delete one to create another.",
+    ],
+  ])("says on the field when %s", async (_case, tag, message) => {
     serve({
       circles: [family],
-      refusal: { body: { _tag: "CircleNameTaken" }, status: 409 },
-    });
-    await renderPage();
-
-    await createCircle("family");
-
-    await expect
-      .element(dialog().getByText("You already have a Circle with this name."))
-      .toBeVisible();
-    await expect.element(nameField()).toHaveAttribute("aria-invalid", "true");
-  });
-
-  it("says on the field when the User holds 20 Circles", async () => {
-    serve({
-      circles: [family],
-      refusal: { body: { _tag: "CircleLimitReached" }, status: 409 },
+      refusal: { body: { _tag: tag }, status: 409 },
     });
     await renderPage();
 
     await createCircle("Neighbours");
 
-    await expect
-      .element(
-        dialog().getByText(
-          "You already have 20 Circles, the most you can own. Delete one to create another."
-        )
-      )
-      .toBeVisible();
+    await expect.element(dialog().getByText(message)).toBeVisible();
     await expect.element(nameField()).toHaveAttribute("aria-invalid", "true");
   });
 });
@@ -370,7 +303,7 @@ describe("deleting a Circle", () => {
     await expect.element(page.getByText("Family is deleted.")).toBeVisible();
     await expect.poll(rows).toStrictEqual(["Work1 Friend"]);
     expect(sent).toStrictEqual([
-      { body: null, method: "DELETE", path: `/api/circles/${FAMILY_ID}` },
+      { method: "DELETE", path: `/api/circles/${FAMILY_ID}` },
     ]);
   });
 

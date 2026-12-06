@@ -31,10 +31,6 @@ type Owner = (typeof ReservedGroup.Type)["owner"];
 
 type Reservation = typeof ReservedWish.Type;
 
-/**
- * The title of the Wish, a link when it has one, whether it is a Secret Wish,
- * and its price.
- */
 const Heading = ({ reservation }: { readonly reservation: Reservation }) => (
   <div className="flex items-baseline gap-2 text-sm">
     {reservation.url === null ? (
@@ -64,7 +60,6 @@ const Heading = ({ reservation }: { readonly reservation: Reservation }) => (
   </div>
 );
 
-/** The Wishlist the Wish is on. */
 const WishlistName = ({ name }: { readonly name: string }) => (
   <p className="text-muted-foreground flex items-start gap-1 text-xs break-words">
     <RiListUnordered aria-hidden className="mt-0.5 size-3 shrink-0" />
@@ -92,7 +87,6 @@ const Details = ({ reservation }: { readonly reservation: Reservation }) => (
   </>
 );
 
-/** An active Reservation: Edit comment and Cancel. */
 const ActiveItem = ({
   owner,
   reservation,
@@ -144,7 +138,6 @@ const ActiveItem = ({
   );
 };
 
-/** An archived Wish: why, and no action until the Owner restores it. */
 const ArchivedItem = ({
   reason,
   reservation,
@@ -160,7 +153,6 @@ const ArchivedItem = ({
   </li>
 );
 
-/** A deleted Wish or Wishlist, greyed out until I dismiss it. */
 const DeletedItem = ({
   reason,
   reservation,
@@ -171,7 +163,6 @@ const DeletedItem = ({
   const dismiss = useMutation(
     api.wishlists.dismissReservation.mutationOptions({
       ...toastingFailure(m.reserved_dismiss_failed),
-      // Done or not, the Reservation may have changed meanwhile.
       ...invalidateOnSettled(...RESERVATION_KEYS),
       onSuccess: () => {
         toast.success(m.reserved_dismissed_toast());
@@ -205,10 +196,6 @@ const DeletedItem = ({
   );
 };
 
-/**
- * One of my Reservations in Reserved: active, with Edit comment and Cancel;
- * archived, with the Owner's reason; deleted, greyed out with Dismiss.
- */
 export const ReservedItem = ({
   owner,
   reservation,

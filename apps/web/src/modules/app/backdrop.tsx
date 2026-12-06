@@ -2,7 +2,6 @@ import { GiftMark } from "@zenvie/brand/logo";
 
 import { WinterScenery } from "#/modules/easter-egg/christmas/winter-scenery.tsx";
 
-/** Where each gift sits, how big, and how it leans. */
 const GIFTS = [
   "top-1/12 left-1/12 text-5xl -rotate-12",
   "top-1/5 right-1/10 text-7xl rotate-12",
@@ -11,10 +10,7 @@ const GIFTS = [
   "bottom-1/12 left-1/4 text-6xl rotate-12",
 ] as const;
 
-/**
- * Gifts show from `sm` only: on a phone they would sit behind the fields. It
- * fills the nearest positioned ancestor, under its content (which `isolate`s it).
- */
+/** Gifts show from `sm` only: on a phone they would sit behind the fields. */
 export const Backdrop = () => (
   <div
     aria-hidden

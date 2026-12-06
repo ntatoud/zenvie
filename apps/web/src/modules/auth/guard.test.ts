@@ -13,7 +13,6 @@ const ada = {
   role: null,
 };
 
-/** The redirect the guard threw, or `undefined` when it let the request through. */
 const redirectOf = (
   guard: () => void
 ): ReturnType<typeof redirect> | undefined => {

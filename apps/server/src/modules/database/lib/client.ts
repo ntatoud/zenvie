@@ -14,7 +14,6 @@ type DatabaseSettings = Config.Success<typeof DatabaseEnv>;
 
 const POSTGRES_PROTOCOLS = new Set(["postgres:", "postgresql:"]);
 
-/** The URL with its password masked, safe to log. */
 const withoutPassword = (url: string): string => {
   const parsed = URL.parse(url);
 
@@ -93,7 +92,6 @@ const migratedDatabaseAt = (
  */
 export const Database = Layer.unwrap(DatabaseEnv.pipe(Effect.map(postgresAt)));
 
-/** The database of DATABASE_URL, migrated: for the build and the scripts. */
 export const MigratedDatabase = Layer.unwrap(
   DatabaseEnv.pipe(Effect.map(migratedDatabaseAt))
 );

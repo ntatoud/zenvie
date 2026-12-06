@@ -88,8 +88,66 @@ export default defineConfig({
     },
     {
       // A server module of src/modules is used through its index.ts only.
+      // A service's type comes from its make, not a copy written out above it.
       files: ["apps/server/src/**"],
-      rules: { "zenvie/module-boundaries": "error" },
+      rules: {
+        "zenvie/inferred-services": "error",
+        "zenvie/module-boundaries": "error",
+      },
+    },
+    {
+      // A server test builds its app with testApp, and never copies a helper.
+      files: ["apps/server/src/**/*.test.ts"],
+      rules: {
+        "zenvie/prefer-shared-helpers": [
+          "error",
+          {
+            calls: [
+              {
+                pattern: String.raw`^HttpRouter\.toWebHandler\(`,
+                use: "testApp",
+              },
+            ],
+            helpers: "apps/server/src/modules/testing/index.ts",
+          },
+        ],
+      },
+    },
+    {
+      // A web test answers the API with stubApi, and never copies a helper.
+      files: ["apps/web/src/**/*.test.ts", "apps/web/src/**/*.test.tsx"],
+      rules: {
+        "zenvie/prefer-shared-helpers": [
+          "error",
+          {
+            calls: [
+              { pattern: String.raw`^vi\.stubGlobal\("fetch"`, use: "stubApi" },
+              {
+                pattern: String.raw`^vi\.spyOn\(globalThis, "fetch"`,
+                use: "stubApi",
+              },
+            ],
+            helpers: "apps/web/src/lib/test-utils.tsx",
+          },
+        ],
+      },
+    },
+    {
+      // An endpoint declares its Permission and description with `documented`.
+      files: ["packages/contracts/src/**"],
+      rules: {
+        "zenvie/prefer-shared-helpers": [
+          "error",
+          {
+            calls: [
+              {
+                pattern: String.raw`\.annotate\(RequiredPermission`,
+                use: "documented(permission, description)",
+              },
+            ],
+          },
+        ],
+      },
     },
   ],
   rules: {

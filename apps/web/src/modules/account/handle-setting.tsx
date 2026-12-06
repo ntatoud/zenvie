@@ -6,7 +6,6 @@ import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import { AccountSetting } from "#/modules/account/account-setting.tsx";
 import { HandleDialog } from "#/modules/account/handle-dialog.tsx";
 
-/** The User's Handle, with Edit, which opens the form to change it. */
 export const HandleSetting = ({
   user,
   valueClassName,

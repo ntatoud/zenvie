@@ -1,4 +1,5 @@
 import { Context, Schema } from "effect";
+import { OpenApi } from "effect/http-api";
 
 /** A Role a User may hold, beside none. Admin is the only one (ADR 0003). */
 export const Role = Schema.Literal("admin");
@@ -41,12 +42,10 @@ export const DEFAULT_PERMISSIONS = [
   "notifications:delete",
 ] as const;
 
-/** What each Role adds to the default Permissions. */
 export const ROLE_PERMISSIONS = {
   admin: ["users:list", "feature-flags:update"],
 } as const satisfies Record<typeof Role.Type, readonly string[]>;
 
-/** The right to one kind of action on one kind of thing: `resource:action`. */
 export const Permission = Schema.Literals([
   ...DEFAULT_PERMISSIONS,
   ...ROLE_PERMISSIONS.admin,
@@ -67,10 +66,19 @@ export const permissionsOf = (
 
 /**
  * The Permission an endpoint behind `Authenticated` requires, declared with
- * `.annotate(RequiredPermission, "wishlists:read")`. Every such endpoint
- * declares exactly one; endpoints that need no Session declare none.
+ * `.annotateMerge(documented("wishlists:read", description))`. Every such
+ * endpoint declares exactly one; endpoints that need no Session declare none.
  */
 export class RequiredPermission extends Context.Service<
   RequiredPermission,
   typeof Permission.Type
 >()("@zenvie/contracts/auth/RequiredPermission") {}
+
+export const documented = (
+  permission: typeof Permission.Type,
+  description: string
+) =>
+  Context.merge(
+    Context.make(RequiredPermission, permission),
+    OpenApi.annotations({ description })
+  );

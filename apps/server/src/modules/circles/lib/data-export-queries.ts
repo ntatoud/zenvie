@@ -13,7 +13,6 @@ import {
 
 const CircleRow = Schema.Struct({ id: Schema.String, name: Schema.String });
 
-/** The queries of the Circles part of a Data export. */
 export const makeCircleExportQueries = Effect.gen(
   function* makeCircleExportQueries() {
     const execute = yield* executor;
@@ -51,7 +50,6 @@ export const makeCircleExportQueries = Effect.gen(
         ),
     });
 
-    /** The User's Circles by name, each with its members by Handle. */
     const circlesOf = Effect.fn("DataExport.circlesOf")(function* circlesOf(
       ownerId: string
     ) {

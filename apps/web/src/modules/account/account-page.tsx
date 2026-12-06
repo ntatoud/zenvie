@@ -23,11 +23,6 @@ import { AppVersion } from "#/modules/version/app-version.tsx";
 
 const valueClassName = "text-muted-foreground text-sm break-all";
 
-/**
- * Who is signed in (Profile), the Language and the Color mode (Preferences), Install the app, Send feedback and Admin
- * for an Admin, as a phone has no avatar menu (App), the Data export (Privacy & data), then Sign out and deleting
- * oneself apart, in red (Account), and the legal links next to the version of the deploy at the very bottom.
- */
 export const AccountPage = ({ user }: { readonly user: typeof User.Type }) => (
   <div className="flex flex-col gap-6">
     <PageHeader title={m.account_title()} />

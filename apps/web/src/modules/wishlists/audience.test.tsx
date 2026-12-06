@@ -1,19 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
 import { Schema } from "effect";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
 import { SetAudience } from "@zenvie/contracts/wishlists/audience";
 import { NewWishlist } from "@zenvie/contracts/wishlists/wishlist";
 
+import { bodies, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { MyWishlistsPage } from "#/modules/wishlists/my-wishlists-page.tsx";
 import { WishlistById } from "#/modules/wishlists/wishlist-by-id.tsx";
 
@@ -35,7 +27,6 @@ const ALEX = "0196f0c4-0000-7000-8000-0000000000f1";
 
 const SAM = "0196f0c4-0000-7000-8000-0000000000f2";
 
-/** Who is in Family, as the fake server knows it. */
 const FAMILY_FRIENDS = [ALEX, SAM];
 
 /** An Audience as the server reads it back: a Some counts its Friends once. */
@@ -81,11 +72,9 @@ const friends = [
 /**
  * Answers the API as a server holding one Wishlist, Birthday, of `audience`,
  * one Circle and two Friends would: a create or a PUT of the Audience changes
- * what the list reads back. Keeps the body of each create and each PUT.
+ * what the list reads back. Returns the requests other than reads.
  */
 const serve = (audience: AudienceJson | null) => {
-  const sent: (typeof NewWishlist.Type | typeof SetAudience.Type)[] = [];
-
   let wishlists =
     audience === null
       ? []
@@ -100,12 +89,9 @@ const serve = (audience: AudienceJson | null) => {
           },
         ];
 
-  const answer = async (request: Request) => {
-    const { pathname } = new URL(request.url);
-
-    if (request.method === "POST" && pathname === "/api/wishlists") {
-      const payload = decodeNewWishlist(await request.json());
-      sent.push(payload);
+  return stubApi(({ body, method, path }) => {
+    if (method === "POST" && path === "/api/wishlists") {
+      const payload = decodeNewWishlist(body);
 
       const created = {
         audience: readBack(payload.audience ?? { kind: "all-friends" }),
@@ -118,79 +104,46 @@ const serve = (audience: AudienceJson | null) => {
 
       wishlists = [...wishlists, created];
 
-      return Response.json(created, { status: 201 });
+      return { body: created, status: 201 };
     }
 
-    if (request.method === "PUT" && pathname.endsWith("/audience")) {
-      const payload = decodeSetAudience(await request.json());
-      sent.push(payload);
+    if (method === "PUT" && path.endsWith("/audience")) {
+      const payload = decodeSetAudience(body);
       wishlists = wishlists.map((wishlist) => ({
         ...wishlist,
         audience: readBack(payload.audience),
       }));
 
-      return Response.json(wishlists[0]);
+      return { body: wishlists[0], status: 200 };
     }
 
-    if (pathname === "/api/wishlists") {
-      return Response.json(
-        wishlists.map((wishlist) => ({
-          ...wishlist,
-          isPast: false,
-          wishCount: 0,
-        }))
-      );
+    if (path === "/api/circles") {
+      return { body: circles, status: 200 };
     }
 
-    if (pathname === "/api/circles") {
-      return Response.json(circles);
+    if (path === "/api/friends") {
+      return { body: friends, status: 200 };
     }
 
-    if (pathname === "/api/friends") {
-      return Response.json(friends);
-    }
-
-    return Response.json([]);
-  };
-
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
+    return {
+      body:
+        path === "/api/wishlists"
+          ? wishlists.map((wishlist) => ({
+              ...wishlist,
+              isPast: false,
+              wishCount: 0,
+            }))
+          : [],
+      status: 200,
+    };
   });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(
-      async (input, init) => await answer(new Request(input, init))
-    )
-  );
-
-  return sent;
 };
 
-const renderAt = async (path: string) => {
-  const root = createRootRoute();
-
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: [path] }),
-    routeTree: root.addChildren([
-      createRoute({
-        component: MyWishlistsPage,
-        getParentRoute: () => root,
-        path: "/",
-      }),
-      createRoute({
-        component: () => <WishlistById id={ID} />,
-        getParentRoute: () => root,
-        path: "/wishlists/$id",
-      }),
-    ]),
-  });
-
-  await render(
-    <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+const renderAt = async (at: string) =>
+  await renderRoutes(
+    { "/": MyWishlistsPage, "/wishlists/$id": () => <WishlistById id={ID} /> },
+    { at }
   );
-};
 
 const dialog = () => page.getByRole("dialog");
 
@@ -220,46 +173,37 @@ const openAudience = async () => {
 const shown = (text: string) => page.getByText(text, { exact: true });
 
 describe("the Audience of a new Wishlist", () => {
-  it("is All Friends when left alone", async () => {
+  it.each([
+    ["All Friends", async () => {}, { kind: "all-friends" }],
+    [
+      "Only me",
+      async () => {
+        await chooseAudience("Only me");
+      },
+      { kind: "only-me" },
+    ],
+    [
+      "Some",
+      async () => {
+        await chooseAudience("Some");
+        await tick("Family");
+        await tick("Sam");
+      },
+      { circleIds: [FAMILY], friendIds: [SAM], kind: "some" },
+    ],
+  ])("is %s", async (kind, choose, audience) => {
     const sent = serve(null);
 
     await renderAt("/");
     await fillCreate();
+    await choose();
     await expect
       .element(dialog().getByRole("combobox", { name: "Who sees it" }))
-      .toHaveTextContent("All Friends");
+      .toHaveTextContent(kind);
     await submitCreate();
 
     await expect.poll(() => sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({ audience: { kind: "all-friends" } });
-  });
-
-  it("is Only me when chosen", async () => {
-    const sent = serve(null);
-
-    await renderAt("/");
-    await fillCreate();
-    await chooseAudience("Only me");
-    await submitCreate();
-
-    await expect.poll(() => sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({ audience: { kind: "only-me" } });
-  });
-
-  it("is Some with the Circles and Friends ticked", async () => {
-    const sent = serve(null);
-
-    await renderAt("/");
-    await fillCreate();
-    await chooseAudience("Some");
-    await tick("Family");
-    await tick("Sam");
-    await submitCreate();
-
-    await expect.poll(() => sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({
-      audience: { circleIds: [FAMILY], friendIds: [SAM], kind: "some" },
-    });
+    expect(bodies(sent)[0]).toMatchObject({ audience });
   });
 
   it("lists each Circle with its count and each Friend with their Handle, as a Circle's Friends do", async () => {
@@ -322,7 +266,7 @@ describe("who sees a Wishlist of mine", () => {
     await dialog().getByRole("button", { name: "Save" }).click();
 
     await expect.element(shown("Only me")).toBeVisible();
-    expect(sent).toStrictEqual([{ audience: { kind: "only-me" } }]);
+    expect(bodies(sent)).toStrictEqual([{ audience: { kind: "only-me" } }]);
   });
 
   it("starts from the Some set, and saves what is ticked", async () => {
@@ -339,7 +283,7 @@ describe("who sees a Wishlist of mine", () => {
     await dialog().getByRole("button", { name: "Save" }).click();
 
     await expect.element(shown("2 Friends")).toBeVisible();
-    expect(sent).toStrictEqual([
+    expect(bodies(sent)).toStrictEqual([
       { audience: { circleIds: [FAMILY], friendIds: [], kind: "some" } },
     ]);
   });

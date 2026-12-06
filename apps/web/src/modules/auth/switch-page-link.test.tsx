@@ -13,7 +13,6 @@ import { render } from "vitest-browser-react";
 import { RedirectSearch, stripRedirectHome } from "#/modules/auth/redirect.ts";
 import { SwitchPageLink } from "#/modules/auth/switch-page-link.tsx";
 
-/** `/sign-in` and `/sign-up` as the app declares their search, with the link on `/sign-in`. */
 const renderSignIn = async (redirect: string) => {
   const rootRoute = createRootRoute();
 

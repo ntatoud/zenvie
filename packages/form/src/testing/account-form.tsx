@@ -37,7 +37,6 @@ function ignore(): void {
   // Listens to nothing: the tests that leave out `onChange` check the form, not its listeners.
 }
 
-/** `onChange` is a listener of the form's own, as `ToggleForm` passes one. */
 export function AccountForm({
   onChange = ignore,
   onSubmit,

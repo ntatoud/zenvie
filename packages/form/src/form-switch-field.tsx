@@ -13,7 +13,6 @@ const switchSize = {
   sm: "sm",
 } as const satisfies Record<Size, "default" | "sm">;
 
-/** A choice that is on or off, of a boolean field. */
 export function FormSwitchField(): ReactElement {
   const control = useFieldControl<boolean>();
   const { field, id, size, invalid, describedBy } = control;

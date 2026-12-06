@@ -19,7 +19,6 @@ const withoutSpaces = SchemaTransformation.transform<string, string>({
   encode: (text) => text,
 });
 
-/** A price as the Owner types it in `currency`, with a dot or a comma, read as minor units. */
 const PriceText = (currency: string) => {
   const digits = currencyFractionDigits(currency);
   const scale = minorUnitsPerMajor(currency);
@@ -66,10 +65,6 @@ const PriceText = (currency: string) => {
   );
 };
 
-/**
- * The form that adds or edits a Wish on a Wishlist in `currency`: every field
- * is text, and decodes to what the API takes, the price in minor units.
- */
 export const wishFormSchema = (currency: string) =>
   Schema.Struct({
     imageUrl: optionalText(WishUrl),
@@ -79,7 +74,6 @@ export const wishFormSchema = (currency: string) =>
     url: optionalText(WishUrl),
   });
 
-/** The fields of a Wish the form edits, an Owner's Wish or a Secret Wish. */
 export interface WishContent {
   readonly imageUrl: string | null;
   readonly note: string | null;
@@ -88,7 +82,6 @@ export interface WishContent {
   readonly url: string | null;
 }
 
-/** What the form starts from: empty to add a Wish, `wish` to edit it. */
 export const wishFormValues = (
   wish: WishContent | null,
   currency: string

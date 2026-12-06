@@ -1,59 +1,28 @@
 import { Effect, Layer, ManagedRuntime, Schema } from "effect";
-import { HttpRouter } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
 import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
-  apiRequest,
-  cookiesOf,
-  lazyWebHandler,
-  signUpRequest,
+  bodyOf,
+  callAs,
+  signUpNext,
+  statusOf,
+  testApp,
   TestDatabase,
-  TestEnv,
-  TestEmails,
 } from "#/modules/testing/index.ts";
-
-const decodeList = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(ListedWishlist))
-);
+import type { TestUser as Caller } from "#/modules/testing/index.ts";
 
 // One memo map: the handler and `database` share one PGlite database, so a
 // test can seed Wishlists with the dates and deletions create cannot set.
 const memoMap = Layer.makeMemoMapUnsafe();
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true, memoMap }
-  )
-);
+const handler = testApp(TestDatabase, { memoMap });
 
 const database = ManagedRuntime.make(TestDatabase, { memoMap });
 
-let users = 0;
-
-interface Caller {
-  readonly email: string;
-  readonly session: string;
-}
-
-const signUp = async (): Promise<Caller> => {
-  users += 1;
-  const email = `lister${users}@example.com`;
-
-  const response = await handler(
-    signUpRequest({
-      displayName: `Lister ${users}`,
-      email,
-      password: "correct horse battery",
-    })
-  );
-
-  return { email, session: cookiesOf(response) };
-};
+const signUp = async () => await signUpNext(handler, "lister");
 
 interface Seed {
   readonly name: string;
@@ -63,7 +32,6 @@ interface Seed {
   readonly deleted?: boolean;
 }
 
-/** Inserts a Wishlist of `caller` straight into the database. */
 const seed = async (caller: Caller, row: Seed): Promise<void> => {
   await database.runPromise(
     Effect.gen(function* seedWishlist() {
@@ -108,28 +76,22 @@ const seedWishes = async (
   );
 };
 
-const list = async (caller: Caller) => {
-  const response = await handler(
-    apiRequest("GET", "/wishlists", caller.session)
+const list = async (caller: Caller) =>
+  await bodyOf(
+    Schema.Array(ListedWishlist),
+    callAs(handler, caller, "GET", "/wishlists")
   );
-
-  expect(response.status).toBe(200);
-
-  return decodeList(await response.json());
-};
 
 const namesOf = (wishlists: readonly ListedWishlist[]) =>
   wishlists.map(({ name }) => name);
 
 const DAY_MS = 86_400_000;
 
-/** The UTC calendar date `days` from today. */
 const utcDate = (days: number): string =>
   new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10);
 
 describe("GET /api/wishlists", () => {
   afterAll(async () => {
-    await dispose();
     await database.dispose();
   });
 
@@ -262,8 +224,8 @@ describe("GET /api/wishlists", () => {
   });
 
   it("refuses a caller with no Session", async () => {
-    const response = await handler(apiRequest("GET", "/wishlists"));
-
-    expect(response.status).toBe(401);
+    await expect(
+      statusOf(callAs(handler, undefined, "GET", "/wishlists"))
+    ).resolves.toBe(401);
   });
 });

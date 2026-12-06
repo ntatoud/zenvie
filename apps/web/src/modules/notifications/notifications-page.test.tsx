@@ -1,19 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
 import type { Notification } from "@zenvie/contracts/notifications/notification";
-import { Toaster } from "@zenvie/ui/toast";
 
+import { calls, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { NotificationsPage } from "#/modules/notifications/notifications-page.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
@@ -62,7 +52,6 @@ const unread = (id: number) => ({
 
 const WISHLIST_ID = "0196f0c4-0000-7000-b000-000000000001";
 
-/** An unread Notification that `handle` shared the Wishlist `name`. */
 const sharedWishlist = (handle: string, name: string): NotificationJson => ({
   ...unread(9),
   kind: "shared-wishlist",
@@ -75,7 +64,6 @@ const sharedWishlist = (handle: string, name: string): NotificationJson => ({
   wishlist: { id: WISHLIST_ID, name },
 });
 
-/** An unread Notification that `reserver` reserved the reader's Secret Wish on @alice's Wishlist. */
 const secretWishReserved = (reserver: string): NotificationJson => ({
   ...unread(10),
   kind: "secret-wish-reserved",
@@ -90,41 +78,14 @@ const secretWishReserved = (reserver: string): NotificationJson => ({
   wishlistId: WISHLIST_ID,
 });
 
-interface Sent {
-  readonly method: string;
-  readonly path: string;
-}
-
 /**
  * Serves the list from `notifications` and answers every other request with
  * `status`, 204 unless told. Returns the requests other than reads.
  */
-const serve = (notifications: readonly NotificationJson[], status = 204) => {
-  const sent: Sent[] = [];
-
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
-  });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      await Promise.resolve();
-
-      const request = new Request(input, init);
-      const path = new URL(request.url).pathname;
-
-      if (request.method === "GET") {
-        return Response.json(notifications);
-      }
-
-      sent.push({ method: request.method, path });
-
-      return new Response(null, { status });
-    })
+const serve = (notifications: readonly NotificationJson[], status = 204) =>
+  stubApi(({ method }) =>
+    method === "GET" ? { body: notifications, status: 200 } : { status }
   );
-
-  return sent;
-};
 
 const PHONE = { height: 800, width: 390 };
 const DESKTOP = { height: 800, width: 1280 };
@@ -133,42 +94,15 @@ const DESKTOP = { height: 800, width: 1280 };
 const renderPage = async ({ width, height } = DESKTOP) => {
   await page.viewport(width, height);
 
-  const rootRoute = createRootRoute({ component: Outlet });
-
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ["/notifications"] }),
-    routeTree: rootRoute.addChildren([
-      createRoute({
-        component: NotificationsPage,
-        getParentRoute: () => rootRoute,
-        path: "/notifications",
-      }),
-      createRoute({
-        component: () => <h1>Friend page</h1>,
-        getParentRoute: () => rootRoute,
-        path: "/friends/$handle",
-      }),
-      createRoute({
-        component: () => <h1>Reserved page</h1>,
-        getParentRoute: () => rootRoute,
-        path: "/reserved",
-      }),
-      createRoute({
-        component: () => <h1>Wishlist page</h1>,
-        getParentRoute: () => rootRoute,
-        path: "/friends/$handle/$wishlistId",
-      }),
-    ]),
-  });
-
-  await render(
-    <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
-      <Toaster />
-    </QueryClientProvider>
+  return await renderRoutes(
+    {
+      "/friends/$handle": () => <h1>Friend page</h1>,
+      "/friends/$handle/$wishlistId": () => <h1>Wishlist page</h1>,
+      "/notifications": NotificationsPage,
+      "/reserved": () => <h1>Reserved page</h1>,
+    },
+    { at: "/notifications", toasts: true }
   );
-
-  return router;
 };
 
 const group = (name: string) => page.getByRole("region", { name });
@@ -263,29 +197,75 @@ describe("the Notifications page", () => {
     );
   });
 
-  it("marks a Reservation Notification read and opens Reserved", async () => {
-    const changed = {
-      ...unread(1),
-      kind: "wish-changed",
-      ownerName: "Alice",
-      wishTitle: "Lego",
-    } satisfies NotificationJson;
+  it.each([
+    [
+      "a Reservation Notification, and opens Reserved",
+      {
+        ...unread(1),
+        kind: "wish-changed",
+        ownerName: "Alice",
+        wishTitle: "Lego",
+      } satisfies NotificationJson,
+      "Lego",
+      "Reserved page",
+      "/reserved",
+    ],
+    [
+      "a new Friend, and opens the Friend's page",
+      newFriend("alice"),
+      "@alice",
+      "Friend page",
+      "/friends/alice",
+    ],
+    [
+      "a shared Wishlist, worded with its name, and opens it",
+      sharedWishlist("alice", "Birthday"),
+      "@alice shared a Wishlist with you: Birthday",
+      "Wishlist page",
+      `/friends/alice/${WISHLIST_ID}`,
+    ],
+    [
+      "a Secret Wish reserved, worded with its title, and opens its Wishlist",
+      secretWishReserved("bob"),
+      "@bob reserved your Secret Wish Concert tickets for @alice",
+      "Wishlist page",
+      `/friends/alice/${WISHLIST_ID}`,
+      async (row: ReturnType<typeof item>) => {
+        await expect
+          .element(row.getByRole("emphasis"))
+          .toHaveTextContent("Concert tickets");
+      },
+    ],
+  ])(
+    "marks %s",
+    async (
+      _case,
+      notification,
+      text,
+      heading,
+      pathname,
+      inspect = async () => {}
+    ) => {
+      const sent = serve([notification]);
+      const router = await renderPage();
 
-    const sent = serve([changed]);
-    const router = await renderPage();
+      const row = item(text);
+      await expect.element(row.getByText("Unread")).toBeInTheDocument();
+      await inspect(row);
 
-    await item("Lego").getByRole("link").click();
+      await row.getByRole("link").click();
 
-    await expect
-      .element(page.getByRole("heading", { name: "Reserved page" }))
-      .toBeVisible();
-    expect(router.state.location.pathname).toBe("/reserved");
-    await vi.waitFor(() => {
-      expect(sent).toStrictEqual([
-        { method: "POST", path: `/api/notifications/${changed.id}/read` },
-      ]);
-    });
-  });
+      await expect
+        .element(page.getByRole("heading", { name: heading }))
+        .toBeVisible();
+      expect(router.state.location.pathname).toBe(pathname);
+      await vi.waitFor(() => {
+        expect(calls(sent)).toStrictEqual([
+          `POST /api/notifications/${notification.id}/read`,
+        ]);
+      });
+    }
+  );
 
   it("groups them by age under headings, each saying how long ago", async () => {
     serve([
@@ -310,80 +290,6 @@ describe("the Notifications page", () => {
       .toBeInTheDocument();
   });
 
-  it("marks an unread one read and opens the Friend's page", async () => {
-    const sent = serve([newFriend("alice")]);
-    const router = await renderPage();
-
-    await item("@alice").getByRole("link").click();
-
-    await expect
-      .element(page.getByRole("heading", { name: "Friend page" }))
-      .toBeVisible();
-    expect(router.state.location.pathname).toBe("/friends/alice");
-    await vi.waitFor(() => {
-      expect(sent).toStrictEqual([
-        {
-          method: "POST",
-          path: `/api/notifications/${newFriend("alice").id}/read`,
-        },
-      ]);
-    });
-  });
-
-  it("words a shared Wishlist with its name, and opens it", async () => {
-    const sent = serve([sharedWishlist("alice", "Birthday")]);
-    const router = await renderPage();
-
-    const shared = item("@alice shared a Wishlist with you: Birthday");
-    await expect.element(shared.getByText("Unread")).toBeInTheDocument();
-    await shared.getByRole("link").click();
-
-    await expect
-      .element(page.getByRole("heading", { name: "Wishlist page" }))
-      .toBeVisible();
-    expect(router.state.location.pathname).toBe(
-      `/friends/alice/${WISHLIST_ID}`
-    );
-    await vi.waitFor(() => {
-      expect(sent).toStrictEqual([
-        {
-          method: "POST",
-          path: `/api/notifications/${unread(9).id}/read`,
-        },
-      ]);
-    });
-  });
-
-  it("words a Secret Wish reserved, marks it read and opens its Wishlist", async () => {
-    const sent = serve([secretWishReserved("bob")]);
-    const router = await renderPage();
-
-    const row = item(
-      "@bob reserved your Secret Wish Concert tickets for @alice"
-    );
-
-    await expect
-      .element(row.getByRole("emphasis"))
-      .toHaveTextContent("Concert tickets");
-
-    await row.getByRole("link").click();
-
-    await expect
-      .element(page.getByRole("heading", { name: "Wishlist page" }))
-      .toBeVisible();
-    expect(router.state.location.pathname).toBe(
-      `/friends/alice/${WISHLIST_ID}`
-    );
-    await vi.waitFor(() => {
-      expect(sent).toStrictEqual([
-        {
-          method: "POST",
-          path: `/api/notifications/${secretWishReserved("bob").id}/read`,
-        },
-      ]);
-    });
-  });
-
   it("marks nothing when opening a read one", async () => {
     const sent = serve([newFriend("bob", { read: true })]);
     await renderPage();
@@ -405,26 +311,8 @@ describe("the Notifications page", () => {
       .click();
 
     await vi.waitFor(() => {
-      expect(sent).toStrictEqual([
-        {
-          method: "DELETE",
-          path: `/api/notifications/${newFriend("alice").id}`,
-        },
-      ]);
-    });
-  });
-
-  it("marks all read, and deletes all read", async () => {
-    const sent = serve([newFriend("alice"), newFriend("bob", { read: true })]);
-    await renderPage();
-
-    await page.getByRole("button", { name: "Mark all read" }).click();
-    await page.getByRole("button", { name: "Delete all read" }).click();
-
-    await vi.waitFor(() => {
-      expect(sent).toStrictEqual([
-        { method: "POST", path: "/api/notifications/read-all" },
-        { method: "DELETE", path: "/api/notifications/read" },
+      expect(calls(sent)).toStrictEqual([
+        `DELETE /api/notifications/${newFriend("alice").id}`,
       ]);
     });
   });
@@ -442,20 +330,43 @@ describe("the Notifications page", () => {
       .toBeDisabled();
   });
 
-  it("offers Mark all read and Delete all read in a menu on a phone", async () => {
-    const sent = serve([newFriend("alice"), newFriend("bob", { read: true })]);
-    await renderPage(PHONE);
-
-    await page.getByRole("button", { name: "Notification actions" }).click();
-    await page.getByRole("menuitem", { name: "Mark all read" }).click();
-    await page.getByRole("button", { name: "Notification actions" }).click();
-    await page.getByRole("menuitem", { name: "Delete all read" }).click();
-
-    await vi.waitFor(() => {
-      expect(sent).toStrictEqual([
-        { method: "POST", path: "/api/notifications/read-all" },
-        { method: "DELETE", path: "/api/notifications/read" },
+  it.each([
+    [
+      "buttons",
+      DESKTOP,
+      async (name: string) => {
+        await page.getByRole("button", { name }).click();
+      },
+    ],
+    [
+      "a menu on a phone",
+      PHONE,
+      async (name: string) => {
+        await page
+          .getByRole("button", { name: "Notification actions" })
+          .click();
+        await page.getByRole("menuitem", { name }).click();
+      },
+    ],
+  ])(
+    "offers Mark all read and Delete all read in %s",
+    async (_case, size, press) => {
+      const sent = serve([
+        newFriend("alice"),
+        newFriend("bob", { read: true }),
       ]);
-    });
-  });
+
+      await renderPage(size);
+
+      await press("Mark all read");
+      await press("Delete all read");
+
+      await vi.waitFor(() => {
+        expect(calls(sent)).toStrictEqual([
+          "POST /api/notifications/read-all",
+          "DELETE /api/notifications/read",
+        ]);
+      });
+    }
+  );
 });

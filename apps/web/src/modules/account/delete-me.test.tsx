@@ -1,19 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
 import { Deferred, Effect } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
-import { Toaster } from "@zenvie/ui/toast";
-
+import { renderRoutes } from "#/lib/test-utils.tsx";
 import { DeleteMeSetting } from "#/modules/account/delete-me-setting.tsx";
 import {
   ADA_EXPORT,
@@ -23,35 +12,14 @@ import {
 
 vi.setConfig({ testTimeout: 15_000 });
 
-/** The setting at `/`, and the Sign-in page at `/sign-in`. */
-const renderSetting = async () => {
-  const root = createRootRoute({ component: Outlet });
-
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ["/"] }),
-    routeTree: root.addChildren([
-      createRoute({
-        component: () => <DeleteMeSetting handle="ada" />,
-        getParentRoute: () => root,
-        path: "/",
-      }),
-      createRoute({
-        component: () => <p>Sign-in page</p>,
-        getParentRoute: () => root,
-        path: "/sign-in",
-      }),
-    ]),
-  });
-
-  await render(
-    <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
-      <Toaster />
-    </QueryClientProvider>
+const renderSetting = async () =>
+  await renderRoutes(
+    {
+      "/": () => <DeleteMeSetting handle="ada" />,
+      "/sign-in": () => <p>Sign-in page</p>,
+    },
+    { toasts: true }
   );
-
-  return router;
-};
 
 const dialog = () => page.getByRole("dialog");
 
@@ -68,8 +36,8 @@ const open = async () => {
 };
 
 describe("deleting oneself, the dialog", () => {
-  it("says what will be lost before asking for the password", async () => {
-    serve();
+  it("says what will be lost, and how long backups keep the data, before asking for the password, and sends nothing without one", async () => {
+    const sent = serve();
     await renderSetting();
 
     await open();
@@ -95,13 +63,6 @@ describe("deleting oneself, the dialog", () => {
       .element(dialog().getByText("Your Handle @ada becomes free for anyone."))
       .toBeVisible();
     await expect.element(password()).toBeVisible();
-  });
-
-  it("says backups forget the data within 6 hours, with how they work", async () => {
-    serve();
-    await renderSetting();
-
-    await open();
 
     await expect
       .element(
@@ -116,13 +77,7 @@ describe("deleting oneself, the dialog", () => {
         "href",
         "https://neon.com/docs/postgres/backup-restore/history-window"
       );
-  });
 
-  it("sends nothing without a password", async () => {
-    const sent = serve();
-    await renderSetting();
-
-    await open();
     await confirm().click();
 
     await expect
@@ -190,26 +145,15 @@ describe("deleting oneself, the password", () => {
 });
 
 describe("deleting oneself, downloading one's data first", () => {
-  it("offers the download once a password is typed", async () => {
-    serve();
-    await renderSetting();
-
-    await open();
-
-    await expect.element(download()).toBeDisabled();
-
-    await password().fill("correct horse battery");
-
-    await expect.element(download()).toBeEnabled();
-  });
-
-  it("downloads with the typed password, and keeps the dialog open with nothing deleted", async () => {
+  it("offers the download once a password is typed, downloads with it, and keeps the dialog open with nothing deleted", async () => {
     const downloads = catchDownloads();
     const sent = serve({ body: ADA_EXPORT, status: 200 });
     const router = await renderSetting();
 
     await open();
+    await expect.element(download()).toBeDisabled();
     await password().fill("correct horse battery");
+    await expect.element(download()).toBeEnabled();
     await download().click();
 
     await expect

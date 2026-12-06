@@ -14,10 +14,8 @@ export const PageHeader = ({
   title,
 }: {
   readonly action?: ReactNode;
-  /** A `BackButton` to the page above. */
   readonly back?: ReactNode;
   readonly description?: ReactNode;
-  /** An image of what the page is about, such as a `UserMark`. */
   readonly mark?: ReactNode;
   readonly title: string;
 }) => (

@@ -47,7 +47,6 @@ const useRemoveFriend = (
   { displayName: name, handle }: NamedFriend,
   onRemoved: (() => Promise<void>) | undefined
 ) => {
-  // Removed, or already gone: either way they are no longer Friends.
   const settle = async ({ client }: { readonly client: QueryClient }) => {
     controller.close();
     toast.success(m.friends_removed({ name }));
@@ -159,11 +158,6 @@ const RemoveFriendBody = ({
   );
 };
 
-/**
- * Asks before ending the Friendship, saying which Reservations go with it.
- * Once removed, `onRemoved` runs before the Friend's Wishlist is forgotten:
- * a page showing it leaves first.
- */
 export const RemoveFriendDialog = ({
   controller,
   friend,

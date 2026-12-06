@@ -1,5 +1,5 @@
-import { Effect, Layer } from "effect";
-import { HttpRouter, HttpServer } from "effect/http";
+import { Effect, Layer, Schema } from "effect";
+import { HttpServer } from "effect/http";
 import {
   HttpApi,
   HttpApiBuilder,
@@ -7,114 +7,89 @@ import {
   HttpApiGroup,
   HttpApiSchema,
 } from "effect/http-api";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { FeatureOff } from "@zenvie/contracts/feature-flags/feature-flag";
 
 import { AppLayer } from "#/app.ts";
 import { FeatureFlags } from "#/modules/feature-flags/index.ts";
 import {
+  apiRequest,
+  bodyOf,
+  callAs,
   cookiesOf,
-  lazyWebHandler,
   SeededDatabase,
   signInRequest,
+  statusOf,
   TEST_APP_URL,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 
-const list = (): Request => new Request(`${TEST_APP_URL}/api/feature-flags`);
+const flagsWith = (christmas: boolean) => ({
+  "christmas-theme": christmas,
+  tour: false,
+});
 
-const set = (name: string, enabled: boolean, cookie?: string): Request => {
-  const headers = new Headers({ "content-type": "application/json" });
+const handler = testApp(SeededDatabase);
 
-  if (cookie !== undefined) {
-    headers.set("cookie", cookie);
-  }
+const list = async () =>
+  await callAs(handler, undefined, "GET", "/feature-flags");
 
-  return new Request(`${TEST_APP_URL}/api/feature-flags/${name}`, {
-    body: JSON.stringify({ enabled }),
-    headers,
-    method: "PUT",
-  });
-};
+const listed = async () =>
+  await bodyOf(Schema.Record(Schema.String, Schema.Boolean), list());
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([SeededDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const set = async (name: string, enabled: boolean, user?: { cookie: string }) =>
+  await callAs(handler, user, "PUT", `/feature-flags/${name}`, { enabled });
 
-const signedInAs = async (email: string): Promise<string> =>
-  cookiesOf(await handler(signInRequest({ email })));
+const signedInAs = async (email: string) => ({
+  cookie: cookiesOf(await handler(signInRequest({ email }))),
+});
 
 describe("/api/feature-flags", () => {
   it("answers every flag off to a visitor before an Admin turns one on", async () => {
-    const response = await handler(list());
+    const response = await list();
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toStrictEqual({
-      "christmas-theme": false,
-      tour: false,
-    });
+    await expect(response.json()).resolves.toStrictEqual(flagsWith(false));
   });
 
   it("turns a flag on and off for everyone, at once, when an Admin sets it", async () => {
     const admin = await signedInAs("admin@zenvie.dev");
 
-    const on = await handler(set("christmas-theme", true, admin));
+    const on = await set("christmas-theme", true, admin);
 
     expect(on.status).toBe(200);
-    await expect(on.json()).resolves.toStrictEqual({
-      "christmas-theme": true,
-      tour: false,
-    });
-    const afterOn = await handler(list());
-    await expect(afterOn.json()).resolves.toStrictEqual({
-      "christmas-theme": true,
-      tour: false,
-    });
+    await expect(on.json()).resolves.toStrictEqual(flagsWith(true));
+    await expect(listed()).resolves.toStrictEqual(flagsWith(true));
 
-    await handler(set("christmas-theme", false, admin));
+    await set("christmas-theme", false, admin);
 
-    const afterOff = await handler(list());
-    await expect(afterOff.json()).resolves.toStrictEqual({
-      "christmas-theme": false,
-      tour: false,
-    });
+    await expect(listed()).resolves.toStrictEqual(flagsWith(false));
   });
 });
 
 describe("/api/feature-flags, set by an Admin or not", () => {
-  afterAll(dispose);
-
   it("answers 400 to a name no flag has", async () => {
-    const response = await handler(
-      set("no-such-flag", true, await signedInAs("admin@zenvie.dev"))
-    );
+    const admin = await signedInAs("admin@zenvie.dev");
 
-    expect(response.status).toBe(400);
+    await expect(statusOf(set("no-such-flag", true, admin))).resolves.toBe(400);
   });
 
-  it("answers 403 Forbidden to a User without a Role who sets a flag", async () => {
-    const response = await handler(
-      set("christmas-theme", true, await signedInAs("user@zenvie.dev"))
-    );
+  it.each([
+    [
+      "403 Forbidden to a User without a Role who sets a flag",
+      403,
+      "Forbidden",
+      "user@zenvie.dev",
+    ],
+    ["401 SignedOut to a visitor who sets a flag", 401, "SignedOut", undefined],
+  ])("answers %s", async (_case, status, tag, email) => {
+    const user = email === undefined ? undefined : await signedInAs(email);
 
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toStrictEqual({
-      _tag: "Forbidden",
-    });
-  });
+    const response = await set("christmas-theme", true, user);
 
-  it("answers 401 SignedOut to a visitor who sets a flag", async () => {
-    const response = await handler(set("christmas-theme", true));
-
-    expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toStrictEqual({
-      _tag: "SignedOut",
-    });
+    expect(response.status).toBe(status);
+    await expect(response.json()).resolves.toStrictEqual({ _tag: tag });
   });
 });
 
@@ -145,34 +120,30 @@ const FlaggedRoutes = HttpApiBuilder.layer(FlaggedApi).pipe(
   Layer.provide(HttpServer.layerServices)
 );
 
-const christmas = (): Request =>
-  new Request(`${TEST_APP_URL}/api/test/christmas`);
+const christmas = () => new Request(`${TEST_APP_URL}/api/test/christmas`);
 
 describe("an endpoint behind a Feature flag", () => {
-  const flagged = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      Layer.mergeAll(AppLayer, FlaggedRoutes).pipe(
-        Layer.provide([SeededDatabase, TestEnv, TestEmails])
-      ),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(flagged.dispose);
+  const flagged = testApp(SeededDatabase, {
+    routes: Layer.mergeAll(AppLayer, FlaggedRoutes),
+  });
 
   it("answers 404 FeatureOff while its flag is off, and runs once it is on", async () => {
-    const off = await flagged.handler(christmas());
+    const off = await flagged(christmas());
 
     expect(off.status).toBe(404);
     await expect(off.json()).resolves.toStrictEqual({ _tag: "FeatureOff" });
 
     const admin = cookiesOf(
-      await flagged.handler(signInRequest({ email: "admin@zenvie.dev" }))
+      await flagged(signInRequest({ email: "admin@zenvie.dev" }))
     );
 
-    await flagged.handler(set("christmas-theme", true, admin));
+    await flagged(
+      apiRequest("PUT", "/feature-flags/christmas-theme", admin, {
+        enabled: true,
+      })
+    );
 
-    const on = await flagged.handler(christmas());
+    const on = await flagged(christmas());
 
     expect(on.status).toBe(204);
   });

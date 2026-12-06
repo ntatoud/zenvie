@@ -1,4 +1,3 @@
-/** The files of the PGlite data directories `global-setup.ts` saves. */
 export interface Templates {
   /** No migration applied: what `initdb` leaves. */
   readonly empty: string;

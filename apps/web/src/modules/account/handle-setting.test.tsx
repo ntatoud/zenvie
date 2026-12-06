@@ -1,7 +1,9 @@
 import { Schema } from "effect";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+import { bodies, stubApi } from "#/lib/test-utils.tsx";
+import type { Answer } from "#/lib/test-utils.tsx";
 import {
   ada,
   renderAccountPage,
@@ -11,32 +13,14 @@ const decodeChange = Schema.decodeUnknownSync(
   Schema.Struct({ handle: Schema.String })
 );
 
-/**
- * Answers the Handle endpoint as the server would, with `answer` for a
- * refusal, and keeps the bodies the page sent to it.
- */
-const serveHandle = (answer?: { status: number; body: object }) => {
-  const sent: unknown[] = [];
-
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
-  });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      const request = new Request(input, init);
-      const body = decodeChange(await request.json());
-
-      sent.push(body);
-
-      return answer === undefined
-        ? Response.json({ ...ada, handle: body.handle })
-        : Response.json(answer.body, { status: answer.status });
-    })
+const serveHandle = (answer?: Answer) =>
+  stubApi(
+    ({ body }) =>
+      answer ?? {
+        body: { ...ada, handle: decodeChange(body).handle },
+        status: 200,
+      }
   );
-
-  return sent;
-};
 
 const openHandleForm = async () => {
   await page.getByRole("button", { name: "Edit your Handle" }).click();
@@ -44,7 +28,6 @@ const openHandleForm = async () => {
   return page.getByRole("textbox", { name: "Handle" });
 };
 
-/** Opens the Handle's form, fills it with `handle` and submits. */
 const changeHandle = async (handle: string) => {
   const field = await openHandleForm();
   await field.fill(handle);
@@ -72,7 +55,7 @@ describe("the Account page, its Handle", () => {
 
     await expect.element(page.getByText("@ada_king")).toBeVisible();
     await expect.element(field).not.toBeInTheDocument();
-    expect(sent).toStrictEqual([{ handle: "ada_king" }]);
+    expect(bodies(sent)).toStrictEqual([{ handle: "ada_king" }]);
   });
 
   it("closes on Escape without sending anything", async () => {

@@ -3,10 +3,6 @@ import { m } from "@zenvie/i18n/messages";
 
 import { UserMark } from "#/modules/app/user-mark.tsx";
 
-/**
- * A Friend as an option of `field.Checkboxes`: their mark, their display name,
- * and their Handle under it. `value` is what the field holds for them.
- */
 export const friendOption = (
   { displayName, handle, id, pictureHash }: Friend,
   value: string

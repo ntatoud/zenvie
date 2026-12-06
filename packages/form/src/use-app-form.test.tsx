@@ -37,7 +37,6 @@ function ignore(): void {
   // Submits nowhere: the tests that leave out `onSubmit` check the form, not what it sends.
 }
 
-/** A form of one text value, its control and footer chosen by the test. */
 function ValueForm({
   schema,
   onSubmit = ignore,
@@ -585,7 +584,6 @@ describe("form.Root, a submit that failed", () => {
   });
 });
 
-/** A form with a dialog's footer. */
 function PlacedErrorsForm({
   onSubmit,
 }: Readonly<{ onSubmit: () => Promise<void> }>): ReactElement {
@@ -638,7 +636,6 @@ const emailTaken = (): (() => Promise<void>) =>
       new FieldRefusedError("email", "This email is already used.")
     );
 
-/** An account form whose submit refuses the email, filled in, with the refused email returned. */
 async function fillRefusedAccount(
   props: Readonly<{ onChange?: () => void }> = {}
 ): Promise<Locator> {

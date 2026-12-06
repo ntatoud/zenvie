@@ -17,7 +17,6 @@ import type { Locale } from "@zenvie/i18n/runtime";
 
 import { emailTheme } from "#/theme.ts";
 
-/** Who a Welcome email greets, and the app it sends them to. */
 export interface WelcomeEmailProps {
   readonly displayName: string;
   readonly handle: string;

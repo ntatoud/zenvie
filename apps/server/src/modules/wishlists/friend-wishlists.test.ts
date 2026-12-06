@@ -1,28 +1,21 @@
 import { Effect, Layer, ManagedRuntime, Schema } from "effect";
-import { HttpRouter } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { FriendWishlistList } from "@zenvie/contracts/wishlists/friend-wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
   signUpUser,
+  tagOf,
+  testApp,
   TestDatabase,
-  TestEnv,
-  TestEmails,
 } from "#/modules/testing/index.ts";
 import type { TestUser } from "#/modules/testing/index.ts";
 
 const decodeList = Schema.decodeUnknownSync(
   Schema.toCodecJson(FriendWishlistList)
-);
-
-const decodeTagged = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
 );
 
 const decodeId = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }));
@@ -33,7 +26,6 @@ const UNKNOWN_ID = "00000000-0000-7000-8000-000000000000";
 
 const DAY_MS = 86_400_000;
 
-/** Today, shifted by `days`, as `YYYY-MM-DD` in UTC. */
 const dayFromToday = (days: number) =>
   new Date(Date.now() + days * DAY_MS)
     .toISOString()
@@ -44,12 +36,7 @@ const memoMap = Layer.makeMemoMapUnsafe();
 
 const database = ManagedRuntime.make(TestDatabase, { memoMap });
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true, memoMap }
-  )
-);
+const handler = testApp(TestDatabase, { memoMap });
 
 /**
  * Inserts a live Wishlist of `ownerId` straight into the database: a row lets
@@ -98,12 +85,10 @@ const listOk = async (cookie: string, handle: string) => {
   return decodeList(await response.json());
 };
 
-/** The status and error tag of a read. */
 const answerTo = async (cookie: string, path: string) => {
   const response = await get(cookie, path);
-  const { _tag: tag } = decodeTagged(await response.json());
 
-  return { status: response.status, tag };
+  return { status: response.status, tag: await tagOf(response) };
 };
 
 const NOT_FOUND = { status: 404, tag: "FriendNotFound" };
@@ -244,7 +229,6 @@ describe("/api/friends/:handle/wishlists", () => {
 
 describe("/api/friends/:handle/wishlists/:id", () => {
   afterAll(async () => {
-    await dispose();
     await database.dispose();
   });
 

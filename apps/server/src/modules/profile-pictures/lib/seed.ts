@@ -8,11 +8,6 @@ const SEED_PICTURES = [
   "UklGRsoBAABXRUJQVlA4IL4BAADwFACdASoAAQABPp1Oo04lpCMiICgAsBOJaW7hcnXuR5uWdfz/d35AHf5D9m/T2yc6iwOjrOfXaVBHdjlVaBqpRBQWd67QIvgxtG8XphkzUl3TS3wBDu5Y2CdpZbMins5PO9u0+fLMAR9ozCm/3imxYzOfc3lMeZ1ybp5b1G3pgjzrNj1DVZ6i/olEeVwiUe67cMolxgBc1ytD54Q8BGWiBdNZ8iec2O82yiZozB4bAADl8lNyh2P/5uN/0O/32+wW2e62HBc87M3znu0v8y4LnqytCPUVCbkQfjugnA+0f6uo33R9A4Dn4WLCmQzcDDA1KVWLyDbB0afYuyF0wHIJw4SugTL7KUJr91mjMUkXf2n+XWzlHVuJraLZt5xf7Rzql/Ab8I/g4/fvw1XSze0lq9pEvdXTOuv4Orbu/PnSauLeneHbm7NIc6ciGwKRsK5HAtlxoi8hAoyLtdSsHagAHyg0YKYl/t7cIGxDL6fg/tZGnNxYACeZjbdOsHlJXKBheGywfH6IGMd9CbfvSVWFCLitfEmSCuWy96g88YsAvrCQwAZTTcGkYz/GzCVp3c5IAOWaO6yQtg1fqnkQAA==",
 ].map((base64) => Uint8Array.from(Buffer.from(base64, "base64")));
 
-/**
- * Gives each of `userIds` a Profile picture of its own, through the same
- * checks as an upload. Setting the same picture again keeps its hash, so it
- * can run again.
- */
 export const seedProfilePictures = (userIds: readonly string[]) =>
   Effect.gen(function* seedPictures() {
     const pictures = yield* ProfilePictures;

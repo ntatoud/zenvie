@@ -18,7 +18,6 @@ import {
 
 import { WishCardBody } from "#/modules/wishlists/wish-card-body.tsx";
 
-/** What a Wish card's menu does to its Wish: each opens the one dialog of the Wishes for it. */
 export interface WishActions {
   readonly archive: (wish: OwnedWish) => Promise<void>;
   readonly edit: (wish: OwnedWish) => Promise<void>;
@@ -73,7 +72,6 @@ const OpenLinkItem = ({ url }: { readonly url: string }) => (
   </>
 );
 
-/** A Wish of My Wishlist as a card: tapping it opens its actions: open its link, edit, archive, delete. */
 export const WishCard = ({
   actions,
   currency,

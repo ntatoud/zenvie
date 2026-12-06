@@ -30,7 +30,6 @@ import type { SecretWishTarget } from "#/modules/friends/secret-wish-dialog.tsx"
 
 type SecretWish = typeof FriendSecretWish.Type;
 
-/** Who added the Secret Wish, the caller named "you". */
 const AddedBy = ({ wish }: { readonly wish: SecretWish }) => (
   <span className="text-muted-foreground truncate text-xs">
     {wish.isMine
@@ -39,13 +38,11 @@ const AddedBy = ({ wish }: { readonly wish: SecretWish }) => (
   </span>
 );
 
-/** What the menu of a Secret Wish does to it: each opens the one dialog of the section for it. */
 interface SecretWishActions {
   readonly edit: (wish: SecretWish) => Promise<void>;
   readonly remove: (wish: SecretWish) => Promise<void>;
 }
 
-/** The menu of a Secret Wish I added: edit it, or delete it. */
 const MySecretWishMenu = ({
   actions,
   wish,
@@ -92,12 +89,6 @@ const MySecretWishMenu = ({
   </Menu>
 );
 
-/**
- * The Secret Wishes Friends added to a Friend's Wishlist, below its Owner's
- * Wishes: each with who added it and its Reservation, a menu to edit or
- * delete on mine, and a button to add one. One form and one question serve
- * every Secret Wish, told which by their payload.
- */
 export const SecretWishes = ({
   target,
   wishes,

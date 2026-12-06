@@ -25,7 +25,6 @@ export const useDeleteWish = (confirm: Confirm<OwnedWish>) => {
   };
 };
 
-/** The question `useDeleteWish` asks. */
 export const DeleteWishDialog = ({
   confirm,
 }: {

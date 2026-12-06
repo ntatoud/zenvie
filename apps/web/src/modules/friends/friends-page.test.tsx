@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import type { ErrorBody } from "#/lib/test-utils.tsx";
 import { FriendsPage } from "#/modules/friends/friends-page.tsx";
-import { ALICE, renderRoutes, stubApi } from "#/modules/friends/test-utils.tsx";
-import type { ErrorBody } from "#/modules/friends/test-utils.tsx";
+import { ALICE } from "#/modules/friends/test-utils.tsx";
 
 interface FriendJson {
   readonly displayName: string;
@@ -34,7 +35,6 @@ const profilePictureOf = (name: string) =>
     .element()
     .querySelector('img[src^="/api/"]');
 
-/** Answers every request with `body` and `status`. */
 const serve = (body: readonly FriendJson[] | ErrorBody, status = 200) =>
   stubApi(() => ({ body, status }));
 

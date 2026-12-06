@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+import { stubApi } from "#/lib/test-utils.tsx";
 import {
   ada,
   renderAccountPage,
@@ -8,57 +9,26 @@ import {
 
 const NEW_HASH = "5f2b9c0e1d3a4b6c7d8e9f0a1b2c3d4e";
 
-/** Ada, with a Profile picture. */
 const pictured = { ...ada, pictureHash: "0a1b2c3d4e5f60718293a4b5c6d7e8f9" };
 
-/** What the page sent to the picture endpoint. */
-interface Sent {
-  readonly method: string;
-  readonly contentType: string | null;
-  readonly body: Blob;
-}
-
-/**
- * Answers the picture endpoint with `status`, the new hash on a success, and
- * keeps what the page sent to it.
- */
-const servePicture = (status = 200) => {
-  const sent: Sent[] = [];
-  const passThrough = globalThis.fetch;
-
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
-  });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      const request = new Request(input, init);
-
-      // The WebP encoder's WebAssembly, fetched where the canvas encodes none.
-      if (!request.url.endsWith("/api/me/picture")) {
-        return await passThrough(input, init);
-      }
-
-      sent.push({
-        body: await request.blob(),
-        contentType: request.headers.get("content-type"),
-        method: request.method,
-      });
-
+// The WebP encoder fetches its WebAssembly where the canvas encodes none.
+const servePicture = (status = 200) =>
+  stubApi(
+    ({ method }) => {
       if (status !== 200) {
-        return new Response(null, { status });
+        return { status };
       }
 
-      return request.method === "DELETE"
-        ? new Response(null, { status: 204 })
-        : Response.json({ pictureHash: NEW_HASH });
-    })
+      return method === "DELETE"
+        ? { status: 204 }
+        : { body: { pictureHash: NEW_HASH }, status: 200 };
+    },
+    { passThrough: (path) => path !== "/api/me/picture" }
   );
 
-  return sent;
-};
+const blobOf = (upload?: { readonly body?: unknown }) =>
+  upload?.body instanceof Blob ? upload.body : new Blob();
 
-/** A `type` image of `width` by `height`, a photo standing in for the User's. */
 const photo = async (width: number, height: number, type = "image/png") => {
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext("2d");
@@ -75,7 +45,6 @@ const photo = async (width: number, height: number, type = "image/png") => {
   return new File([blob], "photo", { type });
 };
 
-/** A file of `bytes` bytes that says it is a PNG. */
 const heavy = (bytes: number) =>
   new File([new Uint8Array(bytes)], "heavy.png", { type: "image/png" });
 
@@ -92,7 +61,6 @@ const editMenu = () =>
 
 const confirmation = () => page.getByRole("alertdialog");
 
-/** Opens Edit, picks Remove, and waits for the question it asks. */
 const askToRemove = async () => {
   await editMenu().click();
   await page.getByRole("menuitem", { name: "Remove" }).click();
@@ -106,7 +74,6 @@ const confirmRemove = () =>
 
 const save = () => dialog().getByRole("button", { name: "Save" });
 
-/** Picks `file`, and waits for the crop dialog to know its crop. */
 const pickAndCrop = async (file: File) => {
   await pick(file);
   await expect
@@ -144,13 +111,13 @@ describe("the Account page, its Profile picture", () => {
       );
 
     const [upload] = sent;
-    const bitmap = await createImageBitmap(upload?.body ?? new Blob());
+    const bitmap = await createImageBitmap(blobOf(upload));
     expect({
       contentType: upload?.contentType,
       height: bitmap.height,
       method: upload?.method,
       sent: sent.length,
-      type: upload?.body.type,
+      type: blobOf(upload).type,
       width: bitmap.width,
     }).toStrictEqual({
       contentType: "image/webp",
@@ -181,9 +148,7 @@ describe("the Account page, its Profile picture", () => {
 
     const [upload] = sent;
 
-    const bytes = new Uint8Array(
-      await (upload?.body ?? new Blob()).arrayBuffer()
-    );
+    const bytes = new Uint8Array(await blobOf(upload).arrayBuffer());
 
     const bitmap = await createImageBitmap(
       new Blob([bytes], { type: "image/webp" })

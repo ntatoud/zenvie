@@ -1,74 +1,61 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { Friend, Invite, InviteLink } from "@zenvie/contracts/friends/friend";
 import { FriendWishlistList } from "@zenvie/contracts/wishlists/friend-wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
-  apiRequest,
   befriendUsers,
-  lazyWebHandler,
+  bodyOf,
+  callAs,
   setProfilePicture,
   signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { TestUser } from "#/modules/testing/index.ts";
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
-const decodeFriends = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(Friend))
-);
+const listedPictureHash = async (viewer: TestUser, friend: TestUser) => {
+  const friends = await bodyOf(
+    Schema.Array(Friend),
+    callAs(handler, viewer, "GET", "/friends")
+  );
 
-const decodeFriend = Schema.decodeUnknownSync(Schema.toCodecJson(Friend));
-
-const decodeFriendWishlists = Schema.decodeUnknownSync(
-  Schema.toCodecJson(FriendWishlistList)
-);
-
-const decodeInvite = Schema.decodeUnknownSync(Invite);
-const decodeInviteLink = Schema.decodeUnknownSync(InviteLink);
-
-/** The JSON of a GET of `path`, after checking it answered 200. */
-const read = async (path: string, cookie?: string) => {
-  const response = await handler(apiRequest("GET", path, cookie));
-  expect(response.status).toBe(200);
-
-  const body: unknown = await response.json();
-
-  return body;
+  return friends.find(({ id }) => id === friend.id)?.pictureHash;
 };
 
-const listedPictureHash = async (viewer: TestUser, friend: TestUser) =>
-  decodeFriends(await read("/friends", viewer.cookie)).find(
-    ({ id }) => id === friend.id
-  )?.pictureHash;
+const friendPictureHash = async (viewer: TestUser, friend: TestUser) => {
+  const read = await bodyOf(
+    Friend,
+    callAs(handler, viewer, "GET", `/friends/${friend.handle}`)
+  );
 
-const friendPictureHash = async (viewer: TestUser, friend: TestUser) =>
-  decodeFriend(await read(`/friends/${friend.handle}`, viewer.cookie))
-    .pictureHash;
+  return read.pictureHash;
+};
 
-const ownerPictureHash = async (viewer: TestUser, friend: TestUser) =>
-  decodeFriendWishlists(
-    await read(`/friends/${friend.handle}/wishlists`, viewer.cookie)
-  ).owner.pictureHash;
+const ownerPictureHash = async (viewer: TestUser, friend: TestUser) => {
+  const { owner } = await bodyOf(
+    FriendWishlistList,
+    callAs(handler, viewer, "GET", `/friends/${friend.handle}/wishlists`)
+  );
+
+  return owner.pictureHash;
+};
 
 /** The inviter's picture hash, read without a Session. */
 const inviterPictureHash = async (inviter: TestUser) => {
-  const { token } = decodeInviteLink(
-    await read("/friends/invite-link", inviter.cookie)
+  const { token } = await bodyOf(
+    InviteLink,
+    callAs(handler, inviter, "GET", "/friends/invite-link")
   );
 
-  return decodeInvite(await read(`/invites/${token}`)).inviter.pictureHash;
+  const invite = await bodyOf(
+    Invite,
+    callAs(handler, undefined, "GET", `/invites/${token}`)
+  );
+
+  return invite.inviter.pictureHash;
 };
 
 let pia: TestUser;
@@ -82,8 +69,6 @@ describe("Profile pictures of Friends and inviters", () => {
     piaHash = await setProfilePicture(handler, pia);
     await befriendUsers(handler, pia, noah);
   });
-
-  afterAll(dispose);
 
   it("lists each Friend with their picture's hash, null for none", async () => {
     await expect(listedPictureHash(noah, pia)).resolves.toBe(piaHash);

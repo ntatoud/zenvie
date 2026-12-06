@@ -61,11 +61,6 @@ const COMPONENTS = {
   ul: List,
 } satisfies MarkdownComponents;
 
-/**
- * A legal page: a way back, its title, the day it last changed, and its
- * text, one markdown file per Language. The text changes through a PR, with
- * `updatedOn`.
- */
 export const LegalDocument = ({
   sources,
   title,
@@ -73,11 +68,9 @@ export const LegalDocument = ({
 }: {
   readonly sources: Readonly<Record<Locale, string>>;
   readonly title: string;
-  /** `YYYY-MM-DD`. */
   readonly updatedOn: string;
 }) => (
   <article className="flex flex-col gap-2">
-    {/* Back where the reader came from (Sign-up, the Account page), else home. */}
     <BackButton label={m.legal_back()} to="/" withText />
     <PublicPageHeader
       description={m.legal_last_updated({ date: formatDay(updatedOn) })}

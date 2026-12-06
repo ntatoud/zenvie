@@ -8,7 +8,6 @@ import { AppUrl } from "#/env.ts";
 import { db } from "#/modules/database/index.ts";
 import { friendshipsWith } from "#/modules/friends/lib/queries.ts";
 
-/** The queries of the Friends part of a Data export: Friends, Invite link. */
 export const makeFriendExportQueries = Effect.gen(
   function* makeFriendExportQueries() {
     const execute = yield* executor;
@@ -37,7 +36,6 @@ export const makeFriendExportQueries = Effect.gen(
         ),
     });
 
-    /** The User's Invite link, as they copy it; null while they have none. */
     const inviteLinkOf = (id: string) =>
       Effect.all([inviteToken(id), AppUrl]).pipe(
         Effect.map(([{ inviteToken: token }, appUrl]) =>

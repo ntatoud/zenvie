@@ -8,10 +8,11 @@ import {
 } from "@tanstack/react-router";
 import { Schema } from "effect";
 import { StrictMode } from "react";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
+import { bodies, stubApi } from "#/lib/test-utils.tsx";
 import { stripRedirectHome } from "#/modules/auth/redirect.ts";
 import { SignUpPage } from "#/modules/auth/sign-up-page.tsx";
 import { SignUpSearch } from "#/modules/auth/sign-up-search.ts";
@@ -34,29 +35,6 @@ const answers = {
   handleAlreadyUsed: { body: { _tag: "HandleAlreadyUsed" }, status: 409 },
 } satisfies Record<Answer, { body: unknown; status: number }>;
 
-/** Answers every Sign-up with `answer`, and keeps the payloads it was sent. */
-const stubSignUp = (answer: Answer) => {
-  const sent: unknown[] = [];
-
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
-  });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      const request = new Request(input, init);
-      sent.push(await request.json());
-
-      return Response.json(answers[answer].body, {
-        status: answers[answer].status,
-      });
-    })
-  );
-
-  return sent;
-};
-
-/** `/sign-up` as the app declares it, and `/home` and `/welcome` to land on. */
 const renderSignUp = async ({
   answer = "created",
   landing,
@@ -66,7 +44,7 @@ const renderSignUp = async ({
   readonly landing?: string;
   readonly url?: string;
 } = {}) => {
-  const sent = stubSignUp(answer);
+  const sent = stubApi(() => answers[answer]);
   const rootRoute = createRootRoute();
 
   const signUp = createRoute({
@@ -268,7 +246,7 @@ describe("Sign-up, the suggested Handle", () => {
     await page.getByRole("button", { name: "Sign up" }).click();
 
     await expect.element(page.getByText("Home")).toBeVisible();
-    expect(sent).toStrictEqual([
+    expect(bodies(sent)).toStrictEqual([
       {
         displayName: "Ada Lovelace",
         email: "ada@example.com",
@@ -288,7 +266,7 @@ describe("Sign-up, its request", () => {
 
     await expect.element(page.getByText("Home")).toBeVisible();
     expect(router.state.location.pathname).toBe("/home");
-    expect(sent).toStrictEqual([
+    expect(bodies(sent)).toStrictEqual([
       {
         displayName: "Ada",
         email: "ada@example.com",

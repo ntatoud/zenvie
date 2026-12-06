@@ -24,7 +24,6 @@ const FriendPage = () => {
 /** The `head` of both routes: the same title. */
 const head = () => ({ meta: [{ title: `${friendsLabel} | Zenvie` }] });
 
-/** Friends, and a Friend's page whose `head` gives the same title. */
 const renderAt = async (path: string) => {
   const rootRoute = createRootRoute({
     component: () => (

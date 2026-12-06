@@ -18,7 +18,6 @@ export const migrations = Migrator.fromRecord({
 
 const runMigrations = Migrator.make({});
 
-/** Applies every pending migration on the SqlClient in context. */
 export const migrate = runMigrations({ loader: migrations }).pipe(
   Effect.asVoid
 );

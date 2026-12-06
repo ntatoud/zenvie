@@ -1,34 +1,25 @@
 import { Effect, Layer, ManagedRuntime, Schema } from "effect";
-import { HttpRouter } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { Circle } from "@zenvie/contracts/circles/circle";
 import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
+  statusOf,
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
-  signUpUser,
+  bodyOf,
+  createCircle,
+  signUpNext,
+  tagOf,
+  testApp,
   TestDatabase,
-  TestEnv,
-  TestEmails,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
-const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
-
 const decodeListed = Schema.decodeUnknownSync(
   Schema.toCodecJson(Schema.Array(ListedWishlist))
-);
-
-const decodeCircle = Schema.decodeUnknownSync(Schema.toCodecJson(Circle));
-
-const decodeTag = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
 );
 
 // One MemoMap: the app and `database` share one PGlite database, so a test
@@ -37,14 +28,8 @@ const memoMap = Layer.makeMemoMapUnsafe();
 
 const database = ManagedRuntime.make(TestDatabase, { memoMap });
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true, memoMap }
-  )
-);
+const handler = testApp(TestDatabase, { memoMap });
 
-/** Makes `wishlistId` a Some that names nobody, straight in the database. */
 const emptySome = async (wishlistId: string) => {
   await database.runPromise(
     Effect.gen(function* emptiesSome() {
@@ -87,25 +72,16 @@ const ok = async (req: Request, status = 200) => {
   return response;
 };
 
-let users = 0;
-
-const signUp = async () => {
-  users += 1;
-
-  return await signUpUser(handler, `audience_${users}`, `User ${users}`);
-};
+const signUp = async () => await signUpNext(handler, "audience");
 
 const befriend = async (inviter: TestUser, invitee: TestUser) => {
   await befriendUsers(handler, inviter, invitee);
 };
 
-const createCircle = async (owner: TestUser, name: string) => {
-  const response = await ok(
-    request("POST", "/circles", owner.cookie, { name }),
-    201
-  );
+const newCircleId = async (owner: TestUser, name: string) => {
+  const { id } = await createCircle(handler, owner, name);
 
-  return decodeCircle(await response.json()).id;
+  return id;
 };
 
 const create = async (owner: TestUser, audience?: ApiBody) => {
@@ -117,39 +93,27 @@ const create = async (owner: TestUser, audience?: ApiBody) => {
   return await handler(request("POST", "/wishlists", owner.cookie, body));
 };
 
-const createWishlist = async (owner: TestUser, audience?: ApiBody) => {
-  const response = await create(owner, audience);
-
-  expect(response.status).toBe(201);
-
-  return decodeWishlist(await response.json());
-};
+const newWishlist = async (owner: TestUser, audience?: ApiBody) =>
+  await bodyOf(Wishlist, create(owner, audience), 201);
 
 const setAudience = async (owner: TestUser, id: string, audience: ApiBody) =>
   await handler(
     request("PUT", `/wishlists/${id}/audience`, owner.cookie, { audience })
   );
 
-/** Sets the Audience of `id`, and returns the one the response carries. */
 const changeAudience = async (
   owner: TestUser,
   id: string,
   audience: ApiBody
 ) => {
-  const response = await setAudience(owner, id, audience);
+  const { audience: changed } = await bodyOf(
+    Wishlist,
+    setAudience(owner, id, audience)
+  );
 
-  expect(response.status).toBe(200);
-
-  return named(decodeWishlist(await response.json()).audience);
+  return named(changed);
 };
 
-const statusOf = async (response: Promise<Response>) => {
-  const { status } = await response;
-
-  return status;
-};
-
-/** The Audience of `id` as its Owner lists it. */
 const listed = async (owner: TestUser, id: string) => {
   const response = await ok(request("GET", "/wishlists", owner.cookie));
 
@@ -158,11 +122,9 @@ const listed = async (owner: TestUser, id: string) => {
   )?.audience;
 };
 
-/** Who the Audience of `id` names, as its Owner lists it. */
 const listedAudience = async (owner: TestUser, id: string) =>
   named(await listed(owner, id));
 
-/** How many Friends the Some of `id` lets in, as its Owner lists it. */
 const listedFriendCount = async (owner: TestUser, id: string) => {
   const audience = await listed(owner, id);
 
@@ -184,9 +146,6 @@ const addToCircle = async (
   );
 };
 
-const tagOf = async (response: Response) =>
-  decodeTag(await response.json())._tag;
-
 describe("the Audience of a Wishlist", () => {
   let owner: TestUser = { cookie: "", email: "", handle: "", id: "" };
   let friend: TestUser = { cookie: "", email: "", handle: "", id: "" };
@@ -202,13 +161,12 @@ describe("the Audience of a Wishlist", () => {
   });
 
   afterAll(async () => {
-    await dispose();
     await database.dispose();
   });
 
   describe("POST /api/wishlists", () => {
     it("shows a Wishlist to All Friends when the audience is left out", async () => {
-      const wishlist = await createWishlist(owner);
+      const wishlist = await newWishlist(owner);
 
       expect(named(wishlist.audience)).toStrictEqual(ALL_FRIENDS);
       await expect(listedAudience(owner, wishlist.id)).resolves.toStrictEqual(
@@ -217,18 +175,15 @@ describe("the Audience of a Wishlist", () => {
     });
 
     it("creates a Wishlist for Only me", async () => {
-      const wishlist = await createWishlist(owner, ONLY_ME);
+      const wishlist = await newWishlist(owner, ONLY_ME);
 
       expect(named(wishlist.audience)).toStrictEqual(ONLY_ME);
     });
 
     it("creates a Wishlist for Some of the caller's Circles and Friends", async () => {
-      const circleId = await createCircle(owner, "Family");
+      const circleId = await newCircleId(owner, "Family");
 
-      const wishlist = await createWishlist(
-        owner,
-        some([circleId], [friend.id])
-      );
+      const wishlist = await newWishlist(owner, some([circleId], [friend.id]));
 
       expect(named(wishlist.audience)).toStrictEqual(
         some([circleId], [friend.id])
@@ -245,7 +200,7 @@ describe("the Audience of a Wishlist", () => {
     });
 
     it("refuses another User's Circle with 404, creating nothing", async () => {
-      const theirs = await createCircle(stranger, "Theirs");
+      const theirs = await newCircleId(stranger, "Theirs");
       const before = await ok(request("GET", "/wishlists", owner.cookie));
       const count = decodeListed(await before.json()).length;
 
@@ -272,8 +227,8 @@ describe("the Audience of a Wishlist", () => {
     let circleId = "";
 
     beforeAll(async () => {
-      ({ id } = await createWishlist(owner));
-      circleId = await createCircle(owner, "Colleagues");
+      ({ id } = await newWishlist(owner));
+      circleId = await newCircleId(owner, "Colleagues");
     });
 
     it.each([
@@ -322,7 +277,7 @@ describe("the Audience of a Wishlist", () => {
 
     it("refuses another User's Circle with 404, changing nothing", async () => {
       await changeAudience(owner, id, ONLY_ME);
-      const theirs = await createCircle(stranger, "Not yours");
+      const theirs = await newCircleId(stranger, "Not yours");
 
       const circle = await setAudience(owner, id, some([theirs]));
 
@@ -345,7 +300,7 @@ describe("the Audience of a Wishlist", () => {
     });
 
     it("answers 404 for another User's Wishlist", async () => {
-      const theirs = await createWishlist(stranger);
+      const theirs = await newWishlist(stranger);
 
       const response = await setAudience(owner, theirs.id, ONLY_ME);
 
@@ -354,7 +309,7 @@ describe("the Audience of a Wishlist", () => {
     });
 
     it("answers 404 for a deleted Wishlist", async () => {
-      const deleted = await createWishlist(owner);
+      const deleted = await newWishlist(owner);
 
       await ok(
         request("DELETE", `/wishlists/${deleted.id}`, owner.cookie),
@@ -378,12 +333,12 @@ describe("the Audience of a Wishlist", () => {
       await befriend(alice, bob);
       await befriend(alice, carol);
 
-      const family = await createCircle(alice, "Family");
+      const family = await newCircleId(alice, "Family");
 
       await addToCircle(alice, family, bob);
       await addToCircle(alice, family, carol);
 
-      const wishlist = await createWishlist(
+      const wishlist = await newWishlist(
         alice,
         some([family], [bob.id, carol.id])
       );
@@ -401,22 +356,22 @@ describe("the Audience of a Wishlist", () => {
       await befriend(alice, bob);
       await befriend(alice, carol);
 
-      const family = await createCircle(alice, "Family");
-      const climbing = await createCircle(alice, "Climbing");
+      const family = await newCircleId(alice, "Family");
+      const climbing = await newCircleId(alice, "Climbing");
 
       await addToCircle(alice, family, bob);
       await addToCircle(alice, climbing, bob);
       await addToCircle(alice, climbing, carol);
 
-      const wishlist = await createWishlist(alice, some([family, climbing]));
+      const wishlist = await newWishlist(alice, some([family, climbing]));
 
       await expect(listedFriendCount(alice, wishlist.id)).resolves.toBe(2);
     });
 
     it("counts none for a Circle with nobody in it", async () => {
-      const empty = await createCircle(owner, "Empty");
+      const empty = await newCircleId(owner, "Empty");
 
-      const wishlist = await createWishlist(owner, some([empty]));
+      const wishlist = await newWishlist(owner, some([empty]));
 
       await expect(listedFriendCount(owner, wishlist.id)).resolves.toBe(0);
     });
@@ -424,10 +379,10 @@ describe("the Audience of a Wishlist", () => {
 
   describe("a Some left with nobody", () => {
     it("becomes Only me once its last Circle is deleted", async () => {
-      const kept = await createCircle(owner, "Kept");
-      const doomed = await createCircle(owner, "Doomed");
-      const alone = await createWishlist(owner, some([doomed]));
-      const shared = await createWishlist(owner, some([doomed, kept]));
+      const kept = await newCircleId(owner, "Kept");
+      const doomed = await newCircleId(owner, "Doomed");
+      const alone = await newWishlist(owner, some([doomed]));
+      const shared = await newWishlist(owner, some([doomed, kept]));
 
       await ok(request("DELETE", `/circles/${doomed}`, owner.cookie), 204);
 
@@ -449,8 +404,8 @@ describe("the Audience of a Wishlist", () => {
       await befriend(alice, bob);
       await befriend(alice, carol);
 
-      const alone = await createWishlist(alice, some([], [bob.id]));
-      const shared = await createWishlist(alice, some([], [bob.id, carol.id]));
+      const alone = await newWishlist(alice, some([], [bob.id]));
+      const shared = await newWishlist(alice, some([], [bob.id, carol.id]));
 
       // Bob ends it: the Friendship ends whichever Friend removes the other.
       await ok(request("DELETE", `/friends/${alice.handle}`, bob.cookie), 204);
@@ -464,7 +419,7 @@ describe("the Audience of a Wishlist", () => {
     });
 
     it("reads as Only me when two racing deletes left it naming nobody", async () => {
-      const wishlist = await createWishlist(owner, ONLY_ME);
+      const wishlist = await newWishlist(owner, ONLY_ME);
 
       await emptySome(wishlist.id);
 
@@ -474,15 +429,12 @@ describe("the Audience of a Wishlist", () => {
     });
 
     it("stays Some while one of its Circles is left", async () => {
-      const circleId = await createCircle(owner, "Still here");
+      const circleId = await newCircleId(owner, "Still here");
       const other = await signUp();
 
       await befriend(owner, other);
 
-      const wishlist = await createWishlist(
-        owner,
-        some([circleId], [other.id])
-      );
+      const wishlist = await newWishlist(owner, some([circleId], [other.id]));
 
       await ok(
         request("DELETE", `/friends/${other.handle}`, owner.cookie),

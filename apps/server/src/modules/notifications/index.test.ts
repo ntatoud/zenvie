@@ -1,5 +1,4 @@
 import { Effect, Layer, ManagedRuntime, Schema } from "effect";
-import { HttpRouter } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
@@ -8,60 +7,50 @@ import {
   UnreadCount,
 } from "@zenvie/contracts/notifications/notification";
 
-import { AppLayer } from "#/app.ts";
 import {
-  apiRequest as request,
+  addWish,
   befriendUsers,
-  lazyWebHandler,
-  signUpUser,
+  bodyOf,
+  callAs,
+  createCircle,
+  createWishlist,
+  signUpNext,
+  statusOf,
+  testApp,
   TestDatabase,
-  TestEnv,
-  TestEmails,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
-
-const decodeList = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(Notification))
-);
-
-const decodeCount = Schema.decodeUnknownSync(UnreadCount);
 
 // One memo map: the handler and `database` share one PGlite database, so a
 // test can age a Notification past its ninety days.
 const memoMap = Layer.makeMemoMapUnsafe();
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true, memoMap }
-  )
-);
+const handler = testApp(TestDatabase, { memoMap });
 
 const database = ManagedRuntime.make(TestDatabase, { memoMap });
 
-const disposeAll = async () => {
-  await dispose();
-  await database.dispose();
+/** A call that must succeed. */
+const call = async (
+  user: TestUser,
+  method: "DELETE" | "GET" | "POST" | "PUT",
+  path: string,
+  body?: ApiBody
+) => {
+  const response = await callAs(handler, user, method, path, body);
+  expect(response.status).toBeLessThan(300);
+
+  return response;
 };
 
-let users = 0;
-
-/** A new User, their Handle unique to the file. */
-const signUp = async (name: string): Promise<TestUser> => {
-  users += 1;
-
-  return await signUpUser(handler, `${name}_${users}`, name);
-};
+const signUp = async (name: string) => await signUpNext(handler, name, name);
 
 /** `user`'s Notifications, newest first. */
-const notificationsOf = async (user: TestUser) => {
-  const response = await handler(request("GET", "/notifications", user.cookie));
-  expect(response.status).toBe(200);
+const notificationsOf = async (user: TestUser) =>
+  await bodyOf(
+    Schema.Array(Notification),
+    callAs(handler, user, "GET", "/notifications")
+  );
 
-  return decodeList(await response.json());
-};
-
-/** The Handle of the User a new Friend or a Secret Wish reserved is about. */
 const friendHandle = (notification: typeof Notification.Type) => {
   if (notification.kind === "new-friend") {
     return notification.friend.handle;
@@ -72,7 +61,6 @@ const friendHandle = (notification: typeof Notification.Type) => {
     : null;
 };
 
-/** `user`'s Notifications, each as its kind, the Handle it is about and whether it is read. */
 const summariesOf = async (user: TestUser) => {
   const notifications = await notificationsOf(user);
 
@@ -84,27 +72,23 @@ const summariesOf = async (user: TestUser) => {
 };
 
 const unreadCountOf = async (user: TestUser) => {
-  const response = await handler(
-    request("GET", "/notifications/unread-count", user.cookie)
+  const { count } = await bodyOf(
+    UnreadCount,
+    callAs(handler, user, "GET", "/notifications/unread-count")
   );
 
-  expect(response.status).toBe(200);
-
-  return decodeCount(await response.json()).count;
+  return count;
 };
 
 const unfriend = async (user: TestUser, friend: TestUser) => {
-  const response = await handler(
-    request("DELETE", `/friends/${friend.handle}`, user.cookie)
-  );
-
-  expect(response.status).toBe(204);
+  await expect(
+    statusOf(callAs(handler, user, "DELETE", `/friends/${friend.handle}`))
+  ).resolves.toBe(204);
 };
 
 const markRead = async (user: TestUser, id: string) =>
-  await handler(request("POST", `/notifications/${id}/read`, user.cookie));
+  await callAs(handler, user, "POST", `/notifications/${id}/read`);
 
-/** Two new Users, `bob` having accepted `alice`'s Invite link. */
 const newFriends = async () => {
   const alice = await signUp("alice");
   const bob = await signUp("bob");
@@ -113,7 +97,6 @@ const newFriends = async () => {
   return { alice, bob };
 };
 
-/** Moves every Notification of `user` back `days` days. */
 const age = async (user: TestUser, days: number) => {
   await database.runPromise(
     Effect.gen(function* ageNotifications() {
@@ -187,30 +170,7 @@ describe("/api/notifications, a new Friend", () => {
   });
 });
 
-const call = async (
-  user: TestUser,
-  method: "DELETE" | "POST" | "PUT",
-  path: string,
-  body?: ApiBody
-) => {
-  const response = await handler(request(method, path, user.cookie, body));
-  expect(response.status).toBeLessThan(300);
-
-  return response;
-};
-
-const decodeId = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }));
-
-/** A new Wishlist of `owner`, seen by All Friends. */
-const wishlistOf = async (owner: TestUser) => {
-  const response = await call(owner, "POST", "/wishlists", {
-    audience: { kind: "all-friends" },
-    currency: "EUR",
-    name: "Birthday",
-  });
-
-  return decodeId(await response.json()).id;
-};
+const IdOnly = Schema.Struct({ id: Schema.String });
 
 /** A Secret Wish `adder` adds, unreserved unless `reserve`, to `owner`'s Wishlist. */
 const secretWishOf = async (
@@ -219,27 +179,30 @@ const secretWishOf = async (
   wishlistId: string,
   reserve = false
 ) => {
-  const response = await call(
-    adder,
-    "POST",
-    `/friends/${owner.handle}/wishlists/${wishlistId}/secret-wishes`,
-    {
-      imageUrl: null,
-      note: null,
-      price: null,
-      reserve,
-      title: "Concert tickets",
-      url: null,
-    }
+  const { id } = await bodyOf(
+    IdOnly,
+    call(
+      adder,
+      "POST",
+      `/friends/${owner.handle}/wishlists/${wishlistId}/secret-wishes`,
+      {
+        imageUrl: null,
+        note: null,
+        price: null,
+        reserve,
+        title: "Concert tickets",
+        url: null,
+      }
+    ),
+    201
   );
 
-  return decodeId(await response.json()).id;
+  return id;
 };
 
 const reserve = async (user: TestUser, wishId: string) =>
   await call(user, "POST", `/wishes/${wishId}/reservation`, { comment: null });
 
-/** `user`'s Secret Wish reserved Notifications. */
 const reservedOf = async (user: TestUser) => {
   const notifications = await notificationsOf(user);
 
@@ -259,7 +222,11 @@ const secretWish = async () => {
   const reserver = await signUp("carol");
   await befriendUsers(handler, owner, adder);
   await befriendUsers(handler, owner, reserver);
-  const wishlistId = await wishlistOf(owner);
+
+  const { id: wishlistId } = await createWishlist(handler, owner, {
+    audience: { kind: "all-friends" },
+  });
+
   const wishId = await secretWishOf(adder, owner, wishlistId);
   await call(adder, "POST", "/notifications/read-all");
   await call(adder, "DELETE", "/notifications/read");
@@ -311,20 +278,11 @@ describe("/api/notifications, a Secret Wish reserved", () => {
   it("leaves none for a Wish of the Owner's own", async () => {
     const { adder, owner, reserver, wishlistId } = await secretWish();
 
-    const response = await call(
-      owner,
-      "POST",
-      `/wishlists/${wishlistId}/wishes`,
-      {
-        imageUrl: null,
-        note: null,
-        price: null,
-        title: "Scarf",
-        url: null,
-      }
-    );
+    const scarf = await addWish(handler, owner, wishlistId, {
+      title: "Scarf",
+    });
 
-    await reserve(reserver, decodeId(await response.json()).id);
+    await reserve(reserver, scarf.id);
 
     await expect(reservedOf(adder)).resolves.toStrictEqual([]);
   });
@@ -357,8 +315,7 @@ describe("/api/notifications, a Secret Wish reserved", () => {
 
   it("reaches a creator who sees the Wishlist through a Circle", async () => {
     const { adder, owner, reserver, wishId, wishlistId } = await secretWish();
-    const circle = await call(owner, "POST", "/circles", { name: "Family" });
-    const circleId = decodeId(await circle.json()).id;
+    const { id: circleId } = await createCircle(handler, owner, "Family");
     await call(owner, "PUT", `/circles/${circleId}/friends/${adder.handle}`);
     await call(owner, "PUT", `/circles/${circleId}/friends/${reserver.handle}`);
     await call(owner, "PUT", `/wishlists/${wishlistId}/audience`, {
@@ -437,8 +394,11 @@ describe("/api/notifications, reading and deleting", () => {
     await befriendUsers(handler, alice, await signUp("bob"));
     await befriendUsers(handler, alice, await signUp("carol"));
 
-    const response = await handler(
-      request("POST", "/notifications/read-all", alice.cookie)
+    const response = await callAs(
+      handler,
+      alice,
+      "POST",
+      "/notifications/read-all"
     );
 
     expect(response.status).toBe(204);
@@ -450,11 +410,12 @@ describe("/api/notifications, reading and deleting", () => {
     const [notification] = await notificationsOf(alice);
     const path = `/notifications/${notification?.id}`;
 
-    const deleted = await handler(request("DELETE", path, alice.cookie));
-    const again = await handler(request("DELETE", path, alice.cookie));
-
-    expect(deleted.status).toBe(204);
-    expect(again.status).toBe(404);
+    await expect(
+      statusOf(callAs(handler, alice, "DELETE", path))
+    ).resolves.toBe(204);
+    await expect(
+      statusOf(callAs(handler, alice, "DELETE", path))
+    ).resolves.toBe(404);
     await expect(notificationsOf(alice)).resolves.toStrictEqual([]);
   });
 
@@ -467,8 +428,11 @@ describe("/api/notifications, reading and deleting", () => {
     await markRead(alice, read?.id ?? "");
     await befriendUsers(handler, alice, carol);
 
-    const response = await handler(
-      request("DELETE", "/notifications/read", alice.cookie)
+    const response = await callAs(
+      handler,
+      alice,
+      "DELETE",
+      "/notifications/read"
     );
 
     expect(response.status).toBe(204);
@@ -486,14 +450,16 @@ describe("/api/notifications, reading and deleting", () => {
   });
 
   it("answers 401 without a Session", async () => {
-    const response = await handler(request("GET", "/notifications"));
-
-    expect(response.status).toBe(401);
+    await expect(
+      statusOf(callAs(handler, undefined, "GET", "/notifications"))
+    ).resolves.toBe(401);
   });
 });
 
 describe("/api/notifications, hiding", () => {
-  afterAll(disposeAll);
+  afterAll(async () => {
+    await database.dispose();
+  });
 
   it("hides one about a Friend no longer a Friend, from the list and the count", async () => {
     const { alice, bob } = await newFriends();

@@ -90,7 +90,6 @@ const FriendsSkeleton = () => (
   </ListSkeleton>
 );
 
-/** The User's Friends; tapping one opens their Wishlist, its menu removes them. */
 export const FriendsList = () => (
   <ListQueryStates
     empty={<NoFriends />}

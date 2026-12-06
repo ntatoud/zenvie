@@ -65,7 +65,6 @@ function DrawerContent<Payload = unknown>({
   "className" | "children" | "render"
 > & {
   className?: string | undefined;
-  /** A function gets the content's state, such as the `payload` the drawer opened with. */
   children?: ReactNode | ((state: DrawerContentState<Payload>) => ReactNode);
   size?: "default" | "tall" | undefined;
 }): ReactElement {

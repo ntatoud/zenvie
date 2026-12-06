@@ -23,7 +23,6 @@ type EndpointRequest = HttpApiEndpoint.ClientRequest<
   "decoded-only"
 >;
 
-/** At runtime an endpoint takes the request its schemas describe, or nothing. */
 type RuntimeInput = EndpointRequest | undefined;
 
 type RuntimeCall = (input: RuntimeInput) => Effect.Effect<unknown, unknown>;

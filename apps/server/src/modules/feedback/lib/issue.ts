@@ -4,7 +4,6 @@ import type {
   FeedbackKind,
 } from "@zenvie/contracts/feedback/feedback";
 
-/** The issue a Feedback files on GitHub. */
 export interface FeedbackIssue {
   readonly body: string;
   readonly labels: readonly string[];
@@ -13,7 +12,6 @@ export interface FeedbackIssue {
 
 const TITLE_MAX_LENGTH = 60;
 
-// A cut past this keeps its last word whole; nearer the start, it cuts it.
 const TITLE_MIN_CUT = 40;
 
 const ELLIPSIS = "…";
@@ -31,10 +29,6 @@ const DISPLAYS: Record<typeof FeedbackContext.Type.display, string> = {
   tab: "Browser tab",
 };
 
-/**
- * The text on one line, cut to 60 characters on a word boundary. Counts
- * graphemes, so a cut never splits an emoji.
- */
 const titleOf = (text: string) => {
   const characters = Array.from(
     graphemes.segment(text.replaceAll(/\s+/gu, " ").trim()),
@@ -65,11 +59,6 @@ const contextOf = (context: typeof FeedbackContext.Type) =>
     `- Display: ${DISPLAYS[context.display]}`,
   ].join("\n");
 
-/**
- * The issue a Feedback files: titled by the start of its text, its body the
- * text and where it was sent from, with no `@mention` left to notify anyone.
- * Nothing in it identifies the User.
- */
 export const feedbackIssue = ({
   context,
   kind,

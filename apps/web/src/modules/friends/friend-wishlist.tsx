@@ -28,7 +28,6 @@ import { NotSharedWithAll } from "#/modules/friends/not-shared-with-all.tsx";
 import { SecretWishes } from "#/modules/friends/secret-wishes.tsx";
 import { WishCardsSkeleton } from "#/modules/wishlists/wish-cards-skeleton.tsx";
 
-/** A titled section of Wishes; with none, `empty` in their place. */
 const WishesSection = ({
   currency,
   empty,

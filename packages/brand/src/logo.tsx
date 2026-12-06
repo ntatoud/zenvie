@@ -97,7 +97,6 @@ export const Logo = ({
   className,
   giftColors,
 }: {
-  /** The app's name, from the message catalog, which screen readers say. */
   readonly label: string;
   readonly className?: string | undefined;
   /** Fills for the gift that replace the theme's: see `LIGHT_GIFT_COLORS`. */

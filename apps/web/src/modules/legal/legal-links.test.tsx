@@ -1,46 +1,21 @@
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
-import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
-import { getLocale, overwriteGetLocale } from "@zenvie/i18n/runtime";
-
+import { inFrench, renderRoutes } from "#/lib/test-utils.tsx";
 import { PublicLayout } from "#/modules/auth/public-layout.tsx";
 import { PreferencesProvider } from "#/modules/preferences/preferences-provider.tsx";
 
-const englishLocale = getLocale;
-
-const inFrench = () => {
-  overwriteGetLocale(() => "fr");
-  onTestFinished(() => {
-    overwriteGetLocale(englishLocale);
-  });
-};
-
 /** A page with no app around it (Sign-in, Sign-up, an Invite link). */
-const renderPublicPage = async () => {
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ["/"] }),
-    routeTree: createRootRoute({
-      component: () => (
+const renderPublicPage = async () =>
+  await renderRoutes({
+    "/": () => (
+      <PreferencesProvider>
         <PublicLayout>
           <p>A form</p>
         </PublicLayout>
-      ),
-    }),
+      </PreferencesProvider>
+    ),
   });
-
-  await render(
-    <PreferencesProvider>
-      <RouterProvider router={router} />
-    </PreferencesProvider>
-  );
-};
 
 describe("the legal links under a page with no app around it", () => {
   it("link the Legal notice and the Privacy policy", async () => {

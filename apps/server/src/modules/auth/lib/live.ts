@@ -10,7 +10,6 @@ import {
   SessionClaimsLive,
 } from "#/modules/auth/lib/users.ts";
 
-/** Node's crypto, password hashing (Argon2id) bounded by one admission queue. */
 const CryptoLive = Layer.merge(NodeCrypto.layer, Password.KdfAdmission.layer());
 
 const StorageLive = Persistence.layer.pipe(
@@ -18,7 +17,6 @@ const StorageLive = Persistence.layer.pipe(
   Layer.provideMerge(Persistence.Config.layer(storage))
 );
 
-/** yielded's Auth service on the SqlClient in context. */
 export const AuthLive = AppAuth.layer.pipe(
   Layer.provide([SessionClaimsLive, NewPasswordLive]),
   Layer.provide(NotOfferedLive),

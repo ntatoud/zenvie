@@ -1,44 +1,22 @@
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
-import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
-import { getLocale, overwriteGetLocale } from "@zenvie/i18n/runtime";
-
+import { inFrench, renderRoutes } from "#/lib/test-utils.tsx";
 import { LegalPage } from "#/modules/legal/legal-page.tsx";
 import { PrivacyPage } from "#/modules/legal/privacy-page.tsx";
 import { PreferencesProvider } from "#/modules/preferences/preferences-provider.tsx";
 
-const englishLocale = getLocale;
-
-const inFrench = () => {
-  overwriteGetLocale(() => "fr");
-  onTestFinished(() => {
-    overwriteGetLocale(englishLocale);
+const renderPage = async (Component = LegalPage) =>
+  await renderRoutes({
+    "/": () => (
+      <PreferencesProvider>
+        <Component />
+      </PreferencesProvider>
+    ),
   });
-};
-
-/** A page alone, under a router for the logo's link and the Preferences for the Language switcher. */
-const renderPage = async (component = LegalPage) => {
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ["/"] }),
-    routeTree: createRootRoute({ component }),
-  });
-
-  return await render(
-    <PreferencesProvider>
-      <RouterProvider router={router} />
-    </PreferencesProvider>
-  );
-};
 
 describe("the Legal notice", () => {
-  it("names the host, the database and where they run, in English", async () => {
+  it("names the host, the database, where they run and the law that lets the publisher stay anonymous, in English", async () => {
     await renderPage();
 
     await expect
@@ -50,6 +28,9 @@ describe("the Legal notice", () => {
     await expect
       .element(page.getByText(/^Last updated: \w{3} \d{1,2}, \d{4}$/u))
       .toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: /law No\. 2004-575/u }))
+      .toHaveAttribute("href", expect.stringContaining("legifrance.gouv.fr"));
   });
 
   it("is written in French for a French reader", async () => {
@@ -65,14 +46,6 @@ describe("the Legal notice", () => {
     await expect
       .element(page.getByText(/^Dernière mise à jour : \d{1,2} \S+ \d{4}$/u))
       .toBeVisible();
-  });
-
-  it("states the publisher stays anonymous under the law that allows it", async () => {
-    await renderPage();
-
-    await expect
-      .element(page.getByRole("link", { name: /law No\. 2004-575/u }))
-      .toHaveAttribute("href", expect.stringContaining("legifrance.gouv.fr"));
   });
 });
 
@@ -108,7 +81,7 @@ describe("the legal pages, their footer", () => {
 });
 
 describe("the Privacy policy", () => {
-  it("gives a section per item GDPR art. 13 asks for, in English", async () => {
+  it("gives a section per item GDPR art. 13 asks for, in English, naming the Data export and deletion as the way to exercise the rights", async () => {
     await renderPage(PrivacyPage);
 
     await expect
@@ -135,6 +108,8 @@ describe("the Privacy policy", () => {
           .toBeVisible();
       })
     );
+    await expect.element(page.getByText(/Download my data/u)).toBeVisible();
+    await expect.element(page.getByText(/Delete my account/u)).toBeVisible();
   });
 
   it("is written in French for a French reader", async () => {
@@ -152,13 +127,6 @@ describe("the Privacy policy", () => {
     await expect
       .element(page.getByRole("heading", { level: 2, name: "Vos droits" }))
       .toBeVisible();
-  });
-
-  it("names the Data export and deletion as the way to exercise the rights", async () => {
-    await renderPage(PrivacyPage);
-
-    await expect.element(page.getByText(/Download my data/u)).toBeVisible();
-    await expect.element(page.getByText(/Delete my account/u)).toBeVisible();
   });
 
   it("links the CNIL's complaint form and GitHub's privacy statement", async () => {

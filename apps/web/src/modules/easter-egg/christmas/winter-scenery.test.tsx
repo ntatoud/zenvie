@@ -11,7 +11,6 @@ import { render } from "vitest-browser-react";
 import { SnowfallLayer } from "#/modules/easter-egg/christmas/snowfall-layer.tsx";
 import { WinterScenery } from "#/modules/easter-egg/christmas/winter-scenery.tsx";
 
-/** The snow of a page, under a root that reads the Christmas theme's flag as `christmas`. */
 const renderWinter = async (christmas: boolean) => {
   const rootRoute = createRootRoute({
     beforeLoad: () => ({ featureFlags: { "christmas-theme": christmas } }),

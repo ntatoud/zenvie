@@ -1,23 +1,12 @@
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
+import { renderRoutes } from "#/lib/test-utils.tsx";
 import { PrivacyNotice } from "#/modules/auth/privacy-notice.tsx";
 
 describe(PrivacyNotice, () => {
   it("says signing up accepts the Privacy policy, linked", async () => {
-    const router = createRouter({
-      history: createMemoryHistory({ initialEntries: ["/"] }),
-      routeTree: createRootRoute({ component: PrivacyNotice }),
-    });
-
-    await render(<RouterProvider router={router} />);
+    await renderRoutes({ "/": PrivacyNotice });
 
     await expect
       .element(

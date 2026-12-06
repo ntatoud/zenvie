@@ -9,35 +9,36 @@ import { makeSmtpSend } from "#/modules/emails/lib/smtp.ts";
 // stuck one barely delays the answer to the request that sends it.
 const SEND_TIMEOUT = Duration.fromInputUnsafe("5 seconds");
 
+const makeEmails = Effect.gen(function* makeEmails() {
+  const transport = Option.match(yield* Smtp, {
+    onNone: () => (email: Email) => Effect.logInfo("Email not sent", email),
+    onSome: makeSmtpSend,
+  });
+
+  return {
+    send: (email: Email) =>
+      transport(email).pipe(
+        Effect.timeoutOrElse({
+          duration: SEND_TIMEOUT,
+          orElse: () =>
+            Effect.fail(
+              new EmailNotSent({ cause: new Error("SMTP timed out") })
+            ),
+        })
+      ),
+  };
+});
+
 /**
  * Outside SMTP environments (a Deploy Preview), emails are only logged. A
  * caller awaits `send`, never forks it: Netlify may freeze the function once
  * it has answered.
  */
-export class Emails extends Context.Service<
-  Emails,
-  { readonly send: (email: Email) => Effect.Effect<void, EmailNotSent> }
->()("@zenvie/server/emails/Emails") {
-  static readonly layer = Layer.effect(
-    Emails,
-    Effect.gen(function* layer() {
-      const transport = Option.match(yield* Smtp, {
-        onNone: () => (email: Email) => Effect.logInfo("Email not sent", email),
-        onSome: makeSmtpSend,
-      });
-
-      return Emails.of({
-        send: (email) =>
-          transport(email).pipe(
-            Effect.timeoutOrElse({
-              duration: SEND_TIMEOUT,
-              orElse: () =>
-                Effect.fail(
-                  new EmailNotSent({ cause: new Error("SMTP timed out") })
-                ),
-            })
-          ),
-      });
-    })
-  );
+export class Emails extends Context.Service<Emails>()(
+  "@zenvie/server/emails/Emails",
+  {
+    make: makeEmails,
+  }
+) {
+  static readonly layer = Layer.effect(Emails, makeEmails);
 }

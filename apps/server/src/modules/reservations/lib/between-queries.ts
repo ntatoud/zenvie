@@ -12,10 +12,6 @@ const Pair = Schema.Struct({
   secondUserId: Schema.String,
 });
 
-/**
- * The Reservations `reserverId` holds on Wishes of `ownerId`'s Wishlists,
- * deleted and archived ones included.
- */
 const reservationsAcross = (reserverId: string, ownerId: string) =>
   reservationsOnWishlists()
     .where("reservations.userId", "=", reserverId)
@@ -35,13 +31,11 @@ export const makeReservationsBetweenQueries = Effect.gen(
       execute: ({ ownerId, userId }) =>
         execute(
           reservationsAcross(userId, ownerId).select(
-            // `count` is a bigint, which drivers answer as a string.
             sql<number>`count(*)::int`.as("count")
           )
         ),
     });
 
-    // Both ways: the Reservations of each on the other's Wishes.
     const deleteBetween = SqlSchema.void({
       Request: Pair,
       execute: ({ firstUserId, secondUserId }) =>
@@ -70,7 +64,6 @@ export const makeReservationsBetweenQueries = Effect.gen(
     });
 
     return {
-      /** How many Reservations `userId` holds on Wishes of `ownerId`. */
       countReservations: (userId: string, ownerId: string) =>
         countAcross({ ownerId, userId }).pipe(
           Effect.map(({ count }) => count),

@@ -1,67 +1,38 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
-import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
-
-import { AppLayer } from "#/app.ts";
 import {
+  addWish,
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
+  callAs,
+  createWishlist,
+  refusalOf,
   reservationSeenBy,
   signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  statusOf,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
-
-const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
-
-const decodeWish = Schema.decodeUnknownSync(Schema.toCodecJson(OwnedWish));
-
-const decodeTagged = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
-);
 
 /** A Wish id no Wish has. */
 const UNKNOWN_WISH = "0190a4c4-0000-7000-8000-000000000000";
 
-/** The status and error tag of an answer. */
-const refusal = async (response: Response) => {
-  const { _tag: tag } = decodeTagged(await response.json());
-
-  return { status: response.status, tag };
-};
-
-const wish = (title: string) => ({
+const wish = (title: string, fields: Partial<ApiBody> = {}) => ({
   imageUrl: null,
   note: null,
   price: null,
   title,
   url: null,
+  ...fields,
 });
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 const signUp = async (displayName: string) =>
   await signUpUser(handler, displayName.toLowerCase(), displayName);
 
-const addWish = async (cookie: string, wishlistId: string, title: string) => {
-  const response = await handler(
-    request("POST", `/wishlists/${wishlistId}/wishes`, cookie, wish(title))
-  );
-
-  expect(response.status).toBe(201);
-
-  const { id } = decodeWish(await response.json());
+const newWishId = async (cookie: string, wishlistId: string, title: string) => {
+  const { id } = await addWish(handler, { cookie }, wishlistId, { title });
 
   return id;
 };
@@ -88,11 +59,11 @@ const reserve = async (
 ) => await reservation("POST", user, wishId, comment);
 
 const archive = async (wishId: string, reason: string) => {
-  const response = await handler(
-    request("POST", `/wishes/${wishId}/archive`, alice.cookie, { reason })
-  );
-
-  expect(response.status).toBe(200);
+  await expect(
+    statusOf(
+      callAs(handler, alice, "POST", `/wishes/${wishId}/archive`, { reason })
+    )
+  ).resolves.toBe(200);
 };
 
 let alice: TestUser;
@@ -110,21 +81,14 @@ const setUp = async () => {
   await befriendUsers(handler, alice, bob);
   await befriendUsers(handler, carol, alice);
 
-  const created = await handler(
-    request("POST", "/wishlists", alice.cookie, {
-      currency: "EUR",
-      name: "Birthday",
-    })
-  );
-
-  ({ id: wishlistId } = decodeWishlist(await created.json()));
+  ({ id: wishlistId } = await createWishlist(handler, alice));
 };
 
 describe("/api/wishes/:id/reservation", () => {
   beforeAll(setUp);
 
   it("reserves a Friend's Wish with a trimmed comment, which every Friend then sees", async () => {
-    const bike = await addWish(alice.cookie, wishlistId, "A bike");
+    const bike = await newWishId(alice.cookie, wishlistId, "A bike");
 
     const response = await reserve(bob, bike, "  Split with Sam  ");
 
@@ -153,7 +117,7 @@ describe("/api/wishes/:id/reservation", () => {
   });
 
   it("keeps no comment for a blank one, and refuses one over 500 characters", async () => {
-    const book = await addWish(alice.cookie, wishlistId, "A book");
+    const book = await newWishId(alice.cookie, wishlistId, "A book");
     const tooLong = await reserve(bob, book, "a".repeat(501));
 
     expect(tooLong.status).toBe(400);
@@ -174,7 +138,7 @@ describe("/api/wishes/:id/reservation", () => {
 
 describe("/api/wishes/:id/reservation, racing and repeating", () => {
   it("lets one of two Friends reserving at once through, and refuses the other", async () => {
-    const lamp = await addWish(alice.cookie, wishlistId, "A lamp");
+    const lamp = await newWishId(alice.cookie, wishlistId, "A lamp");
 
     const answers = await Promise.all([
       reserve(bob, lamp),
@@ -190,30 +154,32 @@ describe("/api/wishes/:id/reservation, racing and repeating", () => {
     const refused = answers.find(({ status }) => status === 409);
 
     expect(refused).toBeDefined();
-    await expect(refusal(refused ?? Response.error())).resolves.toStrictEqual({
-      status: 409,
-      tag: "WishAlreadyReserved",
-    });
+    await expect(refusalOf(refused ?? Response.error())).resolves.toStrictEqual(
+      {
+        status: 409,
+        tag: "WishAlreadyReserved",
+      }
+    );
   });
 
   it("refuses a second Reservation, even by the same Friend", async () => {
-    const pen = await addWish(alice.cookie, wishlistId, "A pen");
+    const pen = await newWishId(alice.cookie, wishlistId, "A pen");
     await reserve(bob, pen);
 
-    await expect(refusal(await reserve(bob, pen))).resolves.toStrictEqual({
+    await expect(refusalOf(await reserve(bob, pen))).resolves.toStrictEqual({
       status: 409,
       tag: "WishAlreadyReserved",
     });
-    await expect(refusal(await reserve(carol, pen))).resolves.toStrictEqual({
+    await expect(refusalOf(await reserve(carol, pen))).resolves.toStrictEqual({
       status: 409,
       tag: "WishAlreadyReserved",
     });
   });
 
   it("refuses the Owner reserving their own Wish", async () => {
-    const mug = await addWish(alice.cookie, wishlistId, "A mug");
+    const mug = await newWishId(alice.cookie, wishlistId, "A mug");
 
-    await expect(refusal(await reserve(alice, mug))).resolves.toStrictEqual({
+    await expect(refusalOf(await reserve(alice, mug))).resolves.toStrictEqual({
       status: 403,
       tag: "OwnWish",
     });
@@ -222,8 +188,8 @@ describe("/api/wishes/:id/reservation, racing and repeating", () => {
 
 describe("/api/wishes/:id/reservation, who may reserve", () => {
   it("answers 404 to a TestUser who is not the Owner's Friend, and for an unknown or deleted Wish", async () => {
-    const cup = await addWish(alice.cookie, wishlistId, "A cup");
-    const gone = await addWish(alice.cookie, wishlistId, "Gone");
+    const cup = await newWishId(alice.cookie, wishlistId, "A cup");
+    const gone = await newWishId(alice.cookie, wishlistId, "Gone");
 
     const deleted = await handler(
       request("DELETE", `/wishes/${gone}`, alice.cookie)
@@ -233,38 +199,38 @@ describe("/api/wishes/:id/reservation, who may reserve", () => {
 
     const notFound = { status: 404, tag: "WishNotFound" };
 
-    await expect(refusal(await reserve(dave, cup))).resolves.toStrictEqual(
+    await expect(refusalOf(await reserve(dave, cup))).resolves.toStrictEqual(
       notFound
     );
     await expect(
-      refusal(await reserve(bob, UNKNOWN_WISH))
+      refusalOf(await reserve(bob, UNKNOWN_WISH))
     ).resolves.toStrictEqual(notFound);
-    await expect(refusal(await reserve(bob, gone))).resolves.toStrictEqual(
+    await expect(refusalOf(await reserve(bob, gone))).resolves.toStrictEqual(
       notFound
     );
   });
 
   it("refuses reserving an archived Wish, and cancelling a Reservation of one", async () => {
-    const kite = await addWish(alice.cookie, wishlistId, "A kite");
-    const ball = await addWish(alice.cookie, wishlistId, "A ball");
+    const kite = await newWishId(alice.cookie, wishlistId, "A kite");
+    const ball = await newWishId(alice.cookie, wishlistId, "A ball");
     await reserve(bob, ball);
 
     await Promise.all([archive(kite, "Received"), archive(ball, "Received")]);
 
     const archivedWish = { status: 409, tag: "WishArchived" };
 
-    await expect(refusal(await reserve(carol, kite))).resolves.toStrictEqual(
+    await expect(refusalOf(await reserve(carol, kite))).resolves.toStrictEqual(
       archivedWish
     );
     await expect(
-      refusal(await reservation("DELETE", bob, ball))
+      refusalOf(await reservation("DELETE", bob, ball))
     ).resolves.toStrictEqual(archivedWish);
   });
 });
 
 describe("/api/wishes/:id/reservation, editing the comment", () => {
   it("lets the author edit their comment, and clear it", async () => {
-    const hat = await addWish(alice.cookie, wishlistId, "A hat");
+    const hat = await newWishId(alice.cookie, wishlistId, "A hat");
     await reserve(bob, hat, "Red");
 
     const edited = await reservation("PUT", bob, hat, " Blue ");
@@ -289,14 +255,14 @@ describe("/api/wishes/:id/reservation, editing the comment", () => {
   });
 
   it("refuses an edit of the comment by anyone but the author", async () => {
-    const cap = await addWish(alice.cookie, wishlistId, "A cap");
+    const cap = await newWishId(alice.cookie, wishlistId, "A cap");
     await reserve(bob, cap, "Red");
 
     await expect(
-      refusal(await reservation("PUT", carol, cap, "Mine now"))
+      refusalOf(await reservation("PUT", carol, cap, "Mine now"))
     ).resolves.toStrictEqual({ status: 404, tag: "ReservationNotFound" });
     await expect(
-      refusal(await reservation("PUT", alice, cap, "Peek"))
+      refusalOf(await reservation("PUT", alice, cap, "Peek"))
     ).resolves.toStrictEqual({ status: 404, tag: "WishNotFound" });
     await expect(
       reservationSeenBy(handler, carol, alice.handle, cap)
@@ -308,11 +274,11 @@ describe("/api/wishes/:id/reservation, editing the comment", () => {
 
 describe("/api/wishes/:id/reservation, cancelling", () => {
   it("lets only the author cancel, which makes the Wish available again", async () => {
-    const tent = await addWish(alice.cookie, wishlistId, "A tent");
+    const tent = await newWishId(alice.cookie, wishlistId, "A tent");
     await reserve(bob, tent);
 
     await expect(
-      refusal(await reservation("DELETE", carol, tent))
+      refusalOf(await reservation("DELETE", carol, tent))
     ).resolves.toStrictEqual({ status: 404, tag: "ReservationNotFound" });
 
     const cancelled = await reservation("DELETE", bob, tent);
@@ -322,7 +288,7 @@ describe("/api/wishes/:id/reservation, cancelling", () => {
       reservationSeenBy(handler, carol, alice.handle, tent)
     ).resolves.toBeNull();
     await expect(
-      refusal(await reservation("DELETE", bob, tent))
+      refusalOf(await reservation("DELETE", bob, tent))
     ).resolves.toStrictEqual({ status: 404, tag: "ReservationNotFound" });
 
     const again = await reserve(carol, tent);
@@ -343,8 +309,8 @@ describe("/api/wishes/:id/reservation, cancelling", () => {
 
 describe("/api/wishes/:id/reservation, the Owner's answers", () => {
   it("leaves every answer the Owner gets unchanged by a Reservation", async () => {
-    const scarf = await addWish(alice.cookie, wishlistId, "A scarf");
-    const gloves = await addWish(alice.cookie, wishlistId, "Gloves");
+    const scarf = await newWishId(alice.cookie, wishlistId, "A scarf");
+    const gloves = await newWishId(alice.cookie, wishlistId, "Gloves");
     await archive(gloves, "AlreadyHave");
 
     const ownerReads = async () =>
@@ -369,10 +335,8 @@ describe("/api/wishes/:id/reservation, the Owner's answers", () => {
 });
 
 describe("/api/wishes/:id/reservation, the Owner's writes", () => {
-  afterAll(dispose);
-
   it("answers the Owner's writes of a reserved Wish with no trace of its Reservation", async () => {
-    const socks = await addWish(alice.cookie, wishlistId, "Socks");
+    const socks = await newWishId(alice.cookie, wishlistId, "Socks");
     await reserve(bob, socks, "Secret");
 
     /** The body of the Owner's write, which must succeed. */
