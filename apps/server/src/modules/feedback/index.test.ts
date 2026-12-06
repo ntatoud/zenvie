@@ -6,14 +6,15 @@ import { FEEDBACK_LIMIT } from "@zenvie/contracts/feedback/feedback";
 
 import { AppLayer } from "#/app.ts";
 import {
-  apiRequest as request,
+  callAs,
   feedbackBody,
   lazyWebHandler,
   sendFeedbackTimes,
-  signUpUser,
+  signUpNext,
+  statusOf,
   TestDatabase,
-  TestEnv,
   TestEmails,
+  TestEnv,
 } from "#/modules/testing/index.ts";
 import type { TestUser as User } from "#/modules/testing/index.ts";
 
@@ -71,21 +72,13 @@ const DAY = Duration.hours(24);
 
 const PAST_THE_DAY = Duration.sum(DAY, Duration.seconds(1));
 
-let users = 0;
+const signUp = async () => await signUpNext(handler, "feedback_user");
 
-const signUp = async (): Promise<User> => {
-  users += 1;
+const sendFeedback = async (user: User | undefined, body = feedbackBody()) =>
+  await callAs(handler, user, "POST", "/feedback", body);
 
-  return await signUpUser(handler, `feedback_user_${users}`);
-};
-
-const statusOf = async (user: User | undefined, body = feedbackBody()) => {
-  const response = await handler(
-    request("POST", "/feedback", user?.cookie, body)
-  );
-
-  return response.status;
-};
+const statusOfSend = async (user: User | undefined, body = feedbackBody()) =>
+  await statusOf(sendFeedback(user, body));
 
 const ACCEPTED_TO_LIMIT = Array.from({ length: FEEDBACK_LIMIT }, () => 200);
 
@@ -119,21 +112,19 @@ describe("feedback", () => {
     it("accepts a Feedback from a signed-in User", async () => {
       const user = await signUp();
 
-      await expect(statusOf(user)).resolves.toBe(200);
+      await expect(statusOfSend(user)).resolves.toBe(200);
     });
 
     it("answers no issue URL outside production, where it only logs", async () => {
       const user = await signUp();
 
-      const response = await handler(
-        request("POST", "/feedback", user.cookie, feedbackBody())
-      );
+      const response = await sendFeedback(user);
 
       await expect(response.json()).resolves.toStrictEqual({ issueUrl: null });
     });
 
     it("answers 401 without a Session", async () => {
-      await expect(statusOf(undefined)).resolves.toBe(401);
+      await expect(statusOfSend(undefined)).resolves.toBe(401);
     });
 
     it("takes a text of 10 to 2,000 characters, once trimmed", async () => {
@@ -148,7 +139,9 @@ describe("feedback", () => {
       ];
 
       const statuses = await Promise.all(
-        texts.map(async (text) => await statusOf(user, feedbackBody({ text })))
+        texts.map(
+          async (text) => await statusOfSend(user, feedbackBody({ text }))
+        )
       );
 
       expect(statuses).toStrictEqual([400, 400, 400, 200, 200]);
@@ -158,7 +151,7 @@ describe("feedback", () => {
       const user = await signUp();
 
       await expect(
-        statusOf(user, feedbackBody({ kind: "praise" }))
+        statusOfSend(user, feedbackBody({ kind: "praise" }))
       ).resolves.toBe(400);
     });
   });
@@ -172,9 +165,7 @@ describe("feedback", () => {
         sendFeedbackTimes(handler, user, FEEDBACK_LIMIT)
       ).resolves.toStrictEqual(ACCEPTED_TO_LIMIT);
 
-      const refused = await handler(
-        request("POST", "/feedback", user.cookie, feedbackBody())
-      );
+      const refused = await sendFeedback(user);
 
       const after = Date.now();
       const { retryAt } = decodeLimitReached(await refused.json());
@@ -195,9 +186,10 @@ describe("feedback", () => {
 
       await sendFeedbackTimes(handler, full, FEEDBACK_LIMIT);
 
-      expect([await statusOf(full), await statusOf(other)]).toStrictEqual([
-        429, 200,
-      ]);
+      expect([
+        await statusOfSend(full),
+        await statusOfSend(other),
+      ]).toStrictEqual([429, 200]);
     });
 
     it("lets the User send again 24 hours after their first", async () => {
@@ -206,7 +198,7 @@ describe("feedback", () => {
       await sendFeedbackTimes(handler, user, FEEDBACK_LIMIT);
       shift = PAST_THE_DAY;
 
-      await expect(statusOf(user)).resolves.toBe(200);
+      await expect(statusOfSend(user)).resolves.toBe(200);
     });
 
     it("does not count a refused send", async () => {
@@ -214,7 +206,7 @@ describe("feedback", () => {
 
       await sendFeedbackTimes(handler, user, FEEDBACK_LIMIT);
 
-      await expect(statusOf(user)).resolves.toBe(429);
+      await expect(statusOfSend(user)).resolves.toBe(429);
 
       shift = PAST_THE_DAY;
 
@@ -229,7 +221,7 @@ describe("feedback", () => {
       const user = await signUp();
       const text = `${"a".repeat(58)}😀 and the rest`;
 
-      await statusOf(user, feedbackBody({ text }));
+      await statusOfSend(user, feedbackBody({ text }));
 
       expect(loggedIssue().title).toBe(`${"a".repeat(58)}😀…`);
     });
@@ -240,7 +232,7 @@ describe("feedback", () => {
       const text =
         "When I open a Wishlist shared by @alice the page stays blank until I reload it twice.";
 
-      await statusOf(user, feedbackBody({ text }));
+      await statusOfSend(user, feedbackBody({ text }));
 
       expect(loggedIssue()).toStrictEqual({
         body: [
@@ -264,7 +256,7 @@ describe("feedback", () => {
     it("logs nothing that identifies the User", async () => {
       const user = await signUp();
 
-      await statusOf(user);
+      await statusOfSend(user);
 
       const logs = JSON.stringify(logged);
 
@@ -279,7 +271,7 @@ describe("feedback", () => {
       const user = await signUp();
 
       const labelsOf = async (kind: string) => {
-        await statusOf(user, feedbackBody({ kind }));
+        await statusOfSend(user, feedbackBody({ kind }));
 
         return loggedIssue().labels;
       };

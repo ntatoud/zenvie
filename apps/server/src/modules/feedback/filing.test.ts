@@ -16,11 +16,11 @@ import { FEEDBACK_LIMIT } from "@zenvie/contracts/feedback/feedback";
 
 import { AppLayer } from "#/app.ts";
 import {
-  apiRequest as request,
+  callAs,
   feedbackBody,
   lazyWebHandler,
   sendFeedbackTimes,
-  signUpUser,
+  signUpNext,
   TEST_APP_URL,
   TestDatabase,
   TestEmails,
@@ -148,16 +148,10 @@ const { handler, dispose } = lazyWebHandler(() =>
   )
 );
 
-let users = 0;
-
-const signUp = async (): Promise<User> => {
-  users += 1;
-
-  return await signUpUser(handler, `filing_user_${users}`);
-};
+const signUp = async () => await signUpNext(handler, "filing_user");
 
 const send = async (user: User) =>
-  await handler(request("POST", "/feedback", user.cookie, feedbackBody()));
+  await callAs(handler, user, "POST", "/feedback", feedbackBody());
 
 const decodeJwt = Schema.decodeUnknownSync(
   Schema.Struct({ exp: Schema.Int, iat: Schema.Int, iss: Schema.String })

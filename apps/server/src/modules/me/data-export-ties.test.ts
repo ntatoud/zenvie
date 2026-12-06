@@ -4,22 +4,15 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { DataExport } from "@zenvie/contracts/auth/data-export";
 
 import {
-  apiRequest,
   befriendUsers,
+  bodyOf,
+  callAs,
   signUpUser,
   TEST_APP_URL,
   TEST_PASSWORD,
   testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
-
-const decodeExport = Schema.decodeUnknownSync(Schema.toCodecJson(DataExport));
-
-const decodeId = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }));
-
-const decodeToken = Schema.decodeUnknownSync(
-  Schema.Struct({ token: Schema.String })
-);
 
 const JsonObject = Schema.Record(Schema.String, Schema.Unknown);
 
@@ -41,22 +34,26 @@ const send = async (
   path: string,
   status: number,
   body?: ApiBody
-): Promise<Response> => {
-  const response = await handler(apiRequest(method, path, user.cookie, body));
+) => {
+  const response = await callAs(handler, user, method, path, body);
 
   expect(response.status, `${method} ${path}`).toBe(status);
 
   return response;
 };
 
-const idOf = async (
-  user: TestUser,
-  path: string,
-  body: ApiBody
-): Promise<string> => {
-  const response = await send(user, "POST", path, 201, body);
+const decodeExport = Schema.decodeUnknownSync(Schema.toCodecJson(DataExport));
 
-  return decodeId(await response.json()).id;
+const Id = Schema.Struct({ id: Schema.String });
+
+const idOf = async (user: TestUser, path: string, body: ApiBody) => {
+  const created = await bodyOf(
+    Id,
+    callAs(handler, user, "POST", path, body),
+    201
+  );
+
+  return created.id;
 };
 
 const wishFields = (title: string) => ({
@@ -67,13 +64,11 @@ const wishFields = (title: string) => ({
   url: null,
 });
 
-const exportOf = async (user: TestUser) => {
-  const response = await send(user, "POST", "/me/export", 200, {
-    password: TEST_PASSWORD,
-  });
-
-  return decodeExport(await response.json());
-};
+const exportOf = async (user: TestUser) =>
+  await bodyOf(
+    DataExport,
+    callAs(handler, user, "POST", "/me/export", { password: TEST_PASSWORD })
+  );
 
 const keysOf = (value: typeof JsonObject.Type) => Object.keys(value).toSorted();
 
@@ -100,9 +95,10 @@ describe("exporting one's Friends, Invite link, Reservations and Secret Wishes",
     await befriendUsers(handler, ana, cy);
     await befriendUsers(handler, bo, cy);
 
-    const link = await send(ana, "GET", "/friends/invite-link", 200);
-
-    anaToken = decodeToken(await link.json()).token;
+    ({ token: anaToken } = await bodyOf(
+      Schema.Struct({ token: Schema.String }),
+      callAs(handler, ana, "GET", "/friends/invite-link")
+    ));
 
     const wishlistId = await idOf(bo, "/wishlists", {
       audience: { kind: "all-friends" },
@@ -151,11 +147,9 @@ describe("exporting one's Friends, Invite link, Reservations and Secret Wishes",
     });
     await send(ana, "DELETE", `/secret-wishes/${scarf}`, 204);
 
-    const response = await handler(
-      apiRequest("POST", "/me/export", ana.cookie, {
-        password: TEST_PASSWORD,
-      })
-    );
+    const response = await callAs(handler, ana, "POST", "/me/export", {
+      password: TEST_PASSWORD,
+    });
 
     const body: unknown = await response.json();
 

@@ -1,53 +1,42 @@
+import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  apiRequest as request,
-  cookiesOf,
-  signUpRequest,
+  bodyOf,
+  callAs,
+  signUpNext,
+  statusOf,
   testApp,
 } from "#/modules/testing/index.ts";
 
 const handler = testApp();
 
-let users = 0;
-
-/** A new User, signed in: their Session cookie. */
-const signedUp = async (displayName = "Ada Lovelace"): Promise<string> => {
-  users += 1;
-
-  const response = await handler(
-    signUpRequest({
-      displayName,
-      email: `display-name-${users}@example.com`,
-      handle: `display_name_${users}`,
-      password: "correct horse battery",
-    })
-  );
-
-  expect(response.status).toBe(201);
-
-  return cookiesOf(response);
-};
+const signedUp = async (displayName = "Ada Lovelace") =>
+  await signUpNext(handler, "display_name", displayName);
 
 const changeDisplayName = async (
-  cookie: string | undefined,
+  user: { cookie: string } | undefined,
   displayName: string
-) => await handler(request("PUT", "/me/display-name", cookie, { displayName }));
+) => await callAs(handler, user, "PUT", "/me/display-name", { displayName });
+
+const meOf = async (user: { cookie: string }) =>
+  await bodyOf(
+    Schema.Struct({ displayName: Schema.String }),
+    callAs(handler, user, "GET", "/me")
+  );
 
 describe("/api/me/display-name", () => {
   it("changes the display name, trimmed, and answers the User", async () => {
-    const cookie = await signedUp();
+    const ada = await signedUp();
 
-    const response = await changeDisplayName(cookie, "  Ada King ");
+    const response = await changeDisplayName(ada, "  Ada King ");
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       displayName: "Ada King",
       role: null,
     });
-
-    const me = await handler(request("GET", "/me", cookie));
-    await expect(me.json()).resolves.toMatchObject({
+    await expect(meOf(ada)).resolves.toMatchObject({
       displayName: "Ada King",
     });
   });
@@ -58,18 +47,17 @@ describe("/api/me/display-name", () => {
 
     await changeDisplayName(ada, "Ada King");
 
-    const me = await handler(request("GET", "/me", grace));
-    await expect(me.json()).resolves.toMatchObject({
+    await expect(meOf(grace)).resolves.toMatchObject({
       displayName: "Grace Hopper",
     });
   });
 
   it("counts the display name in characters, as Sign-up does", async () => {
-    const cookie = await signedUp();
+    const ada = await signedUp();
 
-    const response = await changeDisplayName(cookie, "😀".repeat(50));
-
-    expect(response.status).toBe(200);
+    await expect(
+      statusOf(changeDisplayName(ada, "😀".repeat(50)))
+    ).resolves.toBe(200);
   });
 
   describe("refused", () => {
@@ -79,13 +67,12 @@ describe("/api/me/display-name", () => {
     ])(
       "answers 400 to a display name %s, and keeps the old one",
       async (_, displayName) => {
-        const cookie = await signedUp();
+        const ada = await signedUp();
 
-        const response = await changeDisplayName(cookie, displayName);
-
-        expect(response.status).toBe(400);
-        const me = await handler(request("GET", "/me", cookie));
-        await expect(me.json()).resolves.toMatchObject({
+        await expect(
+          statusOf(changeDisplayName(ada, displayName))
+        ).resolves.toBe(400);
+        await expect(meOf(ada)).resolves.toMatchObject({
           displayName: "Ada Lovelace",
         });
       }

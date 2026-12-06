@@ -4,12 +4,14 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { DataExport } from "@zenvie/contracts/auth/data-export";
 
 import {
-  apiRequest,
+  bodyOf,
+  callAs,
   cookiesOf,
   PROFILE_PICTURE,
   setProfilePicture,
   signInRequest,
   signUpUser,
+  statusOf,
   TEST_PASSWORD,
   testApp,
 } from "#/modules/testing/index.ts";
@@ -33,25 +35,23 @@ const keysOf = (value: typeof JsonObject.Type) => Object.keys(value).toSorted();
 
 const handler = testApp();
 
-const exportRequest = (cookie: string | undefined, password: string) =>
-  apiRequest("POST", "/me/export", cookie, { password });
+const exportData = async (
+  user: { cookie: string } | undefined,
+  password: string
+) => await callAs(handler, user, "POST", "/me/export", { password });
 
 /** The ids of `user`'s Sessions, as an export with their password lists them. */
 const sessionIdsOf = async (user: TestUser) => {
-  const response = await handler(exportRequest(user.cookie, TEST_PASSWORD));
+  const { sessions } = await bodyOf(
+    DataExport,
+    exportData(user, TEST_PASSWORD)
+  );
 
-  expect(response.status).toBe(200);
-
-  return decodeExport(await response.json())
-    .sessions.map(({ id }) => id)
-    .toSorted();
+  return sessions.map(({ id }) => id).toSorted();
 };
 
-const meStatus = async (cookie: string) => {
-  const response = await handler(apiRequest("GET", "/me", cookie));
-
-  return response.status;
-};
+const meStatus = async (cookie: string) =>
+  await statusOf(callAs(handler, { cookie }, "GET", "/me"));
 
 describe("exporting one's data", () => {
   // Ivy signed up, then signed in a second time elsewhere: two Sessions.
@@ -67,7 +67,7 @@ describe("exporting one's data", () => {
         signInRequest({ email: ivy.email, password: TEST_PASSWORD })
       )
     );
-    response = await handler(exportRequest(ivy.cookie, TEST_PASSWORD));
+    response = await exportData(ivy, TEST_PASSWORD);
     body = await response.json();
   });
 
@@ -187,7 +187,7 @@ describe("exporting one's data with a Profile picture", () => {
   beforeAll(async () => {
     const pia = await signUpUser(handler, "pia");
     await setProfilePicture(handler, pia);
-    response = await handler(exportRequest(pia.cookie, TEST_PASSWORD));
+    response = await exportData(pia, TEST_PASSWORD);
     body = await response.json();
   });
 
@@ -210,14 +210,16 @@ describe("exporting one's data after removing the Profile picture", () => {
     const rex = await signUpUser(handler, "rex");
     await setProfilePicture(handler, rex);
 
-    const removed = await handler(
-      apiRequest("DELETE", "/me/picture", rex.cookie)
-    );
-
-    const response = await handler(exportRequest(rex.cookie, TEST_PASSWORD));
+    const removed = await callAs(handler, rex, "DELETE", "/me/picture");
 
     expect(removed.ok).toBeTruthy();
-    expect(decodeExport(await response.json()).profilePicture).toBeNull();
+
+    const { profilePicture } = await bodyOf(
+      DataExport,
+      exportData(rex, TEST_PASSWORD)
+    );
+
+    expect(profilePicture).toBeNull();
   });
 });
 
@@ -231,9 +233,7 @@ describe("exporting one's data with a wrong password", () => {
   it("answers 403 WrongPassword and leaves the Sessions as they were", async () => {
     const before = await sessionIdsOf(zed);
 
-    const response = await handler(
-      exportRequest(zed.cookie, "not my password")
-    );
+    const response = await exportData(zed, "not my password");
 
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toStrictEqual({
@@ -246,8 +246,8 @@ describe("exporting one's data with a wrong password", () => {
 
 describe("exporting one's data, without a Session", () => {
   it("answers 401", async () => {
-    const response = await handler(exportRequest(undefined, TEST_PASSWORD));
-
-    expect(response.status).toBe(401);
+    await expect(statusOf(exportData(undefined, TEST_PASSWORD))).resolves.toBe(
+      401
+    );
   });
 });

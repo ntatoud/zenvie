@@ -7,59 +7,53 @@ import {
 } from "@zenvie/contracts/notifications/notification";
 
 import {
-  apiRequest as request,
+  addWish,
   befriendUsers,
-  signUpUser,
+  bodyOf,
+  callAs,
+  createWishlist,
+  signUpNext,
   TEST_PASSWORD,
   testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
-const decodeList = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(Notification))
-);
-
-const decodeCount = Schema.decodeUnknownSync(UnreadCount);
-
-const decodeId = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }));
-
 const handler = testApp();
 
-let users = 0;
+const signUp = async (name: string) =>
+  await signUpNext(handler, name.toLowerCase(), name);
 
-/** A new User named `name`, their Handle unique to the file. */
-const signUp = async (name: string): Promise<TestUser> => {
-  users += 1;
-
-  return await signUpUser(handler, `${name.toLowerCase()}_${users}`, name);
-};
-
-/** `request`'s response, or a throw when it answers another status. */
-const send = async (status: number, ...args: Parameters<typeof request>) => {
-  const response = await handler(request(...args));
-  expect(response.status, `${args[0]} ${args[1]}`).toBe(status);
+/** A call that must answer `status`. */
+const send = async (
+  status: number,
+  user: TestUser,
+  method: string,
+  path: string,
+  body?: ApiBody
+) => {
+  const response = await callAs(handler, user, method, path, body);
+  expect(response.status, `${method} ${path}`).toBe(status);
 
   return response;
 };
 
 /** `user`'s Notifications, newest first, without their id and time. */
 const notificationsOf = async (user: TestUser) => {
-  const response = await send(200, "GET", "/notifications", user.cookie);
+  const notifications = await bodyOf(
+    Schema.Array(Notification),
+    callAs(handler, user, "GET", "/notifications")
+  );
 
-  return decodeList(await response.json()).map(
+  return notifications.map(
     ({ id: _id, updatedAt: _updatedAt, ...notification }) => notification
   );
 };
 
 const unreadCountOf = async (user: TestUser) => {
-  const response = await send(
-    200,
-    "GET",
-    "/notifications/unread-count",
-    user.cookie
+  const { count } = await bodyOf(
+    UnreadCount,
+    callAs(handler, user, "GET", "/notifications/unread-count")
   );
-
-  const { count } = decodeCount(await response.json());
 
   return count;
 };
@@ -72,34 +66,25 @@ const book = {
   url: "https://example.com/book",
 } satisfies ApiBody;
 
-const newWishlist = async (owner: TestUser, name = "Birthday") => {
-  const response = await send(201, "POST", "/wishlists", owner.cookie, {
-    currency: "EUR",
-    name,
-  });
+const newWish = async (owner: TestUser, wishlistId: string, title: string) => {
+  const { id } = await addWish(handler, owner, wishlistId, { ...book, title });
 
-  return decodeId(await response.json()).id;
+  return id;
 };
 
-const newWish = async (owner: TestUser, wishlistId: string, title: string) => {
-  const response = await send(
-    201,
-    "POST",
-    `/wishlists/${wishlistId}/wishes`,
-    owner.cookie,
-    { ...book, title }
-  );
+const newWishlist = async (owner: TestUser, name = "Birthday") => {
+  const { id } = await createWishlist(handler, owner, { name });
 
-  return decodeId(await response.json()).id;
+  return id;
 };
 
 const reserve = async (user: TestUser, wishId: string) =>
-  await send(201, "POST", `/wishes/${wishId}/reservation`, user.cookie, {
+  await send(201, user, "POST", `/wishes/${wishId}/reservation`, {
     comment: null,
   });
 
 const edit = async (owner: TestUser, wishId: string, changes: ApiBody) =>
-  await send(200, "PUT", `/wishes/${wishId}`, owner.cookie, {
+  await send(200, owner, "PUT", `/wishes/${wishId}`, {
     ...book,
     title: "Lego",
     ...changes,
@@ -118,8 +103,8 @@ const reservedWish = async () => {
   const wishlistId = await newWishlist(alice);
   const wishId = await newWish(alice, wishlistId, "Lego");
   await reserve(bob, wishId);
-  await send(204, "POST", "/notifications/read-all", bob.cookie);
-  await send(204, "POST", "/notifications/read-all", carol.cookie);
+  await send(204, bob, "POST", "/notifications/read-all");
+  await send(204, carol, "POST", "/notifications/read-all");
 
   return { alice, bob, carol, wishId, wishlistId };
 };
@@ -132,6 +117,10 @@ const reservationNotificationsOf = async (user: TestUser) => {
     ({ kind }) => kind !== "new-friend" && kind !== "shared-wishlist"
   );
 };
+
+/** The Reservation Notifications of each of `users`. */
+const heldBy = async (...users: TestUser[]) =>
+  await Promise.all(users.map(reservationNotificationsOf));
 
 describe("/api/notifications, Reservation Notifications", () => {
   describe("/api/notifications, a reserved Wish changed", () => {
@@ -148,12 +137,7 @@ describe("/api/notifications, Reservation Notifications", () => {
           wishTitle: "Lego castle",
         },
       ]);
-      await expect(reservationNotificationsOf(alice)).resolves.toStrictEqual(
-        []
-      );
-      await expect(reservationNotificationsOf(carol)).resolves.toStrictEqual(
-        []
-      );
+      await expect(heldBy(alice, carol)).resolves.toStrictEqual([[], []]);
     });
 
     it.each([
@@ -189,16 +173,16 @@ describe("/api/notifications, Reservation Notifications", () => {
       await edit(alice, wishId, { title: "Lego" });
       await edit(alice, free, { title: "Big puzzle" });
 
-      await expect(reservationNotificationsOf(bob)).resolves.toStrictEqual([]);
+      await expect(heldBy(bob)).resolves.toStrictEqual([[]]);
     });
 
     it("hides once the User no longer holds the Reservation", async () => {
       const { alice, bob, wishId } = await reservedWish();
       await edit(alice, wishId, { title: "Lego castle" });
 
-      await send(204, "DELETE", `/wishes/${wishId}/reservation`, bob.cookie);
+      await send(204, bob, "DELETE", `/wishes/${wishId}/reservation`);
 
-      await expect(reservationNotificationsOf(bob)).resolves.toStrictEqual([]);
+      await expect(heldBy(bob)).resolves.toStrictEqual([[]]);
       await expect(unreadCountOf(bob)).resolves.toBe(0);
     });
   });
@@ -207,7 +191,7 @@ describe("/api/notifications, Reservation Notifications", () => {
     it("tells the User who reserved it, with the reason", async () => {
       const { alice, bob, carol, wishId } = await reservedWish();
 
-      await send(200, "POST", `/wishes/${wishId}/archive`, alice.cookie, {
+      await send(200, alice, "POST", `/wishes/${wishId}/archive`, {
         reason: "AlreadyHave",
       });
 
@@ -220,12 +204,7 @@ describe("/api/notifications, Reservation Notifications", () => {
           wishTitle: "Lego",
         },
       ]);
-      await expect(reservationNotificationsOf(alice)).resolves.toStrictEqual(
-        []
-      );
-      await expect(reservationNotificationsOf(carol)).resolves.toStrictEqual(
-        []
-      );
+      await expect(heldBy(alice, carol)).resolves.toStrictEqual([[], []]);
     });
   });
 
@@ -233,7 +212,7 @@ describe("/api/notifications, Reservation Notifications", () => {
     it("tells the User who reserved it", async () => {
       const { alice, bob, carol, wishId } = await reservedWish();
 
-      await send(204, "DELETE", `/wishes/${wishId}`, alice.cookie);
+      await send(204, alice, "DELETE", `/wishes/${wishId}`);
 
       await expect(reservationNotificationsOf(bob)).resolves.toStrictEqual([
         {
@@ -243,19 +222,14 @@ describe("/api/notifications, Reservation Notifications", () => {
           wishTitle: "Lego",
         },
       ]);
-      await expect(reservationNotificationsOf(alice)).resolves.toStrictEqual(
-        []
-      );
-      await expect(reservationNotificationsOf(carol)).resolves.toStrictEqual(
-        []
-      );
+      await expect(heldBy(alice, carol)).resolves.toStrictEqual([[], []]);
     });
 
     it("stays after the User dismisses the Wish from Reserved", async () => {
       const { alice, bob, wishId } = await reservedWish();
-      await send(204, "DELETE", `/wishes/${wishId}`, alice.cookie);
+      await send(204, alice, "DELETE", `/wishes/${wishId}`);
 
-      await send(204, "DELETE", `/reservations/${wishId}`, bob.cookie);
+      await send(204, bob, "DELETE", `/reservations/${wishId}`);
 
       await expect(reservationNotificationsOf(bob)).resolves.toHaveLength(1);
     });
@@ -269,9 +243,9 @@ describe("/api/notifications, Reservation Notifications", () => {
       const dan = await signUp("Dan");
       await befriendUsers(handler, alice, dan);
       await reserve(dan, await newWish(alice, wishlistId, "Kite"));
-      await send(204, "DELETE", `/wishes/${wishId}`, alice.cookie);
+      await send(204, alice, "DELETE", `/wishes/${wishId}`);
 
-      await send(204, "DELETE", `/wishlists/${wishlistId}`, alice.cookie);
+      await send(204, alice, "DELETE", `/wishlists/${wishlistId}`);
 
       const deleted = {
         kind: "wishlist-deleted",
@@ -293,29 +267,20 @@ describe("/api/notifications, Reservation Notifications", () => {
       await expect(reservationNotificationsOf(dan)).resolves.toStrictEqual([
         deleted,
       ]);
-      await expect(reservationNotificationsOf(carol)).resolves.toStrictEqual(
-        []
-      );
-      await expect(reservationNotificationsOf(alice)).resolves.toStrictEqual(
-        []
-      );
+      await expect(heldBy(carol, alice)).resolves.toStrictEqual([[], []]);
     });
 
     it("sends nothing for a rename or a new event date", async () => {
       const { alice, bob, wishlistId } = await reservedWish();
 
-      await send(200, "PUT", `/wishlists/${wishlistId}/name`, alice.cookie, {
+      await send(200, alice, "PUT", `/wishlists/${wishlistId}/name`, {
         name: "Christmas",
       });
-      await send(
-        200,
-        "PUT",
-        `/wishlists/${wishlistId}/event-date`,
-        alice.cookie,
-        { eventDate: "2030-12-25" }
-      );
+      await send(200, alice, "PUT", `/wishlists/${wishlistId}/event-date`, {
+        eventDate: "2030-12-25",
+      });
 
-      await expect(reservationNotificationsOf(bob)).resolves.toStrictEqual([]);
+      await expect(heldBy(bob)).resolves.toStrictEqual([[]]);
     });
   });
 
@@ -326,7 +291,7 @@ describe("/api/notifications, Reservation Notifications", () => {
       await reserve(alice, await newWish(bob, bobsList, "Scarf"));
       await edit(alice, wishId, { title: "Lego castle" });
 
-      await send(204, "DELETE", `/friends/${alice.handle}`, bob.cookie);
+      await send(204, bob, "DELETE", `/friends/${alice.handle}`);
 
       await expect(reservationNotificationsOf(alice)).resolves.toStrictEqual([
         {
@@ -336,17 +301,15 @@ describe("/api/notifications, Reservation Notifications", () => {
         },
       ]);
       // The change to Lego hides with its Reservation.
-      await expect(reservationNotificationsOf(bob)).resolves.toStrictEqual([]);
+      await expect(heldBy(bob)).resolves.toStrictEqual([[]]);
     });
 
     it("tells nothing when the other User held no Reservation", async () => {
       const { alice, carol } = await reservedWish();
 
-      await send(204, "DELETE", `/friends/${carol.handle}`, alice.cookie);
+      await send(204, alice, "DELETE", `/friends/${carol.handle}`);
 
-      await expect(reservationNotificationsOf(carol)).resolves.toStrictEqual(
-        []
-      );
+      await expect(heldBy(carol)).resolves.toStrictEqual([[]]);
     });
   });
 
@@ -357,16 +320,14 @@ describe("/api/notifications, Reservation Notifications", () => {
       const other = await newWishlist(alice, "Christmas");
       await reserve(bob, await newWish(alice, other, "Kite"));
 
-      await send(204, "POST", "/me/delete", alice.cookie, {
+      await send(204, alice, "POST", "/me/delete", {
         password: TEST_PASSWORD,
       });
 
       await expect(reservationNotificationsOf(bob)).resolves.toStrictEqual([
         { friendName: "Alice", kind: "friend-left", read: false },
       ]);
-      await expect(reservationNotificationsOf(carol)).resolves.toStrictEqual(
-        []
-      );
+      await expect(heldBy(carol)).resolves.toStrictEqual([[]]);
     });
   });
 });

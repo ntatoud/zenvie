@@ -4,26 +4,16 @@ import { afterAll, describe, expect, it } from "vite-plus/test";
 import { Notification } from "@zenvie/contracts/notifications/notification";
 
 import {
-  apiRequest as request,
   befriendUsers,
+  bodyOf,
+  callAs,
+  createWishlist,
   hasRacePostgres,
   makeRaceDatabase,
-  signUpUser,
+  signUpNext,
   testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
-
-const decodeList = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(Notification))
-);
-
-const decodeId = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }));
-
-const idOf = async (response: Response) => {
-  expect(response.status).toBe(201);
-
-  return decodeId(await response.json()).id;
-};
 
 // A Secret Wish reserved revives its Wish's one row under the row's lock; a
 // list or a markRead reaching the row waits for it. Skipped without
@@ -37,20 +27,15 @@ describe.skipIf(!hasRacePostgres)("racing a Secret Wish reserved", () => {
     await database.drop();
   });
 
-  let users = 0;
-
-  const signUp = async (name: string) => {
-    users += 1;
-
-    return await signUpUser(handler, `race_${name}_${users}`, name);
-  };
+  const signUp = async (name: string) =>
+    await signUpNext(handler, `race_${name}`, name);
 
   const call = async (
     user: TestUser,
     method: "DELETE" | "GET" | "POST",
     path: string,
     body?: ApiBody
-  ) => await handler(request(method, path, user.cookie, body));
+  ) => await callAs(handler, user, method, path, body);
 
   const reserve = async (user: TestUser, wishId: string) =>
     await call(user, "POST", `/wishes/${wishId}/reservation`, {
@@ -58,12 +43,12 @@ describe.skipIf(!hasRacePostgres)("racing a Secret Wish reserved", () => {
     });
 
   const listOf = async (user: TestUser) => {
-    const response = await call(user, "GET", "/notifications");
-    expect(response.status).toBe(200);
-
-    return decodeList(await response.json()).filter(
-      ({ kind }) => kind === "secret-wish-reserved"
+    const notifications = await bodyOf(
+      Schema.Array(Notification),
+      call(user, "GET", "/notifications")
     );
+
+    return notifications.filter(({ kind }) => kind === "secret-wish-reserved");
   };
 
   /**
@@ -86,16 +71,13 @@ describe.skipIf(!hasRacePostgres)("racing a Secret Wish reserved", () => {
       })
     );
 
-    const wishlistId = await idOf(
-      await call(alice, "POST", "/wishlists", {
-        audience: { kind: "all-friends" },
-        currency: "EUR",
-        name: "Birthday",
-      })
-    );
+    const { id: wishlistId } = await createWishlist(handler, alice, {
+      audience: { kind: "all-friends" },
+    });
 
-    const wishId = await idOf(
-      await call(
+    const { id: wishId } = await bodyOf(
+      Schema.Struct({ id: Schema.String }),
+      call(
         bob,
         "POST",
         `/friends/${alice.handle}/wishlists/${wishlistId}/secret-wishes`,
@@ -107,7 +89,8 @@ describe.skipIf(!hasRacePostgres)("racing a Secret Wish reserved", () => {
           title: "Concert tickets",
           url: null,
         }
-      )
+      ),
+      201
     );
 
     await reserve(carol, wishId);
