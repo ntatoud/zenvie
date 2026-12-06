@@ -1,28 +1,11 @@
-import { Layer } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import type { WakingReport } from "@zenvie/contracts/system/waking-report";
 
-import { AppLayer } from "#/app.ts";
-import {
-  lazyWebHandler,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
-} from "#/modules/testing/index.ts";
+import { testApp } from "#/modules/testing/index.ts";
 
 describe("/api", () => {
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-      {
-        disableLogger: true,
-      }
-    )
-  );
-
-  afterAll(dispose);
+  const handler = testApp();
 
   it("GET /api/health returns ok", async () => {
     const response = await handler(new Request("http://localhost/api/health"));

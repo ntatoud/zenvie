@@ -36,9 +36,10 @@ import {
   signInRequest as signIn,
   signUpRequest as signUp,
   TEST_APP_URL,
+  testApp,
   TestDatabase,
-  TestEnv,
   TestEmails,
+  TestEnv,
 } from "#/modules/testing/index.ts";
 
 const decodeUser = Schema.decodeUnknownSync(Schema.toCodecJson(SignedUpUser));
@@ -67,12 +68,7 @@ const me = (cookie?: string): Request =>
     headers: cookie === undefined ? {} : { cookie },
   });
 
-const { handler: signUpHandler, dispose: disposeSignUp } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const signUpHandler = testApp();
 
 describe("/api/auth/sign-up", () => {
   it("creates the User and signs them in", async () => {
@@ -344,8 +340,6 @@ describe("/api/auth/sign-up, a reserved Handle", () => {
 });
 
 describe("/api/auth/sign-up, a Handle racing", () => {
-  afterAll(disposeSignUp);
-
   it("refuses the second of two Sign-ups racing for one Handle", async () => {
     const responses = await Promise.all([
       signUpHandler(
@@ -399,22 +393,11 @@ describe("/api/auth/sign-up, a Handle racing", () => {
 describe("/api/auth/sign-up on HTTPS", () => {
   const origin = "https://wishlist.example";
 
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(
-        Layer.provide([
-          TestDatabase,
-          TestEmails,
-          ConfigProvider.layer(
-            ConfigProvider.fromEnvRecord({ APP_URL: origin })
-          ),
-        ])
-      ),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(dispose);
+  const handler = testApp(TestDatabase, {
+    env: ConfigProvider.layer(
+      ConfigProvider.fromEnvRecord({ APP_URL: origin })
+    ),
+  });
 
   it("sets a Secure Session cookie", async () => {
     const response = await handler(
@@ -436,12 +419,7 @@ describe("/api/auth/sign-up on HTTPS", () => {
   });
 });
 
-const { handler: signInHandler, dispose: disposeSignIn } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const signInHandler = testApp();
 
 const signedUpForSignIn = async (email: string): Promise<SignedUpUser> => {
   const response = await signInHandler(
@@ -452,8 +430,6 @@ const signedUpForSignIn = async (email: string): Promise<SignedUpUser> => {
 };
 
 describe("/api/auth/signIn", () => {
-  afterAll(disposeSignIn);
-
   it("signs the User in, with a Session readable afterwards", async () => {
     const user = await signedUpForSignIn("ada@example.com");
 
@@ -515,12 +491,7 @@ const signInByLogin = (body: {
     method: "POST",
   });
 
-const { handler: loginHandler, dispose: disposeLogin } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const loginHandler = testApp();
 
 const signedUpByHandle = async (
   email: string,
@@ -586,8 +557,6 @@ describe("/api/auth/sign-in", () => {
 });
 
 describe("/api/auth/sign-in, without a login", () => {
-  afterAll(disposeLogin);
-
   it("answers 400 without a login", async () => {
     const response = await loginHandler(
       signInByLogin({ login: "  ", password: PASSWORD })
@@ -597,13 +566,7 @@ describe("/api/auth/sign-in, without a login", () => {
   });
 });
 
-const { handler: signOutHandler, dispose: disposeSignOut } = lazyWebHandler(
-  () =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-      { disableLogger: true }
-    )
-);
+const signOutHandler = testApp();
 
 const signedIn = async (email: string): Promise<string> => {
   const response = await signOutHandler(signIn({ email, password: PASSWORD }));
@@ -640,8 +603,6 @@ describe("/api/auth/signOut", () => {
 });
 
 describe("/api/auth/signOut, another device", () => {
-  afterAll(disposeSignOut);
-
   it("leaves the User's Session on another device active", async () => {
     await signOutHandler(
       signUp({
@@ -677,14 +638,7 @@ const devSignIn = (email: string): Request =>
   });
 
 describe("pnpm db:seed", () => {
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([SeededDatabase, TestEnv, TestEmails])),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(dispose);
+  const handler = testApp(SeededDatabase);
 
   it.each([
     ["user@zenvie.dev", null],
@@ -703,25 +657,14 @@ describe("pnpm db:seed", () => {
 });
 
 describe("/api/auth/dev-sign-in in development", () => {
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(
-        Layer.provide([
-          SeededDatabase,
-          TestEmails,
-          ConfigProvider.layer(
-            ConfigProvider.fromEnvRecord({
-              APP_URL: TEST_APP_URL,
-              NODE_ENV: "development",
-            })
-          ),
-        ])
-      ),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(dispose);
+  const handler = testApp(SeededDatabase, {
+    env: ConfigProvider.layer(
+      ConfigProvider.fromEnvRecord({
+        APP_URL: TEST_APP_URL,
+        NODE_ENV: "development",
+      })
+    ),
+  });
 
   it("signs in as a seeded User by email", async () => {
     const response = await handler(devSignIn("USER@zenvie.dev"));
@@ -760,14 +703,7 @@ describe("/api/auth/dev-sign-in in development", () => {
 });
 
 describe("/api/auth/dev-sign-in outside development", () => {
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([SeededDatabase, TestEnv, TestEmails])),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(dispose);
+  const handler = testApp(SeededDatabase);
 
   it("refuses even a seeded User", async () => {
     const response = await handler(devSignIn("user@zenvie.dev"));
@@ -782,14 +718,7 @@ describe("pnpm db:seed run twice", () => {
     Layer.provideMerge(SeededDatabase)
   );
 
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([SeededTwice, TestEnv, TestEmails])),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(dispose);
+  const handler = testApp(SeededTwice);
 
   it("keeps the Admin an Admin", async () => {
     const response = await handler(signIn({ email: "admin@zenvie.dev" }));

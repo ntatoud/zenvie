@@ -1,19 +1,15 @@
 import { Effect, Layer, ManagedRuntime, Schema } from "effect";
-import { HttpRouter } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
 import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest,
   cookiesOf,
-  lazyWebHandler,
   signUpRequest,
+  testApp,
   TestDatabase,
-  TestEnv,
-  TestEmails,
 } from "#/modules/testing/index.ts";
 
 const decodeList = Schema.decodeUnknownSync(
@@ -24,12 +20,7 @@ const decodeList = Schema.decodeUnknownSync(
 // test can seed Wishlists with the dates and deletions create cannot set.
 const memoMap = Layer.makeMemoMapUnsafe();
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true, memoMap }
-  )
-);
+const handler = testApp(TestDatabase, { memoMap });
 
 const database = ManagedRuntime.make(TestDatabase, { memoMap });
 
@@ -129,7 +120,6 @@ const utcDate = (days: number): string =>
 
 describe("GET /api/wishlists", () => {
   afterAll(async () => {
-    await dispose();
     await database.dispose();
   });
 

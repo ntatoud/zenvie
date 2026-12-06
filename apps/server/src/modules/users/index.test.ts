@@ -1,19 +1,15 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { describe, expect, it } from "vite-plus/test";
 
 import { DEV_USERS } from "@zenvie/contracts/auth/dev-sign-in";
 import { UserListItem } from "@zenvie/contracts/users/user-list-item";
 
-import { AppLayer } from "#/app.ts";
 import {
   cookiesOf,
-  lazyWebHandler,
   SeededDatabase,
   signInRequest,
   TEST_APP_URL,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 
 const decodeUsers = Schema.decodeUnknownSync(
@@ -26,14 +22,7 @@ const listUsers = (cookie?: string): Request =>
   });
 
 describe("/api/users", () => {
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([SeededDatabase, TestEnv, TestEmails])),
-      { disableLogger: true }
-    )
-  );
-
-  afterAll(dispose);
+  const handler = testApp(SeededDatabase);
 
   const signedInAs = async (email: string): Promise<string> =>
     cookiesOf(await handler(signInRequest({ email })));

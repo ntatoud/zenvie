@@ -1,6 +1,5 @@
-import { Schema, Layer } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {
   FriendSecretWish,
@@ -10,16 +9,12 @@ import { ReservedGroup } from "@zenvie/contracts/wishlists/reserved";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
   signUpUser,
   TEST_PASSWORD,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
@@ -46,12 +41,7 @@ const decodeTag = Schema.decodeUnknownSync(
   Schema.Struct({ _tag: Schema.String })
 );
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 const call = async (
   user: TestUser,
@@ -289,8 +279,6 @@ describe("Secret Wishes", () => {
     await befriendUsers(handler, owner, alice);
     await befriendUsers(handler, owner, bob);
   });
-
-  afterAll(dispose);
 
   describe("POST /api/friends/:handle/wishlists/:id/secret-wishes", () => {
     it("adds one reserved by its creator by default, with who added it", async () => {

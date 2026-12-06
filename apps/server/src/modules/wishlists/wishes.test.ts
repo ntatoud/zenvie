@@ -1,21 +1,16 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { describe, expect, it } from "vite-plus/test";
 
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   cookiesOf,
-  lazyWebHandler,
   signUpRequest,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody } from "#/modules/testing/index.ts";
 
@@ -65,12 +60,7 @@ const book = {
   url: null,
 } satisfies ApiBody;
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 let users = 0;
 
@@ -372,8 +362,6 @@ describe("/api/wishlists/:id/wishes, limits", () => {
 });
 
 describe("/api/wishes/:id, another User", () => {
-  afterAll(dispose);
-
   it("does not let another User read, add to, edit or delete these Wishes", async () => {
     const { session, wishlistId } = await owner();
     const other = await owner();

@@ -1,21 +1,16 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { ReservedGroup } from "@zenvie/contracts/wishlists/reserved";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
   reservationSeenBy,
   signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
@@ -50,12 +45,7 @@ const wish = (title: string, fields: Partial<ApiBody> = {}) => ({
   ...fields,
 });
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 const signUp = async (displayName: string) =>
   await signUpUser(handler, displayName.toLowerCase(), displayName);
@@ -408,8 +398,6 @@ describe("/api/reservations, a deleted Wish or Wishlist", () => {
 });
 
 describe("/api/reservations, without a Session", () => {
-  afterAll(dispose);
-
   it("answers 401 without a Session", async () => {
     const listed = await handler(request("GET", "/reservations"));
 

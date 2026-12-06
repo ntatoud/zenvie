@@ -1,20 +1,15 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
   reservationSeenBy,
   signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
@@ -44,12 +39,7 @@ const wish = (title: string) => ({
   url: null,
 });
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 const signUp = async (displayName: string) =>
   await signUpUser(handler, displayName.toLowerCase(), displayName);
@@ -369,8 +359,6 @@ describe("/api/wishes/:id/reservation, the Owner's answers", () => {
 });
 
 describe("/api/wishes/:id/reservation, the Owner's writes", () => {
-  afterAll(dispose);
-
   it("answers the Owner's writes of a reserved Wish with no trace of its Reservation", async () => {
     const socks = await addWish(alice.cookie, wishlistId, "Socks");
     await reserve(bob, socks, "Secret");

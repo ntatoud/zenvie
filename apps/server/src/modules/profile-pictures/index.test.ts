@@ -1,34 +1,24 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
+import { Schema } from "effect";
 import { OpenApi } from "effect/http-api";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { Api } from "@zenvie/contracts/api";
 import { PictureHash } from "@zenvie/contracts/profile-pictures/profile-picture";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest,
   browserHeaders,
-  lazyWebHandler,
   PROFILE_PICTURE,
   profilePictureRequest,
   setProfilePicture,
   signUpUser,
   TEST_APP_URL,
   TEST_PASSWORD,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { TestUser } from "#/modules/testing/index.ts";
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 const bytes = (base64: string) =>
   Uint8Array.from(Buffer.from(base64, "base64"));
@@ -187,8 +177,6 @@ const newUser = async () => {
 };
 
 describe("Profile pictures", () => {
-  afterAll(dispose);
-
   it("gives a new User no picture", async () => {
     const user = await newUser();
 

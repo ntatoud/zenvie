@@ -1,22 +1,17 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   Notification,
   UnreadCount,
 } from "@zenvie/contracts/notifications/notification";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
   signUpUser,
   TEST_PASSWORD,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
@@ -28,12 +23,7 @@ const decodeCount = Schema.decodeUnknownSync(UnreadCount);
 
 const decodeId = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }));
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 let users = 0;
 
@@ -144,8 +134,6 @@ const reservationNotificationsOf = async (user: TestUser) => {
 };
 
 describe("/api/notifications, Reservation Notifications", () => {
-  afterAll(dispose);
-
   describe("/api/notifications, a reserved Wish changed", () => {
     it("tells the User who reserved it, never the Owner or another Friend", async () => {
       const { alice, bob, carol, wishId } = await reservedWish();

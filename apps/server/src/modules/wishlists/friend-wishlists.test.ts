@@ -1,19 +1,15 @@
 import { Effect, Layer, ManagedRuntime, Schema } from "effect";
-import { HttpRouter } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { FriendWishlistList } from "@zenvie/contracts/wishlists/friend-wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
   signUpUser,
+  testApp,
   TestDatabase,
-  TestEnv,
-  TestEmails,
 } from "#/modules/testing/index.ts";
 import type { TestUser } from "#/modules/testing/index.ts";
 
@@ -44,12 +40,7 @@ const memoMap = Layer.makeMemoMapUnsafe();
 
 const database = ManagedRuntime.make(TestDatabase, { memoMap });
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true, memoMap }
-  )
-);
+const handler = testApp(TestDatabase, { memoMap });
 
 /**
  * Inserts a live Wishlist of `ownerId` straight into the database: a row lets
@@ -244,7 +235,6 @@ describe("/api/friends/:handle/wishlists", () => {
 
 describe("/api/friends/:handle/wishlists/:id", () => {
   afterAll(async () => {
-    await dispose();
     await database.dispose();
   });
 

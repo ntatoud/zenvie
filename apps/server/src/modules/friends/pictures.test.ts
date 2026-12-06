@@ -1,29 +1,19 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { Friend, Invite, InviteLink } from "@zenvie/contracts/friends/friend";
 import { FriendWishlistList } from "@zenvie/contracts/wishlists/friend-wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest,
   befriendUsers,
-  lazyWebHandler,
   setProfilePicture,
   signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { TestUser } from "#/modules/testing/index.ts";
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 const decodeFriends = Schema.decodeUnknownSync(
   Schema.toCodecJson(Schema.Array(Friend))
@@ -82,8 +72,6 @@ describe("Profile pictures of Friends and inviters", () => {
     piaHash = await setProfilePicture(handler, pia);
     await befriendUsers(handler, pia, noah);
   });
-
-  afterAll(dispose);
 
   it("lists each Friend with their picture's hash, null for none", async () => {
     await expect(listedPictureHash(noah, pia)).resolves.toBe(piaHash);

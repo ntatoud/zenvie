@@ -1,21 +1,16 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { Friend, FriendRemoval } from "@zenvie/contracts/friends/friend";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
   reservationSeenBy,
   signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { TestUser as User } from "#/modules/testing/index.ts";
 
@@ -29,12 +24,7 @@ const decodeWish = Schema.decodeUnknownSync(Schema.toCodecJson(OwnedWish));
 
 const decodeRemoval = Schema.decodeUnknownSync(FriendRemoval);
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 const ok = async (req: Request, status = 200) => {
   const response = await handler(req);
@@ -248,8 +238,6 @@ describe("once Alice removes Bob", () => {
 });
 
 describe("removing a Friend, without a Session", () => {
-  afterAll(dispose);
-
   it.each([
     ["preview removing a Friend", request("GET", "/friends/bob/removal")],
     ["remove a Friend", request("DELETE", "/friends/bob")],

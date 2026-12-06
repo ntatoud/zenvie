@@ -1,26 +1,16 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { describe, expect, it } from "vite-plus/test";
 
 import { InviteLink } from "@zenvie/contracts/friends/friend";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   cookiesOf,
-  lazyWebHandler,
   signUpRequest,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 const decodeInviteLink = Schema.decodeUnknownSync(InviteLink);
 
@@ -73,8 +63,6 @@ const befriend = async (inviter: string, invitee: string) => {
 };
 
 describe("/api/me/handle", () => {
-  afterAll(dispose);
-
   it("changes the Handle, trimmed and lowercased, and answers the User", async () => {
     const ada = await signedUp();
 

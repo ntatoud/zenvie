@@ -1,22 +1,17 @@
-import { DateTime, Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { DateTime, Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { DataExport } from "@zenvie/contracts/auth/data-export";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest,
   cookiesOf,
-  lazyWebHandler,
   PROFILE_PICTURE,
-  signInRequest,
   setProfilePicture,
+  signInRequest,
   signUpUser,
   TEST_PASSWORD,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { TestUser } from "#/modules/testing/index.ts";
 
@@ -36,12 +31,7 @@ const decodeJsonObject = Schema.decodeUnknownSync(JsonObject);
 
 const keysOf = (value: typeof JsonObject.Type) => Object.keys(value).toSorted();
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 const exportRequest = (cookie: string | undefined, password: string) =>
   apiRequest("POST", "/me/export", cookie, { password });
@@ -255,8 +245,6 @@ describe("exporting one's data with a wrong password", () => {
 });
 
 describe("exporting one's data, without a Session", () => {
-  afterAll(dispose);
-
   it("answers 401", async () => {
     const response = await handler(exportRequest(undefined, TEST_PASSWORD));
 

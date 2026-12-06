@@ -1,5 +1,4 @@
 import { Effect, Layer, ManagedRuntime, Schema } from "effect";
-import { HttpRouter } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
@@ -7,15 +6,12 @@ import { Circle } from "@zenvie/contracts/circles/circle";
 import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
   signUpUser,
+  testApp,
   TestDatabase,
-  TestEnv,
-  TestEmails,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
@@ -37,12 +33,7 @@ const memoMap = Layer.makeMemoMapUnsafe();
 
 const database = ManagedRuntime.make(TestDatabase, { memoMap });
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true, memoMap }
-  )
-);
+const handler = testApp(TestDatabase, { memoMap });
 
 /** Makes `wishlistId` a Some that names nobody, straight in the database. */
 const emptySome = async (wishlistId: string) => {
@@ -202,7 +193,6 @@ describe("the Audience of a Wishlist", () => {
   });
 
   afterAll(async () => {
-    await dispose();
     await database.dispose();
   });
 

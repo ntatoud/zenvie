@@ -1,19 +1,15 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
+import { Schema } from "effect";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
 import { Circle } from "@zenvie/contracts/circles/circle";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   hasRacePostgres,
-  lazyWebHandler,
   makeRaceDatabase,
   signUpUser,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 
 const decodeCircle = Schema.decodeUnknownSync(Schema.toCodecJson(Circle));
@@ -25,15 +21,9 @@ const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
 describe.skipIf(!hasRacePostgres)("racing a change of Audience", () => {
   const database = makeRaceDatabase();
 
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([database.layer, TestEnv, TestEmails])),
-      { disableLogger: true }
-    )
-  );
+  const handler = testApp(database.layer);
 
   afterAll(async () => {
-    await dispose();
     await database.drop();
   });
 

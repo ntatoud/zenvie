@@ -2,7 +2,9 @@ import { openAsBlob } from "node:fs";
 
 import { PgliteClient } from "@effect/sql-pglite";
 import { ConfigProvider, Effect, Layer, Schema } from "effect";
-import { inject } from "vite-plus/test";
+import { HttpRouter } from "effect/http";
+import type { SqlClient } from "effect/sql";
+import { afterAll, inject } from "vite-plus/test";
 
 import { DEV_USER_PASSWORD } from "@zenvie/contracts/auth/dev-sign-in";
 import { InviteLink } from "@zenvie/contracts/friends/friend";
@@ -13,12 +15,14 @@ import {
   OpenedFriendWishlist,
 } from "@zenvie/contracts/wishlists/friend-wishlist";
 
+import { AppLayer } from "#/app.ts";
 import { nameTransforms } from "#/modules/database/index.ts";
 import { EmailNotSent, Emails } from "#/modules/emails/index.ts";
 import type { Email } from "#/modules/emails/index.ts";
 import type { Templates } from "#/modules/testing/templates.ts";
+import { lazyWebHandler } from "#/web-handler.ts";
 
-// Tests build the app as the host does (`src/handler.ts`).
+// Tests that build the handler by hand (a lazy build, a failing one).
 export { lazyWebHandler } from "#/web-handler.ts";
 
 // Race tests: a database of their own on a real Postgres.
@@ -85,6 +89,35 @@ export const FailingEmails = Layer.succeed(Emails, {
   send: () =>
     Effect.fail(new EmailNotSent({ cause: new Error("SMTP is down") })),
 });
+
+/**
+ * The app as the host builds it (`src/handler.ts`) on `database`, disposed
+ * after the file's tests: its request handler. Lazy, so the database boots on
+ * the first request, not when the describe block is collected.
+ */
+export const testApp = <E = never>(
+  database: Layer.Layer<SqlClient.SqlClient, E> = TestDatabase,
+  {
+    emails = TestEmails,
+    env = TestEnv,
+    memoMap,
+  }: {
+    readonly emails?: typeof TestEmails;
+    readonly env?: typeof TestEnv;
+    readonly memoMap?: Layer.MemoMap;
+  } = {}
+) => {
+  const { handler, dispose } = lazyWebHandler(() =>
+    HttpRouter.toWebHandler(
+      AppLayer.pipe(Layer.provide([database, env, emails])),
+      { disableLogger: true, memoMap }
+    )
+  );
+
+  afterAll(dispose);
+
+  return handler;
+};
 
 /** What the web app sends: its own origin, and the CSRF header of its client. */
 export const browserHeaders = {

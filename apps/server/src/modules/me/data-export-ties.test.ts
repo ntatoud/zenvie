@@ -1,20 +1,15 @@
-import { DateTime, Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { DateTime, Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { DataExport } from "@zenvie/contracts/auth/data-export";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest,
   befriendUsers,
-  lazyWebHandler,
   signUpUser,
   TEST_APP_URL,
   TEST_PASSWORD,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
@@ -37,12 +32,7 @@ const decodeRawSections = Schema.decodeUnknownSync(
   })
 );
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 /** Sends a call as `user` that must answer `status`. */
 const send = async (
@@ -274,8 +264,6 @@ describe("exporting one's Friends, Invite link, Reservations and Secret Wishes",
 });
 
 describe("exporting one's data before having an Invite link", () => {
-  afterAll(dispose);
-
   it("holds no Invite link, Friend, Reservation or Secret Wish", async () => {
     const dee = await signUpUser(handler, "deena");
 

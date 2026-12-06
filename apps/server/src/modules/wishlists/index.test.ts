@@ -1,19 +1,14 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { describe, expect, it } from "vite-plus/test";
 
 import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   cookiesOf,
-  lazyWebHandler,
   signUpRequest,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody } from "#/modules/testing/index.ts";
 
@@ -50,12 +45,7 @@ const setEventDate = (
 const remove = (cookie: string | undefined, id: string) =>
   request("DELETE", `/wishlists/${id}`, cookie);
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 // Each test signs up a User of its own: the limit of Wishlists is per User.
 let users = 0;
@@ -401,8 +391,6 @@ describe("/api/wishlists, of another User", () => {
 });
 
 describe("/api/wishlists, without a Session", () => {
-  afterAll(dispose);
-
   it.each([
     ["read", () => list()],
     ["create", () => create(undefined, { currency: "EUR", name: "Birthday" })],

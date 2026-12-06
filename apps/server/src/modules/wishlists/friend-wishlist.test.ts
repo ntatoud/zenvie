@@ -1,20 +1,15 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { OpenedFriendWishlist } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
   signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
@@ -40,12 +35,7 @@ const wish = (title: string) => ({
   url: null,
 });
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 const signUp = async (displayName: string) =>
   await signUpUser(handler, displayName.toLowerCase(), displayName);
@@ -237,8 +227,6 @@ describe("/api/friends/:handle/wishlists/:id, its Handle and Session", () => {
 });
 
 describe("/api/friends/:handle/wishlists/:id, a deleted Wishlist", () => {
-  afterAll(dispose);
-
   it("answers 404 once the Friend's Wishlist is deleted", async () => {
     const dave = await signUp("Dave");
     await befriendUsers(handler, dave, bob);

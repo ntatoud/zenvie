@@ -19,8 +19,9 @@ import {
   SeededDatabase,
   signInRequest,
   TEST_APP_URL,
-  TestEnv,
+  testApp,
   TestEmails,
+  TestEnv,
 } from "#/modules/testing/index.ts";
 
 const list = (): Request => new Request(`${TEST_APP_URL}/api/feature-flags`);
@@ -39,12 +40,7 @@ const set = (name: string, enabled: boolean, cookie?: string): Request => {
   });
 };
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([SeededDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp(SeededDatabase);
 
 const signedInAs = async (email: string): Promise<string> =>
   cookiesOf(await handler(signInRequest({ email })));
@@ -87,8 +83,6 @@ describe("/api/feature-flags", () => {
 });
 
 describe("/api/feature-flags, set by an Admin or not", () => {
-  afterAll(dispose);
-
   it("answers 400 to a name no flag has", async () => {
     const response = await handler(
       set("no-such-flag", true, await signedInAs("admin@zenvie.dev"))

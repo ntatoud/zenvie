@@ -1,20 +1,15 @@
-import { Layer } from "effect";
-import { HttpRouter } from "effect/http";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
 import { FEEDBACK_LIMIT } from "@zenvie/contracts/feedback/feedback";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   feedbackBody,
   hasRacePostgres,
-  lazyWebHandler,
   makeRaceDatabase,
   sendFeedbackTimes,
   signUpUser,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 
 // Two sends on a real Postgres, both started while a third connection holds
@@ -22,15 +17,9 @@ import {
 describe.skipIf(!hasRacePostgres)("racing two Feedback sends", () => {
   const database = makeRaceDatabase();
 
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([database.layer, TestEnv, TestEmails])),
-      { disableLogger: true }
-    )
-  );
+  const handler = testApp(database.layer);
 
   afterAll(async () => {
-    await dispose();
     await database.drop();
   });
 

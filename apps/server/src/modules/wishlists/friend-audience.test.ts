@@ -1,6 +1,5 @@
-import { Schema, Layer } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { Circle } from "@zenvie/contracts/circles/circle";
 import {
@@ -11,15 +10,11 @@ import { ReservedGroup } from "@zenvie/contracts/wishlists/reserved";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
   signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
@@ -45,12 +40,7 @@ const decodeTag = Schema.decodeUnknownSync(
   Schema.Struct({ _tag: Schema.String })
 );
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 type Viewer = TestUser;
 
@@ -218,8 +208,6 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
       onlyMe: await wishlistFor(owner, "Only me", ONLY_ME),
     };
   });
-
-  afterAll(dispose);
 
   describe("GET /api/friends/:handle/wishlists", () => {
     it("lists, for each Friend, All Friends and the Some naming them or a Circle of theirs, never Only me", async () => {

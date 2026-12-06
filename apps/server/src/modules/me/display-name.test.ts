@@ -1,24 +1,13 @@
-import { Layer } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   cookiesOf,
-  lazyWebHandler,
   signUpRequest,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 let users = 0;
 
@@ -46,8 +35,6 @@ const changeDisplayName = async (
 ) => await handler(request("PUT", "/me/display-name", cookie, { displayName }));
 
 describe("/api/me/display-name", () => {
-  afterAll(dispose);
-
   it("changes the display name, trimmed, and answers the User", async () => {
     const cookie = await signedUp();
 

@@ -1,5 +1,4 @@
 import { Effect, Layer, ManagedRuntime, Schema } from "effect";
-import { HttpRouter } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
@@ -8,15 +7,12 @@ import {
   UnreadCount,
 } from "@zenvie/contracts/notifications/notification";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
   signUpUser,
+  testApp,
   TestDatabase,
-  TestEnv,
-  TestEmails,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
@@ -30,19 +26,9 @@ const decodeCount = Schema.decodeUnknownSync(UnreadCount);
 // test can age a Notification past its ninety days.
 const memoMap = Layer.makeMemoMapUnsafe();
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true, memoMap }
-  )
-);
+const handler = testApp(TestDatabase, { memoMap });
 
 const database = ManagedRuntime.make(TestDatabase, { memoMap });
-
-const disposeAll = async () => {
-  await dispose();
-  await database.dispose();
-};
 
 let users = 0;
 
@@ -493,7 +479,9 @@ describe("/api/notifications, reading and deleting", () => {
 });
 
 describe("/api/notifications, hiding", () => {
-  afterAll(disposeAll);
+  afterAll(async () => {
+    await database.dispose();
+  });
 
   it("hides one about a Friend no longer a Friend, from the list and the count", async () => {
     const { alice, bob } = await newFriends();

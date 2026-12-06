@@ -1,6 +1,5 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { describe, expect, it } from "vite-plus/test";
 
 import { Circle } from "@zenvie/contracts/circles/circle";
 import {
@@ -9,15 +8,11 @@ import {
 } from "@zenvie/contracts/notifications/notification";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
   signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
@@ -29,12 +24,7 @@ const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
 const decodeCount = Schema.decodeUnknownSync(UnreadCount);
 const decodeCircle = Schema.decodeUnknownSync(Schema.toCodecJson(Circle));
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 let users = 0;
 
@@ -141,8 +131,6 @@ const some = (circleIds: readonly string[], friendIds: readonly string[]) => ({
 });
 
 describe("/api/notifications, a shared Wishlist", () => {
-  afterAll(dispose);
-
   it("tells every Friend when a Wishlist is created for All Friends, and no stranger", async () => {
     const { alice, bob, carol } = await ownerAndFriends();
     const stranger = await signUp("stranger");

@@ -1,25 +1,20 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { Friend } from "@zenvie/contracts/friends/friend";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest,
   befriendUsers,
   cookiesOf,
-  lazyWebHandler,
+  reservationSeenBy,
   SeededDatabase,
   signInRequest,
   signUpUser,
   TEST_PASSWORD,
-  TestDatabase,
-  TestEnv,
-  reservationSeenBy,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { TestUser } from "#/modules/testing/index.ts";
 
@@ -31,12 +26,7 @@ const decodeFriends = Schema.decodeUnknownSync(
   Schema.toCodecJson(Schema.Array(Friend))
 );
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 /** The answer to `request`, after checking its status. */
 const expectStatus = async (request: Request, status: number) => {
@@ -230,8 +220,6 @@ describe("once Ann deletes herself", () => {
 });
 
 describe("deleting oneself, without a Session", () => {
-  afterAll(dispose);
-
   it("answers 401", async () => {
     const response = await handler(
       apiRequest("POST", "/me/delete", undefined, {
@@ -243,16 +231,9 @@ describe("deleting oneself, without a Session", () => {
   });
 });
 
-const { handler: seededHandler, dispose: disposeSeeded } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([SeededDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const seededHandler = testApp(SeededDatabase);
 
 describe("an Admin deleting themselves", () => {
-  afterAll(disposeSeeded);
-
   it("deletes the last Admin like any User", async () => {
     const signedIn = await seededHandler(
       signInRequest({ email: "admin@zenvie.dev" })

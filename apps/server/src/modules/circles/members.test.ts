@@ -1,19 +1,14 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { Circle } from "@zenvie/contracts/circles/circle";
 import { Friend } from "@zenvie/contracts/friends/friend";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
-  lazyWebHandler,
   signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { TestUser as User } from "#/modules/testing/index.ts";
 
@@ -35,12 +30,7 @@ const NOBODY: User = { cookie: "", email: "", handle: "", id: "" };
 
 const UNKNOWN_ID = "0190a0a0-0000-7000-8000-000000000000";
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 let users = 0;
 
@@ -110,10 +100,6 @@ const tagOf = async (response: Response) =>
   decodeTag(await response.json())._tag;
 
 describe("/api/circles/:id/friends", () => {
-  afterAll(async () => {
-    await dispose();
-  });
-
   describe("adding and removing Friends", () => {
     let owner = NOBODY;
     let first = NOBODY;

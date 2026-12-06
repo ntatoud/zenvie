@@ -1,6 +1,5 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {
   AcceptedInvite,
@@ -9,14 +8,10 @@ import {
   InviteLink,
 } from "@zenvie/contracts/friends/friend";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
-  lazyWebHandler,
   signUpUser,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { TestUser } from "#/modules/testing/index.ts";
 
@@ -36,12 +31,7 @@ const get = (path: string, cookie?: string): Request =>
 const post = (path: string, cookie?: string): Request =>
   request("POST", path, cookie);
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 /** Signs a new User up, their Handle their name in lowercase. */
 const signUp = async (displayName: string): Promise<TestUser> =>
@@ -232,8 +222,6 @@ describe("regenerating the Invite link", () => {
 });
 
 describe("/api/friends and /api/invites, listing and Sessions", () => {
-  afterAll(dispose);
-
   it("lists a User with no Friends as none", async () => {
     const frank = await signUp("Frank");
 

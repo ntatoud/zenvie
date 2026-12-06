@@ -1,22 +1,17 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { describe, expect, it } from "vite-plus/test";
 
 import { ArchivedWish } from "@zenvie/contracts/wishlists/archived-wish";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   cookiesOf,
-  lazyWebHandler,
   signUpRequest,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody } from "#/modules/testing/index.ts";
 
@@ -65,12 +60,7 @@ const book = {
   url: "https://example.com/book",
 } satisfies ApiBody;
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 let users = 0;
 
@@ -354,8 +344,6 @@ describe("/api/wishes/:id/archive, a deleted Wish and another User", () => {
 });
 
 describe("/api/wishes/:id/archive, malformed ids and no Session", () => {
-  afterAll(dispose);
-
   it("refuses an id that is not a UUID", async () => {
     const { session } = await owner();
 

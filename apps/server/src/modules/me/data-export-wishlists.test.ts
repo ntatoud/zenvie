@@ -1,22 +1,17 @@
-import { DateTime, Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { DateTime, Schema } from "effect";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { DataExport } from "@zenvie/contracts/auth/data-export";
 import { Circle } from "@zenvie/contracts/circles/circle";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest,
   befriendUsers,
-  lazyWebHandler,
   signUpUser,
   TEST_PASSWORD,
-  TestDatabase,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
@@ -31,12 +26,7 @@ const decodeOwnSections = Schema.decodeUnknownSync(
   Schema.Struct({ circles: Schema.Unknown, wishlists: Schema.Unknown })
 );
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(Layer.provide([TestDatabase, TestEnv, TestEmails])),
-    { disableLogger: true }
-  )
-);
+const handler = testApp();
 
 /** The JSON body of `user`'s call, which must answer `status`. */
 const call = async (
@@ -184,8 +174,6 @@ describe("exporting one's Wishlists and Circles", () => {
 
     body = await exportOf(nia);
   });
-
-  afterAll(dispose);
 
   it("holds each live Wishlist, oldest first, with its details", () => {
     const { wishlists } = decodeExport(body);

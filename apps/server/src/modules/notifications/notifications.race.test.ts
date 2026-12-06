@@ -1,19 +1,15 @@
-import { Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
+import { Schema } from "effect";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
 import { Notification } from "@zenvie/contracts/notifications/notification";
 
-import { AppLayer } from "#/app.ts";
 import {
   apiRequest as request,
   befriendUsers,
   hasRacePostgres,
-  lazyWebHandler,
   makeRaceDatabase,
   signUpUser,
-  TestEnv,
-  TestEmails,
+  testApp,
 } from "#/modules/testing/index.ts";
 import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
 
@@ -35,15 +31,9 @@ const idOf = async (response: Response) => {
 describe.skipIf(!hasRacePostgres)("racing a Secret Wish reserved", () => {
   const database = makeRaceDatabase();
 
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(Layer.provide([database.layer, TestEnv, TestEmails])),
-      { disableLogger: true }
-    )
-  );
+  const handler = testApp(database.layer);
 
   afterAll(async () => {
-    await dispose();
     await database.drop();
   });
 
