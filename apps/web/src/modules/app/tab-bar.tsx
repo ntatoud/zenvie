@@ -12,14 +12,9 @@ import { UnreadBadge } from "#/modules/notifications/unread-badge.tsx";
 import { useUnreadCount } from "#/modules/notifications/unread-count.ts";
 
 /**
- * The tabs of a phone: a translucent track that floats above the page.
- * Between the track and the edges, the page shows and takes taps. The track,
- * not the `<nav>`, takes the view transition's name: a name makes its element
- * a backdrop root, and the track's blur would see only the empty `<nav>`.
- * Icons alone name the tabs, a screen reader reads their labels. Account shows
- * the User's mark, as the avatar of the top bar does; a picture cannot take the
- * current tab's colour, so a ring marks it instead. Notifications shows the
- * unread count on its icon.
+ * The track, not the `<nav>`, takes the view transition's name: a name makes
+ * its element a backdrop root, and the track's blur would see only the empty
+ * `<nav>`. A picture cannot take the current tab's colour, so a ring marks it.
  */
 export const TabBar = ({ user }: { readonly user: typeof User.Type }) => {
   const unread = useUnreadCount();

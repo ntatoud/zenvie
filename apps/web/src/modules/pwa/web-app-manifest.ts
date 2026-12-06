@@ -15,15 +15,9 @@ export const CHRISTMAS_BACKGROUND_COLOR = {
 } as const;
 
 /**
- * The web app manifest, in the Language of the request. An installed app on
- * Android paints its splash screen and navigation bar with its colors, read at
- * install and again only when Chrome updates the app; stable Chrome ignores
- * `user_preferences`. So they take the device's scheme of the request, from
- * the `Sec-CH-Prefers-Color-Scheme` hint pages ask for (`server.ts`), light
- * without it; never the Color scheme chosen in the app, which the bar would
- * keep long after a change. In the Christmas theme while its Feature flag is
- * on, icons included: an app installed meanwhile keeps them until Chrome
- * updates it.
+ * Android reads its colors only at install and on Chrome updates, and stable
+ * Chrome ignores `user_preferences`, so they follow the request's
+ * `Sec-CH-Prefers-Color-Scheme` (light without it), never the in-app scheme.
  */
 export const webAppManifest = ({
   christmas,

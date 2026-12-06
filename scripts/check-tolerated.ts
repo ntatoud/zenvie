@@ -1,15 +1,7 @@
 /**
- * `vpr tolerated`: checks that every suppression in the code is in
- * `tolerated.ts`, the one list of the findings the repo tolerates, and that
- * their total is its `LIMIT`. A suppression is a comment that turns a check
- * off: `oxlint-disable…`, `fallow-ignore…`, `@ts-ignore`, `@ts-nocheck`, or
- * `@ts-expect-error` outside a test, where it asserts a type error instead of
- * hiding one.
- *
- * It fails when the code holds a suppression the list lacks or more of one
- * than the list counts, and when the list counts more than the code holds: the
- * list only ever says what the code does, so it shrinks with each fix. `LIMIT`
- * follows the total down the same way, so a fix frees no room for another.
+ * `vpr tolerated`: every suppression in the code must match `tolerated.ts`,
+ * per file and rule, both ways, and their total must equal its `LIMIT`.
+ * `@ts-expect-error` counts only outside tests, where it asserts a type error.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";

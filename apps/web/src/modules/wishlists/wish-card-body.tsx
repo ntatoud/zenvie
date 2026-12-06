@@ -48,12 +48,9 @@ const WishLink = ({
 };
 
 /**
- * The inside of a Wish card: its image, title, note, price and link domain,
- * then `children`. Spans only, so it fits inside the button of a card that
- * opens a menu. With `linkable`, the link domain is a link of its own, for a
- * card that is no button: it stretches over the nearest positioned ancestor,
- * the card, so a tap anywhere on it opens the link, but on an action raised
- * above it (`relative z-10`).
+ * Spans only, so it fits inside the button of a card that opens a menu. With
+ * `linkable`, the link domain stretches over the card, so a tap anywhere opens
+ * the link, except on an action raised above it (`relative z-10`).
  */
 export const WishCardBody = ({
   children,

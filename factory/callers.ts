@@ -1,10 +1,7 @@
 /**
- * `vpr callers [base]`: the Callers section of a PR, as markdown, from the
- * graphify code graph. One line for each exported symbol that existed at
- * `base` (default `origin/main`) and whose declaration the diff to HEAD
- * touches, with its direct callers grouped by file (open-pr, review).
- * Agents asked graphify by name before; 8% of names were ambiguous, and a
- * missing line cost the PR a Review round.
+ * `vpr callers [base]`: a PR's Callers section, from the graphify code graph.
+ * Each exported symbol at `base` (default `origin/main`) whose declaration the
+ * diff touches, with its direct callers by file (open-pr, review).
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";

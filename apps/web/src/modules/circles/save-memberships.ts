@@ -12,11 +12,9 @@ interface Membership {
 }
 
 /**
- * The save of a choice of ticked values, each naming a Membership through
- * `membership`. With `friendMayBeGone`, a Friend no longer a Friend counts as
- * taken out: they are out of every Circle already. A Circle's Friends sets it,
- * where each value is another Friend; a Friend's Circles does not, where a
- * Friend gone means the whole choice is.
+ * With `friendMayBeGone`, a Friend no longer a Friend counts as taken out, as
+ * they are out of every Circle already. A Circle's Friends sets it; a Friend's
+ * Circles does not, since that Friend gone means the whole choice is.
  */
 export const useSaveMemberships = (
   membership: (value: string) => Membership,

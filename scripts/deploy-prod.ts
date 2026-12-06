@@ -1,22 +1,8 @@
 /**
- * `node scripts/deploy-prod.ts`, the "Deploy prod" T3 Code script: ships
- * origin/main to production as version vX.Y.Z. It suggests the next version
- * from the commits since the last tag, tags origin/main once the publisher
- * confirms, pushes the tag, then fires the site's "manual-prod" build hook
- * (apps/web/netlify.toml skips every other production build).
- *
- * The tag goes up before the build: a failed build burns its number, and the
- * next run suggests the one after it. The suggestion is never a major; type it
- * by hand (1.0.0 at launch). Spec: issue #251, from #211.
- *
- * Before the last gate it drafts the version's release notes for users, which
- * the publisher edits, and publishes them as its GitHub Release once the build
- * starts: the public changelog, https://github.com/ntatoud/zenvie/releases.
- * It is one file: the T3 Code script runs a copy of it, alone.
- *
- * Only a human ships production: the script refuses to run without a terminal
- * or inside an agent's shell, and ships only once the publisher types the tag.
- * An agent once shipped it by piping an empty line into the old Enter prompt.
+ * The "Deploy prod" T3 Code script, run alone as a copy, so it stays one file:
+ * tags origin/main vX.Y.Z, then fires the "manual-prod" build hook. The tag
+ * goes first, so a failed build burns its number. Only a human ships: it
+ * refuses a missing terminal or an agent's shell, and waits for the typed tag.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";

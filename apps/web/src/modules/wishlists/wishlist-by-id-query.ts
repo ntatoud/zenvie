@@ -25,16 +25,10 @@ const findWishlist = (
 };
 
 /**
- * One Wishlist of the User's, found by `id` among their live ones: `null` for
- * an id none of them has, a malformed one included.
- *
- * It selects from the list of my Wishlists rather than calling an endpoint of
- * its own. The list is the one cache entry that creating, renaming, changing
- * the currency of and deleting a Wishlist already keep current, so this page
- * never shows a Wishlist the list no longer has, a deleted one included; a
- * second entry would need the same care after each of them. A User has at
- * most 20 Wishlists, so reading them all stays cheap. A dedicated endpoint is
- * worth it once the page needs what the list does not carry.
+ * `null` for an id none of the User's live Wishlists has. Selects from the list
+ * of my Wishlists, the one cache entry every Wishlist mutation keeps current, so
+ * the page never shows one the list no longer has. A User has at most 20, so
+ * reading them all stays cheap.
  */
 export const wishlistByIdQueryOptions = (id: string) =>
   queryOptions({

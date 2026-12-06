@@ -35,11 +35,9 @@ const isEmailRefusal = (
   error instanceof FieldRefusedError && error.field === "email";
 
 /**
- * Sign-up over two steps of one page, each its own form, both kept while the
- * page is: browser Back to step 1 finds its values. Step 1 checks its values
- * here and moves on; step 2 sends the one Sign-up request with both.
- * `credentials` holds what step 1 last sent on: without it (a refresh, a pasted
- * URL, an edit after going back), step 2 shows step 1 instead.
+ * Two steps of one page, each its own form, both kept so browser Back to step 1
+ * finds its values. `credentials` holds what step 1 last sent; without it (a
+ * refresh, a pasted URL, an edit after going back), step 2 shows step 1.
  */
 export const useSignUp = ({
   landing,

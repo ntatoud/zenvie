@@ -193,11 +193,9 @@ const WishForm = ({
 };
 
 /**
- * The form of a Wish, in a dialog, or a sheet on a phone, for the Wish the
- * controller opens it with: empty for `null`, that Wish otherwise. `setup`
- * gives, for that Wish, its words, whether it ends with the choice of a Friend
- * adding a Secret Wish ("I'm giving it", the default, or "Just so you know"),
- * and the request that sends it, which fails with `SubmitFailedError`.
+ * Opened empty for `null`, with that Wish otherwise. `setup` gives, per Wish,
+ * its words, whether it ends with the Secret Wish choice ("I'm giving it", the
+ * default, or "Just so you know"), and its request (fails: SubmitFailedError).
  */
 export const WishFormDialog = <Wish extends WishContent>({
   controller,

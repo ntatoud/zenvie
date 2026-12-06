@@ -23,11 +23,8 @@ import { makeFeedbackQueries } from "#/modules/feedback/lib/queries.ts";
 const WINDOW = Duration.hours(FEEDBACK_WINDOW_HOURS);
 
 /**
- * Feedback from signed-in Users, at most `FEEDBACK_LIMIT` per User in
- * `FEEDBACK_WINDOW_HOURS`, counted from `feedback_sends`, which keeps who
- * sent one and when, never what or which issue. In production a Feedback
- * files an issue on GitHub; elsewhere it is only logged as the issue it would
- * file. One GitHub surely did not file does not count.
+ * `feedback_sends` keeps who sent one and when, never what. A send GitHub
+ * surely did not file does not count toward the limit.
  */
 export class Feedback extends Context.Service<
   Feedback,

@@ -8,12 +8,9 @@ import { defineLinkLanguageStrategy } from "#/modules/preferences/link-language.
 defineLinkLanguageStrategy();
 
 /**
- * Every request runs in its Language, read from its `language` cookie, then the
- * `language` param of a shared link, then its `Accept-Language`: the server render
- * (`<html lang>`, the messages) and the browser agree on it from the first paint.
- *
- * A page asks for the device's color scheme on the next requests (`Accept-CH`): the
- * web app manifest takes its colors from it, as an installed app on Android does.
+ * The Language comes from the `language` cookie, then a shared link's
+ * `language` param, then `Accept-Language`, so server render and browser agree.
+ * `Accept-CH` asks for the color scheme, which the web app manifest reads.
  */
 export default createServerEntry({
   fetch: async (request, options) => {

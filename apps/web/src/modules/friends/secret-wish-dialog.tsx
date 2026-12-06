@@ -94,11 +94,9 @@ const useSecretWishMutation = (
 };
 
 /**
- * The form of a Secret Wish, in a dialog, or a sheet on a phone: opened with
- * `null`, it adds one to the Wishlist of `target`, with the choice of giving
- * it or leaving it free; opened with a Secret Wish, it edits that one. An
- * edit refused because the page is out of date closes it, and the Wishlist is
- * read again.
+ * Opened with `null`, adds a Secret Wish to `target`'s Wishlist; with a Secret
+ * Wish, edits it. An edit refused because the page is out of date closes the
+ * dialog and reads the Wishlist again.
  */
 export const SecretWishDialog = ({
   controller,

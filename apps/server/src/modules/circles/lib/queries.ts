@@ -72,7 +72,6 @@ const makeCircleReadQueries = Effect.gen(function* makeCircleReadQueries() {
   };
 });
 
-/** The queries that write `circles`. */
 const makeCircleWriteQueries = Effect.gen(function* makeCircleWriteQueries() {
   const execute = yield* executor;
 

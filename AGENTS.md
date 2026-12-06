@@ -37,6 +37,7 @@ An `AGENTS.md` holds what an agent would get wrong from reading the code alone: 
 - A feature PR changes an `AGENTS.md` only when it adds or changes a convention. Rewrite the rule in place, and delete what it replaces; never append an account of the new feature.
 - Point to an example in the code (`src/modules/wishlists`) instead of describing it.
 - A reason that spans files goes in an ADR (`docs/adr/`); a local one in a short comment next to the code.
+- Default to no comment. Write one only for a constraint, external quirk or invariant the code can't show, in 4 lines or fewer (`zenvie/no-low-value-comments` enforces it).
 
 ## Taste
 

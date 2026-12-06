@@ -131,6 +131,8 @@ const emailOf = (queries: Queries, login: string) =>
         Effect.map((user) => user.email)
       );
 
+// Every refusal is the same SignInRefused, so Sign-in never tells which
+// emails or Handles exist.
 const signIn = Effect.fn("Users.signIn")(function* signIn(
   queries: Queries,
   auth: AuthClient,
@@ -168,11 +170,8 @@ const revokeSession = (
     Effect.orDie
   );
 
-// yielded has no check of a password alone: the check is a Sign-in, under
-// Sign-in's limits. Its new Session is revoked at once and its cookie never
-// reaches the response, so the User's Sessions are the same after as before.
-// The revoke is a finalizer: an aborted request or a defect after the Session
-// was issued still revokes it.
+// yielded has no password-only check, so this signs in and revokes the new
+// Session at once, in a finalizer so an aborted request still revokes it.
 const confirmPassword = Effect.fn("Users.confirmPassword")(
   function* confirmPassword(
     auth: AuthClient,
@@ -250,32 +249,9 @@ const devSignIn = Effect.fn("Users.devSignIn")(function* devSignIn(
 });
 
 /**
- * Sign-up. yielded registers without saying whether the email was free: when
- * another User holds it, it accepts and creates nothing. So Sign-up checks the
- * email and the Handle first, and after registering looks for the User it
- * asked for, by the id it handed to the registration; the unique email and
- * Handle are the backstop of a race. A reserved Handle is refused as a used
- * one. The new User then receives the Welcome email, in the Language of the
- * Sign-up request.
- *
- * Sign-in takes an email or a Handle: yielded signs in by email alone, so a
- * Handle is first read as its User's email. Every refusal is the same
- * SignInRefused.
- *
- * Deleting oneself takes the User's password again, then deletes the User and
- * everything of theirs in one transaction.
- *
- * A Data export takes the User's password again, as deleting oneself does,
- * and leaves their Sessions as they were.
- *
- * Dev sign-in, in development only, signs in as a User of `pnpm db:seed` with
- * their shared password.
- *
- * A User changes their own display name; the Session's claims keep the old
- * one, which nothing reads: `Authenticated` reads the User from the database.
- *
- * A User changes their own Handle under Sign-up's rules; the old one is free
- * at once, and nothing keeps it. A reserved Handle is refused as a used one.
+ * yielded registers without saying whether the email was free, so Sign-up
+ * checks email and Handle first and looks the User up by id after; the unique
+ * keys are the backstop of a race. A reserved Handle is refused as a used one.
  */
 export class Users extends Context.Service<
   Users,
@@ -333,6 +309,8 @@ export class Users extends Context.Service<
       const appUrl = yield* AppUrl;
 
       return Users.of({
+        // The Session's claims keep the old name; nothing reads it, since
+        // `Authenticated` reads the User from the database.
         changeDisplayName: (id, displayName) =>
           queries
             .setDisplayName(id, displayName)

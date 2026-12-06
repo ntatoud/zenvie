@@ -11,11 +11,8 @@ import { PAGE_TABS } from "#/modules/app/tabs.ts";
 import { NotificationsBell } from "#/modules/notifications/notifications-bell.tsx";
 
 /**
- * The pages of a signed-in User. Below `md`, tabs fixed at the bottom of the
- * screen; from `md`, a top bar. CSS alone switches them, so the server renders
- * both and the right one shows before hydration. Admin, for a User who may
- * list Users, is in the avatar menu and on the Account page. Notifications
- * are a bell beside the avatar from `md`, a tab below.
+ * CSS alone switches the bottom tabs (below `md`) and the top bar, so the
+ * server renders both and the right one shows before hydration.
  */
 export const AppLayout = ({
   user,

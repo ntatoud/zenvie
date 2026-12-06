@@ -7,15 +7,9 @@ import {
 } from "#/modules/app/tabs.ts";
 
 /**
- * How a navigation moves, named as a view transition type that
- * `src/styles.css` animates.
- *
- * - `next` and `previous`: from one tab's page to another's, the way their
- *   tabs sit in the navigation, so the page moves like the tab bar reads.
- * - `open`: a page under the current one (a Friend's Wishlist from Friends)
- *   rises over it, like a sheet; `close` drops it back.
- * - `fade`: every other move (from a page under a tab to another tab, a
- *   redirect, the public pages).
+ * A view transition type `src/styles.css` animates: `next` and `previous` move
+ * between tabs the way the tab bar reads, `open` raises a page under the
+ * current one like a sheet and `close` drops it, `fade` is every other move.
  */
 type NavigationMove = "close" | "fade" | "next" | "open" | "previous";
 

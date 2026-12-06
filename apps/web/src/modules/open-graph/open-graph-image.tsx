@@ -34,12 +34,9 @@ const GIFTS = [
 const UNDER_CANES = new Set<string>([GIFTS[3], GIFTS[4]]);
 
 /**
- * The picture a link to the app shows where it is shared, rendered by Takumi
- * (`render-open-graph-image.tsx`) with the app's own stylesheet: write it with
- * the theme's classes, as any screen. Takumi lays it out with flexbox only,
- * and draws no `color-mix()`: fade a color with `opacity-*` on its own layer,
- * not with `bg-x/10`. On the page's background, as the app looks in light: the
- * gift takes literal colors, as Takumi draws an SVG without the theme.
+ * Rendered by Takumi with the app's stylesheet: flexbox only, and no
+ * `color-mix()`, so fade a color with `opacity-*` on its own layer, not
+ * `bg-x/10`. The gift takes literal colors: Takumi draws SVG without the theme.
  */
 export const OpenGraphImage = ({
   christmas,

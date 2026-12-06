@@ -13,14 +13,9 @@ const untyped = postgres<{
 }>();
 
 /**
- * Empties every table but the migrations' own, then runs `fill`, once: the
- * copy of production a Deploy Preview's branch starts from (ADR 0006). A
- * database it already filled is left as is, so what testers created on the
- * preview survives its next build; one whose `fill` failed is emptied and
- * filled again. Returns whether it ran.
- *
- * `fill` runs after the emptying commits, outside any transaction: yielded
- * refuses to register a User inside a transaction it does not own.
+ * Runs once per Deploy Preview branch (ADR 0006), so testers' data survives
+ * the next build; a failed `fill` runs again. `fill` runs outside any
+ * transaction: yielded refuses to register a User inside one it does not own.
  */
 export const replaceDataOnce = <R>(fill: Effect.Effect<void, never, R>) =>
   Effect.gen(function* replacesData() {

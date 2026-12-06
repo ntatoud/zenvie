@@ -193,11 +193,9 @@ const OpenFriendWishlist = ({
 };
 
 /**
- * A Friend's Wishlist: its Owner and name, with no menu (the Friend's own page
- * has it, so choosing their Circles here never reads as this Wishlist's), then
- * its Wishes, still available and already reserved, and below them the
- * Secret Wishes Friends added, which its Owner never sees. An id that
- * cannot name a Wishlist is not asked for: the same answer as an unknown one.
+ * No menu here: the Friend's own page has it, so choosing their Circles never
+ * reads as this Wishlist's. An id that cannot name a Wishlist is not asked
+ * for: the same answer as an unknown one.
  */
 export const FriendWishlist = ({
   handle,

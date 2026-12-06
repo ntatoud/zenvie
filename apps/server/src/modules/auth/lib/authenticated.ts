@@ -16,12 +16,8 @@ import { AppAuth } from "#/modules/auth/lib/auth.ts";
 import { makeUserQueries } from "#/modules/auth/lib/queries.ts";
 
 /**
- * Reads the Session of the request through yielded: without one, or with one
- * no longer valid, the endpoint answers 401 `SignedOut`. Then reads the User
- * and their Role from the database, not the Session claims, so a change of
- * Role takes effect on their next request; without the endpoint's
- * `RequiredPermission`, it answers 403 `Forbidden`. A Session store or
- * database that cannot answer is a defect.
+ * Reads the User and Role from the database, not the Session claims, so a
+ * Role change takes effect on the next request.
  */
 export const AuthenticatedLive = Layer.effect(
   Authenticated,

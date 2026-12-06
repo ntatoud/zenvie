@@ -113,6 +113,8 @@ export default defineConfig({
     // factories `Schema.TaggedError<Self>()(...)` and `Data.taggedEnum`'s
     // constructors, which are calls, not throws (as mattpocock/cookout does).
     "unicorn/throw-new-error": "off",
+    // A comment says why, in 4 lines or fewer, or isn't there.
+    "zenvie/no-low-value-comments": "error",
   },
   settings: jsPluginSettings,
 });

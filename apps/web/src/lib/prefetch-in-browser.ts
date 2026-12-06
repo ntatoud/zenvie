@@ -5,11 +5,9 @@ import type {
 } from "@tanstack/react-query";
 
 /**
- * Starts reading `options` in the browser, without holding the navigation
- * back: a tab's `loader`, which the router runs when a link is hovered or
- * touched, so the page's `useQuery` finds the read under way (ADR 0009). On the
- * server it does nothing: `api` calls `/api` by a relative URL, which only the
- * browser resolves.
+ * Starts reading `options` in the browser without holding the navigation back,
+ * so the page's `useQuery` finds the read under way (ADR 0009). No-op on the
+ * server: `api` calls `/api` by a relative URL, which only the browser resolves.
  */
 export const prefetchInBrowser = <T, E, Key extends QueryKey>(
   queryClient: QueryClient,

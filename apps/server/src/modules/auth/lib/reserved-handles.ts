@@ -1,9 +1,6 @@
 /**
- * Handles that would pass for the app itself, or that a page's path takes
- * where a Handle would stand. Sign-up refuses them as it
- * refuses a taken Handle, so nothing tells a reserved one from a used one.
- * The server alone knows this list: the shared Handle schema and the Sign-up
- * form do not, and the dev seed inserts `admin` directly.
+ * Refused as a taken Handle, so nothing tells a reserved one from a used one.
+ * Server-only: the shared schema doesn't know it, and the seed inserts `admin`.
  */
 const RESERVED_HANDLES: ReadonlySet<string> = new Set([
   "admin",
