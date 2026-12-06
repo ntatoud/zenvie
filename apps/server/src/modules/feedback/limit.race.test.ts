@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from "vite-plus/test";
 import { FEEDBACK_LIMIT } from "@zenvie/contracts/feedback/feedback";
 
 import {
-  apiRequest as request,
+  callAs,
   feedbackBody,
   hasRacePostgres,
   makeRaceDatabase,
@@ -11,6 +11,7 @@ import {
   signUpUser,
   testApp,
 } from "#/modules/testing/index.ts";
+import type { TestUser } from "#/modules/testing/index.ts";
 
 // Two sends on a real Postgres, both started while a third connection holds
 // the User's row. Skipped without RACE_DATABASE_URL.
@@ -23,8 +24,8 @@ describe.skipIf(!hasRacePostgres)("racing two Feedback sends", () => {
     await database.drop();
   });
 
-  const send = async (cookie: string) =>
-    await handler(request("POST", "/feedback", cookie, feedbackBody()));
+  const send = async (user: TestUser) =>
+    await callAs(handler, user, "POST", "/feedback", feedbackBody());
 
   it("lets only one past the limit's last place", async () => {
     const user = await signUpUser(handler, "race_feedback");
@@ -33,8 +34,8 @@ describe.skipIf(!hasRacePostgres)("racing two Feedback sends", () => {
 
     const release = await database.holdRow("users", user.id);
 
-    const first = send(user.cookie);
-    const second = send(user.cookie);
+    const first = send(user);
+    const second = send(user);
 
     await database.untilWaiting(2);
     await release();
