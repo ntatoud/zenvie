@@ -23,11 +23,8 @@ type Tab = (
 };
 
 /**
- * Tabs drawn as a SegmentedControl: a track whose filled indicator slides to
- * the current tab. Links, not that control: each tab is a page. The track has
- * a padding and a gap of 1 and tabs of one width, which `tab-bar-indicator`
- * places the indicator by. With `iconsOnly`, only a screen reader reads the
- * labels.
+ * Links, not a SegmentedControl: each tab is a page. `tab-bar-indicator`
+ * places the indicator by the track's padding and gap of 1 and equal tab widths.
  */
 export const SlidingTabs = ({
   tabs,

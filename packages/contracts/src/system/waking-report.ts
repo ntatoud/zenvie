@@ -1,12 +1,9 @@
 import { Schema } from "effect";
 
 /**
- * How a waking page ended (`apps/web/src/modules/pwa/waking-document.ts`):
- * `ready`, told by the service worker that its page answered; `timed-out`,
- * reloaded after 20 seconds without hearing it; `no-worker`, shown with no
- * worker to ask; `worker-failed`, sent by the service worker when its handling
- * of a navigation threw, before it fetched the page as is. Only `ready` is the
- * flow working.
+ * How a waking page ended (`apps/web/src/modules/pwa/waking-document.ts`).
+ * `worker-failed`: the service worker's handling of a navigation threw, before
+ * it fetched the page as is. Only `ready` is the flow working.
  */
 export const WakingOutcome = Schema.Literals([
   "ready",

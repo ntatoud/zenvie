@@ -27,11 +27,9 @@ const hasLanguageCookie = (request: Request): boolean =>
     .some((cookie) => cookie.trim().startsWith(`${cookieName}=`)) ?? false;
 
 /**
- * The `custom-link` strategy of `project.inlang/paraglide.config.js`. Paraglide
- * runs a custom server strategy before the others, so this one steps aside
- * when the request has the cookie: the Preference stays first. In the browser
- * it reads the Language the server rendered the page in, so hydration agrees
- * with it whatever the browser's own languages.
+ * The `custom-link` strategy of `paraglide.config.js`. Paraglide runs it before
+ * the others, so it steps aside when the cookie is set. In the browser it reads
+ * the Language the server rendered, so hydration agrees with it.
  */
 export const defineLinkLanguageStrategy = () => {
   defineCustomServerStrategy("custom-link", {

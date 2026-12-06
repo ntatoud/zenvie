@@ -23,15 +23,9 @@ export const CATCH_INSTALL_PROMPT = `addEventListener("beforeinstallprompt", (e)
 addEventListener("appinstalled", () => { window.__installPrompt = null; dispatchEvent(new Event("${CHANGE}")); });`;
 
 /**
- * How this browser installs the app:
- * - `installed`: it runs as the installed app;
- * - `prompt`: the browser's own dialog, which `installApp` opens;
- * - `ios`: the Share menu, the only way on iOS;
- * - `safari`, `edge`, `chrome`: that browser's menu. Chromium stops
- *   offering its dialog once the app was installed, even after the User
- *   removes it, until the page reloads;
- * - `manual`: the browser's menu, if it has an entry for it;
- * - `unknown`: on the server, before the browser can tell.
+ * `prompt` opens the browser's own dialog (`installApp`); `ios`, `safari`,
+ * `edge`, `chrome` and `manual` point at a menu. Chromium stops offering its
+ * dialog once the app was installed, even after removal, until a reload.
  */
 type InstallMethod =
   | "installed"

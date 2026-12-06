@@ -151,12 +151,9 @@ const remove = Effect.fn("Friends.remove")(function* remove(
 });
 
 /**
- * Friends and Invite links. Accepting a link makes both Users Friends at once:
- * sending it was the inviter's consent. Already Friends is no error, and a
- * User's own link creates nothing. Either Friend ends the Friendship, which
- * cancels every Reservation across it, takes each out of the other's
- * Circles and the Audiences of their Wishlists, and deletes the Secret Wishes
- * each added to the other's Wishlists, both ways.
+ * Accepting an Invite link makes both Users Friends at once: sending it was
+ * the inviter's consent. Ending a Friendship undoes everything across it,
+ * both ways: Reservations, Circles, Audiences and Secret Wishes.
  */
 export class Friends extends Context.Service<
   Friends,

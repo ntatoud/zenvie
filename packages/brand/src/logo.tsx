@@ -1,7 +1,6 @@
 import { useId } from "react";
 import type { ReactElement } from "react";
 
-/** The colors of a gift. */
 interface GiftColors {
   readonly box: string;
   readonly bow: string;
@@ -89,11 +88,9 @@ export const GiftMark = ({
 };
 
 /**
- * The name, with the gift standing in for its Z: the box is as tall as a
- * capital, the bow above it. The Z is cut out of the box, so the
- * page shows through it. The gift takes the `--logo-box` and `--logo-bow` colors of
- * `theme.css`, the letters the text color around them. `src/wordmark.svg` is
- * the same drawing.
+ * The name, with the gift as its Z, cut out of the box so the page shows
+ * through. Colors come from `--logo-box` and `--logo-bow` in `theme.css`.
+ * `src/wordmark.svg` is the same drawing.
  */
 export const Logo = ({
   label,

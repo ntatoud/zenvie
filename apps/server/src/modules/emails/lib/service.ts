@@ -10,14 +10,9 @@ import { makeSmtpSend } from "#/modules/emails/lib/smtp.ts";
 const SEND_TIMEOUT = Duration.fromInputUnsafe("5 seconds");
 
 /**
- * Sends emails. Over SMTP (`Smtp` of `Env`) where it is configured: Mailpit
- * locally, the real server in production. Elsewhere, a Deploy Preview first,
- * each email is only logged, so a preview never emails a real address.
- *
- * A caller awaits `send`, never forks it: Netlify may freeze the function
- * once it has answered, and a forked send would die with it. So a send gives
- * up after `SEND_TIMEOUT` and fails with `EmailNotSent`; whether that fails
- * the request is the caller's call.
+ * Outside SMTP environments (a Deploy Preview), emails are only logged. A
+ * caller awaits `send`, never forks it: Netlify may freeze the function once
+ * it has answered.
  */
 export class Emails extends Context.Service<
   Emails,

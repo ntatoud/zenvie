@@ -31,15 +31,8 @@ const flag =
     table.addColumn(name, "boolean", (column) => column.notNull());
 
 /**
- * `users`, each with a unique Handle.
- *
- * - `role`: `null` for none, or `admin`, the only Role (ADR 0003). Sign-up
- *   leaves it `null`.
- * - `invite_token`: the User's Invite link token, 22 base64url characters,
- *   kept in plain text since its User must see and copy it, `null` until
- *   first used.
- * - `picture_hash`: the hash of the User's Profile picture, null for none,
- *   which every read of a User can turn into the picture's URL (ADR 0012).
+ * `invite_token` stays in plain text: its User must see and copy it.
+ * `picture_hash` turns into the Profile picture's URL on every read (ADR 0012).
  */
 const createUsers = Effect.gen(function* createUsers() {
   const execute = yield* executor;
@@ -223,14 +216,9 @@ const createAuth = Effect.gen(function* createAuth() {
 });
 
 /**
- * `wishlists`. No unique key on `owner_id`: the create service holds the limit
- * of live Wishlists per User. Deleting is soft (`deleted_at`), so a
- * Reservation can leave its reserver a trace.
- *
- * - `event_date`: a `date`, with no time or time zone, `null` when unset. For
- *   information only: nothing reads it to archive or hide.
- * - `audience`: `all-friends`, the default, `only-me`, or `some`, whose
- *   Circles and Friends `createAudience` holds.
+ * No unique key on `owner_id`: the create service holds the per-User limit.
+ * Deleting is soft so a Reservation can leave its reserver a trace.
+ * `event_date` is information only: nothing archives or hides by it.
  */
 const createWishlists = Effect.gen(function* createWishlists() {
   const execute = yield* executor;
@@ -309,17 +297,9 @@ const createFriendships = Effect.gen(function* createFriendships() {
 });
 
 /**
- * `wishes`, the Wishes of a Wishlist. `price` is in minor units of the
- * Wishlist's currency. `image_url` links to an image on another site, until
- * images are uploaded. `content_updated_at` moves only when the title, link,
- * image, price or note changes, unlike `updated_at`: it tells a reserver the
- * Wish changed since they reserved it. Deleting is soft (`deleted_at`).
- *
- * A Secret Wish is a row whose `added_by_id` names the Friend who added it;
- * null for the Owner's own Wishes. It shares the Wish's columns, its
- * Reservation and its traces, so it lives in the same table; every query the
- * Owner runs leaves these rows out. Deleting its creator sets `added_by_id`
- * to null, which `createOrphanedSecretWishTrigger` turns into a delete.
+ * `price` is in minor units. `content_updated_at` moves only on a visible edit,
+ * to tell a reserver the Wish changed. A Secret Wish is a row with
+ * `added_by_id` set; every Owner query leaves it out.
  */
 const createWishes = Effect.gen(function* createWishes() {
   const execute = yield* executor;
@@ -494,13 +474,8 @@ const createCircles = Effect.gen(function* createCircles() {
 });
 
 /**
- * The Circles and Friends of a Wishlist whose Audience is `some`.
- *
- * A `some` is never left naming nobody: once a Circle is deleted, a Friend's
- * row goes (a Friendship ending, a User deleted), or anything else deletes a
- * row, the trigger turns a `some` left empty into `only-me`, never wider. A
- * trigger, so every path that deletes a row is covered, cascades included.
- * Deferred to the commit, so a write that replaces the rows in one
+ * A trigger turns a `some` left empty into `only-me`, never wider, whatever
+ * path deleted the row. Deferred to the commit, so replacing the rows in one
  * transaction sees no fallback (ADR 0010).
  */
 const createAudience = Effect.gen(function* createAudience() {
@@ -588,16 +563,9 @@ const createAudience = Effect.gen(function* createAudience() {
 });
 
 /**
- * A Secret Wish outlives its creator's delete as a deleted row, so another
- * Friend's Reservation on it keeps its "Wish deleted" trace. The trigger
- * deletes (softly) the row in the statement that sets `added_by_id` to null:
- * no row is ever left as a live Wish of the Owner. A row on a deleted
- * Wishlist stays deleted as it is, so its trace stays "Wishlist deleted".
- *
- * The row loses its note either way: it is the deleted User's own words.
- * Title, link and price stay, so another Friend's Reservation still shows
- * which gift it was. A Friendship's end keeps the note: its creator is still
- * a User (ADR 0011).
+ * Soft-deletes a Secret Wish whose creator was deleted, so another Friend's
+ * Reservation keeps its trace, and drops its note: the deleted User's own
+ * words (ADR 0011).
  */
 const createOrphanedSecretWishTrigger = Effect.gen(
   function* createOrphanedSecretWishTrigger() {

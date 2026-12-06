@@ -29,14 +29,9 @@ const lastRelease = (tags: readonly string[]) => {
 };
 
 /**
- * The version a build shows (#211): the last release tag in production, with
- * a suffix naming any other deploy and its commit. A display string, nothing
- * sorts it, hence `-` over semver's `+`.
- *
- * `context` is Netlify's CONTEXT, undefined outside Netlify (a local build).
- * `tags` are those the commit contains (`git tag --merged`), and the highest
- * stands for the last one: `git describe` would need history a shallow clone
- * lacks. A Deploy Preview without its review ID reads as a branch deploy.
+ * A display string nothing sorts, hence `-` over semver's `+`. `context` is
+ * Netlify's CONTEXT, undefined locally. The highest of `tags` stands for the
+ * last release: `git describe` needs history a shallow clone lacks.
  */
 export const deployVersion = ({
   context,

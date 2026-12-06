@@ -82,7 +82,6 @@ const NewNotification = Schema.Struct({
   userId: Schema.String,
 });
 
-/** The queries of Notifications. */
 export const makeNotificationsQueries = Effect.gen(
   function* makeNotificationsQueries() {
     const execute = yield* executor;

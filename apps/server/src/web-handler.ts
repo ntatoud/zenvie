@@ -4,16 +4,9 @@ export interface WebHandler {
 }
 
 /**
- * The Web handler that `make` builds, built on its first request, and built
- * again on the next one when its build failed:
- * `lazyWebHandler(() => HttpRouter.toWebHandler(...))`.
- *
- * `toWebHandler` builds its layer at once, and keeps a failed build for good.
- * On a host, one Postgres connection that timed out (a Neon compute waking up)
- * would fail every request of the process until the host recycles it. In a
- * test file of several describe blocks, every PGlite database would boot
- * together, and its first test would wait for all of them. A failed build
- * rejects; a request it serves always resolves.
+ * `toWebHandler` keeps a failed build for good, so one timed-out connection
+ * (a Neon compute waking up) would fail every request until the host
+ * recycles the process. This builds on first request and retries a failure.
  */
 export const lazyWebHandler = (make: () => WebHandler): WebHandler => {
   let built: WebHandler | undefined;

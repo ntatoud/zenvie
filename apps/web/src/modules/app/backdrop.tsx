@@ -12,11 +12,8 @@ const GIFTS = [
 ] as const;
 
 /**
- * The scenery behind a page with no app around it: two soft glows in the
- * colors of the logo, and from `sm` gifts scattered at the edges (on a phone
- * they would sit behind the fields), and in the Christmas theme a snow that
- * goes on and a bank of it at the bottom. It fills the nearest positioned
- * ancestor, under its content (which `isolate`s it).
+ * Gifts show from `sm` only: on a phone they would sit behind the fields. It
+ * fills the nearest positioned ancestor, under its content (which `isolate`s it).
  */
 export const Backdrop = () => (
   <div

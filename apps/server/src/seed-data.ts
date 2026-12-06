@@ -2,11 +2,8 @@ import type { DEV_USERS } from "@zenvie/contracts/auth/dev-sign-in";
 import type { ArchiveReason } from "@zenvie/contracts/wishlists/archived-wish";
 
 /**
- * The data `pnpm db:seed` writes, by Handle. The seed inserts it straight into
- * the database, past the services' rules, so it must keep them itself: a
- * Circle holds only its Owner's Friends, a Secret Wish's creator and a
- * reserver see the Wishlist, and nobody reserves their own. `seed.test.ts`
- * checks every rule.
+ * The seed inserts past the services' rules, so this data must keep them
+ * itself; `seed.test.ts` checks every rule.
  */
 export type SeedHandle = (typeof DEV_USERS)[number]["handle"];
 

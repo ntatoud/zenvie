@@ -6,11 +6,9 @@ import { executor, postgres } from "@zenvie/effect-kysely/kysely";
 const { schema } = postgres();
 
 /**
- * `notifications`, what the app leaves one User about another's action: a
- * kind and the id of its subject, never text, which the reader's Language
- * words at render. `read_at` is null while unread. An unread one of the same
- * kind and subject is updated in place, which the partial unique index
- * enforces; read ones are never changed, so they may repeat.
+ * A kind and a subject id, never text: the reader's Language words it at render.
+ * An unread one of the same kind and subject is updated in place (the partial
+ * unique index); read ones never change, so they may repeat.
  */
 export const createNotifications = Effect.gen(function* createNotifications() {
   const execute = yield* executor;

@@ -76,12 +76,9 @@ const redirectToPortless = (): Plugin => ({
   name: "zenvie:redirect-to-portless",
 });
 
-// A build on Netlify (which sets NETLIFY) emits the Netlify function that
-// serves the app, and bakes in the URL and the context of the deploy it
-// builds: its function sees neither DEPLOY_PRIME_URL nor CONTEXT at runtime,
-// and the server needs its own origin, and the context to offer Dev sign-in
-// in a Deploy Preview (apps/server/src/env.ts). Production takes the site's
-// main URL.
+// Netlify's function sees neither DEPLOY_PRIME_URL nor CONTEXT at runtime, so
+// the build bakes them in: the server needs its own origin, and the context to
+// offer Dev sign-in in a Deploy Preview. Production takes the site's main URL.
 const onNetlify = process.env.NETLIFY === "true";
 
 const netlifyDeployUrl =
@@ -118,11 +115,10 @@ if (onNetlify) {
 export default defineConfig({
   // The version the account page shows, and the commit it links to.
   define: { ...netlifyDefines, ...versionDefines({ onNetlify }) },
-  // In dev, Vite serves the client bundled by Rolldown, as a build would: a
-  // page loads about 60 files instead of 650, mostly because of the one module
-  // per message of Paraglide and the barrels of effect and simple-icons, which
-  // only a build tree-shakes. Experimental: `vp dev` without it is the fallback.
-  // Not under Vitest, whose browser tests serve their own modules.
+  // Serves the client bundled, as a build would: about 60 files instead of 650
+  // (Paraglide's per-message modules, the effect and simple-icons barrels).
+  // Experimental: `vp dev` without it is the fallback. Not under Vitest, whose
+  // browser tests serve their own modules.
   experimental: { bundledDev: process.env.VITEST === undefined },
   lint,
   plugins: [

@@ -1,9 +1,6 @@
-// The service worker, served as written at /sw.js (`src/routes/sw[.]js.ts`)
-// and type-checked against the WebWorker lib by the tsconfig beside it. It
-// keeps the build's files at hand, says when the network is gone, and shows a
-// waking page while a page is slow to answer. It never caches a page or an /api
-// response, which hold a User's data: a slow page is held in memory only, for the
-// reload of the waking page that stands in for it.
+// Served as written at /sw.js (`src/routes/sw[.]js.ts`). It never caches a page
+// or an /api response, which hold a User's data: a slow page is held in memory
+// only, for the reload of the waking page that stands in for it.
 
 if (!(self instanceof ServiceWorkerGlobalScope)) {
   throw new TypeError("sw.js runs as a service worker only.");

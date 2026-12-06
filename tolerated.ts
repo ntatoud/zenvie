@@ -1,12 +1,7 @@
 /**
- * Every finding the repo tolerates: each file's suppressions, by rule, with
- * how many. `vpr tolerated` (`scripts/check-tolerated.ts`, run by `static`)
- * fails when the code holds one this list lacks, or more than it counts, and
- * when it counts more than the code holds: fixing one lowers its count here.
- *
- * Fix a finding before you list it. A new entry needs its reason in the
- * suppression comment and a reviewer's eye on this file. `LIMIT` caps the
- * total: only a human raises it.
+ * Every suppression the repo tolerates, per file and rule, checked by
+ * `vpr tolerated`. Fix a finding before you list it; a new entry needs its
+ * reason in the suppression and a reviewer's eye. Only a human raises `LIMIT`.
  */
 export const LIMIT = 28;
 

@@ -11,12 +11,9 @@ export const FEATURE_FLAGS = ["christmas-theme", "tour"] as const;
 export const FeatureFlag = Schema.Literals(FEATURE_FLAGS);
 
 /**
- * `release`: a Release flag, over a feature still being built or tried out;
- * delete it, with every check of it, once the feature is released to
- * everyone. Its row left in the database is ignored.
- *
- * `operational`: an Operational flag, kept for good, which an Admin switches
- * whenever the occasion calls for it (a Christmas theme, a maintenance banner).
+ * `release`: over a feature still being built; delete it, with every check of
+ * it, once the feature is released to everyone (its leftover row is ignored).
+ * `operational`: kept for good, switched by an Admin (a Christmas theme).
  */
 export const FeatureFlagKind = Schema.Literals(["release", "operational"]);
 

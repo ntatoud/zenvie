@@ -16,11 +16,9 @@ import { WishDialog } from "#/modules/wishlists/wish-dialog.tsx";
 import { WishesSection } from "#/modules/wishlists/wishes-section.tsx";
 
 /**
- * The Owner's Wishlist: its header, with `back` left of its name, and its
- * Wishes. One dialog of each kind serves every Wish, told which by its
- * payload: the header's button (on a wide screen) and the floating one (on a
- * phone) open the Wish form empty, a card's menu opens it, or the archive
- * and delete dialogs, for its Wish.
+ * One dialog of each kind serves every Wish, told which by its payload: the
+ * Wish form (opened empty by the header's or the floating button, or by a
+ * card's menu), and the archive and delete dialogs.
  */
 export const OwnedWishlist = ({
   back,

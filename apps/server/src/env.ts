@@ -56,11 +56,7 @@ export const DatabaseEnv = Config.all({
 });
 
 /**
- * What the Deploy Preview build reads to reset its database branch
- * (`reset-preview-main.ts`): the Netlify deploy context (CONTEXT, set in
- * builds only) and the URL of the branch the build made
- * (`apps/web/scripts/build-deploy-preview.sh`). PREVIEW_DATABASE_URL alone,
- * never DATABASE_URL, which may be production.
+ * PREVIEW_DATABASE_URL alone, never DATABASE_URL, which may be production.
  */
 export const PreviewBuildEnv = Config.all({
   context: Config.String("CONTEXT"),

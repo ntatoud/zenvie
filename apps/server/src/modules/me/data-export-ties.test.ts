@@ -90,11 +90,9 @@ const keysOf = (value: typeof JsonObject.Type) => Object.keys(value).toSorted();
 const millis = DateTime.toEpochMillis;
 
 describe("exporting one's Friends, Invite link, Reservations and Secret Wishes", () => {
-  // Ana is Friends with Bo (she accepted his link) and Cy (he accepted hers);
-  // Bo and Cy are Friends too.
-  // On Bo's Wishlist she reserved a Kite, a Ball Bo archived since and a Book
-  // he deleted since; she added two Secret Wishes, a Watch Cy reserved and a
-  // Scarf she deleted.
+  // Ana is Friends with Bo and Cy, who are Friends too. On Bo's Wishlist she
+  // reserved a Kite, an archived Ball and a deleted Book, and added two Secret
+  // Wishes: a Watch Cy reserved and a Scarf she deleted.
   let ana: TestUser;
   let bo: TestUser;
   let cy: TestUser;

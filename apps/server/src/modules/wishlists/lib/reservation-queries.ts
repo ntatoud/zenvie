@@ -136,7 +136,6 @@ const makeReservationReadQueries = Effect.gen(
   }
 );
 
-/** The queries that write Reservations. */
 const makeReservationWriteQueries = Effect.gen(
   function* makeReservationWriteQueries() {
     const execute = yield* executor;

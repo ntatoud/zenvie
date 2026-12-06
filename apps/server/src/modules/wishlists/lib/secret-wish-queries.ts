@@ -28,7 +28,6 @@ const liveAddedBy = ({ userId, wishId }: typeof ByCreator.Type) =>
     .where("addedById", "=", userId)
     .where("deletedAt", "is", null);
 
-/** The queries that read a Secret Wish. */
 const makeSecretWishReadQueries = Effect.gen(
   function* makeSecretWishReadQueries() {
     const execute = yield* executor;

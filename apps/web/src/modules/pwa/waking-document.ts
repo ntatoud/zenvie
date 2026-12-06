@@ -20,14 +20,10 @@ const ICON_COLORS = {
 } as const;
 
 /**
- * The page the service worker shows while a navigation is slow to answer, as on
- * a cold start, when the database wakes up. Cached once, like the offline page,
- * so it holds everything it needs. It asks the worker to tell it when the page
- * it stands in for has answered, then reloads to show it; without a worker, or
- * after 20 seconds, it reloads anyway. Either way it reports how it ended, so a
- * worker that failed it shows in the server's logs as a warning. In the
- * Christmas theme while its Feature flag is on: the worker fetches it again
- * after each page, so it follows the flag.
+ * Shown by the service worker while a navigation is slow (a database waking
+ * up), cached once so it holds everything it needs. It reloads when the worker
+ * says the page answered, or after 20 seconds, and reports how it ended, so a
+ * failing worker shows as a server warning.
  */
 export const wakingDocument = ({
   christmas,

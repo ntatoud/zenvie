@@ -270,11 +270,8 @@ const seedWishlist = Effect.fn(function* seedWishlist(
 });
 
 /**
- * `pnpm db:seed`, and the data of a Deploy Preview (ADR 0006): the dev Users,
- * Friend and Admin with a Profile picture, their Friendships, Circles, and Wishlists with Wishes, Secret Wishes and
- * Reservations, and new Friend Notifications (`seed-data.ts`), and every Release flag on (ADR 0008). A
- * Circle or Wishlist whose Owner already holds one of the name keeps what it
- * holds, and a flag already set its state, so it can run again.
+ * `pnpm db:seed`, and a Deploy Preview's data (ADR 0006). Existing rows and
+ * flags are kept, so it can run again.
  */
 export const seed = Effect.gen(function* seed() {
   yield* seedDevUsers;

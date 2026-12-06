@@ -5,17 +5,9 @@ import type {
 } from "@tanstack/react-query";
 
 /**
- * The data of `options` for a route's `beforeLoad`, never failing.
- *
- * In the browser it never waits: it answers the cached data, or `fallback`
- * with none, at once, and reads again in the background when that data is
- * stale or missing, for the next call. A failed read keeps the cached data.
- * Nothing waits here on a slow read (a database waking up), so a navigation
- * is never held back.
- *
- * On the server, whose query cache is new on each request, it waits for the
- * read, since the first page needs the real value, and answers `fallback` if
- * it fails.
+ * Never fails. In the browser it never waits: it answers the cached data, or
+ * `fallback`, and reads again in the background when stale or missing. The
+ * server's query cache is new per request, so there it waits for the read.
  */
 export const readWithoutWaiting = async <T, Key extends QueryKey>(
   queryClient: QueryClient,
