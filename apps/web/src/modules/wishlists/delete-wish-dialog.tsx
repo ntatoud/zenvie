@@ -3,22 +3,18 @@ import { useMutation } from "@tanstack/react-query";
 import type { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { m } from "@zenvie/i18n/messages";
 import type { Confirm } from "@zenvie/ui/alert-dialog";
-import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
+import { invalidateOnSuccess, toastingFailure } from "#/lib/invalidate.ts";
 import { ConfirmDeleteDialog } from "#/modules/app/confirm-delete-dialog.tsx";
-import { refetchWishes } from "#/modules/wishlists/wishlist-mutations.ts";
+import { WISH_KEYS } from "#/modules/wishlists/wishlist-mutations.ts";
 
 /** Asks `confirm` before deleting the Wish, which its Owner never sees again, and deletes it on yes. */
 export const useDeleteWish = (confirm: Confirm<OwnedWish>) => {
   const remove = useMutation(
     api.wishlists.deleteWish.mutationOptions({
-      onError: () => {
-        toast.error(m.wishes_delete_failed());
-      },
-      onSuccess: async (_data, _variables, _onMutateResult, context) => {
-        await refetchWishes(context);
-      },
+      ...toastingFailure(m.wishes_delete_failed),
+      ...invalidateOnSuccess(...WISH_KEYS),
     })
   );
 

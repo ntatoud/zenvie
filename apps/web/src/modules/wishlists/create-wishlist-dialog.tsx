@@ -25,6 +25,7 @@ import {
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
+import { invalidate } from "#/lib/invalidate.ts";
 import { letItSnow } from "#/modules/easter-egg/christmas/let-it-snow.ts";
 import {
   ALL_FRIENDS_DRAFT,
@@ -34,7 +35,6 @@ import {
 } from "#/modules/wishlists/audience-draft.ts";
 import { AudienceFields } from "#/modules/wishlists/audience-fields.tsx";
 import { renderCurrencyField } from "#/modules/wishlists/currency-field.tsx";
-import { refetchWishlists } from "#/modules/wishlists/wishlist-mutations.ts";
 
 /**
  * `NewWishlist` as the form holds it: an empty event date is none, and the
@@ -67,7 +67,7 @@ const useCreateWishlistForm = () => {
       onSuccess: async (_data, _variables, _onMutateResult, context) => {
         // A new Wishlist is a little celebration: it snows in the Christmas theme.
         letItSnow();
-        await refetchWishlists(context);
+        await invalidate(context, api.wishlists.list.key());
       },
     })
   );

@@ -7,11 +7,11 @@ import type { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { formatDate, formatPrice } from "@zenvie/i18n/format";
 import { m } from "@zenvie/i18n/messages";
 import { Button } from "@zenvie/ui/button";
-import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
+import { invalidateOnSuccess, toastingFailure } from "#/lib/invalidate.ts";
 import { archivedBecause } from "#/modules/wishlists/archive-reasons.ts";
-import { refetchWishes } from "#/modules/wishlists/wishlist-mutations.ts";
+import { WISH_KEYS } from "#/modules/wishlists/wishlist-mutations.ts";
 
 /** One archived Wish: its title, why and when it was archived, and Restore. */
 export const HistoryItem = ({
@@ -23,12 +23,8 @@ export const HistoryItem = ({
 }) => {
   const restore = useMutation(
     api.wishlists.restoreWish.mutationOptions({
-      onError: () => {
-        toast.error(m.wishes_restore_failed());
-      },
-      onSuccess: async (_data, _variables, _onMutateResult, context) => {
-        await refetchWishes(context);
-      },
+      ...toastingFailure(m.wishes_restore_failed),
+      ...invalidateOnSuccess(...WISH_KEYS),
     })
   );
 

@@ -20,7 +20,7 @@ import {
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
-import { refetchWishlists } from "#/modules/wishlists/wishlist-mutations.ts";
+import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 
 // A blank field clears the date, as the Remove button does.
 const EventDateForm = Schema.Struct({ eventDate: optionalText(EventDate) });
@@ -36,11 +36,9 @@ const useEventDateForm = (
   controller: ResponsiveDialogController
 ) => {
   const setEventDate = useMutation(
-    api.wishlists.setEventDate.mutationOptions({
-      onSuccess: async (_data, _variables, _onMutateResult, context) => {
-        await refetchWishlists(context);
-      },
-    })
+    api.wishlists.setEventDate.mutationOptions(
+      invalidateOnSuccess(api.wishlists.list.key())
+    )
   );
 
   return useAppForm({

@@ -20,7 +20,7 @@ import { Button } from "@zenvie/ui/button";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
-import { refetchCircles } from "#/modules/circles/refetch-circles.ts";
+import { invalidate } from "#/lib/invalidate.ts";
 import { friendWishlistsQuery } from "#/modules/friends/friend-wishes.ts";
 import type { NamedFriend } from "#/modules/friends/named-friend.ts";
 
@@ -57,9 +57,8 @@ const useRemoveFriend = (
     client.removeQueries({
       queryKey: api.wishlists.openFriendWishlist.key(),
     });
-    await client.invalidateQueries({ queryKey: api.friends.list.key() });
-    // The server took them out of every Circle.
-    await refetchCircles({ client });
+    // The Friends, and the Circles: the server took them out of every one.
+    await invalidate({ client }, api.friends.list.key(), api.circles.key());
   };
 
   return useMutation(

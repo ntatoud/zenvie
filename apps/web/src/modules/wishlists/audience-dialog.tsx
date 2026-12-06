@@ -14,6 +14,7 @@ import {
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
+import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import {
   AudienceDraft,
   audienceOf,
@@ -21,7 +22,6 @@ import {
   namesSomebody,
 } from "#/modules/wishlists/audience-draft.ts";
 import { AudienceFields } from "#/modules/wishlists/audience-fields.tsx";
-import { refetchWishlists } from "#/modules/wishlists/wishlist-mutations.ts";
 
 const AudienceForm = Schema.Struct({ audience: AudienceDraft }).check(
   namesSomebody
@@ -38,11 +38,9 @@ const useAudienceForm = (
   controller: ResponsiveDialogController
 ) => {
   const setAudience = useMutation(
-    api.wishlists.setAudience.mutationOptions({
-      onSuccess: async (_data, _variables, _onMutateResult, context) => {
-        await refetchWishlists(context);
-      },
-    })
+    api.wishlists.setAudience.mutationOptions(
+      invalidateOnSuccess(api.wishlists.list.key())
+    )
   );
 
   return useAppForm({
