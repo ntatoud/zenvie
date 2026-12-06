@@ -78,10 +78,12 @@ const FriendCirclesBody = ({
   readonly friend: NamedFriend;
 }) => {
   const query = useMemberships(friend.handle);
+
   const saveMemberships = useSaveMemberships((id) => ({
     handle: friend.handle,
     id,
   }));
+
   const name = friend.displayName;
 
   const save = async (before: readonly string[], wanted: readonly string[]) => {

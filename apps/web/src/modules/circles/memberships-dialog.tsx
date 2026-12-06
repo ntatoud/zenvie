@@ -84,7 +84,10 @@ export const MembershipsBody = ({
   readonly query: {
     readonly isFetching: boolean;
     readonly retry: () => Promise<void>;
-    readonly state: UiState<MembershipsLoaded, unknown>;
+    readonly state: Exclude<
+      UiState<MembershipsLoaded, unknown>,
+      { readonly _tag: "Idle" }
+    >;
   };
   readonly save: Save;
   readonly words: Words;

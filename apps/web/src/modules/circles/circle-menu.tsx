@@ -20,12 +20,9 @@ import { CircleNameDialog } from "#/modules/circles/circle-name-dialog.tsx";
 import { DeleteCircleDialog } from "#/modules/circles/delete-circle-dialog.tsx";
 
 export const CircleMenu = ({ circle }: { readonly circle: Circle }) => {
-  // Each item opens its dialog, rendered outside the menu, through the
-  // dialog's controller (ui-sdk: "Opening from a Menu Item").
   const rename = useResponsiveDialogController();
   const remove = useAlertDialogController();
 
-  // Renamed, or found gone: either way the list is read again.
   const renaming = useMutation(
     api.circles.rename.mutationOptions(invalidateOnSettled(api.circles.key()))
   );

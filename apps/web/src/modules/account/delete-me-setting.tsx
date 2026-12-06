@@ -189,7 +189,6 @@ export const DeleteMeSetting = ({ handle }: { readonly handle: string }) => {
       </Button>
       <ResponsiveDialog
         controller={controller}
-        // Mounted while closed: each open starts with no password typed.
         onOpenChange={(open) => {
           downloads.forget();
 

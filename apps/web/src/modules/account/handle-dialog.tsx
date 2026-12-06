@@ -71,7 +71,6 @@ export const HandleDialog = ({
   return (
     <ResponsiveDialog
       controller={controller}
-      // Mounted while closed: each open starts from the Handle as it is now.
       onOpenChange={(open) => {
         if (open) {
           form.reset({ handle: user.handle });

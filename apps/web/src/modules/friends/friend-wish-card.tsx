@@ -63,8 +63,6 @@ const MyReservation = ({
   readonly ownerName: string;
   readonly wish: CardWish;
 }) => {
-  // The item opens the dialog, rendered outside the menu, through its
-  // controller (ui-sdk: "Opening from a Menu Item").
   const edit = useResponsiveDialogController();
 
   const cancel = useCancelReservation();

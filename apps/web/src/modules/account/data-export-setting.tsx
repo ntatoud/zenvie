@@ -52,7 +52,6 @@ export const DataExportSetting = () => {
       </Button>
       <ResponsiveDialog
         controller={controller}
-        // Mounted while closed: each open starts with no password typed.
         onOpenChange={(open) => {
           if (open) {
             form.reset(emptyDataExport);

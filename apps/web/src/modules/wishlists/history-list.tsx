@@ -12,7 +12,6 @@ import { RefreshFailedAlert } from "#/modules/app/refresh-failed-alert.tsx";
 import { RetryAlert } from "#/modules/app/retry-alert.tsx";
 import { HistoryItem } from "#/modules/wishlists/history-item.tsx";
 
-// The skeletons are hidden from a screen reader, which hears the status instead.
 const HistoryPending = () => (
   <>
     <output className="sr-only">{m.wishes_history_loading()}</output>

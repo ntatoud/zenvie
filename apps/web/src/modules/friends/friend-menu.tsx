@@ -29,8 +29,6 @@ export const FriendMenu = ({
   readonly friend: NamedFriend;
   readonly onRemoved?: (() => Promise<void>) | undefined;
 }) => {
-  // Each item opens its dialog, rendered outside the menu, through the
-  // dialog's controller (ui-sdk: "Opening from a Menu Item").
   const circles = useResponsiveDialogController();
   const remove = useAlertDialogController();
 

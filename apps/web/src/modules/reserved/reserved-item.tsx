@@ -163,7 +163,6 @@ const DeletedItem = ({
   const dismiss = useMutation(
     api.wishlists.dismissReservation.mutationOptions({
       ...toastingFailure(m.reserved_dismiss_failed),
-      // Done or not, the Reservation may have changed meanwhile.
       ...invalidateOnSettled(...RESERVATION_KEYS),
       onSuccess: () => {
         toast.success(m.reserved_dismissed_toast());

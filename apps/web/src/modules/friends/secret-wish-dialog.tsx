@@ -54,7 +54,6 @@ const useSecretWishMutation = (
     name: target.ownerName,
   });
 
-  // One branch picks the request, the choice and the words together.
   return (wish: SecretWish | null): WishFormSetup => {
     if (wish === null) {
       return {

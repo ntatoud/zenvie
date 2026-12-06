@@ -11,7 +11,6 @@ export const FriendWishlistsPage = ({
 }: {
   readonly handle: string;
 }) => {
-  // The same query as the list's: read once.
   const friendWishlists = useQuery(friendWishlistsQuery(handle));
 
   usePageTitle(friendWishlists.data?.owner.displayName, m.friends_title());

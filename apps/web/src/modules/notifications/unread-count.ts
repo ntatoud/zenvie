@@ -4,7 +4,6 @@ import { useEffect } from "react";
 
 import { api } from "#/lib/api.ts";
 
-// Always stale: focusing the window reads it again.
 const unreadCountOptions = api.notifications.unreadCount.queryOptions({
   staleTime: 0,
 });
@@ -25,8 +24,6 @@ export const useUnreadCount = (): number => {
   const client = useQueryClient();
   const { data } = useQuery(unreadCountOptions);
 
-  // Navigating is outside React: the router tells, and the count follows.
-  // The bell and the tab both listen, and share one request.
   useEffect(
     () =>
       router.subscribe("onResolved", () => {

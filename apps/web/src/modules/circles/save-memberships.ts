@@ -19,7 +19,6 @@ export const useSaveMemberships = (
   membership: (value: string) => Membership,
   { friendMayBeGone = false }: { readonly friendMayBeGone?: boolean } = {}
 ) => {
-  // Saved or not, some may have changed: the counts and members are read again.
   const add = useMutation(
     api.circles.addFriend.mutationOptions(
       invalidateOnSettled(api.circles.key())

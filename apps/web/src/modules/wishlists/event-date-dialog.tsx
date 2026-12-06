@@ -79,7 +79,6 @@ export const EventDateDialog = ({
   return (
     <ResponsiveDialog
       controller={controller}
-      // Mounted while closed: each open starts from the Wishlist as it is now.
       onOpenChange={(open) => {
         if (open) {
           form.reset(valuesOf(wishlist));

@@ -236,12 +236,14 @@ const TileIcon = ({ children }: { readonly children: ReactNode }) => (
 );
 
 const shareNatively = async (text: string) => {
-  await navigator.share({ text }).catch((error: unknown) => {
+  try {
+    await navigator.share({ text });
+  } catch (error) {
     // The User closed the share sheet: nothing to tell.
     if (!isAbort(error)) {
       toast.error(m.friends_invite_share_failed());
     }
-  });
+  }
 };
 
 const ShareTargets = ({

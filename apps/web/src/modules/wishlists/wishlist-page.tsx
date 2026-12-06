@@ -7,7 +7,6 @@ import { wishlistByIdQueryOptions } from "#/modules/wishlists/wishlist-by-id-que
 import { WishlistById } from "#/modules/wishlists/wishlist-by-id.tsx";
 
 export const WishlistPage = ({ id }: { readonly id: string }) => {
-  // The same query as the Wishlist's: read once.
   const name = useQuery(wishlistByIdQueryOptions(id)).data?.name;
 
   usePageTitle(name, m.wishlists_page_title());

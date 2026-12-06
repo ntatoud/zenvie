@@ -43,7 +43,6 @@ export const RemovePictureDialog = ({
   return (
     <AlertDialog
       controller={controller}
-      // Each opening starts without the failure of the one before.
       onOpenChange={(open) => {
         if (open) {
           setFailed(false);

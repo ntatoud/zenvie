@@ -57,7 +57,6 @@ export const DisplayNameDialog = ({
   return (
     <ResponsiveDialog
       controller={controller}
-      // Mounted while closed: each open starts from the name as it is now.
       onOpenChange={(open) => {
         if (open) {
           form.reset({ displayName: user.displayName });

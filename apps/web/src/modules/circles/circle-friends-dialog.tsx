@@ -71,10 +71,12 @@ const CircleFriendsBody = ({
   readonly controller: ResponsiveDialogController;
 }) => {
   const query = useMembers(circle);
+
   const saveMemberships = useSaveMemberships(
     (handle) => ({ handle, id: circle.id }),
     { friendMayBeGone: true }
   );
+
   const { name } = circle;
 
   const save = async (before: readonly string[], wanted: readonly string[]) => {

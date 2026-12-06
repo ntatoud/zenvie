@@ -13,7 +13,6 @@ import { WishlistsList } from "#/modules/wishlists/wishlists-list.tsx";
 export const MyWishlistsPage = () => {
   const create = useResponsiveDialogController();
 
-  // The same query as the list's: read once.
   const hasWishlists =
     (useQuery(api.wishlists.list.queryOptions()).data?.length ?? 0) > 0;
 

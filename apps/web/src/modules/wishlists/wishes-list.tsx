@@ -14,7 +14,6 @@ import { WishCard } from "#/modules/wishlists/wish-card.tsx";
 import type { WishActions } from "#/modules/wishlists/wish-card.tsx";
 import { WishCardsSkeleton } from "#/modules/wishlists/wish-cards-skeleton.tsx";
 
-// The skeletons are hidden from a screen reader, which hears the status instead.
 const WishesPending = () => (
   <>
     <output className="sr-only">{m.wishes_loading()}</output>

@@ -142,7 +142,6 @@ export const ReservationDialog = ({
   return (
     <ResponsiveDialog
       controller={controller}
-      // Mounted while closed: each open starts from the comment as it is now.
       onOpenChange={(open) => {
         if (open) {
           form.reset(valuesOf(wish));

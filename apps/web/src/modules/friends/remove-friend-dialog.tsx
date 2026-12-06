@@ -47,7 +47,6 @@ const useRemoveFriend = (
   { displayName: name, handle }: NamedFriend,
   onRemoved: (() => Promise<void>) | undefined
 ) => {
-  // Removed, or already gone: either way they are no longer Friends.
   const settle = async ({ client }: { readonly client: QueryClient }) => {
     controller.close();
     toast.success(m.friends_removed({ name }));

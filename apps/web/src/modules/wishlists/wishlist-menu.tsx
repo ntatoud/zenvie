@@ -30,8 +30,6 @@ import { RenameDialog } from "#/modules/wishlists/rename-dialog.tsx";
 const DOTS_INSET = 10;
 
 export const WishlistMenu = ({ wishlist }: { readonly wishlist: Wishlist }) => {
-  // Each item opens its dialog, rendered outside the menu, through the
-  // dialog's controller (ui-sdk: "Opening from a Menu Item").
   const rename = useResponsiveDialogController();
   const eventDate = useResponsiveDialogController();
   const currency = useResponsiveDialogController();
