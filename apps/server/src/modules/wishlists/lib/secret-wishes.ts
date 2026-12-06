@@ -105,10 +105,6 @@ export class SecretWishes extends Context.Service<
             return yield* Effect.fail(WishNotFound.make({}));
           }
 
-          if (!(yield* friends.areFriends(userId, wish.value.ownerId))) {
-            return yield* Effect.fail(WishNotFound.make({}));
-          }
-
           return wish.value;
         }
       );

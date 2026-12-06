@@ -9,7 +9,7 @@ import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import {
-  seenBy,
+  friendSees,
   sharedWithAllFriendsColumn,
 } from "#/modules/audiences/index.ts";
 import { wishesWithReservation } from "#/modules/reservations/index.ts";
@@ -68,9 +68,9 @@ const Viewer = Schema.Struct({
 /** As `Viewer`, on `today`, a `YYYY-MM-DD` date. */
 const OwnerOn = Schema.Struct({ ...Viewer.fields, today: Schema.String });
 
-/** The live Wishlists of `ownerId` in `viewerId`'s Audience. */
+/** The live Wishlists of `ownerId` that `viewerId` sees. */
 const seenWishlists = ({ ownerId, viewerId }: typeof Viewer.Type) =>
-  liveWishlists(ownerId).where(seenBy(viewerId));
+  liveWishlists(ownerId).where(friendSees(viewerId));
 
 /**
  * The queries of a Friend's Wishlists: those whose Audience holds the

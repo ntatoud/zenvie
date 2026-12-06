@@ -126,8 +126,6 @@ const friendWish = Effect.fn(function* friendWish(
   { friends, queries }: Deps,
   { hold = false, sight = "audience", userId, wishId }: Lookup
 ) {
-  const areFriends = hold ? friends.holdFriendship : friends.areFriends;
-
   const wish = yield* queries
     .liveWish({ userId, wishId })
     .pipe(Effect.flatMap(Effect.fromOption(() => WishNotFound.make({}))));
@@ -139,7 +137,11 @@ const friendWish = Effect.fn(function* friendWish(
     );
   }
 
-  if (!(yield* areFriends(userId, wish.ownerId))) {
+  const friend = hold
+    ? yield* friends.holdFriendship(userId, wish.ownerId)
+    : wish.friend;
+
+  if (!friend) {
     return yield* Effect.fail(WishNotFound.make({}));
   }
 

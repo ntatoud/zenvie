@@ -3,7 +3,7 @@ import { SqlSchema } from "effect/sql";
 
 import { executor } from "@zenvie/effect-kysely/kysely";
 
-import { seenBy } from "#/modules/audiences/index.ts";
+import { friendSees } from "#/modules/audiences/index.ts";
 import { db } from "#/modules/database/index.ts";
 import {
   makeReservationQueries,
@@ -36,18 +36,18 @@ const makeSecretWishReadQueries = Effect.gen(
   function* makeSecretWishReadQueries() {
     const execute = yield* executor;
 
-    // The live Secret Wish `wishId` its creator `userId` added, on a live
-    // Wishlist: its Owner, and whether the Wishlist's Audience holds them.
-    // `locked` takes the row `for update`: a Reservation's insert, which
-    // holds a key share of it, waits for the transaction, or it for that.
+    // Whether `userId` still sees the live Wishlist of the live Secret Wish
+    // `wishId` they added. `locked` takes the row `for update`: a
+    // Reservation's insert, which holds a key share of it, waits for the
+    // transaction, or it for that.
     const addedBy = SqlSchema.findOneOption({
       Request: Schema.Struct({ ...ByCreator.fields, locked: Schema.Boolean }),
-      Result: Schema.Struct({ ownerId: Schema.String, seen: Schema.Boolean }),
+      Result: Schema.Struct({ seen: Schema.Boolean }),
       execute: ({ locked, userId, wishId }) => {
         const query = db
           .selectFrom("wishes")
           .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
-          .select((eb) => ["wishlists.ownerId", seenBy(userId)(eb).as("seen")])
+          .select((eb) => friendSees(userId)(eb).as("seen"))
           .where("wishes.id", "=", wishId)
           .where("wishes.addedById", "=", userId)
           .where("wishes.deletedAt", "is", null)

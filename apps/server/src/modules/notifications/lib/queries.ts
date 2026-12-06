@@ -1,7 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 import { sql } from "kysely";
-import type { Expression, ExpressionBuilder, Kysely } from "kysely";
+import type { ExpressionBuilder, Kysely } from "kysely";
 
 import {
   Notification,
@@ -9,7 +9,7 @@ import {
 } from "@zenvie/contracts/notifications/notification";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
-import { seenBy } from "#/modules/audiences/index.ts";
+import { areFriends, friendSees } from "#/modules/audiences/index.ts";
 import { countColumn, db, makeCountRows } from "#/modules/database/index.ts";
 import { reserverIdOf } from "#/modules/reservations/index.ts";
 
@@ -20,30 +20,6 @@ type NotificationsTable = ExpressionBuilder<Tables, "notifications">;
 /** Past it, a Notification is deleted on its User's next list. */
 const expiry = sql<Date>`now() - interval '90 days'`;
 
-/** Whether the Users `one` and `other` are Friends, either way round. */
-const areFriends = (
-  eb: NotificationsTable,
-  one: Expression<string>,
-  other: Expression<string>
-) =>
-  eb.exists(
-    eb
-      .selectFrom("friendships")
-      .select("friendships.firstUserId")
-      .where((friendship) =>
-        friendship.or([
-          friendship.and([
-            friendship("friendships.firstUserId", "=", one),
-            friendship("friendships.secondUserId", "=", other),
-          ]),
-          friendship.and([
-            friendship("friendships.firstUserId", "=", other),
-            friendship("friendships.secondUserId", "=", one),
-          ]),
-        ])
-      )
-  );
-
 /** Whether the Wishlist `subjectId` is live, its Owner a Friend, and its Audience lets the User in. */
 const seesWishlist = (eb: NotificationsTable) =>
   eb.exists(
@@ -52,16 +28,7 @@ const seesWishlist = (eb: NotificationsTable) =>
       .select("wishlists.id")
       .whereRef("wishlists.id", "=", "notifications.subjectId")
       .where("wishlists.deletedAt", "is", null)
-      .where((wishlist) =>
-        wishlist.and([
-          areFriends(
-            eb,
-            eb.ref("notifications.userId"),
-            wishlist.ref("wishlists.ownerId")
-          ),
-          seenBy(eb.ref("notifications.userId"))(wishlist),
-        ])
-      )
+      .where(friendSees(eb.ref("notifications.userId")))
   );
 
 /**
@@ -82,16 +49,7 @@ const reservesSecretWish = (eb: NotificationsTable) =>
       )
       .where("wishes.deletedAt", "is", null)
       .where("wishlists.deletedAt", "is", null)
-      .where((wish) =>
-        wish.and([
-          areFriends(
-            eb,
-            eb.ref("notifications.userId"),
-            wish.ref("wishlists.ownerId")
-          ),
-          seenBy(eb.ref("notifications.userId"))(wish),
-        ])
-      )
+      .where(friendSees(eb.ref("notifications.userId")))
   );
 
 /** Whether the Notification's User still holds a Reservation on the Wish `subjectId`. */
@@ -112,7 +70,6 @@ const isVisible = (eb: NotificationsTable) =>
     eb.and([
       eb("notifications.kind", "=", "new-friend"),
       areFriends(
-        eb,
         eb.ref("notifications.userId"),
         eb.ref("notifications.subjectId")
       ),

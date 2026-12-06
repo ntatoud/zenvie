@@ -7,7 +7,7 @@ import { ArchiveReason } from "@zenvie/contracts/wishlists/archived-wish";
 import { MyReservation } from "@zenvie/contracts/wishlists/reservation";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
-import { seenBy } from "#/modules/audiences/index.ts";
+import { areFriends, friendSees } from "#/modules/audiences/index.ts";
 import { db } from "#/modules/database/index.ts";
 import {
   reservationsOnWishlists,
@@ -65,13 +65,14 @@ const makeReservationReadQueries = Effect.gen(
     const execute = yield* executor;
 
     // A live Wish on a live Wishlist: its Owner, whether it is archived or a
-    // Secret Wish, and who added it then, who reserved it, and whether the
-    // Wishlist's Audience holds `userId`.
+    // Secret Wish, and who added it then, who reserved it, whether `userId`
+    // is a Friend of its Owner, and whether they see the Wishlist.
     const liveWish = SqlSchema.findOneOption({
       Request: ByUser,
       Result: Schema.Struct({
         addedById: Schema.NullOr(Schema.String),
         archived: Schema.Boolean,
+        friend: Schema.Boolean,
         ownerId: Schema.String,
         reserverId: Schema.NullOr(Schema.String),
         secret: Schema.Boolean,
@@ -86,10 +87,11 @@ const makeReservationReadQueries = Effect.gen(
             .select((eb) => [
               "wishes.addedById",
               eb("wishes.archivedAt", "is not", null).as("archived"),
+              areFriends(userId, eb.ref("wishlists.ownerId")).as("friend"),
               "wishlists.ownerId",
               "reservations.userId as reserverId",
               secret,
-              seenBy(userId)(eb).as("seen"),
+              friendSees(userId)(eb).as("seen"),
             ])
             .where("wishes.id", "=", wishId)
             .where("wishes.deletedAt", "is", null)

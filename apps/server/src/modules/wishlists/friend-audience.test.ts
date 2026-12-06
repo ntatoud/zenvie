@@ -39,6 +39,8 @@ const decodeWish = Schema.decodeUnknownSync(Schema.toCodecJson(OwnedWish));
 const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
 const decodeCircle = Schema.decodeUnknownSync(Schema.toCodecJson(Circle));
 
+const decodeId = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }));
+
 const decodeTag = Schema.decodeUnknownSync(
   Schema.Struct({ _tag: Schema.String })
 );
@@ -446,6 +448,56 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
       );
 
       expect(cancelled.status).toBe(204);
+    });
+
+    it("lets a Friend let in by a Circle reserve, edit and cancel", async () => {
+      const path = `/wishes/${lists.circleA.wishId}/reservation`;
+
+      const reserved = await call(oneCircle, "POST", path, { comment: "Mine" });
+
+      const edited = await call(oneCircle, "PUT", path, {
+        comment: "Still mine",
+      });
+
+      const cancelled = await call(oneCircle, "DELETE", path);
+
+      expect(
+        [reserved, edited, cancelled].map(({ status }) => status)
+      ).toStrictEqual([201, 200, 204]);
+    });
+  });
+
+  describe("Secret Wishes", () => {
+    it("lets a Friend let in by a Circle add one, edit it and delete it", async () => {
+      const fields = {
+        imageUrl: null,
+        note: null,
+        price: null,
+        reserve: false,
+        title: "Surprise",
+        url: null,
+      };
+
+      const { id } = decodeId(
+        await expectStatus(
+          await call(
+            oneCircle,
+            "POST",
+            `/friends/${owner.handle}/wishlists/${lists.circleA.id}/secret-wishes`,
+            fields
+          ),
+          201
+        )
+      );
+
+      const edited = await call(oneCircle, "PUT", `/secret-wishes/${id}`, {
+        ...fields,
+        title: "Bigger surprise",
+      });
+
+      const deleted = await call(oneCircle, "DELETE", `/secret-wishes/${id}`);
+
+      expect([edited.status, deleted.status]).toStrictEqual([200, 204]);
     });
   });
 });

@@ -182,10 +182,6 @@ export class Friends extends Context.Service<
       userId: string,
       handle: string
     ) => Effect.Effect<void, typeof FriendNotFound.Type>;
-    readonly areFriends: (
-      userId: string,
-      otherId: string
-    ) => Effect.Effect<boolean>;
     readonly holdFriendship: (
       userId: string,
       otherId: string
@@ -217,10 +213,6 @@ export class Friends extends Context.Service<
           accept(queries, notifications, userId, token).pipe(
             inTransaction(sql)
           ),
-        areFriends: (userId, otherId) =>
-          queries
-            .friendship(pairOf(userId, otherId))
-            .pipe(Effect.withSpan("Friends.areFriends")),
         friend: (userId, handle) => friend(queries, userId, handle),
         // Inside a transaction, a removal of the Friendship waits for it to
         // end, then deletes what it wrote across the Friendship.

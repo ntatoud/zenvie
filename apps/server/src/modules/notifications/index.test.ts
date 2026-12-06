@@ -355,6 +355,23 @@ describe("/api/notifications, a Secret Wish reserved", () => {
     ]);
   });
 
+  it("reaches a creator who sees the Wishlist through a Circle", async () => {
+    const { adder, owner, reserver, wishId, wishlistId } = await secretWish();
+    const circle = await call(owner, "POST", "/circles", { name: "Family" });
+    const circleId = decodeId(await circle.json()).id;
+    await call(owner, "PUT", `/circles/${circleId}/friends/${adder.handle}`);
+    await call(owner, "PUT", `/circles/${circleId}/friends/${reserver.handle}`);
+    await call(owner, "PUT", `/wishlists/${wishlistId}/audience`, {
+      audience: { circleIds: [circleId], friendIds: [], kind: "some" },
+    });
+
+    await reserve(reserver, wishId);
+
+    await expect(reservedOf(adder)).resolves.toMatchObject([
+      { reserver: { handle: reserver.handle } },
+    ]);
+  });
+
   it("hides once its creator no longer sees the Wishlist", async () => {
     const { adder, owner, reserver, wishId, wishlistId } = await secretWish();
     await reserve(reserver, wishId);
