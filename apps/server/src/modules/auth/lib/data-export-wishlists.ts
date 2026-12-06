@@ -80,7 +80,7 @@ const toWish = (row: typeof WishRow.Type) =>
 
 /**
  * A Some naming nobody, as racing deletes can leave it (ADR 0010), is Only
- * me: the rule `audienceColumn` (`wishlists/lib/audience-queries.ts`) applies
+ * me: the rule `audienceColumn` (`audiences/lib/audience-queries.ts`) applies
  * for the app, so a change to it lands in both.
  */
 const audienceOf = (

@@ -22,7 +22,10 @@ import { wordingOf } from "#/modules/notifications/notification-wording.ts";
 
 type Kind = (typeof Notification.Type)["kind"];
 
-const ICONS: Record<Exclude<Kind, "new-friend">, RemixiconComponentType> = {
+const ICONS: Record<
+  Exclude<Kind, "new-friend" | "shared-wishlist">,
+  RemixiconComponentType
+> = {
   "friend-left": RiLogoutBoxRLine,
   "reservations-cancelled": RiUserUnfollowLine,
   "wish-archived": RiArchiveLine,
@@ -36,7 +39,8 @@ const linkClassName =
 
 /**
  * What tapping the Notification opens, holding `children`: a new Friend's
- * page, or Reserved for every other kind, which never hides (ADR 0016).
+ * page, a shared Wishlist, or Reserved for every other kind, which never
+ * hides (ADR 0016).
  */
 const NotificationLink = ({
   notification,
@@ -46,23 +50,65 @@ const NotificationLink = ({
   readonly notification: typeof Notification.Type;
   readonly onOpen: () => void;
   readonly children: ReactNode;
-}) =>
-  notification.kind === "new-friend" ? (
-    <Link
-      className={linkClassName}
-      onClick={onOpen}
-      params={{ handle: notification.friend.handle }}
-      to="/friends/$handle"
-    >
-      {children}
-    </Link>
-  ) : (
+}) => {
+  if (notification.kind === "new-friend") {
+    return (
+      <Link
+        className={linkClassName}
+        onClick={onOpen}
+        params={{ handle: notification.friend.handle }}
+        to="/friends/$handle"
+      >
+        {children}
+      </Link>
+    );
+  }
+
+  if (notification.kind === "shared-wishlist") {
+    return (
+      <Link
+        className={linkClassName}
+        onClick={onOpen}
+        params={{
+          handle: notification.owner.handle,
+          wishlistId: notification.wishlist.id,
+        }}
+        to="/friends/$handle/$wishlistId"
+      >
+        {children}
+      </Link>
+    );
+  }
+
+  return (
     <Link className={linkClassName} onClick={onOpen} to="/reserved">
       {children}
     </Link>
   );
+};
 
-/** The mark of a Notification: the new Friend's, or an icon of its kind. */
+/** What a Notification says; a shared Wishlist's name gives way last. */
+const NotificationWording = ({
+  notification,
+}: {
+  readonly notification: typeof Notification.Type;
+}) =>
+  notification.kind === "shared-wishlist" ? (
+    <span className="flex min-w-0 gap-1">
+      <span className="truncate">
+        {m.notifications_shared_wishlist({
+          handle: notification.owner.handle,
+        })}
+      </span>{" "}
+      <em className="max-w-1/2 shrink-0 truncate pr-0.5">
+        {notification.wishlist.name}
+      </em>
+    </span>
+  ) : (
+    wordingOf(notification)
+  );
+
+/** The mark of a Notification: the Friend's it is about, or an icon of its kind. */
 const NotificationMark = ({
   notification,
 }: {
@@ -72,6 +118,12 @@ const NotificationMark = ({
     const { friend } = notification;
 
     return <UserMark pictureHash={friend.pictureHash} userId={friend.id} />;
+  }
+
+  if (notification.kind === "shared-wishlist") {
+    const { owner } = notification;
+
+    return <UserMark pictureHash={owner.pictureHash} userId={owner.id} />;
   }
 
   const Icon = ICONS[notification.kind];
@@ -121,7 +173,7 @@ export const NotificationItem = ({
               read ? "text-muted-foreground" : "font-medium"
             )}
           >
-            {wordingOf(notification)}
+            <NotificationWording notification={notification} />
           </span>
           <time
             className="text-muted-foreground text-xs"
