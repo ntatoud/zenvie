@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { onTestFinished, vi } from "vite-plus/test";
 import { render } from "vitest-browser-react";
 
+import { getLocale, overwriteGetLocale } from "@zenvie/i18n/runtime";
 import { Toaster } from "@zenvie/ui/toast";
 
 /** What the API sends when it refuses or fails. */
@@ -127,3 +128,13 @@ export const calls = (sent: readonly SentRequest[]) =>
 /** The JSON bodies of the requests of `stubApi`. */
 export const bodies = (sent: readonly SentRequest[]) =>
   sent.map(({ body }) => body);
+
+const englishLocale = getLocale;
+
+/** Reads the Language as French for the test. */
+export const inFrench = () => {
+  overwriteGetLocale(() => "fr");
+  onTestFinished(() => {
+    overwriteGetLocale(englishLocale);
+  });
+};

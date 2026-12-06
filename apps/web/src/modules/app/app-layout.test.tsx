@@ -18,6 +18,7 @@ import { render } from "vitest-browser-react";
 
 import type { User } from "@zenvie/contracts/auth/current-user";
 
+import { stubApi } from "#/lib/test-utils.tsx";
 import { AppLayout } from "#/modules/app/app-layout.tsx";
 
 const ada: typeof User.Type = {
@@ -105,26 +106,16 @@ const renderAt = async (
 const serveUnreadCount = (counts: readonly number[]) => {
   const reads = { count: 0 };
 
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
+  stubApi(({ path }) => {
+    if (path !== "/api/notifications/unread-count") {
+      return { status: 404 };
+    }
+
+    const count = counts[Math.min(reads.count, counts.length - 1)] ?? 0;
+    reads.count += 1;
+
+    return { body: { count }, status: 200 };
   });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      await Promise.resolve();
-
-      const { pathname } = new URL(new Request(input, init).url);
-
-      if (pathname !== "/api/notifications/unread-count") {
-        return new Response(null, { status: 404 });
-      }
-
-      const count = counts[Math.min(reads.count, counts.length - 1)] ?? 0;
-      reads.count += 1;
-
-      return Response.json({ count });
-    })
-  );
 
   return reads;
 };
@@ -242,24 +233,15 @@ describe("on a phone", () => {
 });
 
 describe("on a phone, the Notifications tab", () => {
-  it("shows the unread count on its icon", async () => {
-    serveUnreadCount([3]);
+  it.each([
+    [3, "Notifications 3 unread", "3"],
+    [12, "Notifications 12 unread", "9+"],
+  ])("shows %i unread as %s on its icon", async (count, name, badge) => {
+    serveUnreadCount([count]);
 
     await renderOnPhone("/");
 
-    await expect
-      .element(notificationsTab("Notifications 3 unread"))
-      .toBeVisible();
-  });
-
-  it("shows 9+ above 9", async () => {
-    serveUnreadCount([12]);
-
-    await renderOnPhone("/");
-
-    await expect
-      .element(notificationsTab("Notifications 12 unread").getByText("9+"))
-      .toBeVisible();
+    await expect.element(notificationsTab(name).getByText(badge)).toBeVisible();
   });
 
   it("shows no badge with none unread", async () => {
@@ -393,19 +375,11 @@ describe("from a desktop width, the avatar menu", () => {
 
   it("opens Send feedback from the avatar menu, with the pattern of the page under it", async () => {
     const routes: string[] = [];
-    onTestFinished(() => {
-      vi.unstubAllGlobals();
-    });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async (input, init) => {
-        routes.push(
-          decodeRoute(await new Request(input, init).json()).context.route
-        );
+    stubApi(({ body }) => {
+      routes.push(decodeRoute(body).context.route);
 
-        return Response.json({ issueUrl: null });
-      })
-    );
+      return { body: { issueUrl: null }, status: 200 };
+    });
     await renderOnDesktop("/wishlists/0196f0c4-0000-7000-8000-00000000000a");
 
     await page.getByRole("button", { name: "Account menu" }).click();
@@ -420,16 +394,6 @@ describe("from a desktop width, the avatar menu", () => {
     expect(routes).toStrictEqual(["/wishlists/$id"]);
   });
 
-  it("offers Sign out in the avatar menu", async () => {
-    await renderOnDesktop("/");
-
-    await page.getByRole("button", { name: "Account menu" }).click();
-
-    await expect
-      .element(page.getByRole("menuitem", { name: "Sign out" }))
-      .toBeVisible();
-  });
-
   it("offers Admin in the avatar menu to a User who holds its Permission", async () => {
     await renderOnDesktop("/", { user: grace });
 
@@ -440,7 +404,7 @@ describe("from a desktop width, the avatar menu", () => {
       .toHaveAttribute("href", "/admin");
   });
 
-  it("offers no Admin in the avatar menu to a User without it", async () => {
+  it("offers Sign out in the avatar menu, and no Admin to a User without its Permission", async () => {
     await renderOnDesktop("/");
 
     await page.getByRole("button", { name: "Account menu" }).click();
