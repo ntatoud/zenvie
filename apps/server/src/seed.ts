@@ -14,19 +14,13 @@ import type {
   SeedWishlist,
 } from "#/seed-data.ts";
 
-/** The first row, which the seed just wrote or found: none is a defect. */
-const first = <A>(rows: readonly A[], what: string) => {
-  const [row] = rows;
-
-  return row === undefined
-    ? Effect.die(new Error(`Seed: no ${what}`))
-    : Effect.succeed(row);
-};
-
+/** A value the seed just wrote or found: none is a defect. */
 const found = <A>(value: A | undefined, what: string) =>
   value === undefined
     ? Effect.die(new Error(`Seed: no ${what}`))
     : Effect.succeed(value);
+
+const first = <A>(rows: readonly A[], what: string) => found(rows[0], what);
 
 const DAY_MS = 86_400_000;
 
