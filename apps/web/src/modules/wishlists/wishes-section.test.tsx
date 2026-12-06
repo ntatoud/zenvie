@@ -1,11 +1,10 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Schema } from "effect";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
 
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
+import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { OwnedWishlist } from "#/modules/wishlists/owned-wishlist.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
@@ -68,65 +67,34 @@ const archivedBook: ArchivedWishJson = {
   archivedAt: "2026-11-29T12:00:00.000Z",
 };
 
-interface Sent {
-  readonly method: string;
-  readonly path: string;
-  readonly body: unknown;
-}
-
 /**
  * Answers the API as a server holding `wishes` and the archived Wishes of
- * `history` would, and keeps what the page sent. A POST answers a Wish of its
- * own: the tests read what was sent.
+ * `history` would. A POST answers a Wish of its own: the tests read what was
+ * sent. Returns the requests other than reads.
  */
 const serve = (
   wishes: readonly WishJson[],
   history: readonly ArchivedWishJson[] = []
-) => {
-  const sent: Sent[] = [];
+) =>
+  stubApi(({ method, path }) => {
+    if (path.endsWith("/archive")) {
+      return { body: method === "POST" ? archivedBike : bike, status: 200 };
+    }
 
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
+    if (path.endsWith("/history")) {
+      return { body: history, status: 200 };
+    }
+
+    return method === "POST"
+      ? {
+          body: { ...bike, id: "0196f0c4-0000-7000-8000-000000000b03" },
+          status: 201,
+        }
+      : { body: wishes, status: 200 };
   });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      const request = new Request(input, init);
-      const { pathname } = new URL(request.url);
-      const text = await request.text();
-      const body: unknown = text === "" ? null : JSON.parse(text);
 
-      sent.push({ body, method: request.method, path: pathname });
-
-      if (pathname.endsWith("/archive")) {
-        return Response.json(request.method === "POST" ? archivedBike : bike);
-      }
-
-      if (pathname.endsWith("/history")) {
-        return Response.json(history);
-      }
-
-      if (request.method === "POST") {
-        return Response.json(
-          { ...bike, id: "0196f0c4-0000-7000-8000-000000000b03" },
-          { status: 201 }
-        );
-      }
-
-      return Response.json(wishes);
-    })
-  );
-
-  return sent;
-};
-
-const renderSection = async () => {
-  await render(
-    <QueryClientProvider client={new QueryClient()}>
-      <OwnedWishlist wishlist={wishlist} />
-    </QueryClientProvider>
-  );
-};
+const renderSection = async () =>
+  await renderRoutes({ "/": () => <OwnedWishlist wishlist={wishlist} /> });
 
 describe("the Wishes of My Wishlist, listed", () => {
   it("invites the Owner to add a first Wish when there is none", async () => {
@@ -451,7 +419,6 @@ describe("a Wish, restored and archived", () => {
     await expect
       .poll(() => sent.find(({ method }) => method === "DELETE"))
       .toStrictEqual({
-        body: null,
         method: "DELETE",
         path: `/api/wishes/${bike.id}/archive`,
       });
