@@ -3,8 +3,8 @@ import { SqlSchema } from "effect/sql";
 
 import { executor } from "@zenvie/effect-kysely/kysely";
 
+import { seenBy } from "#/modules/audiences/index.ts";
 import { db } from "#/modules/database/index.ts";
-import { seenBy } from "#/modules/wishlists/lib/audience-queries.ts";
 import {
   SecretWishRow,
   secretWishesWithReservation,

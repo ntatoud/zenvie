@@ -8,13 +8,13 @@ import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
+import { audienceColumn } from "#/modules/audiences/index.ts";
 import {
   countColumn,
   db,
   makeCountOf,
   makeLockUser,
 } from "#/modules/database/index.ts";
-import { audienceColumn } from "#/modules/wishlists/lib/audience-queries.ts";
 import { inV1Order, isPast } from "#/modules/wishlists/lib/order.ts";
 
 type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;

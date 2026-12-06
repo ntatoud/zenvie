@@ -6,21 +6,16 @@ import { jsonBuildObject } from "kysely/helpers/postgres";
 
 import { executor } from "@zenvie/effect-kysely/kysely";
 
+import {
+  circleRows,
+  friendRows,
+  seenBy,
+} from "#/modules/audiences/lib/seen-by.ts";
 import { countColumn, db, makeCountRows } from "#/modules/database/index.ts";
 
 type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;
 
 type Wishlists = ExpressionBuilder<Tables, "wishlists">;
-
-const circleRows = (eb: Wishlists) =>
-  eb
-    .selectFrom("wishlistAudienceCircles")
-    .whereRef("wishlistAudienceCircles.wishlistId", "=", "wishlists.id");
-
-const friendRows = (eb: Wishlists) =>
-  eb
-    .selectFrom("wishlistAudienceFriends")
-    .whereRef("wishlistAudienceFriends.wishlistId", "=", "wishlists.id");
 
 /**
  * How many Friends a Some lets in: those it names and the members of its
@@ -90,36 +85,6 @@ export const audienceColumn = (eb: Wishlists) =>
     .end()
     .as("audience");
 
-/**
- * Whether `viewerId`, a Friend of the Owner, is in the Wishlist's Audience:
- * All Friends, or a Some naming them or one of their Circles. Only me, and a
- * Some naming nobody (ADR 0010), let no Friend in.
- */
-export const seenBy = (viewerId: string) => (eb: Wishlists) =>
-  eb.or([
-    eb("wishlists.audience", "=", "all-friends"),
-    eb.and([
-      eb("wishlists.audience", "=", "some"),
-      eb.or([
-        eb.exists(
-          friendRows(eb)
-            .select("friendId")
-            .where("wishlistAudienceFriends.friendId", "=", viewerId)
-        ),
-        eb.exists(
-          circleRows(eb)
-            .innerJoin(
-              "circleMembers",
-              "circleMembers.circleId",
-              "wishlistAudienceCircles.circleId"
-            )
-            .select("circleMembers.friendId")
-            .where("circleMembers.friendId", "=", viewerId)
-        ),
-      ]),
-    ]),
-  ]);
-
 /** All a Friend learns of a Wishlist's Audience: whether it is All Friends. */
 export const sharedWithAllFriendsColumn = (eb: Wishlists) =>
   eb("wishlists.audience", "=", "all-friends").as("sharedWithAllFriends");
@@ -129,6 +94,12 @@ const zeroWhenEmpty = (
   ids: readonly string[],
   count: () => Effect.Effect<number>
 ) => (ids.length === 0 ? Effect.succeed(0) : count());
+
+/** The Wishlist `id` of `ownerId`. */
+const OwnedWishlist = Schema.Struct({
+  id: Schema.String,
+  ownerId: Schema.String,
+});
 
 const Members = Schema.Struct({
   circleIds: Schema.Array(Schema.String),
@@ -207,6 +178,40 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
       ),
   });
 
+  // Each side of a Friendship, the Owner on the other: the Friend, when the
+  // Wishlist's Audience lets them in.
+  const viewersOf = SqlSchema.findAll({
+    Request: OwnedWishlist,
+    Result: Schema.Struct({ friendId: Schema.String }),
+    execute: ({ id, ownerId }) => {
+      const seeing = (friend: "firstUserId" | "secondUserId") =>
+        db
+          .selectFrom("friendships")
+          .select(`friendships.${friend} as friendId`)
+          .where((eb) =>
+            eb.exists(
+              eb
+                .selectFrom("wishlists")
+                .select("wishlists.id")
+                .where("wishlists.id", "=", id)
+                .where(seenBy(eb.ref(`friendships.${friend}`)))
+            )
+          );
+
+      return execute(
+        seeing("secondUserId")
+          .where("friendships.firstUserId", "=", ownerId)
+          .union(
+            seeing("firstUserId").where(
+              "friendships.secondUserId",
+              "=",
+              ownerId
+            )
+          )
+      );
+    },
+  });
+
   return {
     /** How many of `ids` are Circles of `ownerId`, each locked. */
     countLockedCircles: (ownerId: string, ids: readonly string[]) =>
@@ -267,5 +272,11 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
           yield* insertFriends(members);
         }
       }).pipe(Effect.orDie),
+    /** The ids of the Owner's Friends the Wishlist's Audience lets in. */
+    viewersOf: (wishlist: typeof OwnedWishlist.Type) =>
+      viewersOf(wishlist).pipe(
+        Effect.map((rows) => rows.map(({ friendId }) => friendId)),
+        Effect.orDie
+      ),
   };
 });

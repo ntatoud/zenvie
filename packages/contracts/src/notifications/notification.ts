@@ -12,6 +12,7 @@ export const NotificationKind = Schema.Literals([
   "wishlist-deleted",
   "reservations-cancelled",
   "friend-left",
+  "shared-wishlist",
 ]);
 
 const notificationFields = {
@@ -92,6 +93,17 @@ export const FriendLeftNotification = Schema.Struct({
   kind: NotificationKind.pick(["friend-left"]),
 });
 
+/**
+ * `owner`, a Friend, shared `wishlist` with the User: it became visible to
+ * them, never saying to whom else. Read live, like a new Friend.
+ */
+export const SharedWishlistNotification = Schema.Struct({
+  ...notificationFields,
+  kind: NotificationKind.pick(["shared-wishlist"]),
+  owner: Inviter,
+  wishlist: Schema.Struct({ id: Schema.String, name: Schema.String }),
+});
+
 // Plain structs, not classes: the web app words each kind in the reader's
 // Language, so the server sends what it is about, never text.
 /** A Notification, by its kind, with what the web app words it from. */
@@ -103,6 +115,7 @@ export const Notification = Schema.Union([
   WishlistDeletedNotification,
   ReservationsCancelledNotification,
   FriendLeftNotification,
+  SharedWishlistNotification,
 ]);
 
 /** How many unread Notifications the User can see. */

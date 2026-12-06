@@ -6,8 +6,8 @@ import { ArchiveReason } from "@zenvie/contracts/wishlists/archived-wish";
 import { MyReservation } from "@zenvie/contracts/wishlists/reservation";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
+import { seenBy } from "#/modules/audiences/index.ts";
 import { db } from "#/modules/database/index.ts";
-import { seenBy } from "#/modules/wishlists/lib/audience-queries.ts";
 
 const ByUser = Schema.Struct({ userId: Schema.String, wishId: Schema.String });
 

@@ -1,7 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 import { sql } from "kysely";
-import type { ExpressionBuilder, Kysely } from "kysely";
+import type { Expression, ExpressionBuilder, Kysely } from "kysely";
 
 import {
   Notification,
@@ -9,6 +9,7 @@ import {
 } from "@zenvie/contracts/notifications/notification";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
+import { seenBy } from "#/modules/audiences/index.ts";
 import { countColumn, db, makeCountRows } from "#/modules/database/index.ts";
 
 type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;
@@ -18,8 +19,12 @@ type NotificationsTable = ExpressionBuilder<Tables, "notifications">;
 /** Past it, a Notification is deleted on its User's next list. */
 const expiry = sql<Date>`now() - interval '90 days'`;
 
-/** Whether `subjectId` is now a Friend of the Notification's User. */
-const isFriend = (eb: NotificationsTable) =>
+/** Whether the Users `one` and `other` are Friends, either way round. */
+const areFriends = (
+  eb: NotificationsTable,
+  one: Expression<string>,
+  other: Expression<string>
+) =>
   eb.exists(
     eb
       .selectFrom("friendships")
@@ -27,29 +32,33 @@ const isFriend = (eb: NotificationsTable) =>
       .where((friendship) =>
         friendship.or([
           friendship.and([
-            friendship(
-              "friendships.firstUserId",
-              "=",
-              friendship.ref("notifications.userId")
-            ),
-            friendship(
-              "friendships.secondUserId",
-              "=",
-              friendship.ref("notifications.subjectId")
-            ),
+            friendship("friendships.firstUserId", "=", one),
+            friendship("friendships.secondUserId", "=", other),
           ]),
           friendship.and([
-            friendship(
-              "friendships.firstUserId",
-              "=",
-              friendship.ref("notifications.subjectId")
-            ),
-            friendship(
-              "friendships.secondUserId",
-              "=",
-              friendship.ref("notifications.userId")
-            ),
+            friendship("friendships.firstUserId", "=", other),
+            friendship("friendships.secondUserId", "=", one),
           ]),
+        ])
+      )
+  );
+
+/** Whether the Wishlist `subjectId` is live, its Owner a Friend, and its Audience lets the User in. */
+const seesWishlist = (eb: NotificationsTable) =>
+  eb.exists(
+    eb
+      .selectFrom("wishlists")
+      .select("wishlists.id")
+      .whereRef("wishlists.id", "=", "notifications.subjectId")
+      .where("wishlists.deletedAt", "is", null)
+      .where((wishlist) =>
+        wishlist.and([
+          areFriends(
+            eb,
+            eb.ref("notifications.userId"),
+            wishlist.ref("wishlists.ownerId")
+          ),
+          seenBy(eb.ref("notifications.userId"))(wishlist),
         ])
       )
   );
@@ -66,12 +75,24 @@ const holdsReservation = (eb: NotificationsTable) =>
 
 /**
  * Whether the User can still see what it is about (ADR 0016): a new Friend
- * while still Friends, a changed Wish while its Reservation is held. A loss
+ * while still Friends, a shared Wishlist as on its page, a changed Wish while
+ * its Reservation is held. A loss
  * points at Reserved and stays; an unknown kind is never visible.
  */
 const isVisible = (eb: NotificationsTable) =>
   eb.or([
-    eb.and([eb("notifications.kind", "=", "new-friend"), isFriend(eb)]),
+    eb.and([
+      eb("notifications.kind", "=", "new-friend"),
+      areFriends(
+        eb,
+        eb.ref("notifications.userId"),
+        eb.ref("notifications.subjectId")
+      ),
+    ]),
+    eb.and([
+      eb("notifications.kind", "=", "shared-wishlist"),
+      seesWishlist(eb),
+    ]),
     eb.and([
       eb("notifications.kind", "in", ["wish-changed", "wish-archived"]),
       holdsReservation(eb),
@@ -83,6 +104,13 @@ const isVisible = (eb: NotificationsTable) =>
       "friend-left",
     ]),
   ]);
+
+/** The User in table `alias`, as the web app shows them. */
+const userCard = (alias: "owners" | "users") => {
+  const user = sql.table(alias);
+
+  return sql`jsonb_build_object('id', ${user}.id, 'displayName', ${user}.display_name, 'handle', ${user}.handle, 'pictureHash', ${user}.picture_hash)`;
+};
 
 /**
  * A listed Notification as one row: its kind, and what it is worded from,
@@ -160,7 +188,7 @@ export const makeNotificationsQueries = Effect.gen(
         ),
     });
 
-    // A new Friend's details are read live, from the Friend as they are now.
+    // A new Friend and a shared Wishlist are read live, as they are now.
     const list = SqlSchema.findAll({
       Request: Schema.String,
       Result: NotificationRow,
@@ -173,16 +201,25 @@ export const makeNotificationsQueries = Effect.gen(
                 .onRef("users.id", "=", "notifications.subjectId")
                 .on("notifications.kind", "=", "new-friend")
             )
+            .leftJoin("wishlists", (join) =>
+              join
+                .onRef("wishlists.id", "=", "notifications.subjectId")
+                .on("notifications.kind", "=", "shared-wishlist")
+            )
+            .leftJoin("users as owners", "owners.id", "wishlists.ownerId")
             .select([
               "notifications.id",
               "notifications.kind",
               "notifications.updatedAt",
               sql<boolean>`notifications.read_at is not null`.as("read"),
-              sql`case when users.id is null then coalesce(notifications.details, '{}'::jsonb) else jsonb_build_object('friend', jsonb_build_object('id', users.id, 'displayName', users.display_name, 'handle', users.handle, 'pictureHash', users.picture_hash)) end`.as(
-                "details"
-              ),
+              sql`case
+                when users.id is not null then jsonb_build_object('friend', ${userCard("users")})
+                when owners.id is not null then jsonb_build_object('owner', ${userCard("owners")}, 'wishlist', jsonb_build_object('id', wishlists.id, 'name', wishlists.name))
+                else coalesce(notifications.details, '{}'::jsonb)
+              end`.as("details"),
             ])
             .where("notifications.userId", "=", userId)
+            .where(isVisible)
             .orderBy("notifications.updatedAt", "desc")
             .orderBy("notifications.id", "desc")
         ),

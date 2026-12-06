@@ -8,11 +8,11 @@ import {
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
-import { db } from "#/modules/database/index.ts";
 import {
   seenBy,
   sharedWithAllFriendsColumn,
-} from "#/modules/wishlists/lib/audience-queries.ts";
+} from "#/modules/audiences/index.ts";
+import { db } from "#/modules/database/index.ts";
 import { inV1Order, isPast, todayUtc } from "#/modules/wishlists/lib/order.ts";
 import {
   eventDateColumn,

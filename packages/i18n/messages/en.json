@@ -548,6 +548,7 @@
   "notifications_title": "Notifications",
   "notifications_unread_count": "{count} unread",
   "notifications_new_friend": "You're now Friends with @{handle}",
+  "notifications_shared_wishlist": "@{handle} shared a Wishlist with you:",
   "notifications_wish_changed": "{owner} changed {wish}, which you reserved",
   "notifications_wish_archived_received": "{owner} received {wish}, which you reserved",
   "notifications_wish_archived_already_have": "{owner} already has {wish}, which you reserved",

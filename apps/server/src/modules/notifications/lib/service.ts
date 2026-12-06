@@ -31,7 +31,11 @@ export type WishSubject =
 
 /** A kind, the id of its subject, and what it is worded from. */
 type Subject =
-  | { readonly kind: "new-friend"; readonly subjectId: string }
+  | {
+      readonly kind: "new-friend" | "shared-wishlist";
+      /** The new Friend, or the Wishlist. */
+      readonly subjectId: string;
+    }
   | (WishSubject & {
       /** The Wish. */
       readonly subjectId: string;
@@ -65,8 +69,8 @@ const leave = (queries: Queries, notification: NewNotification) =>
         userId: notification.userId,
       });
 
-// In one transaction: a Friendship that ends between the delete and the
-// read cannot slip a hidden Notification into the list.
+// The list applies the same filter as the delete: a change that hides a
+// subject may commit between the two (READ COMMITTED).
 const list = Effect.fn("Notifications.list")(function* list(
   queries: Queries,
   userId: string

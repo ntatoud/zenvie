@@ -1,0 +1,9 @@
+// The Audience's SQL lives here, not in wishlists: notifications needs
+// `seenBy` (ADR 0016), and importing wishlists would cycle through friends.
+export { seenBy } from "#/modules/audiences/lib/seen-by.ts";
+
+export {
+  audienceColumn,
+  makeAudienceQueries,
+  sharedWithAllFriendsColumn,
+} from "#/modules/audiences/lib/audience-queries.ts";

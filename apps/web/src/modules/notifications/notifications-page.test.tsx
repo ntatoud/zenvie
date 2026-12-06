@@ -60,6 +60,21 @@ const unread = (id: number) => ({
   updatedAt: new Date(Date.now() - HOUR / 60),
 });
 
+const WISHLIST_ID = "0196f0c4-0000-7000-b000-000000000001";
+
+/** An unread Notification that `handle` shared the Wishlist `name`. */
+const sharedWishlist = (handle: string, name: string): NotificationJson => ({
+  ...unread(9),
+  kind: "shared-wishlist",
+  owner: {
+    displayName: handle,
+    handle,
+    id: `0196f0c4-0000-7000-8000-${hexOf(handle)}`,
+    pictureHash: null,
+  },
+  wishlist: { id: WISHLIST_ID, name },
+});
+
 interface Sent {
   readonly method: string;
   readonly path: string;
@@ -122,6 +137,11 @@ const renderPage = async ({ width, height } = DESKTOP) => {
         component: () => <h1>Reserved page</h1>,
         getParentRoute: () => rootRoute,
         path: "/reserved",
+      }),
+      createRoute({
+        component: () => <h1>Wishlist page</h1>,
+        getParentRoute: () => rootRoute,
+        path: "/friends/$handle/$wishlistId",
       }),
     ]),
   });
@@ -290,6 +310,30 @@ describe("the Notifications page", () => {
         {
           method: "POST",
           path: `/api/notifications/${newFriend("alice").id}/read`,
+        },
+      ]);
+    });
+  });
+
+  it("words a shared Wishlist with its name, and opens it", async () => {
+    const sent = serve([sharedWishlist("alice", "Birthday")]);
+    const router = await renderPage();
+
+    const shared = item("@alice shared a Wishlist with you: Birthday");
+    await expect.element(shared.getByText("Unread")).toBeInTheDocument();
+    await shared.getByRole("link").click();
+
+    await expect
+      .element(page.getByRole("heading", { name: "Wishlist page" }))
+      .toBeVisible();
+    expect(router.state.location.pathname).toBe(
+      `/friends/alice/${WISHLIST_ID}`
+    );
+    await vi.waitFor(() => {
+      expect(sent).toStrictEqual([
+        {
+          method: "POST",
+          path: `/api/notifications/${unread(9).id}/read`,
         },
       ]);
     });

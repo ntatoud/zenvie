@@ -117,7 +117,7 @@ const edit = async (owner: TestUser, wishId: string, changes: ApiBody) =>
 
 /**
  * Alice owns a Wishlist with the Wish "Lego", which her Friend Bob reserved;
- * Carol is her Friend too, and reserved nothing.
+ * Carol is her Friend too, and reserved nothing. Both read that it was shared.
  */
 const reservedWish = async () => {
   const alice = await signUp("Alice");
@@ -128,15 +128,19 @@ const reservedWish = async () => {
   const wishlistId = await newWishlist(alice);
   const wishId = await newWish(alice, wishlistId, "Lego");
   await reserve(bob, wishId);
+  await send(204, "POST", "/notifications/read-all", bob.cookie);
+  await send(204, "POST", "/notifications/read-all", carol.cookie);
 
   return { alice, bob, carol, wishId, wishlistId };
 };
 
-/** `user`'s Notifications but those about a new Friend. */
+/** `user`'s Notifications but those about a new Friend or a shared Wishlist. */
 const reservationNotificationsOf = async (user: TestUser) => {
   const notifications = await notificationsOf(user);
 
-  return notifications.filter(({ kind }) => kind !== "new-friend");
+  return notifications.filter(
+    ({ kind }) => kind !== "new-friend" && kind !== "shared-wishlist"
+  );
 };
 
 describe("/api/notifications, Reservation Notifications", () => {

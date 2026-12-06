@@ -15,9 +15,9 @@ import type {
   Wishlist,
 } from "@zenvie/contracts/wishlists/wishlist";
 
+import { makeAudienceQueries } from "#/modules/audiences/index.ts";
 import { inTransaction } from "#/modules/database/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
-import { makeAudienceQueries } from "#/modules/wishlists/lib/audience-queries.ts";
 import { todayUtc } from "#/modules/wishlists/lib/order.ts";
 import { makeWishlistQueries } from "#/modules/wishlists/lib/queries.ts";
 import type { WishlistChanges } from "#/modules/wishlists/lib/queries.ts";
@@ -146,6 +146,33 @@ export class Wishlists extends Context.Service<
             Effect.andThen(update(ownerId, wishlistId, { audience: kind }))
           );
 
+      // Each Friend the Wishlist became visible to, but those in `before`,
+      // learns that it was shared with them; never with whom else.
+      const tellNewViewers = Effect.fn("Wishlists.tellNewViewers")(
+        function* tellNewViewers(
+          ownerId: string,
+          wishlistId: string,
+          before: ReadonlySet<string>
+        ) {
+          const viewers = yield* audiences.viewersOf({
+            id: wishlistId,
+            ownerId,
+          });
+
+          yield* Effect.forEach(
+            viewers.filter((viewerId) => !before.has(viewerId)),
+            (viewerId) =>
+              notifications.leave({
+                causedBy: ownerId,
+                kind: "shared-wishlist",
+                subjectId: wishlistId,
+                userId: viewerId,
+              }),
+            { discard: true }
+          );
+        }
+      );
+
       // Up to WISHLIST_LIMIT live Wishlists per User; a deleted one does not
       // count. The Owner's lock makes two racing creates count in turn.
       const create = Effect.fn("Wishlists.create")(function* create(
@@ -163,16 +190,19 @@ export class Wishlists extends Context.Service<
           return yield* Effect.fail(WishlistLimitReached.make({}));
         }
 
-        const created = yield* queries.insert({ ...input, ownerId });
-
-        if (members === undefined) {
-          return created;
-        }
+        const inserted = yield* queries.insert({ ...input, ownerId });
 
         // The Wishlist was just inserted: not finding it is a defect.
-        return yield* writeAudience(ownerId, created.id, members).pipe(
-          Effect.catchTag("WishlistNotFound", Effect.die)
-        );
+        const created =
+          members === undefined
+            ? inserted
+            : yield* writeAudience(ownerId, inserted.id, members).pipe(
+                Effect.catchTag("WishlistNotFound", Effect.die)
+              );
+
+        yield* tellNewViewers(ownerId, created.id, new Set());
+
+        return created;
       }, inTransaction(sql));
 
       const setAudience = Effect.fn("Wishlists.setAudience")(
@@ -191,7 +221,12 @@ export class Wishlists extends Context.Service<
             return yield* Effect.fail(WishlistNotFound.make({}));
           }
 
-          return yield* writeAudience(ownerId, id, members);
+          const before = yield* audiences.viewersOf({ id, ownerId });
+          const changed = yield* writeAudience(ownerId, id, members);
+
+          yield* tellNewViewers(ownerId, id, new Set(before));
+
+          return changed;
         },
         inTransaction(sql)
       );
