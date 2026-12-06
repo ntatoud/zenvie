@@ -11,8 +11,11 @@ import { Users } from "#/modules/auth/lib/service.ts";
 /** Creates the dev Users on the SqlClient in context; `pnpm db:seed` runs it. */
 export { seedDevUsers } from "#/modules/auth/lib/seed.ts";
 
-/** The signed-in User's account actions; the `me` module serves them. */
+/** Changing a Handle or a display name; the `me` module serves both. */
 export { Users } from "#/modules/auth/lib/service.ts";
+
+/** A User's password, details, Sessions and row, for the `me` module. */
+export { Accounts } from "#/modules/auth/lib/account.ts";
 
 /**
  * The auth endpoints of the `Api`: yielded's `session` group (Sign-in,

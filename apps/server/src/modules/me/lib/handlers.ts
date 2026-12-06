@@ -8,6 +8,7 @@ import { dataExportFileName } from "@zenvie/contracts/auth/data-export";
 import type { DataExport } from "@zenvie/contracts/auth/data-export";
 
 import { Users } from "#/modules/auth/index.ts";
+import { Me } from "#/modules/me/lib/service.ts";
 import { ProfilePictures } from "#/modules/profile-pictures/index.ts";
 
 /** Makes the JSON answer download as a file, named for the User and the day. */
@@ -27,6 +28,7 @@ export const MeHandlers = HttpApiBuilder.group(
   "me",
   Effect.fn(function* MeHandlers(handlers) {
     const users = yield* Users;
+    const me = yield* Me;
     const pictures = yield* ProfilePictures;
 
     return handlers.handleAll({
@@ -37,11 +39,11 @@ export const MeHandlers = HttpApiBuilder.group(
       changeHandle: ({ payload }) =>
         CurrentUser.use(({ id }) => users.changeHandle(id, payload.handle)),
       delete: ({ payload }) =>
-        CurrentUser.use((user) => users.deleteMe(user, payload.password)),
+        CurrentUser.use((user) => me.deleteMe(user, payload.password)),
       export: ({ payload }) =>
-        CurrentUser.use((user) =>
-          users.exportMyData(user, payload.password)
-        ).pipe(Effect.tap(downloadAs)),
+        CurrentUser.use((user) => me.exportMyData(user, payload.password)).pipe(
+          Effect.tap(downloadAs)
+        ),
       get: () => Effect.service(CurrentUser),
       removePicture: () => CurrentUser.use(({ id }) => pictures.remove(id)),
       setPicture: ({ payload }) =>

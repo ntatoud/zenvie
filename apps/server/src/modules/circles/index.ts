@@ -9,3 +9,6 @@ import { Circles } from "#/modules/circles/lib/service.ts";
  * module imports its `lib/`.
  */
 export const CirclesModule = CirclesHandlers.pipe(Layer.provide(Circles.layer));
+
+/** The Circles of a Data export; the `me` module reads them. */
+export { makeCircleExportQueries } from "#/modules/circles/lib/data-export-queries.ts";

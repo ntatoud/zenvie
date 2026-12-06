@@ -17,4 +17,5 @@ export const WishlistsModule = WishlistsHandlers.pipe(
   ])
 );
 
-export { eventDateColumn } from "#/modules/wishlists/lib/queries.ts";
+/** The Wishlists and Secret Wishes of a Data export; the `me` module reads them. */
+export { makeWishlistExportQueries } from "#/modules/wishlists/lib/data-export-queries.ts";

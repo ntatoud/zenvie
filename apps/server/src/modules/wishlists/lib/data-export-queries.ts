@@ -3,19 +3,19 @@ import { SqlSchema } from "effect/sql";
 
 import {
   ExportedFriendName,
+  ExportedSecretWish,
   ExportedWish,
 } from "@zenvie/contracts/auth/data-export";
 import type {
   ExportedAudience,
-  ExportedCircle,
   ExportedWishlist,
 } from "@zenvie/contracts/auth/data-export";
 import { ArchiveReason } from "@zenvie/contracts/wishlists/archived-wish";
 import { AudienceKind } from "@zenvie/contracts/wishlists/audience";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
-import { db } from "#/modules/database/index.ts";
-import { eventDateColumn } from "#/modules/wishlists/index.ts";
+import { db, groupBy } from "#/modules/database/index.ts";
+import { eventDateColumn } from "#/modules/wishlists/lib/queries.ts";
 
 const WishlistRow = Schema.Struct({
   audience: AudienceKind,
@@ -34,32 +34,13 @@ const WishRow = Schema.Struct({
   groupId: Schema.String,
 });
 
-/** A name or a User, under the id of what holds it: a Wishlist, a Circle. */
+/** A name or a User, under the id of the Wishlist whose Audience holds it. */
 const NamedRow = Schema.Struct({ groupId: Schema.String, name: Schema.String });
 
 const FriendRow = Schema.Struct({
   ...ExportedFriendName.fields,
   groupId: Schema.String,
 });
-
-const CircleRow = Schema.Struct({ id: Schema.String, name: Schema.String });
-
-/** What a Friend's row selects of them, ordered by `users.handle`. */
-const friendColumns = ["users.handle", "users.displayName"] as const;
-
-/** `rows` grouped by `groupId`, each group stripped to what `pick` keeps. */
-const groupBy = <Row extends { readonly groupId: string }, Value>(
-  rows: readonly Row[],
-  pick: (row: Row) => Value
-) => {
-  const groups = new Map<string, Value[]>();
-
-  for (const row of rows) {
-    groups.set(row.groupId, [...(groups.get(row.groupId) ?? []), pick(row)]);
-  }
-
-  return (groupId: string): readonly Value[] => groups.get(groupId) ?? [];
-};
 
 const toFriend = ({ displayName, handle }: typeof FriendRow.Type) =>
   ExportedFriendName.make({ displayName, handle });
@@ -104,9 +85,10 @@ const liveWishlists = (ownerId: string) =>
     .where("wishlists.deletedAt", "is", null);
 
 /**
- * The queries of the Wishlists and Circles part of a Data export: what the
- * User sees of their own things. A Wishlist or a Wish deleted, a Secret Wish
- * a Friend added and every Reservation stay out.
+ * The queries of the Wishlists part of a Data export: what the User sees of
+ * their own Wishlists, where a Wishlist or a Wish deleted, a Secret Wish a
+ * Friend added and every Reservation stay out; and the Secret Wishes the User
+ * added on a Friend's Wishlists, deleted ones included.
  */
 export const makeWishlistExportQueries = Effect.gen(
   function* makeWishlistExportQueries() {
@@ -189,37 +171,41 @@ export const makeWishlistExportQueries = Effect.gen(
               "wishlists.id"
             )
             .innerJoin("users", "users.id", "wishlistAudienceFriends.friendId")
-            .select(["wishlists.id as groupId", ...friendColumns])
+            .select([
+              "wishlists.id as groupId",
+              "users.handle",
+              "users.displayName",
+            ])
             .orderBy("users.handle")
         ),
     });
 
-    const circles = SqlSchema.findAll({
+    const secretWishesOf = SqlSchema.findAll({
       Request: Schema.String,
-      Result: CircleRow,
-      execute: (ownerId) =>
+      Result: ExportedSecretWish,
+      execute: (id) =>
         execute(
           db
-            .selectFrom("circles")
-            .select(["id", "name"])
-            .where("ownerId", "=", ownerId)
-            .orderBy("name")
-            .orderBy("id")
-        ),
-    });
-
-    const circleMembers = SqlSchema.findAll({
-      Request: Schema.String,
-      Result: FriendRow,
-      execute: (ownerId) =>
-        execute(
-          db
-            .selectFrom("circleMembers")
-            .innerJoin("circles", "circles.id", "circleMembers.circleId")
-            .innerJoin("users", "users.id", "circleMembers.friendId")
-            .where("circles.ownerId", "=", ownerId)
-            .select(["circles.id as groupId", ...friendColumns])
-            .orderBy("users.handle")
+            .selectFrom("wishes")
+            .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+            .innerJoin("users", "users.id", "wishlists.ownerId")
+            .select((eb) => [
+              "wishlists.currency",
+              eb
+                .or([
+                  eb("wishes.deletedAt", "is not", null),
+                  eb("wishlists.deletedAt", "is not", null),
+                ])
+                .as("deleted"),
+              "wishes.note",
+              "users.handle as ownerHandle",
+              "wishes.price",
+              "wishes.title",
+              "wishes.url",
+            ])
+            .where("wishes.addedById", "=", id)
+            .orderBy("wishes.createdAt")
+            .orderBy("wishes.id")
         ),
     });
 
@@ -253,23 +239,6 @@ export const makeWishlistExportQueries = Effect.gen(
       }
     );
 
-    /** The User's Circles by name, each with its members by Handle. */
-    const circlesOf = Effect.fn("DataExport.circlesOf")(function* circlesOf(
-      ownerId: string
-    ) {
-      const [circleRows, memberRows] = yield* Effect.all([
-        circles(ownerId),
-        circleMembers(ownerId),
-      ]);
-
-      const membersOf = groupBy(memberRows, toFriend);
-
-      return circleRows.map(({ id, name }): typeof ExportedCircle.Type => ({
-        members: membersOf(id),
-        name,
-      }));
-    });
-
-    return { circlesOf, wishlistsOf };
+    return { secretWishesOf, wishlistsOf };
   }
 );

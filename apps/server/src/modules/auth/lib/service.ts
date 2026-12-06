@@ -1,10 +1,7 @@
-import { Auth } from "@yielded/auth";
-import type { Redacted } from "effect";
-import { Context, Effect, Layer, Option, Ref } from "effect";
-import { SqlClient } from "effect/sql";
+import type { Auth } from "@yielded/auth";
+import { Context, Effect, Layer, Option } from "effect";
 
 import type { User } from "@zenvie/contracts/auth/current-user";
-import type { DataExport } from "@zenvie/contracts/auth/data-export";
 import {
   DEV_USER_PASSWORD,
   DevSignInUnavailable,
@@ -14,26 +11,16 @@ import { SignInRefused } from "@zenvie/contracts/auth/sign-in";
 import type { SignInInput } from "@zenvie/contracts/auth/sign-in";
 import { SignedUpUser } from "@zenvie/contracts/auth/sign-up";
 import type { SignUpInput } from "@zenvie/contracts/auth/sign-up";
-import { WrongPassword } from "@zenvie/contracts/auth/wrong-password";
 import { HandleAlreadyUsed } from "@zenvie/contracts/users/handle";
 import type { Locale } from "@zenvie/i18n/runtime";
 
 import { AppUrl, DevTools } from "#/env.ts";
 import { AppAuth } from "#/modules/auth/lib/auth.ts";
-import { makeDataExportQueries } from "#/modules/auth/lib/data-export.ts";
 import { makeUserQueries } from "#/modules/auth/lib/queries.ts";
 import { isReservedHandle } from "#/modules/auth/lib/reserved-handles.ts";
-import { inTransaction } from "#/modules/database/index.ts";
 import { Emails, welcomeEmail } from "#/modules/emails/index.ts";
-import { Notifications } from "#/modules/notifications/index.ts";
 
 type Queries = Effect.Success<typeof makeUserQueries>;
-
-interface DeleteDeps {
-  readonly queries: Queries;
-  readonly notifications: Notifications["Service"];
-  readonly sql: SqlClient.SqlClient;
-}
 
 type AuthClient = Effect.Success<typeof AppAuth>;
 
@@ -159,98 +146,6 @@ const signIn = Effect.fn("Users.signIn")(function* signIn(
     );
 });
 
-/**
- * Revokes the Session `credential` names, outside the request's own: no
- * credential command reaches the response.
- */
-const revokeSession = (
-  auth: AuthClient,
-  request: Auth.AuthRequest["Service"],
-  credential: Redacted.Redacted
-) =>
-  auth.signOut.pipe(
-    Effect.provideService(Auth.AuthRequest, {
-      ...request,
-      credentialCommandSink: () => Effect.void,
-      credentials: { session: credential },
-    }),
-    Effect.orDie
-  );
-
-// yielded has no password-only check, so this signs in and revokes the new
-// Session at once, in a finalizer so an aborted request still revokes it.
-const confirmPassword = Effect.fn("Users.confirmPassword")(
-  function* confirmPassword(
-    auth: AuthClient,
-    user: Pick<typeof User.Type, "email">,
-    password: string
-  ) {
-    const request = yield* Auth.AuthRequest;
-    const issued = yield* Ref.make<readonly Redacted.Redacted[]>([]);
-
-    yield* auth.signIn({ email: user.email, password }).pipe(
-      Effect.provideService(Auth.AuthRequest, {
-        ...request,
-        credentialCommandSink: (commands) =>
-          Ref.update(issued, (credentials) => [
-            ...credentials,
-            ...commands.flatMap((command) =>
-              command._tag === "Issue" && command.slot === "session"
-                ? [command.credential]
-                : []
-            ),
-          ]),
-        credentials: {},
-      }),
-      Effect.catch((error) =>
-        error._tag === "PasswordRejected"
-          ? Effect.fail(WrongPassword.make({}))
-          : Effect.die(error)
-      ),
-      Effect.ensuring(
-        Ref.get(issued).pipe(
-          Effect.flatMap((credentials) =>
-            Effect.forEach(
-              credentials,
-              (credential) => revokeSession(auth, request, credential),
-              { discard: true }
-            )
-          )
-        )
-      )
-    );
-  }
-);
-
-// Before the delete takes their Reservations, each Friend holding one on the
-// User's Wishlists learns the User left, once, by the display name the User
-// had: their Handle is free again. Sign-out runs last, on the Session of the
-// request, already gone with the User: it clears the cookie.
-const deleteMe = Effect.fn("Users.deleteMe")(function* deleteMe(
-  { notifications, queries, sql }: DeleteDeps,
-  auth: AuthClient,
-  user: Pick<typeof User.Type, "displayName" | "email" | "id">,
-  password: string
-) {
-  yield* confirmPassword(auth, user, password);
-
-  yield* Effect.gen(function* leaveAndDelete() {
-    for (const userId of yield* queries.reserversOf(user.id)) {
-      yield* notifications.leave({
-        causedBy: user.id,
-        details: { friendName: user.displayName },
-        kind: "friend-left",
-        subjectId: user.id,
-        userId,
-      });
-    }
-
-    yield* queries.deleteUser(user.id);
-  }).pipe(inTransaction(sql));
-
-  yield* auth.signOut.pipe(Effect.orDie);
-});
-
 // Refused outside development; a failed sign-in means the User was not
 // seeded, or their password changed.
 const devSignIn = Effect.fn("Users.devSignIn")(function* devSignIn(
@@ -287,18 +182,6 @@ export class Users extends Context.Service<
     readonly signIn: (
       input: typeof SignInInput.Type
     ) => Effect.Effect<void, typeof SignInRefused.Type, Auth.AuthRequest>;
-    readonly deleteMe: (
-      user: Pick<typeof User.Type, "displayName" | "email" | "id">,
-      password: string
-    ) => Effect.Effect<void, typeof WrongPassword.Type, Auth.AuthRequest>;
-    readonly exportMyData: (
-      user: Pick<typeof User.Type, "email" | "id">,
-      password: string
-    ) => Effect.Effect<
-      typeof DataExport.Type,
-      typeof WrongPassword.Type,
-      Auth.AuthRequest
-    >;
     readonly devSignIn: (
       email: string
     ) => Effect.Effect<
@@ -322,11 +205,8 @@ export class Users extends Context.Service<
       const queries = yield* makeUserQueries;
       const auth = yield* AppAuth;
       const devTools = yield* DevTools;
-      const sql = yield* SqlClient.SqlClient;
-      const dataExport = yield* makeDataExportQueries;
 
       const emails = yield* Emails;
-      const notifications = yield* Notifications;
       const appUrl = yield* AppUrl;
 
       return Users.of({
@@ -337,14 +217,7 @@ export class Users extends Context.Service<
             .setDisplayName(id, displayName)
             .pipe(Effect.withSpan("Users.changeDisplayName")),
         changeHandle: (id, handle) => changeHandle(queries, id, handle),
-        deleteMe: (user, password) =>
-          deleteMe({ notifications, queries, sql }, auth, user, password),
         devSignIn: (email) => devSignIn(auth, devTools, email),
-        exportMyData: (user, password) =>
-          confirmPassword(auth, user, password).pipe(
-            Effect.andThen(dataExport.dataExportOf(user.id)),
-            Effect.withSpan("Users.exportMyData")
-          ),
         signIn: (input) => signIn(queries, auth, input),
         signUp: (input, language) =>
           signUp(queries, auth, input).pipe(
@@ -362,5 +235,5 @@ export class Users extends Context.Service<
           ),
       });
     })
-  ).pipe(Layer.provide(Notifications.layer));
+  );
 }

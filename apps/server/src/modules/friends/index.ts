@@ -11,3 +11,6 @@ export const FriendsModule = FriendsHandlers.pipe(Layer.provide(Friends.layer));
 
 /** Who is whose Friend, for a module that shows a Friend's things. */
 export { Friends } from "#/modules/friends/lib/service.ts";
+
+/** The Friends and the Invite link of a Data export; the `me` module reads them. */
+export { makeFriendExportQueries } from "#/modules/friends/lib/data-export-queries.ts";
