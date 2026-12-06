@@ -4,60 +4,35 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { Circle } from "@zenvie/contracts/circles/circle";
 
 import {
-  apiRequest as request,
   befriendUsers,
-  signUpUser,
+  bodyOf,
+  callAs,
+  createCircle as createCircleAs,
+  signUpNext,
+  statusOf,
+  tagOf,
   testApp,
 } from "#/modules/testing/index.ts";
 import type { TestUser as User } from "#/modules/testing/index.ts";
 
-const decodeCircle = Schema.decodeUnknownSync(Schema.toCodecJson(Circle));
-
-const decodeCircles = Schema.decodeUnknownSync(
-  Schema.toCodecJson(Schema.Array(Circle))
-);
-
-const decodeTag = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
-);
-
 const handler = testApp();
 
-let users = 0;
+const signUp = async () => await signUpNext(handler, "circle_owner");
 
-const signUp = async (): Promise<User> => {
-  users += 1;
-
-  return await signUpUser(handler, `circle_owner_${users}`, `Owner ${users}`);
-};
-
-const list = async (owner: User) => {
-  const response = await handler(request("GET", "/circles", owner.cookie));
-
-  expect(response.status).toBe(200);
-
-  return decodeCircles(await response.json());
-};
+const list = async (owner: User) =>
+  await bodyOf(Schema.Array(Circle), callAs(handler, owner, "GET", "/circles"));
 
 const create = async (owner: User, name: string) =>
-  await handler(request("POST", "/circles", owner.cookie, { name }));
+  await callAs(handler, owner, "POST", "/circles", { name });
 
-const createCircle = async (owner: User, name: string) => {
-  const response = await create(owner, name);
-
-  expect(response.status).toBe(201);
-
-  return decodeCircle(await response.json());
-};
+const createCircle = async (owner: User, name: string) =>
+  await createCircleAs(handler, owner, name);
 
 const rename = async (owner: User, id: string, name: string) =>
-  await handler(request("PUT", `/circles/${id}/name`, owner.cookie, { name }));
+  await callAs(handler, owner, "PUT", `/circles/${id}/name`, { name });
 
 const remove = async (owner: User, id: string) =>
-  await handler(request("DELETE", `/circles/${id}`, owner.cookie));
-
-const tagOf = async (response: Response) =>
-  decodeTag(await response.json())._tag;
+  await callAs(handler, owner, "DELETE", `/circles/${id}`);
 
 const namesOf = async (owner: User) => {
   const circles = await list(owner);
@@ -65,28 +40,13 @@ const namesOf = async (owner: User) => {
   return circles.map(({ name }) => name);
 };
 
-const statusOf = async (response: Promise<Response>) => {
-  const { status } = await response;
-
-  return status;
-};
-
 const byNumber = (left: number, right: number) => left - right;
 
-const addMember = async (owner: User, circleId: string, friend: User) => {
-  const response = await handler(
-    request(
-      "PUT",
-      `/circles/${circleId}/friends/${friend.handle}`,
-      owner.cookie
-    )
-  );
+/** The statuses of two requests sent together, in ascending order. */
+const racedStatuses = async (...responses: Promise<Response>[]) => {
+  const statuses = await Promise.all(responses.map(statusOf));
 
-  expect(response.status).toBe(204);
-};
-
-const befriend = async (inviter: User, invitee: User) => {
-  await befriendUsers(handler, inviter, invitee);
+  return statuses.toSorted(byNumber);
 };
 
 const NOBODY: User = { cookie: "", email: "", handle: "", id: "" };
@@ -132,9 +92,7 @@ describe("/api/circles", () => {
       ["a name of 51 characters", "x".repeat(51)],
       ["a name with a NUL", "Fam\u0000ily"],
     ])("refuses %s with 400", async (_case, name) => {
-      const response = await create(owner, name);
-
-      expect(response.status).toBe(400);
+      await expect(statusOf(create(owner, name))).resolves.toBe(400);
     });
 
     it("accepts a name of 50 characters", async () => {
@@ -159,14 +117,9 @@ describe("/api/circles", () => {
     });
 
     it("creates one Circle of two that race for one name, and refuses the other with 409", async () => {
-      const [first, second] = await Promise.all([
-        create(owner, "Climbing"),
-        create(owner, "climbing"),
-      ]);
-
-      expect([first.status, second.status].toSorted(byNumber)).toStrictEqual([
-        201, 409,
-      ]);
+      await expect(
+        racedStatuses(create(owner, "Climbing"), create(owner, "climbing"))
+      ).resolves.toStrictEqual([201, 409]);
 
       const names = await namesOf(owner);
 
@@ -176,13 +129,14 @@ describe("/api/circles", () => {
     });
 
     it("answers 401 without a Session", async () => {
-      const listed = await handler(request("GET", "/circles"));
-
-      const created = await handler(
-        request("POST", "/circles", undefined, { name: "Family" })
-      );
-
-      expect([listed.status, created.status]).toStrictEqual([401, 401]);
+      await expect(
+        statusOf(callAs(handler, undefined, "GET", "/circles"))
+      ).resolves.toBe(401);
+      await expect(
+        statusOf(
+          callAs(handler, undefined, "POST", "/circles", { name: "Family" })
+        )
+      ).resolves.toBe(401);
     });
   });
 
@@ -202,14 +156,9 @@ describe("/api/circles", () => {
     });
 
     it("creates the 20th of two that race, and refuses the other with 409", async () => {
-      const [first, second] = await Promise.all([
-        create(owner, "Twentieth"),
-        create(owner, "Twenty-first"),
-      ]);
-
-      expect([first.status, second.status].toSorted(byNumber)).toStrictEqual([
-        201, 409,
-      ]);
+      await expect(
+        racedStatuses(create(owner, "Twentieth"), create(owner, "Twenty-first"))
+      ).resolves.toStrictEqual([201, 409]);
       await expect(list(owner)).resolves.toHaveLength(20);
     });
 
@@ -240,10 +189,10 @@ describe("/api/circles", () => {
     it("renames the Circle, the name trimmed", async () => {
       const circle = await createCircle(owner, "Famly");
 
-      const response = await rename(owner, circle.id, "  Family ");
-
-      expect(response.status).toBe(200);
-      const renamed = decodeCircle(await response.json());
+      const renamed = await bodyOf(
+        Circle,
+        rename(owner, circle.id, "  Family ")
+      );
 
       expect(renamed.id).toBe(circle.id);
       expect(renamed.name).toBe("Family");
@@ -253,9 +202,9 @@ describe("/api/circles", () => {
     it("changes only the letter case of the Circle's own name", async () => {
       const circle = await createCircle(owner, "work");
 
-      const response = await rename(owner, circle.id, "Work");
-
-      expect(response.status).toBe(200);
+      await expect(statusOf(rename(owner, circle.id, "Work"))).resolves.toBe(
+        200
+      );
     });
 
     it("refuses the name of another of the Owner's Circles, in any letter case, with 409", async () => {
@@ -271,14 +220,12 @@ describe("/api/circles", () => {
       const first = await createCircle(owner, "First");
       const second = await createCircle(owner, "Second");
 
-      const responses = await Promise.all([
-        rename(owner, first.id, "Same"),
-        rename(owner, second.id, "same"),
-      ]);
-
-      expect(
-        responses.map(({ status }) => status).toSorted(byNumber)
-      ).toStrictEqual([200, 409]);
+      await expect(
+        racedStatuses(
+          rename(owner, first.id, "Same"),
+          rename(owner, second.id, "same")
+        )
+      ).resolves.toStrictEqual([200, 409]);
     });
 
     it.each([
@@ -292,11 +239,12 @@ describe("/api/circles", () => {
 
     it("answers 404 for an id no Circle holds, and 400 for one that is not a UUID", async () => {
       const unknown = await rename(owner, UNKNOWN_ID, "Anything");
-      const malformed = await rename(owner, "not-a-uuid", "Anything");
 
       expect(unknown.status).toBe(404);
       await expect(tagOf(unknown)).resolves.toBe("CircleNotFound");
-      expect(malformed.status).toBe(400);
+      await expect(
+        statusOf(rename(owner, "not-a-uuid", "Anything"))
+      ).resolves.toBe(400);
     });
   });
 
@@ -329,26 +277,29 @@ describe("/api/circles", () => {
   describe("A Circle and its Friends", () => {
     let owner: User = NOBODY;
     let friend: User = NOBODY;
-    let other: User = NOBODY;
-
-    let circle = decodeCircle({
-      createdAt: new Date().toISOString(),
-      friendCount: 0,
-      id: UNKNOWN_ID,
-      name: "",
-    });
+    let circleId = "";
 
     beforeAll(async () => {
       owner = await signUp();
       friend = await signUp();
-      other = await signUp();
+      const other = await signUp();
 
-      await befriend(owner, friend);
-      await befriend(owner, other);
+      await befriendUsers(handler, owner, friend);
+      await befriendUsers(handler, owner, other);
 
-      circle = await createCircle(owner, "Secret Santa");
-      await addMember(owner, circle.id, friend);
-      await addMember(owner, circle.id, other);
+      ({ id: circleId } = await createCircle(owner, "Secret Santa"));
+
+      await Promise.all(
+        [friend, other].map(
+          async (member) =>
+            await callAs(
+              handler,
+              owner,
+              "PUT",
+              `/circles/${circleId}/friends/${member.handle}`
+            )
+        )
+      );
     });
 
     it("lists each Circle with how many Friends it holds", async () => {
@@ -368,9 +319,12 @@ describe("/api/circles", () => {
     });
 
     it("returns the count on a rename too", async () => {
-      const response = await rename(owner, circle.id, "Secret Santa");
+      const renamed = await bodyOf(
+        Circle,
+        rename(owner, circleId, "Secret Santa")
+      );
 
-      expect(decodeCircle(await response.json()).friendCount).toBe(2);
+      expect(renamed.friendCount).toBe(2);
     });
 
     it("lists none of the Owner's Circles to a Friend in one", async () => {
@@ -378,8 +332,8 @@ describe("/api/circles", () => {
     });
 
     it("answers a Friend's rename and delete of the Owner's Circle with 404, as for an id no Circle holds", async () => {
-      const renamed = await rename(friend, circle.id, "Mine now");
-      const deleted = await remove(friend, circle.id);
+      const renamed = await rename(friend, circleId, "Mine now");
+      const deleted = await remove(friend, circleId);
 
       expect([renamed.status, deleted.status]).toStrictEqual([404, 404]);
       await expect(tagOf(renamed)).resolves.toBe("CircleNotFound");
@@ -388,22 +342,21 @@ describe("/api/circles", () => {
     });
 
     it("names no Circle in what a Friend reads of the Owner", async () => {
-      const friends = await handler(request("GET", "/friends", friend.cookie));
+      const friends = await callAs(handler, friend, "GET", "/friends");
 
       expect(friends.status).toBe(200);
       await expect(friends.text()).resolves.not.toContain("Secret Santa");
     });
 
     it("keeps the Friends when their Circle is deleted", async () => {
-      await expect(statusOf(remove(owner, circle.id))).resolves.toBe(204);
+      await expect(statusOf(remove(owner, circleId))).resolves.toBe(204);
 
-      const friends = await handler(request("GET", "/friends", owner.cookie));
+      const friends = await bodyOf(
+        Schema.Array(Schema.Unknown),
+        callAs(handler, owner, "GET", "/friends")
+      );
 
-      expect(
-        Schema.decodeUnknownSync(Schema.Array(Schema.Unknown))(
-          await friends.json()
-        )
-      ).toHaveLength(2);
+      expect(friends).toHaveLength(2);
     });
   });
 });
