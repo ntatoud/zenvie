@@ -11,14 +11,14 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
-import type { NewFriendNotification } from "@zenvie/contracts/notifications/notification";
+import type { Notification } from "@zenvie/contracts/notifications/notification";
 import { Toaster } from "@zenvie/ui/toast";
 
 import { NotificationsPage } from "#/modules/notifications/notifications-page.tsx";
 
 vi.setConfig({ testTimeout: 15_000 });
 
-type NotificationJson = typeof NewFriendNotification.Encoded;
+type NotificationJson = typeof Notification.Encoded;
 
 /** 12 hex digits made of `handle`, for the uuids the API sends. */
 const hexOf = (handle: string) =>
@@ -51,6 +51,13 @@ const newFriend = (
   kind: "new-friend",
   read,
   updatedAt: new Date(Date.now() - hoursAgo * HOUR),
+});
+
+/** The fields every Notification has: unread, a minute old. */
+const unread = (id: number) => ({
+  id: `0196f0c4-0000-7000-a000-${String(id).padStart(12, "0")}`,
+  read: false,
+  updatedAt: new Date(Date.now() - HOUR / 60),
 });
 
 interface Sent {
@@ -111,6 +118,11 @@ const renderPage = async ({ width, height } = DESKTOP) => {
         getParentRoute: () => rootRoute,
         path: "/friends/$handle",
       }),
+      createRoute({
+        component: () => <h1>Reserved page</h1>,
+        getParentRoute: () => rootRoute,
+        path: "/reserved",
+      }),
     ]),
   });
 
@@ -149,6 +161,95 @@ describe("the Notifications page", () => {
     await expect
       .element(item("You're now Friends with @bob").getByText("Unread"))
       .not.toBeInTheDocument();
+  });
+
+  it("words each Reservation Notification in the reader's Language", async () => {
+    serve([
+      {
+        ...unread(1),
+        kind: "wish-changed",
+        ownerName: "Alice",
+        wishTitle: "Lego",
+      },
+      {
+        ...unread(2),
+        kind: "wish-archived",
+        ownerName: "Alice",
+        reason: "Received",
+        wishTitle: "Kite",
+      },
+      {
+        ...unread(3),
+        kind: "wish-archived",
+        ownerName: "Alice",
+        reason: "AlreadyHave",
+        wishTitle: "Scarf",
+      },
+      {
+        ...unread(4),
+        kind: "wish-archived",
+        ownerName: "Alice",
+        reason: "NoLongerWanted",
+        wishTitle: "Mug",
+      },
+      {
+        ...unread(5),
+        kind: "wish-deleted",
+        ownerName: "Alice",
+        wishTitle: "Puzzle",
+      },
+      {
+        ...unread(6),
+        kind: "wishlist-deleted",
+        ownerName: "Alice",
+        wishlistName: "Birthday",
+      },
+      { ...unread(7), friendName: "Bob", kind: "reservations-cancelled" },
+      { ...unread(8), friendName: "Chloe", kind: "friend-left" },
+    ]);
+
+    await renderPage();
+
+    const texts = [
+      "Alice changed Lego, which you reserved",
+      "Alice received Kite, which you reserved",
+      "Alice already has Scarf, which you reserved",
+      "Alice no longer wants Mug, which you reserved",
+      "Alice removed Puzzle, which you reserved",
+      "Alice deleted the Wishlist Birthday, where you reserved Wishes",
+      "You and Bob are no longer Friends; your Reservations on their Wishlists ended",
+      "Chloe left Zenvie; your Reservations on their Wishlists ended",
+    ];
+
+    await Promise.all(
+      texts.map(async (text) => {
+        await expect.element(item(text)).toBeVisible();
+      })
+    );
+  });
+
+  it("marks a Reservation Notification read and opens Reserved", async () => {
+    const changed = {
+      ...unread(1),
+      kind: "wish-changed",
+      ownerName: "Alice",
+      wishTitle: "Lego",
+    } satisfies NotificationJson;
+
+    const sent = serve([changed]);
+    const router = await renderPage();
+
+    await item("Lego").getByRole("link").click();
+
+    await expect
+      .element(page.getByRole("heading", { name: "Reserved page" }))
+      .toBeVisible();
+    expect(router.state.location.pathname).toBe("/reserved");
+    await vi.waitFor(() => {
+      expect(sent).toStrictEqual([
+        { method: "POST", path: `/api/notifications/${changed.id}/read` },
+      ]);
+    });
   });
 
   it("groups them by age under headings, each saying how long ago", async () => {

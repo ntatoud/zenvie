@@ -128,11 +128,12 @@ const removal = Effect.fn("Friends.removal")(function* removal(
   });
 });
 
-// The Friendship goes first: once it is gone, no new Reservation, Circle
-// member or Audience across it is let through, and the deletes that follow
-// take every one left.
+// The Friendship goes first: once it is gone, nothing new crosses it and the
+// deletes that follow take every one left. Only the other User is told, and
+// only of their own Reservations: an Owner never learns of Reservations.
 const remove = Effect.fn("Friends.remove")(function* remove(
   queries: Queries,
+  notifications: Notifications["Service"],
   userId: string,
   handle: string
 ) {
@@ -141,6 +142,16 @@ const remove = Effect.fn("Friends.remove")(function* remove(
 
   if (!(yield* queries.deleteFriendship(pair))) {
     return yield* Effect.fail(FriendNotFound.make({}));
+  }
+
+  if ((yield* queries.countReservations(id, userId)) > 0) {
+    yield* notifications.leave({
+      causedBy: userId,
+      details: { friendName: yield* queries.displayName(userId) },
+      kind: "reservations-cancelled",
+      subjectId: userId,
+      userId: id,
+    });
   }
 
   yield* queries.deleteCircleMembersBetween(pair);
@@ -224,7 +235,9 @@ export class Friends extends Context.Service<
         regenerateInviteLink: (userId) => regenerateInviteLink(queries, userId),
         removal: (userId, handle) => removal(queries, userId, handle),
         remove: (userId, handle) =>
-          remove(queries, userId, handle).pipe(inTransaction(sql)),
+          remove(queries, notifications, userId, handle).pipe(
+            inTransaction(sql)
+          ),
       });
     })
   ).pipe(Layer.provide(Notifications.layer));

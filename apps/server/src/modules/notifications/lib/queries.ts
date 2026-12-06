@@ -3,8 +3,10 @@ import { SqlSchema } from "effect/sql";
 import { sql } from "kysely";
 import type { ExpressionBuilder, Kysely } from "kysely";
 
-import { NotificationKind } from "@zenvie/contracts/notifications/notification";
-import { PictureHash } from "@zenvie/contracts/profile-pictures/profile-picture";
+import {
+  Notification,
+  NotificationKind,
+} from "@zenvie/contracts/notifications/notification";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { countColumn, db, makeCountRows } from "#/modules/database/index.ts";
@@ -16,60 +18,89 @@ type NotificationsTable = ExpressionBuilder<Tables, "notifications">;
 /** Past it, a Notification is deleted on its User's next list. */
 const expiry = sql<Date>`now() - interval '90 days'`;
 
+/** Whether `subjectId` is now a Friend of the Notification's User. */
+const isFriend = (eb: NotificationsTable) =>
+  eb.exists(
+    eb
+      .selectFrom("friendships")
+      .select("friendships.firstUserId")
+      .where((friendship) =>
+        friendship.or([
+          friendship.and([
+            friendship(
+              "friendships.firstUserId",
+              "=",
+              friendship.ref("notifications.userId")
+            ),
+            friendship(
+              "friendships.secondUserId",
+              "=",
+              friendship.ref("notifications.subjectId")
+            ),
+          ]),
+          friendship.and([
+            friendship(
+              "friendships.firstUserId",
+              "=",
+              friendship.ref("notifications.subjectId")
+            ),
+            friendship(
+              "friendships.secondUserId",
+              "=",
+              friendship.ref("notifications.userId")
+            ),
+          ]),
+        ])
+      )
+  );
+
+/** Whether the Notification's User still holds a Reservation on the Wish `subjectId`. */
+const holdsReservation = (eb: NotificationsTable) =>
+  eb.exists(
+    eb
+      .selectFrom("reservations")
+      .select("reservations.wishId")
+      .whereRef("reservations.wishId", "=", "notifications.subjectId")
+      .whereRef("reservations.userId", "=", "notifications.userId")
+  );
+
 /**
- * Whether the User can still see what the Notification is about (ADR 0016):
- * for a new Friend, while they are still Friends. A kind this does not know
- * is never visible.
+ * Whether the User can still see what it is about (ADR 0016): a new Friend
+ * while still Friends, a changed Wish while its Reservation is held. A loss
+ * points at Reserved and stays; an unknown kind is never visible.
  */
 const isVisible = (eb: NotificationsTable) =>
-  eb.and([
-    eb("notifications.kind", "=", "new-friend"),
-    eb.exists(
-      eb
-        .selectFrom("friendships")
-        .select("friendships.firstUserId")
-        .where((friendship) =>
-          friendship.or([
-            friendship.and([
-              friendship(
-                "friendships.firstUserId",
-                "=",
-                friendship.ref("notifications.userId")
-              ),
-              friendship(
-                "friendships.secondUserId",
-                "=",
-                friendship.ref("notifications.subjectId")
-              ),
-            ]),
-            friendship.and([
-              friendship(
-                "friendships.firstUserId",
-                "=",
-                friendship.ref("notifications.subjectId")
-              ),
-              friendship(
-                "friendships.secondUserId",
-                "=",
-                friendship.ref("notifications.userId")
-              ),
-            ]),
-          ])
-        )
-    ),
+  eb.or([
+    eb.and([eb("notifications.kind", "=", "new-friend"), isFriend(eb)]),
+    eb.and([
+      eb("notifications.kind", "in", ["wish-changed", "wish-archived"]),
+      holdsReservation(eb),
+    ]),
+    eb("notifications.kind", "in", [
+      "wish-deleted",
+      "wishlist-deleted",
+      "reservations-cancelled",
+      "friend-left",
+    ]),
   ]);
 
-/** A listed Notification of a new Friend, as one row. */
-const NewFriendRow = Schema.Struct({
-  displayName: Schema.String,
-  friendId: Schema.String,
-  handle: Schema.String,
+/**
+ * A listed Notification as one row: its kind, and what it is worded from,
+ * which a new Friend reads live and the other kinds keep in `details`.
+ */
+const NotificationRow = Schema.Struct({
+  details: Schema.Record(Schema.String, Schema.Unknown),
   id: Schema.String,
-  kind: NotificationKind.pick(["new-friend"]),
-  pictureHash: PictureHash,
+  kind: Schema.String,
   read: Schema.Boolean,
-  updatedAt: Schema.DateTimeUtcFromDate,
+  updatedAt: Schema.Date,
 });
+
+const decodeNotification = Schema.decodeUnknownEffect(Notification);
+
+/** The row as the contract's Notification: its details spread into it. */
+const toNotification = ({ details, ...row }: typeof NotificationRow.Type) =>
+  decodeNotification({ ...row, ...details });
 
 const OwnedNotification = Schema.Struct({
   id: Schema.String,
@@ -77,6 +108,7 @@ const OwnedNotification = Schema.Struct({
 });
 
 const NewNotification = Schema.Struct({
+  details: Schema.NullOr(Schema.Unknown),
   kind: NotificationKind,
   subjectId: Schema.String,
   userId: Schema.String,
@@ -87,20 +119,30 @@ export const makeNotificationsQueries = Effect.gen(
     const execute = yield* executor;
     const countRows = yield* makeCountRows;
 
-    // An unread one of the same kind and subject is moved to the top, never
-    // repeated; a read one stays as it is, and a new one joins it.
+    // An unread one of the same kind and subject is moved to the top and
+    // takes the new details, never repeated; a read one stays as it is, and a
+    // new one joins it.
     const leave = SqlSchema.void({
       Request: NewNotification,
-      execute: (notification) =>
+      execute: ({ details, ...notification }) =>
         execute(
           db
             .insertInto("notifications")
-            .values(notification)
+            .values({
+              ...notification,
+              details:
+                details === null
+                  ? null
+                  : sql`${JSON.stringify(details)}::jsonb`,
+            })
             .onConflict((conflict) =>
               conflict
                 .columns(["userId", "kind", "subjectId"])
                 .where("readAt", "is", null)
-                .doUpdateSet({ updatedAt: sql`now()` })
+                .doUpdateSet((eb) => ({
+                  details: eb.ref("excluded.details"),
+                  updatedAt: sql`now()`,
+                }))
             )
         ),
     });
@@ -118,26 +160,29 @@ export const makeNotificationsQueries = Effect.gen(
         ),
     });
 
-    const listNewFriends = SqlSchema.findAll({
+    // A new Friend's details are read live, from the Friend as they are now.
+    const list = SqlSchema.findAll({
       Request: Schema.String,
-      Result: NewFriendRow,
+      Result: NotificationRow,
       execute: (userId) =>
         execute(
           db
             .selectFrom("notifications")
-            .innerJoin("users", "users.id", "notifications.subjectId")
+            .leftJoin("users", (join) =>
+              join
+                .onRef("users.id", "=", "notifications.subjectId")
+                .on("notifications.kind", "=", "new-friend")
+            )
             .select([
               "notifications.id",
               "notifications.kind",
               "notifications.updatedAt",
               sql<boolean>`notifications.read_at is not null`.as("read"),
-              "users.id as friendId",
-              "users.displayName",
-              "users.handle",
-              "users.pictureHash",
+              sql`case when users.id is null then coalesce(notifications.details, '{}'::jsonb) else jsonb_build_object('friend', jsonb_build_object('id', users.id, 'displayName', users.display_name, 'handle', users.handle, 'pictureHash', users.picture_hash)) end`.as(
+                "details"
+              ),
             ])
             .where("notifications.userId", "=", userId)
-            .where("notifications.kind", "=", "new-friend")
             .orderBy("notifications.updatedAt", "desc")
             .orderBy("notifications.id", "desc")
         ),
@@ -199,8 +244,11 @@ export const makeNotificationsQueries = Effect.gen(
         deleteExpiredAndHidden(userId).pipe(Effect.orDie),
       leave: (notification: typeof NewNotification.Type) =>
         leave(notification).pipe(Effect.orDie),
-      listNewFriends: (userId: string) =>
-        listNewFriends(userId).pipe(Effect.orDie),
+      list: (userId: string) =>
+        list(userId).pipe(
+          Effect.flatMap(Effect.forEach(toNotification)),
+          Effect.orDie
+        ),
       markAllRead: (userId: string) => markAllRead(userId).pipe(Effect.orDie),
       markRead: (owned: typeof OwnedNotification.Type) =>
         markRead(owned).pipe(Effect.map(Option.isSome), Effect.orDie),

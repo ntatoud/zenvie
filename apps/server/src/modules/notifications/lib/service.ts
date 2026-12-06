@@ -2,13 +2,15 @@ import { Context, Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 
 import {
-  NewFriendNotification,
   NotificationNotFound,
   UnreadCount,
 } from "@zenvie/contracts/notifications/notification";
 import type {
+  FriendDetails,
   Notification,
-  NotificationKind,
+  WishArchivedDetails,
+  WishDetails,
+  WishlistDetails,
 } from "@zenvie/contracts/notifications/notification";
 
 import { inTransaction } from "#/modules/database/index.ts";
@@ -16,18 +18,48 @@ import { makeNotificationsQueries } from "#/modules/notifications/lib/queries.ts
 
 type Queries = Effect.Success<typeof makeNotificationsQueries>;
 
-/** A Notification to leave `userId` about `subjectId`, because `causedBy` acted. */
-interface NewNotification {
+/** A kind about a Wish, and what it is worded from; its subject is the Wish. */
+export type WishSubject =
+  | {
+      readonly kind: "wish-changed" | "wish-deleted";
+      readonly details: typeof WishDetails.Type;
+    }
+  | {
+      readonly kind: "wish-archived";
+      readonly details: typeof WishArchivedDetails.Type;
+    };
+
+/** A kind, the id of its subject, and what it is worded from. */
+type Subject =
+  | { readonly kind: "new-friend"; readonly subjectId: string }
+  | (WishSubject & {
+      /** The Wish. */
+      readonly subjectId: string;
+    })
+  | {
+      readonly kind: "wishlist-deleted";
+      /** The Wishlist. */
+      readonly subjectId: string;
+      readonly details: typeof WishlistDetails.Type;
+    }
+  | {
+      readonly kind: "reservations-cancelled" | "friend-left";
+      /** The Friend who ended the Friendship, or deleted themselves. */
+      readonly subjectId: string;
+      readonly details: typeof FriendDetails.Type;
+    };
+
+/** A Notification to leave `userId`, because `causedBy` acted. */
+type NewNotification = Subject & {
   readonly userId: string;
   readonly causedBy: string;
-  readonly kind: typeof NotificationKind.Type;
-  readonly subjectId: string;
-}
+};
 
 const leave = (queries: Queries, notification: NewNotification) =>
   notification.userId === notification.causedBy
     ? Effect.void
     : queries.leave({
+        details: "details" in notification ? notification.details : null,
         kind: notification.kind,
         subjectId: notification.subjectId,
         userId: notification.userId,
@@ -41,15 +73,7 @@ const list = Effect.fn("Notifications.list")(function* list(
 ) {
   yield* queries.deleteExpiredAndHidden(userId);
 
-  const rows = yield* queries.listNewFriends(userId);
-
-  return rows.map(
-    ({ displayName, friendId, handle, pictureHash, ...notification }) =>
-      NewFriendNotification.make({
-        ...notification,
-        friend: { displayName, handle, id: friendId, pictureHash },
-      })
-  );
+  return yield* queries.list(userId);
 });
 
 const failUnlessFound = (found: boolean) =>

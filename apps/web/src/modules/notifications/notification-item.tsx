@@ -1,18 +1,91 @@
-import { RiCloseLine } from "@remixicon/react";
+import {
+  RiArchiveLine,
+  RiCloseLine,
+  RiDeleteBinLine,
+  RiEditLine,
+  RiLogoutBoxRLine,
+  RiUserUnfollowLine,
+} from "@remixicon/react";
+import type { RemixiconComponentType } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { DateTime } from "effect";
+import type { ReactNode } from "react";
 
-import type { NewFriendNotification } from "@zenvie/contracts/notifications/notification";
+import type { Notification } from "@zenvie/contracts/notifications/notification";
 import { formatTimeAgo } from "@zenvie/i18n/format";
 import { m } from "@zenvie/i18n/messages";
 import { Button } from "@zenvie/ui/button";
 
 import { UserMark } from "#/modules/app/user-mark.tsx";
+import { wordingOf } from "#/modules/notifications/notification-wording.ts";
+
+type Kind = (typeof Notification.Type)["kind"];
+
+const ICONS: Record<Exclude<Kind, "new-friend">, RemixiconComponentType> = {
+  "friend-left": RiLogoutBoxRLine,
+  "reservations-cancelled": RiUserUnfollowLine,
+  "wish-archived": RiArchiveLine,
+  "wish-changed": RiEditLine,
+  "wish-deleted": RiDeleteBinLine,
+  "wishlist-deleted": RiDeleteBinLine,
+};
+
+const linkClassName =
+  "focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-inset";
+
+/**
+ * What tapping the Notification opens, holding `children`: a new Friend's
+ * page, or Reserved for every other kind, which never hides (ADR 0016).
+ */
+const NotificationLink = ({
+  notification,
+  onOpen,
+  children,
+}: {
+  readonly notification: typeof Notification.Type;
+  readonly onOpen: () => void;
+  readonly children: ReactNode;
+}) =>
+  notification.kind === "new-friend" ? (
+    <Link
+      className={linkClassName}
+      onClick={onOpen}
+      params={{ handle: notification.friend.handle }}
+      to="/friends/$handle"
+    >
+      {children}
+    </Link>
+  ) : (
+    <Link className={linkClassName} onClick={onOpen} to="/reserved">
+      {children}
+    </Link>
+  );
+
+/** The mark of a Notification: the new Friend's, or an icon of its kind. */
+const NotificationMark = ({
+  notification,
+}: {
+  readonly notification: typeof Notification.Type;
+}) => {
+  if (notification.kind === "new-friend") {
+    const { friend } = notification;
+
+    return <UserMark pictureHash={friend.pictureHash} userId={friend.id} />;
+  }
+
+  const Icon = ICONS[notification.kind];
+
+  return (
+    <span className="bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-full">
+      <Icon aria-hidden className="size-4" />
+    </span>
+  );
+};
 
 /**
  * One Notification, worded in the reader's Language: tapping it marks it read
- * and opens its subject; × deletes it. An unread one
+ * and opens its subject, or Reserved for a Reservation; × deletes it. An unread one
  * carries a dot; a read one steps back. Every row has the same height: its
  * text holds to one line.
  */
@@ -22,13 +95,13 @@ export const NotificationItem = ({
   onOpen,
   onDelete,
 }: {
-  readonly notification: typeof NewFriendNotification.Type;
+  readonly notification: typeof Notification.Type;
   /** What its time is counted back from. */
   readonly now: Date;
   readonly onOpen: () => void;
   readonly onDelete: () => void;
 }) => {
-  const { friend, read, updatedAt } = notification;
+  const { read, updatedAt } = notification;
 
   return (
     <li
@@ -37,14 +110,9 @@ export const NotificationItem = ({
         read ? null : "bg-primary/5"
       )}
     >
-      <Link
-        className="focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-inset"
-        onClick={onOpen}
-        params={{ handle: friend.handle }}
-        to="/friends/$handle"
-      >
+      <NotificationLink notification={notification} onOpen={onOpen}>
         <span className={cn("shrink-0", read ? "opacity-60" : null)}>
-          <UserMark pictureHash={friend.pictureHash} userId={friend.id} />
+          <NotificationMark notification={notification} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span
@@ -53,7 +121,7 @@ export const NotificationItem = ({
               read ? "text-muted-foreground" : "font-medium"
             )}
           >
-            {m.notifications_new_friend({ handle: friend.handle })}
+            {wordingOf(notification)}
           </span>
           <time
             className="text-muted-foreground text-xs"
@@ -67,7 +135,7 @@ export const NotificationItem = ({
             <span className="sr-only">{m.notifications_unread()}</span>
           </span>
         )}
-      </Link>
+      </NotificationLink>
       <Button
         aria-label={m.notifications_delete()}
         onClick={onDelete}

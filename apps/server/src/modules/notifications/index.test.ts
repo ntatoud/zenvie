@@ -61,12 +61,16 @@ const notificationsOf = async (user: TestUser) => {
   return decodeList(await response.json());
 };
 
+/** The Handle of the Friend a new Friend Notification is about. */
+const friendHandle = (notification: typeof Notification.Type) =>
+  notification.kind === "new-friend" ? notification.friend.handle : null;
+
 /** `user`'s Notifications, each as its kind, the Handle it is about and whether it is read. */
 const summariesOf = async (user: TestUser) => {
   const notifications = await notificationsOf(user);
 
   return notifications.map((notification) => ({
-    handle: notification.friend.handle,
+    handle: friendHandle(notification),
     kind: notification.kind,
     read: notification.read,
   }));
@@ -164,7 +168,10 @@ describe("/api/notifications, a new Friend", () => {
 
     const after = await notificationsOf(alice);
     expect(
-      after.map(({ friend, read: isRead }) => [friend.handle, isRead])
+      after.map((notification) => [
+        friendHandle(notification),
+        notification.read,
+      ])
     ).toStrictEqual([
       [bob.handle, false],
       [bob.handle, true],
