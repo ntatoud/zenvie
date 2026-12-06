@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@zenvie/ui/button";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
+import { refetch } from "#/lib/refetching.ts";
 import { UserMark } from "#/modules/app/user-mark.tsx";
 import { PublicLayout } from "#/modules/auth/public-layout.tsx";
 
@@ -39,9 +40,9 @@ const AcceptButton = ({ token }: { readonly token: string }) => {
         { inviterHandle },
         _variables,
         _onMutateResult,
-        { client }
+        context
       ) => {
-        await client.invalidateQueries({ queryKey: api.friends.list.key() });
+        await refetch(context, api.friends.list.key());
         await navigate({
           params: { handle: inviterHandle },
           replace: true,

@@ -14,9 +14,9 @@ import {
   AlertDialogTitle,
 } from "@zenvie/ui/alert-dialog";
 import type { AlertDialogController } from "@zenvie/ui/alert-dialog";
-import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
+import { refetch, toastingFailure } from "#/lib/refetching.ts";
 
 /**
  * Asks before deleting the Wishlist, which its Owner never sees again. Once
@@ -33,9 +33,7 @@ export const DeleteDialog = ({
 
   const remove = useMutation(
     api.wishlists.delete.mutationOptions({
-      onError: () => {
-        toast.error(m.wishlists_delete_failed());
-      },
+      ...toastingFailure(m.wishlists_delete_failed),
       onSuccess: async (_data, _variables, _onMutateResult, context) => {
         controller.close();
         // Leave before the list changes: this page would show itself not
@@ -45,7 +43,7 @@ export const DeleteDialog = ({
         context.client.setQueryData(queryKey, (wishlists) =>
           wishlists?.filter((each) => each.id !== wishlist.id)
         );
-        await context.client.invalidateQueries({ queryKey });
+        await refetch(context, queryKey);
       },
     })
   );

@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
+import type { MutationFunctionContext } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
 
@@ -19,6 +19,7 @@ import { m } from "@zenvie/i18n/messages";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
+import { refetch } from "#/lib/refetching.ts";
 
 /** The Wishes of a Friend's Wishlist, split by Reservation, each in its order. */
 export const splitByReservation = (wishes: readonly FriendWish[]) => ({
@@ -77,21 +78,13 @@ export const useLeaveToFriends = () => {
 };
 
 /**
- * Called once a Reservation mutation succeeds or is refused as stale, with
- * its context: every Friend's Wishlist and Reserved are read again.
+ * What a Reservation mutation reads again once it succeeds or is refused as
+ * stale: every Friend's Wishlist, and Reserved.
  */
-export const refetchReservations = async ({
-  client,
-}: {
-  readonly client: QueryClient;
-}): Promise<void> => {
-  await Promise.all([
-    client.invalidateQueries({
-      queryKey: api.wishlists.openFriendWishlist.key(),
-    }),
-    client.invalidateQueries({ queryKey: api.wishlists.reserved.key() }),
-  ]);
-};
+export const RESERVATION_KEYS = [
+  api.wishlists.openFriendWishlist.key(),
+  api.wishlists.reserved.key(),
+] as const;
 
 /**
  * A Reservation refused because the page is out of date: someone reserved
@@ -121,10 +114,10 @@ const staleRefusalMessage = ({ _tag: tag }: StaleRefusal): string =>
  */
 export const settleStaleRefusal = async (
   refusal: StaleRefusal,
-  context: Parameters<typeof refetchReservations>[0]
+  context: Pick<MutationFunctionContext, "client">
 ): Promise<void> => {
   toast.error(staleRefusalMessage(refusal));
-  await refetchReservations(context);
+  await refetch(context, ...RESERVATION_KEYS);
 };
 
 /**
@@ -143,7 +136,7 @@ export const useCancelReservation = () =>
       },
       onSuccess: async (_data, _variables, _onMutateResult, context) => {
         toast.success(m.friends_wish_cancelled_toast());
-        await refetchReservations(context);
+        await refetch(context, ...RESERVATION_KEYS);
       },
     })
   );

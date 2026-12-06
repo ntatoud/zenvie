@@ -15,8 +15,8 @@ import {
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
+import { refetching } from "#/lib/refetching.ts";
 import { renderCurrencyField } from "#/modules/wishlists/currency-field.tsx";
-import { refetchWishlists } from "#/modules/wishlists/wishlist-mutations.ts";
 
 const decodeChangeCurrency = Schema.decodeSync(ChangeCurrency);
 
@@ -25,11 +25,9 @@ const useCurrencyForm = (
   controller: ResponsiveDialogController
 ) => {
   const change = useMutation(
-    api.wishlists.changeCurrency.mutationOptions({
-      onSuccess: async (_data, _variables, _onMutateResult, context) => {
-        await refetchWishlists(context);
-      },
-    })
+    api.wishlists.changeCurrency.mutationOptions(
+      refetching(api.wishlists.list.key())
+    )
   );
 
   return useAppForm({

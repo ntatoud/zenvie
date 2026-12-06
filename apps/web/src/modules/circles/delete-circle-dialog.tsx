@@ -19,7 +19,7 @@ import type { AlertDialogController } from "@zenvie/ui/alert-dialog";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
-import { refetchCircles } from "#/modules/circles/refetch-circles.ts";
+import { refetch } from "#/lib/refetching.ts";
 
 const isNotFound = Schema.is(CircleNotFound);
 
@@ -38,7 +38,7 @@ export const DeleteCircleDialog = ({
   const settle = async (context: { readonly client: QueryClient }) => {
     controller.close();
     toast.success(m.circles_deleted({ name }));
-    await refetchCircles(context);
+    await refetch(context, api.circles.key());
   };
 
   const remove = useMutation(

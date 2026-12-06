@@ -11,14 +11,14 @@ import {
   ResponsiveDialogTitle,
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
-import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
+import { refetch, toastingFailure } from "#/lib/refetching.ts";
 import {
   ARCHIVE_REASONS,
   archiveChoice,
 } from "#/modules/wishlists/archive-reasons.ts";
-import { refetchWishes } from "#/modules/wishlists/wishlist-mutations.ts";
+import { WISH_KEYS } from "#/modules/wishlists/wishlist-mutations.ts";
 
 /**
  * Asks why the Owner archives the Wish the controller opens it with, one
@@ -32,12 +32,10 @@ export const ArchiveWishDialog = ({
 }) => {
   const archive = useMutation(
     api.wishlists.archiveWish.mutationOptions({
-      onError: () => {
-        toast.error(m.wishes_archive_failed());
-      },
+      ...toastingFailure(m.wishes_archive_failed),
       onSuccess: async (_data, _variables, _onMutateResult, context) => {
         controller.close();
-        await refetchWishes(context);
+        await refetch(context, ...WISH_KEYS);
       },
     })
   );

@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { useMutation } from "@zenvie/effect-query/use-mutation";
 
 import { api } from "#/lib/api.ts";
-import { refetchCirclesOnSettled } from "#/modules/circles/refetch-circles.ts";
+import { refetchingOnSettled } from "#/lib/refetching.ts";
 
 /** A Friend, by Handle, in a Circle, by id. */
 interface Membership {
@@ -22,11 +22,15 @@ export const useSaveMemberships = (
 ) => {
   // Saved or not, some may have changed: the counts and members are read again.
   const add = useMutation(
-    api.circles.addFriend.mutationOptions(refetchCirclesOnSettled)
+    api.circles.addFriend.mutationOptions(
+      refetchingOnSettled(api.circles.key())
+    )
   );
 
   const remove = useMutation(
-    api.circles.removeFriend.mutationOptions(refetchCirclesOnSettled)
+    api.circles.removeFriend.mutationOptions(
+      refetchingOnSettled(api.circles.key())
+    )
   );
 
   const takeOut = (params: Membership) =>

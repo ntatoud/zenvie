@@ -7,9 +7,10 @@ import { m } from "@zenvie/i18n/messages";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
+import { refetching } from "#/lib/refetching.ts";
 import {
   isStaleRefusal,
-  refetchReservations,
+  RESERVATION_KEYS,
   settleStaleRefusal,
 } from "#/modules/friends/friend-wishes.ts";
 import { WishFormDialog } from "#/modules/wishlists/wish-form-dialog.tsx";
@@ -33,11 +34,7 @@ const useSecretWishMutation = (
   controller: ResponsiveDialogController<SecretWish | null>
 ) => {
   const add = useMutation(
-    api.wishlists.addSecretWish.mutationOptions({
-      onSuccess: async (_data, _variables, _onMutateResult, context) => {
-        await refetchReservations(context);
-      },
-    })
+    api.wishlists.addSecretWish.mutationOptions(refetching(...RESERVATION_KEYS))
   );
 
   const edit = useMutation(
@@ -48,9 +45,7 @@ const useSecretWishMutation = (
           await settleStaleRefusal(error, context);
         }
       },
-      onSuccess: async (_data, _variables, _onMutateResult, context) => {
-        await refetchReservations(context);
-      },
+      ...refetching(...RESERVATION_KEYS),
     })
   );
 
