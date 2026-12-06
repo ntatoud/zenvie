@@ -9,10 +9,7 @@ import type {
   PAGE_TABS,
 } from "#/modules/app/tabs.ts";
 
-/**
- * `mark`, when given, stands in for the tab's icon and its label, which only a
- * screen reader reads then. `badge` sits on the icon's corner.
- */
+/** `mark` replaces the icon, and the label then is for a screen reader only; `badge` sits on the icon's corner. */
 type Tab = (
   | (typeof PAGE_TABS)[number]
   | typeof NOTIFICATIONS_TAB
@@ -22,10 +19,7 @@ type Tab = (
   readonly badge?: ReactNode;
 };
 
-/**
- * Links, not a SegmentedControl: each tab is a page. `tab-bar-indicator`
- * places the indicator by the track's padding and gap of 1 and equal tab widths.
- */
+/** Links, not a SegmentedControl: each tab is a page. */
 export const SlidingTabs = ({
   tabs,
   iconsOnly = false,
@@ -41,7 +35,6 @@ export const SlidingTabs = ({
 
   const current = tabs.findIndex((tab) => isOnTab(tab, pathname));
 
-  // Custom properties, the one inline style the lint allows.
   const position: CSSProperties &
     Record<"--tab-count" | "--tab-index", number> = {
     "--tab-count": tabs.length,
@@ -64,7 +57,6 @@ export const SlidingTabs = ({
       )}
       {tabs.map((tab, index) => (
         <Link
-          // Current on the pages under it too, which a Link alone does not see for `/`.
           aria-current={index === current ? "page" : undefined}
           activeOptions={{ exact: true }}
           className={cn(
@@ -75,7 +67,6 @@ export const SlidingTabs = ({
           to={tab.to}
         >
           {tab.mark ?? <tab.icon aria-hidden className="size-5 shrink-0" />}
-          {/* A long label, in some language, ends in an ellipsis rather than overflowing its tab. */}
           <span
             className={
               tab.mark === undefined && !iconsOnly

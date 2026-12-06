@@ -1,10 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-/**
- * Chromium's install prompt, which only it fires. The event can come before
- * React hydrates, so `CATCH_INSTALL_PROMPT` runs in the document's head and
- * keeps it on `window` until the User asks to install.
- */
+/** Chromium's install prompt, kept on `window` by `CATCH_INSTALL_PROMPT` as it can fire before hydration. */
 interface BeforeInstallPromptEvent extends Event {
   readonly prompt: () => Promise<{
     readonly outcome: "accepted" | "dismissed";
@@ -18,15 +14,11 @@ declare global {
 
 const CHANGE = "installpromptchange";
 
-/** The inline script of the root route: it keeps the prompt for later, and forgets it once the app is installed. */
+/** The root route's inline script: keeps the prompt, forgets it once installed. */
 export const CATCH_INSTALL_PROMPT = `addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__installPrompt = e; dispatchEvent(new Event("${CHANGE}")); });
 addEventListener("appinstalled", () => { window.__installPrompt = null; dispatchEvent(new Event("${CHANGE}")); });`;
 
-/**
- * `prompt` opens the browser's own dialog (`installApp`); `ios`, `safari`,
- * `edge`, `chrome` and `manual` point at a menu. Chromium stops offering its
- * dialog once the app was installed, even after removal, until a reload.
- */
+/** `prompt` opens the browser's dialog (`installApp`); the others point at a menu. */
 type InstallMethod =
   | "installed"
   | "prompt"
@@ -40,7 +32,6 @@ type InstallMethod =
 /** Whether the app runs as the installed app, not in a browser tab. */
 export const isStandalone = (): boolean =>
   globalThis.matchMedia("(display-mode: standalone)").matches ||
-  // Safari on iOS says so only here.
   ("standalone" in navigator && navigator.standalone === true);
 
 // An iPad says it is a Mac, but a Mac has no touch screen.

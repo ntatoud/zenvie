@@ -7,12 +7,7 @@ import type { User } from "@zenvie/contracts/auth/current-user";
 
 import { callApiInProcess } from "#/lib/in-process-api.ts";
 
-/**
- * The User of the incoming request's Session, or `null` without one. Runs on
- * the server, during server rendering as on a client navigation: it calls
- * `api.me.get` with the request's cookies through the typed client of `Api`,
- * served in process, so the Session is verified by the API itself.
- */
+/** The User of the request's Session, or `null`, verified by the API itself, in process. */
 const getCurrentUser = createServerFn({ method: "GET" }).handler(
   async (): Promise<typeof User.Type | null> =>
     await callApiInProcess((api) =>
@@ -23,10 +18,8 @@ const getCurrentUser = createServerFn({ method: "GET" }).handler(
 );
 
 /**
- * The current User, read once per router: the root route's `beforeLoad` puts
- * it in the router context as `currentUser`. Kept for good: no component
- * observes it, so the default `gcTime` would drop it five minutes after the
- * read, and the next navigation would wait on the server to read it again.
+ * The current User, read once per router (the root `beforeLoad` puts it in the
+ * context). No component observes it, so it never gets garbage collected.
  */
 export const currentUserQueryOptions = queryOptions({
   gcTime: Number.POSITIVE_INFINITY,
@@ -35,10 +28,8 @@ export const currentUserQueryOptions = queryOptions({
 });
 
 /**
- * After a Sign-in, a Sign-up or a Sign-out: drops every query of the User before, the
- * current User included, then goes to `href`, which reads the new one, or none.
- * It replaces the page it leaves: going back to a Sign-in page signed in, or to
- * a signed-in page signed out, only redirects forward again.
+ * After a Sign-in, Sign-up or Sign-out: drops every query, the current User
+ * included, then replaces the page with `href`, which reads the new one.
  */
 export const useSwitchUser = (): ((href: string) => Promise<void>) => {
   const queryClient = useQueryClient();
@@ -50,11 +41,7 @@ export const useSwitchUser = (): ((href: string) => Promise<void>) => {
   };
 };
 
-/**
- * After a change to the signed-in User: puts `user` in the query cache, then
- * runs the routes again, so the router context, and every screen that shows
- * the User, reads the new one.
- */
+/** After a change to the signed-in User: caches `user`, then runs the routes again. */
 export const useUpdateCurrentUser = (): ((
   user: typeof User.Type
 ) => Promise<void>) => {

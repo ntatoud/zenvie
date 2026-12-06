@@ -28,11 +28,7 @@ const lastRelease = (tags: readonly string[]) => {
   return highest.join(".");
 };
 
-/**
- * A display string nothing sorts, hence `-` over semver's `+`. `context` is
- * Netlify's CONTEXT, undefined locally. The highest of `tags` stands for the
- * last release: `git describe` needs history a shallow clone lacks.
- */
+/** `context` is Netlify's CONTEXT; the highest tag is the last release, as `git describe` needs history. */
 export const deployVersion = ({
   context,
   reviewId,

@@ -21,17 +21,13 @@ const JUSTIFY = {
   wide: "justify-start",
 } as const;
 
-// As tall as the Christmas theme's bank of snow (`winter.tsx`), so the content ends above it.
+// As tall as the Christmas snow bank (`winter.tsx`).
 const ABOVE_SNOW_BANK = "pb-14 sm:pb-20";
 
 const FRAME =
   "sm:bg-card/80 sm:max-w-md sm:rounded-3xl sm:border sm:p-8 sm:shadow-xl sm:backdrop-blur-md";
 
-/**
- * The pages with no app around them (Sign-in, Sign-up, an Invite link): the
- * logo and the Language switcher above a column, centred, over the
- * `Backdrop`, and the legal links under it.
- */
+/** The pages with no app around them (Sign-in, Sign-up, an Invite link). */
 export const PublicLayout = ({
   children,
   fill = false,
@@ -40,17 +36,9 @@ export const PublicLayout = ({
   width = "narrow",
 }: {
   readonly children: ReactNode;
-  /** The column takes the height left under the header, for a page that spreads over the screen. */
   readonly fill?: boolean;
-  /** In a card from `sm`; a dead end stands on the page without one. */
   readonly framed?: boolean;
-  /** Off on the legal pages themselves, which would link to themselves. */
   readonly legalLinks?: boolean;
-  /**
-   * `wide` for a page of text, which a form's column would cramp; it starts at
-   * the top, as a page of text reads. `screen`: a phone's column, then the
-   * width of the app's top bar from `md`, for a page laid out in columns there.
-   */
   readonly width?: "narrow" | "screen" | "wide";
 }) => {
   const christmas = useChristmasTheme();
@@ -60,7 +48,7 @@ export const PublicLayout = ({
       className={`relative isolate flex min-h-dvh flex-col ${christmas ? ABOVE_SNOW_BANK : ""}`}
     >
       <Backdrop />
-      {/* From `md`, as wide as the app's top bar (`AppLayout`), so the logo stays put on signing in. */}
+      {/* As wide as the app's top bar from `md`, so the logo stays put on signing in. */}
       <header className="pt-safe-4 md:pt-safe">
         <div className="px-safe-6 mx-auto flex h-14 max-w-3xl items-center justify-between gap-4 md:h-16">
           <Link className="rounded-md" to="/">

@@ -9,40 +9,29 @@ if (!(self instanceof ServiceWorkerGlobalScope)) {
 /** @type {ServiceWorkerGlobalScope} */
 const worker = self;
 
-// Bump to drop every cache this worker made.
 const VERSION = "1";
 const ASSETS_CACHE = `zenvie-assets-${VERSION}`;
 const OFFLINE_CACHE = `wishlist-offline-${VERSION}`;
 const OFFLINE_URL = "/offline";
 const WAKING_URL = "/waking";
 
-// A navigation that has not answered by then shows the waking page: a cold start,
-// while the database wakes up. A warm one answers well before.
+// A navigation slower than this shows the waking page (a cold start).
 const WAKING_AFTER_MS = 1500;
 
-// What the waking page asks, and waits for (`src/modules/pwa/waking-document.ts`).
+// The waking page's messages (`waking-document.ts`).
 const WAIT_PAGE_MESSAGE = "wait-page";
 const PAGE_READY_MESSAGE = "page-ready";
 
-// Where a failure of this worker is reported, with the waking page's outcomes
-// (`@zenvie/contracts/system/waking-report`).
 const WAKING_REPORTS_URL = "/api/waking-reports";
 
-// The longest `detail` the server takes.
 const DETAIL_MAX_LENGTH = 200;
 
-// A slow page held for the reload of its waking page, dropped once served or
-// after this long.
+// A held page is dropped once served, or after this long.
 const HELD_FOR_MS = 30_000;
 
-/**
- * The slow pages, by URL, until the reload of their waking page takes them.
- *
- * @type {Map<string, Promise<Response>>}
- */
+/** @type {Map<string, Promise<Response>>} The slow pages, by URL. */
 const heldPages = new Map();
 
-// Each build adds its own hashed files: keep the latest ones only.
 const MAX_ASSETS = 200;
 
 worker.addEventListener("install", (event) => {
@@ -71,23 +60,14 @@ worker.addEventListener("activate", (event) => {
   );
 });
 
-/**
- * The response navigation preload started for a page, if it did: the lib types
- * `preloadResponse` as `Promise<any>`.
- *
- * @param {Promise<unknown>} preload The `preloadResponse` of the navigation.
- */
+/** @param {Promise<unknown>} preload The lib types `preloadResponse` as `Promise<any>`. */
 const preloadedPage = async (preload) => {
   const response = await preload;
 
   return response instanceof Response ? response : undefined;
 };
 
-/**
- * The page from the network, or the offline page when there is none.
- *
- * @param {FetchEvent} event The navigation.
- */
+/** @param {FetchEvent} event The navigation. */
 const fromNetwork = async (event) => {
   try {
     const preloaded = await preloadedPage(event.preloadResponse);
@@ -102,12 +82,7 @@ const fromNetwork = async (event) => {
   }
 };
 
-/**
- * `undefined`, after `ms`.
- *
- * @param {number} ms How long to wait.
- * @returns {Promise<undefined>}
- */
+/** @param {number} ms How long to wait. */
 const after = async (ms) => {
   /** @type {PromiseWithResolvers<undefined>} */
   const { promise, resolve } = Promise.withResolvers();
@@ -119,9 +94,8 @@ const after = async (ms) => {
 };
 
 /**
- * Fetches the waking page again once a page has answered, so it follows the
- * Feature flags (the Christmas theme) and the Language, which change without a
- * new worker. A copy that cannot be fetched keeps the cached one.
+ * Refetches the waking page once a page has answered, so it follows the
+ * Feature flags and the Language.
  *
  * @param {Promise<Response>} page The page that answers first.
  */
@@ -141,9 +115,8 @@ const refreshWaking = async (page) => {
 };
 
 /**
- * The page from the network; the waking page when it is slow to answer, until
- * the reload of the waking page takes the page it held. Only for a top-level
- * page: not for a frame, nor for `/api`, whose navigations download a file.
+ * The page, or the waking page when it is slow. Not for a frame, nor for
+ * `/api`, whose navigations download a file.
  *
  * @param {FetchEvent} event The navigation.
  */
@@ -195,9 +168,7 @@ const navigate = async (event) => {
 };
 
 /**
- * Tells the server this worker's handling of a navigation threw: its logs are
- * the only place a failure in the browser shows. A report that cannot be sent,
- * offline, is dropped.
+ * Reports a throw to the server, whose logs are the only place it shows.
  *
  * @param {unknown} error What was thrown.
  */
@@ -211,13 +182,13 @@ const reportFailure = async (error) => {
       method: "POST",
     });
   } catch {
-    // Offline: the page itself shows the offline page, and nothing reaches the server.
+    // Offline: nothing reaches the server.
   }
 };
 
 /**
- * `navigate`, or the page as is when it throws: a bug of this worker reports
- * itself and never stands between a User and the page.
+ * `navigate`, or the page as is when it throws: a bug here never stands
+ * between a User and the page.
  *
  * @param {FetchEvent} event The navigation.
  */
@@ -231,11 +202,7 @@ const navigateOrPassThrough = async (event) => {
   }
 };
 
-/**
- * Drops the oldest files past `MAX_ASSETS`: the keys keep insertion order.
- *
- * @param {Cache} cache The cache of the build's files.
- */
+/** @param {Cache} cache Keys keep insertion order: the oldest go first. */
 const trimAssets = async (cache) => {
   const keys = await cache.keys();
   await Promise.all(
@@ -243,12 +210,7 @@ const trimAssets = async (cache) => {
   );
 };
 
-/**
- * A file of the build, from the cache first: its name holds its hash, so it
- * never changes.
- *
- * @param {FetchEvent} event The request for the file.
- */
+/** @param {FetchEvent} event A file's name holds its hash: the cache comes first. */
 const asset = async (event) => {
   const cache = await caches.open(ASSETS_CACHE);
   const cached = await cache.match(event.request);
@@ -271,8 +233,7 @@ const asset = async (event) => {
   return response;
 };
 
-// The waking page asks to hear when the page it stands in for, at its own URL,
-// has answered; a worker restarted meanwhile holds nothing, and answers at once.
+// The waking page hears when the page it stands in for has answered.
 worker.addEventListener("message", (event) => {
   const { source } = event;
 

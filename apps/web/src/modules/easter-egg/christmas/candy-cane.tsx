@@ -1,34 +1,23 @@
 import { cn } from "cn";
 import { useId } from "react";
 
-/** The cane's line: the stick, then the hook, as one stroke. */
 const CANE = "M10 49V16a6.5 6.5 0 0 1 13 0v4";
 
-/** The shine down the stick and round the start of the hook. */
 const SHINE = "M8.6 46.5V16.5a8 8 0 0 1 2.9-6.2";
 
-/** The colors of a cane: its white, and its stripes. */
 interface CandyCaneColors {
   readonly candy: string;
   readonly stripe: string;
 }
 
-/**
- * The cane in the Christmas theme's light colors. Literal colors, for a
- * renderer that draws an SVG apart from the page's CSS (the Open Graph
- * image's), where the theme cannot reach its parts.
- */
+// Literal: the Open Graph renderer draws an SVG without the page's CSS.
 // oxlint-disable-next-line shadcn/no-raw-colors
 export const LIGHT_CANDY_CANE_COLORS: CandyCaneColors = {
   candy: "#fffdf8",
   stripe: "#c2152f",
 };
 
-/**
- * A candy cane, white with red stripes that wind around it, a shine down its
- * side, and a soft shadow, for the Christmas Open Graph image: in literal
- * `colors`, which its renderer draws without the page's CSS. Decorative.
- */
+/** A decorative candy cane for the Christmas Open Graph image, in literal `colors`. */
 export const CandyCane = ({
   className,
   colors,
@@ -49,7 +38,6 @@ export const CandyCane = ({
       viewBox="0 0 30 54"
     >
       <defs>
-        {/* Diagonal bands, which read as stripes winding around the stick. */}
         <pattern
           height="6"
           id={stripes}

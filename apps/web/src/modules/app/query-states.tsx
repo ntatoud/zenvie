@@ -13,10 +13,6 @@ import { RefreshFailedAlert } from "#/modules/app/refresh-failed-alert.tsx";
 import { RetryAlert } from "#/modules/app/retry-alert.tsx";
 import { SlowLoadingHint } from "#/modules/app/slow-loading-hint.tsx";
 
-/**
- * What the User reads while a query loads, when it fails, and when a refresh
- * fails: messages of `m`, called at render.
- */
 export interface QueryMessages {
   readonly loadFailed: () => string;
   readonly loading: () => string;
@@ -31,19 +27,14 @@ interface StatesProps<Loaded, Failure> {
 }
 
 interface QueryProps<Fetched, Failure, Loaded, Key extends QueryKey> {
-  /** The column that holds the refresh alert above the content; a flex column with a gap by default. */
   readonly className?: string;
   readonly messages: QueryMessages;
-  /** The query to run, as `useQuery` takes it. */
   readonly options: UseQueryOptions<Fetched, Failure, Loaded, Key>;
   /** Stands in for the content while it loads; give its root `aria-hidden="true"`. */
   readonly skeleton: ReactNode;
 }
 
-/**
- * The cases a query shares whatever it loads: Error offers a retry, Pending a
- * skeleton, and says the app is waking up when the load is slow.
- */
+/** The cases every query shares: a retry on Error, a skeleton on Pending. */
 const loadingCases = <Loaded, Failure>({
   messages,
   query,
@@ -58,7 +49,6 @@ const loadingCases = <Loaded, Failure>({
       }}
     />
   ),
-  // The skeleton is hidden from a screen reader, which hears the status instead.
   Pending: () => (
     <div className="flex flex-col gap-4">
       <output className="sr-only">{messages.loading()}</output>
