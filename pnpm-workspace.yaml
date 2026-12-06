@@ -64,6 +64,7 @@ catalog:
   # `email dev` refuses a preview server of another version: they move together.
   react-email: 6.11.16
   "@react-email/ui": 6.11.16
+  oxc-parser: ^0.148.0
 
 overrides:
   vite@*: "catalog:"

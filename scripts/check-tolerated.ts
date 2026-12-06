@@ -2,9 +2,12 @@
  * `vpr tolerated`: every suppression in the code must match `tolerated.ts`,
  * per file and rule, both ways, and their total must equal its `LIMIT`.
  * `@ts-expect-error` counts only outside tests, where it asserts a type error.
+ * Only comments count: a directive quoted in a string is no suppression.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+
+import { parseSync } from "oxc-parser";
 
 import { LIMIT, TOLERATED } from "../tolerated.ts";
 
@@ -55,6 +58,14 @@ const MARKERS: readonly Marker[] = [
     pattern: /@ts-expect-error\b/gu,
     rules: (_match, file) => (TEST.test(file) ? [] : ["ts-expect-error"]),
   },
+  {
+    pattern: /(?<tool>prettier|oxfmt|biome)-ignore\b/gu,
+    rules: (match) => [`${match.groups?.tool ?? ""}-ignore`],
+  },
+  {
+    pattern: /\b(?<tool>c8|v8|istanbul) ignore\b/gu,
+    rules: (match) => [`${match.groups?.tool ?? ""}-ignore`],
+  },
 ];
 
 const tally = (rules: readonly string[]): ReadonlyMap<string, number> => {
@@ -68,7 +79,8 @@ const tally = (rules: readonly string[]): ReadonlyMap<string, number> => {
 };
 
 const rulesIn = (file: string): readonly string[] => {
-  const text = readFileSync(file, "utf-8");
+  const { comments } = parseSync(file, readFileSync(file, "utf-8"));
+  const text = comments.map((comment) => comment.value).join("\n");
 
   return MARKERS.flatMap(({ pattern, rules }) =>
     [...text.matchAll(pattern)].flatMap((match) => rules(match, file))
