@@ -8,6 +8,7 @@ import {
   apiRequest as request,
   befriendUsers,
   signUpUser,
+  tagOf,
   testApp,
   TestDatabase,
 } from "#/modules/testing/index.ts";
@@ -15,10 +16,6 @@ import type { TestUser } from "#/modules/testing/index.ts";
 
 const decodeList = Schema.decodeUnknownSync(
   Schema.toCodecJson(FriendWishlistList)
-);
-
-const decodeTagged = Schema.decodeUnknownSync(
-  Schema.Struct({ _tag: Schema.String })
 );
 
 const decodeId = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }));
@@ -92,9 +89,8 @@ const listOk = async (cookie: string, handle: string) => {
 /** The status and error tag of a read. */
 const answerTo = async (cookie: string, path: string) => {
   const response = await get(cookie, path);
-  const { _tag: tag } = decodeTagged(await response.json());
 
-  return { status: response.status, tag };
+  return { status: response.status, tag: await tagOf(response) };
 };
 
 const NOT_FOUND = { status: 404, tag: "FriendNotFound" };

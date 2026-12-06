@@ -1,20 +1,14 @@
-import { Schema } from "effect";
 import { afterAll, describe, expect, it } from "vite-plus/test";
-
-import { Circle } from "@zenvie/contracts/circles/circle";
-import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
 import {
   apiRequest as request,
+  createCircle,
+  createWishlist,
   hasRacePostgres,
   makeRaceDatabase,
   signUpUser,
   testApp,
 } from "#/modules/testing/index.ts";
-
-const decodeCircle = Schema.decodeUnknownSync(Schema.toCodecJson(Circle));
-
-const decodeWishlist = Schema.decodeUnknownSync(Schema.toCodecJson(Wishlist));
 
 // Two transactions on a real Postgres, ordered by a third that holds a row
 // they need. Skipped without RACE_DATABASE_URL.
@@ -27,32 +21,14 @@ describe.skipIf(!hasRacePostgres)("racing a change of Audience", () => {
     await database.drop();
   });
 
-  const createCircle = async (cookie: string, name: string) => {
-    const response = await handler(
-      request("POST", "/circles", cookie, { name })
-    );
-
-    expect(response.status).toBe(201);
-
-    return decodeCircle(await response.json()).id;
-  };
-
   it("never deadlocks with a delete of a Circle it names (ADR 0010)", async () => {
     const owner = await signUpUser(handler, "race_owner", "Owner");
-    const kept = await createCircle(owner.cookie, "Kept");
-    const deleted = await createCircle(owner.cookie, "Deleted");
+    const { id: kept } = await createCircle(handler, owner, "Kept");
+    const { id: deleted } = await createCircle(handler, owner, "Deleted");
 
-    const created = await handler(
-      request("POST", "/wishlists", owner.cookie, {
-        audience: { circleIds: [deleted], friendIds: [], kind: "some" },
-        currency: "EUR",
-        name: "Birthday",
-      })
-    );
-
-    expect(created.status).toBe(201);
-
-    const { id } = decodeWishlist(await created.json());
+    const { id } = await createWishlist(handler, owner, {
+      audience: { circleIds: [deleted], friendIds: [], kind: "some" },
+    });
 
     // The change of Audience waits on the Wishlist's row, holding whatever
     // it locked before it; the Circle's delete starts while it waits.
