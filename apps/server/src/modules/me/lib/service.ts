@@ -1,10 +1,7 @@
-import type { Auth } from "@yielded/auth";
 import { Context, Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 
 import type { User } from "@zenvie/contracts/auth/current-user";
-import type { DataExport } from "@zenvie/contracts/auth/data-export";
-import type { WrongPassword } from "@zenvie/contracts/auth/wrong-password";
 
 import { Accounts } from "#/modules/auth/index.ts";
 import { inTransaction } from "#/modules/database/index.ts";
@@ -48,43 +45,35 @@ const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
   yield* accounts.signOut;
 });
 
-/** The signed-in User's Data export and deleting them, password first. */
-export class Me extends Context.Service<
-  Me,
-  {
-    readonly deleteMe: (
+const makeMe = Effect.gen(function* makeMe() {
+  const accounts = yield* Accounts;
+  const notifications = yield* Notifications;
+  const queries = yield* makeMeQueries;
+  const sql = yield* SqlClient.SqlClient;
+
+  return {
+    deleteMe: (
       user: Pick<typeof User.Type, "displayName" | "email" | "id">,
       password: string
-    ) => Effect.Effect<void, typeof WrongPassword.Type, Auth.AuthRequest>;
-    readonly exportMyData: (
+    ) => deleteMe({ accounts, notifications, queries, sql }, user, password),
+    exportMyData: (
       user: Pick<typeof User.Type, "email" | "id">,
       password: string
-    ) => Effect.Effect<
-      typeof DataExport.Type,
-      typeof WrongPassword.Type,
-      Auth.AuthRequest
-    >;
-  }
->()("@zenvie/server/me/Me") {
-  static readonly layer = Layer.effect(
-    Me,
-    Effect.gen(function* layer() {
-      const accounts = yield* Accounts;
-      const notifications = yield* Notifications;
-      const queries = yield* makeMeQueries;
-      const sql = yield* SqlClient.SqlClient;
+    ) =>
+      accounts
+        .confirmPassword(user, password)
+        .pipe(
+          Effect.andThen(queries.dataExportOf(user.id)),
+          Effect.withSpan("Me.exportMyData")
+        ),
+  };
+});
 
-      return Me.of({
-        deleteMe: (user, password) =>
-          deleteMe({ accounts, notifications, queries, sql }, user, password),
-        exportMyData: (user, password) =>
-          accounts
-            .confirmPassword(user, password)
-            .pipe(
-              Effect.andThen(queries.dataExportOf(user.id)),
-              Effect.withSpan("Me.exportMyData")
-            ),
-      });
-    })
-  ).pipe(Layer.provide([Accounts.layer, Notifications.layer]));
+/** The signed-in User's Data export and deleting them, password first. */
+export class Me extends Context.Service<Me>()("@zenvie/server/me/Me", {
+  make: makeMe,
+}) {
+  static readonly layer = Layer.effect(Me, makeMe).pipe(
+    Layer.provide([Accounts.layer, Notifications.layer])
+  );
 }

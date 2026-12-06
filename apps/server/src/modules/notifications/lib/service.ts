@@ -7,7 +7,6 @@ import {
 } from "@zenvie/contracts/notifications/notification";
 import type {
   FriendDetails,
-  Notification,
   WishArchivedDetails,
   WishDetails,
   WishlistDetails,
@@ -83,74 +82,55 @@ const list = Effect.fn("Notifications.list")(function* list(
 const failUnlessFound = (found: boolean) =>
   found ? Effect.void : Effect.fail(NotificationNotFound.make({}));
 
+const makeNotifications = Effect.gen(function* makeNotifications() {
+  const queries = yield* makeNotificationsQueries;
+  const sql = yield* SqlClient.SqlClient;
+
+  return {
+    leave: (notification: NewNotification) =>
+      leave(queries, notification).pipe(Effect.withSpan("Notifications.leave")),
+    list: (userId: string) => list(queries, userId).pipe(inTransaction(sql)),
+    markAllRead: (userId: string) =>
+      queries
+        .markAllRead(userId)
+        .pipe(Effect.withSpan("Notifications.markAllRead")),
+    markRead: (userId: string, id: string) =>
+      queries
+        .markRead({ id, userId })
+        .pipe(
+          Effect.flatMap(failUnlessFound),
+          Effect.withSpan("Notifications.markRead")
+        ),
+    remove: (userId: string, id: string) =>
+      queries
+        .remove({ id, userId })
+        .pipe(
+          Effect.flatMap(failUnlessFound),
+          Effect.withSpan("Notifications.remove")
+        ),
+    removeRead: (userId: string) =>
+      queries
+        .removeRead(userId)
+        .pipe(Effect.withSpan("Notifications.removeRead")),
+    unreadCount: (userId: string) =>
+      queries.unreadCount(userId).pipe(
+        Effect.map((count) => UnreadCount.make({ count })),
+        Effect.withSpan("Notifications.unreadCount")
+      ),
+  };
+});
+
 /**
  * In-app Notifications. Another module leaves one with `leave`; a User reads,
  * marks read and deletes theirs. Listing first deletes theirs that expired or
  * whose subject they can no longer see (ADR 0016), and the unread count
  * applies the same filter.
  */
-export class Notifications extends Context.Service<
-  Notifications,
+export class Notifications extends Context.Service<Notifications>()(
+  "@zenvie/server/notifications/Notifications",
   {
-    readonly leave: (notification: NewNotification) => Effect.Effect<void>;
-    readonly list: (
-      userId: string
-    ) => Effect.Effect<readonly (typeof Notification.Type)[]>;
-    readonly unreadCount: (
-      userId: string
-    ) => Effect.Effect<typeof UnreadCount.Type>;
-    readonly markRead: (
-      userId: string,
-      id: string
-    ) => Effect.Effect<void, typeof NotificationNotFound.Type>;
-    readonly markAllRead: (userId: string) => Effect.Effect<void>;
-    readonly remove: (
-      userId: string,
-      id: string
-    ) => Effect.Effect<void, typeof NotificationNotFound.Type>;
-    readonly removeRead: (userId: string) => Effect.Effect<void>;
+    make: makeNotifications,
   }
->()("@zenvie/server/notifications/Notifications") {
-  static readonly layer = Layer.effect(
-    Notifications,
-    Effect.gen(function* layer() {
-      const queries = yield* makeNotificationsQueries;
-      const sql = yield* SqlClient.SqlClient;
-
-      return Notifications.of({
-        leave: (notification) =>
-          leave(queries, notification).pipe(
-            Effect.withSpan("Notifications.leave")
-          ),
-        list: (userId) => list(queries, userId).pipe(inTransaction(sql)),
-        markAllRead: (userId) =>
-          queries
-            .markAllRead(userId)
-            .pipe(Effect.withSpan("Notifications.markAllRead")),
-        markRead: (userId, id) =>
-          queries
-            .markRead({ id, userId })
-            .pipe(
-              Effect.flatMap(failUnlessFound),
-              Effect.withSpan("Notifications.markRead")
-            ),
-        remove: (userId, id) =>
-          queries
-            .remove({ id, userId })
-            .pipe(
-              Effect.flatMap(failUnlessFound),
-              Effect.withSpan("Notifications.remove")
-            ),
-        removeRead: (userId) =>
-          queries
-            .removeRead(userId)
-            .pipe(Effect.withSpan("Notifications.removeRead")),
-        unreadCount: (userId) =>
-          queries.unreadCount(userId).pipe(
-            Effect.map((count) => UnreadCount.make({ count })),
-            Effect.withSpan("Notifications.unreadCount")
-          ),
-      });
-    })
-  );
+) {
+  static readonly layer = Layer.effect(Notifications, makeNotifications);
 }

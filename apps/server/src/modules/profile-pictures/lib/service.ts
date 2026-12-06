@@ -59,54 +59,37 @@ const set = Effect.fn("ProfilePictures.set")(function* set(
   return { pictureHash };
 });
 
+const makeProfilePictures = Effect.gen(function* makeProfilePictures() {
+  const queries = yield* makePictureQueries;
+  const sql = yield* SqlClient.SqlClient;
+
+  return {
+    bytesOf: (userId: string, hash: string) =>
+      queries.bytesOf(userId, hash).pipe(
+        Effect.flatMap(Effect.fromOption(() => PictureNotFound.make({}))),
+        Effect.map(({ bytes }) => bytes),
+        Effect.withSpan("ProfilePictures.bytesOf")
+      ),
+    remove: (userId: string) =>
+      queries
+        .removePicture(userId)
+        .pipe(inTransaction(sql), Effect.withSpan("ProfilePictures.remove")),
+    set: (userId: string, bytes: Uint8Array) =>
+      set(queries, sql, userId, bytes),
+  };
+});
+
 /**
  * Profile pictures (ADR 0012). A User sets or removes their own; on a set, the server checks the
  * WebP again, never trusting the browser's resize, then keeps its bytes and
  * their hash in one transaction. Anyone reads a picture by its User and its
  * hash: a stale hash is not found, so an answer never changes for its URL.
  */
-export class ProfilePictures extends Context.Service<
-  ProfilePictures,
+export class ProfilePictures extends Context.Service<ProfilePictures>()(
+  "@zenvie/server/profile-pictures/ProfilePictures",
   {
-    readonly set: (
-      userId: string,
-      bytes: Uint8Array
-    ) => Effect.Effect<
-      { readonly pictureHash: string },
-      | typeof PictureNotWebp.Type
-      | typeof PictureTooLarge.Type
-      | typeof PictureWrongSize.Type
-    >;
-    /** Removes the User's picture, if any: no hash, and no bytes. */
-    readonly remove: (userId: string) => Effect.Effect<void>;
-    readonly bytesOf: (
-      userId: string,
-      hash: string
-    ) => Effect.Effect<Uint8Array, typeof PictureNotFound.Type>;
+    make: makeProfilePictures,
   }
->()("@zenvie/server/profile-pictures/ProfilePictures") {
-  static readonly layer = Layer.effect(
-    ProfilePictures,
-    Effect.gen(function* layer() {
-      const queries = yield* makePictureQueries;
-      const sql = yield* SqlClient.SqlClient;
-
-      return ProfilePictures.of({
-        bytesOf: (userId, hash) =>
-          queries.bytesOf(userId, hash).pipe(
-            Effect.flatMap(Effect.fromOption(() => PictureNotFound.make({}))),
-            Effect.map(({ bytes }) => bytes),
-            Effect.withSpan("ProfilePictures.bytesOf")
-          ),
-        remove: (userId) =>
-          queries
-            .removePicture(userId)
-            .pipe(
-              inTransaction(sql),
-              Effect.withSpan("ProfilePictures.remove")
-            ),
-        set: (userId, bytes) => set(queries, sql, userId, bytes),
-      });
-    })
-  );
+) {
+  static readonly layer = Layer.effect(ProfilePictures, makeProfilePictures);
 }

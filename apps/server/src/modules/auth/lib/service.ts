@@ -1,7 +1,5 @@
-import type { Auth } from "@yielded/auth";
 import { Context, Effect, Layer, Option } from "effect";
 
-import type { User } from "@zenvie/contracts/auth/current-user";
 import {
   DEV_USER_PASSWORD,
   DevSignInUnavailable,
@@ -163,77 +161,52 @@ const devSignIn = Effect.fn("Users.devSignIn")(function* devSignIn(
   );
 });
 
+const makeUsers = Effect.gen(function* makeUsers() {
+  const queries = yield* makeUserQueries;
+  const auth = yield* AppAuth;
+  const devTools = yield* DevTools;
+
+  const emails = yield* Emails;
+  const appUrl = yield* AppUrl;
+
+  return {
+    // The Session's claims keep the old name; nothing reads it, since
+    // `Authenticated` reads the User from the database.
+    changeDisplayName: (id: string, displayName: string) =>
+      queries
+        .setDisplayName(id, displayName)
+        .pipe(Effect.withSpan("Users.changeDisplayName")),
+    changeHandle: (id: string, handle: string) =>
+      changeHandle(queries, id, handle),
+    devSignIn: (email: string) => devSignIn(auth, devTools, email),
+    signIn: (input: typeof SignInInput.Type) => signIn(queries, auth, input),
+    signUp: (input: typeof SignUpInput.Type, language: Locale) =>
+      signUp(queries, auth, input).pipe(
+        // The User exists by now: a failed or slow send is logged, and the
+        // Sign-up stands.
+        Effect.tap((user) =>
+          welcomeEmail(user, appUrl, language).pipe(
+            Effect.flatMap(emails.send),
+            Effect.ignore({
+              log: "Warn",
+              message: "Welcome email not sent",
+            })
+          )
+        )
+      ),
+  };
+});
+
 /**
  * yielded registers without saying whether the email was free, so Sign-up
  * checks email and Handle first and looks the User up by id after; the unique
  * keys are the backstop of a race. A reserved Handle is refused as a used one.
  */
-export class Users extends Context.Service<
-  Users,
+export class Users extends Context.Service<Users>()(
+  "@zenvie/server/auth/Users",
   {
-    readonly signUp: (
-      input: typeof SignUpInput.Type,
-      language: Locale
-    ) => Effect.Effect<
-      SignedUpUser,
-      typeof EmailAlreadyUsed.Type | typeof HandleAlreadyUsed.Type,
-      Auth.AuthRequest
-    >;
-    readonly signIn: (
-      input: typeof SignInInput.Type
-    ) => Effect.Effect<void, typeof SignInRefused.Type, Auth.AuthRequest>;
-    readonly devSignIn: (
-      email: string
-    ) => Effect.Effect<
-      void,
-      typeof DevSignInUnavailable.Type,
-      Auth.AuthRequest
-    >;
-    readonly changeDisplayName: (
-      id: string,
-      displayName: string
-    ) => Effect.Effect<typeof User.Type>;
-    readonly changeHandle: (
-      id: string,
-      handle: string
-    ) => Effect.Effect<typeof User.Type, typeof HandleAlreadyUsed.Type>;
+    make: makeUsers,
   }
->()("@zenvie/server/auth/Users") {
-  static readonly layer = Layer.effect(
-    Users,
-    Effect.gen(function* layer() {
-      const queries = yield* makeUserQueries;
-      const auth = yield* AppAuth;
-      const devTools = yield* DevTools;
-
-      const emails = yield* Emails;
-      const appUrl = yield* AppUrl;
-
-      return Users.of({
-        // The Session's claims keep the old name; nothing reads it, since
-        // `Authenticated` reads the User from the database.
-        changeDisplayName: (id, displayName) =>
-          queries
-            .setDisplayName(id, displayName)
-            .pipe(Effect.withSpan("Users.changeDisplayName")),
-        changeHandle: (id, handle) => changeHandle(queries, id, handle),
-        devSignIn: (email) => devSignIn(auth, devTools, email),
-        signIn: (input) => signIn(queries, auth, input),
-        signUp: (input, language) =>
-          signUp(queries, auth, input).pipe(
-            // The User exists by now: a failed or slow send is logged, and the
-            // Sign-up stands.
-            Effect.tap((user) =>
-              welcomeEmail(user, appUrl, language).pipe(
-                Effect.flatMap(emails.send),
-                Effect.ignore({
-                  log: "Warn",
-                  message: "Welcome email not sent",
-                })
-              )
-            )
-          ),
-      });
-    })
-  );
+) {
+  static readonly layer = Layer.effect(Users, makeUsers);
 }

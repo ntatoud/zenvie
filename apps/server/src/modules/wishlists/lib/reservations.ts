@@ -7,7 +7,6 @@ import {
   WishAlreadyReserved,
   WishArchived,
 } from "@zenvie/contracts/wishlists/reservation";
-import type { MyReservation } from "@zenvie/contracts/wishlists/reservation";
 import { ReservationStillLive } from "@zenvie/contracts/wishlists/reserved";
 import type {
   ReservedGroup,
@@ -19,8 +18,6 @@ import { inTransaction } from "#/modules/database/index.ts";
 import { Friends } from "#/modules/friends/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
 import { makeReservationQueries } from "#/modules/reservations/index.ts";
-
-type Reservation = typeof MyReservation.Type;
 
 type State = typeof ReservedWishState.Type;
 
@@ -259,78 +256,42 @@ const dismiss = Effect.fn("Reservations.dismiss")(function* dismiss(
   return yield* queries.remove({ userId, wishId }).pipe(Effect.asVoid);
 });
 
+const makeReservations = Effect.gen(function* makeReservations() {
+  const deps = {
+    friends: yield* Friends,
+    notifications: yield* Notifications,
+    queries: yield* makeReservationQueries,
+  };
+
+  const sql = yield* SqlClient.SqlClient;
+
+  return {
+    cancel: (userId: string, wishId: string) => cancel(deps, userId, wishId),
+    dismiss: (userId: string, wishId: string) => dismiss(deps, userId, wishId),
+    editComment: (userId: string, wishId: string, comment: string | null) =>
+      editComment(deps, userId, wishId, comment),
+    reserve: (userId: string, wishId: string, comment: string | null) =>
+      reserve(deps, userId, wishId, comment).pipe(inTransaction(sql)),
+    reserved: Effect.fn("Reservations.reserved")(function* reserved(
+      userId: string
+    ) {
+      return groupByOwner(yield* deps.queries.reservedBy(userId));
+    }),
+  };
+});
+
 /**
  * A Friend's Reservations of the Wishes of their Friends. A Wish that is not
  * a Friend's live Wish is not found, whoever owns it; only the author of a
  * Reservation edits or cancels it.
  */
-export class Reservations extends Context.Service<
-  Reservations,
+export class Reservations extends Context.Service<Reservations>()(
+  "@zenvie/server/wishlists/Reservations",
   {
-    readonly reserve: (
-      userId: string,
-      wishId: string,
-      comment: string | null
-    ) => Effect.Effect<
-      Reservation,
-      | typeof WishNotFound.Type
-      | typeof OwnWish.Type
-      | typeof WishArchived.Type
-      | typeof WishAlreadyReserved.Type
-    >;
-    readonly editComment: (
-      userId: string,
-      wishId: string,
-      comment: string | null
-    ) => Effect.Effect<
-      Reservation,
-      typeof WishNotFound.Type | typeof ReservationNotFound.Type
-    >;
-    readonly reserved: (
-      userId: string
-    ) => Effect.Effect<readonly (typeof ReservedGroup.Type)[]>;
-    readonly dismiss: (
-      userId: string,
-      wishId: string
-    ) => Effect.Effect<
-      void,
-      typeof ReservationNotFound.Type | typeof ReservationStillLive.Type
-    >;
-    readonly cancel: (
-      userId: string,
-      wishId: string
-    ) => Effect.Effect<
-      void,
-      | typeof WishNotFound.Type
-      | typeof ReservationNotFound.Type
-      | typeof WishArchived.Type
-    >;
+    make: makeReservations,
   }
->()("@zenvie/server/wishlists/Reservations") {
-  static readonly layer = Layer.effect(
-    Reservations,
-    Effect.gen(function* layer() {
-      const deps = {
-        friends: yield* Friends,
-        notifications: yield* Notifications,
-        queries: yield* makeReservationQueries,
-      };
-
-      const sql = yield* SqlClient.SqlClient;
-
-      return Reservations.of({
-        cancel: (userId, wishId) => cancel(deps, userId, wishId),
-        dismiss: (userId, wishId) => dismiss(deps, userId, wishId),
-        editComment: (userId, wishId, comment) =>
-          editComment(deps, userId, wishId, comment),
-        reserve: (userId, wishId, comment) =>
-          reserve(deps, userId, wishId, comment).pipe(inTransaction(sql)),
-        reserved: Effect.fn("Reservations.reserved")(function* reserved(
-          userId: string
-        ) {
-          return groupByOwner(yield* deps.queries.reservedBy(userId));
-        }),
-      });
-    })
-  ).pipe(Layer.provide([Friends.layer, Notifications.layer]));
+) {
+  static readonly layer = Layer.effect(Reservations, makeReservations).pipe(
+    Layer.provide([Friends.layer, Notifications.layer])
+  );
 }

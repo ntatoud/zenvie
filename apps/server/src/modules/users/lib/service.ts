@@ -6,36 +6,34 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
 
+const makeUsers = Effect.gen(function* makeUsers() {
+  const execute = yield* executor;
+
+  const all = SqlSchema.findAll({
+    Request: Schema.Void,
+    Result: UserListItem,
+    execute: () =>
+      execute(
+        db
+          .selectFrom("users")
+          .select(["id", "displayName", "email", "handle"])
+          .orderBy("createdAt")
+          .orderBy("id")
+      ),
+  });
+
+  return {
+    list: all(undefined).pipe(Effect.orDie, Effect.withSpan("Users.list")),
+  };
+});
+
 // A SqlError, or a row that does not decode, is a defect: the endpoint
 // declares no error for it, so it answers 500.
-export class Users extends Context.Service<
-  Users,
+export class Users extends Context.Service<Users>()(
+  "@zenvie/server/users/Users",
   {
-    /** Every User, the oldest first, disabled ones included. */
-    readonly list: Effect.Effect<readonly (typeof UserListItem.Type)[]>;
+    make: makeUsers,
   }
->()("@zenvie/server/users/Users") {
-  static readonly layer = Layer.effect(
-    Users,
-    Effect.gen(function* layer() {
-      const execute = yield* executor;
-
-      const all = SqlSchema.findAll({
-        Request: Schema.Void,
-        Result: UserListItem,
-        execute: () =>
-          execute(
-            db
-              .selectFrom("users")
-              .select(["id", "displayName", "email", "handle"])
-              .orderBy("createdAt")
-              .orderBy("id")
-          ),
-      });
-
-      return Users.of({
-        list: all(undefined).pipe(Effect.orDie, Effect.withSpan("Users.list")),
-      });
-    })
-  );
+) {
+  static readonly layer = Layer.effect(Users, makeUsers);
 }
