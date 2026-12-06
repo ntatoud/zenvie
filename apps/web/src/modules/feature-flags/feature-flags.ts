@@ -13,8 +13,9 @@ const getFeatureFlags = createServerFn({ method: "GET" }).handler(
 
 /**
  * The Feature flags, a minute fresh in the browser. The root route reads them
- * into the router context without waiting on a navigation (ADR 0008). Kept for
- * good, as the current User: once dropped, the next navigation waits on a read.
+ * into the router context without holding a navigation back (ADR 0008). Kept
+ * for good, as the current User: once dropped, the next navigation turns every
+ * flag off until a read lands.
  */
 export const featureFlagsQueryOptions = queryOptions({
   gcTime: Number.POSITIVE_INFINITY,
