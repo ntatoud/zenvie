@@ -3,13 +3,8 @@ import { useEffect, useState } from "react";
 
 import { m } from "@zenvie/i18n/messages";
 
-/** A warm read answers well before; past this, the database is likely waking up. */
 export const SLOW_LOADING_AFTER_MS = 2500;
 
-/**
- * Says the app is waking up once a load has run past `SLOW_LOADING_AFTER_MS`,
- * as on a cold start: until then the skeleton says enough.
- */
 export const SlowLoadingHint = () => {
   const [isSlow, setIsSlow] = useState(false);
 

@@ -8,12 +8,7 @@ import {
 
 import { m } from "@zenvie/i18n/messages";
 
-/**
- * The pages of the app's navigation. `under`: where the pages under a tab's
- * page live, which keep its tab current; one of my Wishlists is under My
- * Wishlists, though `/` is above every page. `label` is a message, called at
- * render time.
- */
+/** `under`: where the pages under a tab live, which keep it current (`/` is above every page). */
 export const PAGE_TABS = [
   {
     icon: RiGiftLine,
@@ -35,7 +30,7 @@ export const PAGE_TABS = [
   },
 ] as const;
 
-/** A tab on a phone only: from `md`, the bell of the top bar leads to Notifications. */
+/** On a phone only: from `md`, the top bar's bell leads here. */
 export const NOTIFICATIONS_TAB = {
   icon: RiNotification3Line,
   label: m.app_tab_notifications,
@@ -43,7 +38,7 @@ export const NOTIFICATIONS_TAB = {
   under: "/notifications",
 } as const;
 
-/** A tab on a phone only, which shows the User's mark: from `md`, the avatar menu leads to Account. */
+/** On a phone only: from `md`, the avatar menu leads here. */
 export const ACCOUNT_TAB = {
   icon: RiUserLine,
   label: m.app_tab_account,
@@ -56,7 +51,6 @@ type Tab =
   | typeof NOTIFICATIONS_TAB
   | typeof ACCOUNT_TAB;
 
-/** Whether `pathname` is the page of `tab`, or a page under it. */
 export const isOnTab = (
   tab: Pick<Tab, "to" | "under">,
   pathname: string

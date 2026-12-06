@@ -6,25 +6,18 @@ body,
   min-height: 100%;
 }
 
-/*
- * Safe area: the viewport is `viewport-fit=cover`, so the page runs under the
- * notch, the rounded corners and the home indicator of a phone. Each side's
- * inset is 0 elsewhere.
- */
+/* Safe area insets: the page runs under a phone's notch and home indicator (`viewport-fit=cover`). */
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
 
-  /* The height of the bottom tabs' track, above the safe area; `pb-tab-bar` clears it. */
   --tab-bar-height: calc(var(--spacing) * 14);
-  /* Between the track and the bottom of the screen, under the safe area. */
   --tab-bar-gap: calc(var(--spacing) * 4);
 }
 
 @theme {
-  /* The bottom tabs float over the page that scrolls below them. */
   --shadow-tab-bar: 0 4px 12px -6px
     color-mix(in oklab, var(--foreground) 12%, transparent);
 }
@@ -70,7 +63,6 @@ body,
   transition: translate 0.3s var(--ease-drawer);
 }
 
-/* A floating button sits above the bottom tabs and the safe area, with a gap. */
 @utility bottom-above-tab-bar {
   bottom: calc(
     var(--tab-bar-height) + var(--tab-bar-gap) + var(--safe-bottom) +
@@ -82,7 +74,6 @@ body,
   right: calc(var(--safe-right) + --spacing(--value(number)));
 }
 
-/* Page content clears the bottom tabs, the safe area, and a gap. */
 @utility pb-tab-bar {
   padding-bottom: calc(
     var(--tab-bar-height) + var(--tab-bar-gap) + var(--safe-bottom) +
@@ -90,7 +81,6 @@ body,
   );
 }
 
-/* A row that scrolls sideways by touch or trackpad, without a bar under it. */
 @utility scrollbar-none {
   scrollbar-width: none;
 
@@ -99,11 +89,7 @@ body,
   }
 }
 
-/*
- * The motion of the public and dead-end pages, each behind `motion-safe:`.
- * `translate` and `rotate` are their own properties, so they add to the
- * element's transform instead of replacing it.
- */
+/* Each animation is used behind `motion-safe:`; `translate` and `rotate` add to the transform. */
 @keyframes rise {
   from {
     opacity: 0;
@@ -118,12 +104,10 @@ body,
   }
 }
 
-/* Content comes up into place once, as the page opens. */
 @utility animate-rise {
   animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* A gift that bobs in place. */
 @utility animate-float {
   animation: float 7s ease-in-out infinite;
 }

@@ -23,13 +23,9 @@ import { useSignOut } from "#/modules/auth/use-sign-out.ts";
 import { WithRole } from "#/modules/auth/with-role.tsx";
 import { FeedbackDialog } from "#/modules/feedback/feedback-dialog.tsx";
 
-// From the edge of the 40px button to its 32px avatar: the menu ends level with the avatar.
+// The 40px button's edge to its 32px avatar.
 const AVATAR_INSET = 4;
 
-/**
- * The avatar of the top bar, with Account, Admin for an Admin, Send feedback,
- * and Sign out.
- */
 export const AccountMenu = ({ user }: { readonly user: typeof User.Type }) => {
   const signOut = useSignOut();
   const feedback = useResponsiveDialogController();
@@ -41,7 +37,6 @@ export const AccountMenu = ({ user }: { readonly user: typeof User.Type }) => {
           render={
             <button
               aria-label={m.app_account_menu()}
-              // Pulled out by the padding around the avatar, so the avatar lines up with the page's right edge.
               className={buttonVariants({
                 className: "-mr-1",
                 size: "icon-lg",
