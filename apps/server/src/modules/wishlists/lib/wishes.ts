@@ -138,9 +138,7 @@ const makeWishes = Effect.gen(function* makeWishes() {
         Effect.withSpan("Wishes.archived")
       ),
     delete: (ownerId: string, id: string) =>
-      remove(ownerId, id).pipe(
-        Effect.flatMap((dropped) => pictures.deleteDropped(id, dropped))
-      ),
+      remove(ownerId, id).pipe(pictures.deleteAfter(id)),
     edit,
     live: (ownerId: string, wishlistId: string) =>
       ownedWishlist(ownerId, wishlistId).pipe(

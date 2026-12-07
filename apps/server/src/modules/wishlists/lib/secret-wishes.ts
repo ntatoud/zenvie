@@ -108,9 +108,7 @@ const makeSecretWishes = Effect.gen(function* makeSecretWishes() {
   return {
     add,
     delete: (userId: string, wishId: string) =>
-      remove(userId, wishId).pipe(
-        Effect.flatMap((dropped) => pictures.deleteDropped(wishId, dropped))
-      ),
+      remove(userId, wishId).pipe(pictures.deleteAfter(wishId)),
     edit,
   };
 });

@@ -24,6 +24,8 @@ import { EmailNotSent, Emails } from "#/modules/emails/index.ts";
 import type { Email } from "#/modules/emails/index.ts";
 import { FileNotDeleted, FileStore } from "#/modules/files/index.ts";
 import type { StoredFile } from "#/modules/files/index.ts";
+import { profilePictureKey } from "#/modules/profile-pictures/index.ts";
+import { wishPictureKey } from "#/modules/wishlists/index.ts";
 import type { Templates } from "#/test/templates.ts";
 import { lazyWebHandler } from "#/web-handler.ts";
 
@@ -81,6 +83,11 @@ interface Deletion {
   readonly referenced: boolean;
 }
 
+const pictureKeyOf = {
+  profile: profilePictureKey,
+  wish: wishPictureKey,
+};
+
 /**
  * A `FileStore` that stores nothing, as the placeholder, and records each
  * object it is given in `stored` and each delete in `deleted`; `held` is the
@@ -105,16 +112,23 @@ export const recordedFiles = ({ failDeletes = false } = {}) => {
           }),
         remove: (key: string) =>
           Effect.gen(function* remove() {
-            const [row] = yield* sql<{ readonly referenced: boolean }>`
-              SELECT EXISTS (
-                SELECT 1 FROM users
-                WHERE 'profile/' || id || '/' || picture_hash || '.webp' = ${key}
-              ) OR EXISTS (
-                SELECT 1 FROM wishes
-                WHERE 'wish/' || id || '/' || picture_hash || '.webp' = ${key}
-              ) AS referenced`.pipe(Effect.orDie);
+            const pictures = yield* sql<{
+              readonly hash: string;
+              readonly id: string;
+              readonly kind: keyof typeof pictureKeyOf;
+            }>`
+              SELECT 'profile' AS kind, id, picture_hash AS hash FROM users
+              WHERE picture_hash IS NOT NULL
+              UNION ALL
+              SELECT 'wish' AS kind, id, picture_hash AS hash FROM wishes
+              WHERE picture_hash IS NOT NULL`.pipe(Effect.orDie);
 
-            deleted.push({ key, referenced: row?.referenced ?? false });
+            deleted.push({
+              key,
+              referenced: pictures.some(
+                ({ hash, id, kind }) => pictureKeyOf[kind](id, hash) === key
+              ),
+            });
 
             if (!failDeletes) {
               held.delete(key);

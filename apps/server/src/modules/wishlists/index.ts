@@ -23,4 +23,6 @@ export const WishlistsModule = WishlistsHandlers.pipe(
 
 export { WishPictures } from "#/modules/wishlists/lib/wish-pictures.ts";
 
+export { wishPictureKey } from "#/modules/wishlists/lib/wish-picture-url.ts";
+
 export { makeWishlistExportQueries } from "#/modules/wishlists/lib/data-export-queries.ts";

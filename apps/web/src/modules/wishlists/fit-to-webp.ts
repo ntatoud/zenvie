@@ -50,7 +50,8 @@ export const fitToWebp = async (src: string) => {
   ): Promise<Uint8Array<ArrayBuffer>> => {
     const bytes = await webpBytesOf(
       await canvas.convertToBlob({ quality, type: WISH_PICTURE_TYPE }),
-      context
+      context,
+      quality
     );
 
     if (bytes.length <= WISH_PICTURE_MAX_BYTES) {

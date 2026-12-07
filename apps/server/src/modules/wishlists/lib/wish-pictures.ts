@@ -32,6 +32,14 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
   const queries = yield* makeWishPictureQueries;
   const sql = yield* SqlClient.SqlClient;
 
+  const removeObject = (wishId: string, pictureHash: string) =>
+    files.remove(wishPictureKey(wishId, pictureHash)).pipe(
+      Effect.ignore({
+        log: "Warn",
+        message: "Wish picture not deleted",
+      })
+    );
+
   // WARNING: the delete holds the Wish's row and checks the hash again, so a set of the same picture under way never loses its object.
   const deleteDropped = (wishId: string, dropped: Option.Option<string>) =>
     Option.isNone(dropped)
@@ -43,13 +51,15 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
             return;
           }
 
-          yield* files.remove(wishPictureKey(wishId, dropped.value)).pipe(
-            Effect.ignore({
-              log: "Warn",
-              message: "Wish picture not deleted",
-            })
-          );
+          yield* removeObject(wishId, dropped.value);
         }).pipe(inTransaction(sql));
+
+  const deleteAfter =
+    (wishId: string) =>
+    <E, R>(dropping: Effect.Effect<Option.Option<string>, E, R>) =>
+      dropping.pipe(
+        Effect.flatMap((dropped) => deleteDropped(wishId, dropped))
+      );
 
   const swap = (
     holder: Holder,
@@ -74,10 +84,7 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
       yield* queries.setHash(holder.wishId, next?.pictureHash ?? null);
 
       return held.value;
-    }).pipe(
-      inTransaction(sql),
-      Effect.flatMap((previous) => deleteDropped(holder.wishId, previous))
-    );
+    }).pipe(inTransaction(sql), deleteAfter(holder.wishId));
 
   const set = Effect.fn("WishPictures.set")(function* set(
     holder: Holder,
@@ -95,7 +102,7 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
   });
 
   return {
-    deleteDropped,
+    deleteAfter,
     deleteWithUser: <A, E, R>(
       userId: string,
       deleteUser: Effect.Effect<A, E, R>
@@ -105,12 +112,7 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
         const deleted = yield* deleteUser;
 
         for (const { id, pictureHash } of pictures) {
-          yield* files.remove(wishPictureKey(id, pictureHash)).pipe(
-            Effect.ignore({
-              log: "Warn",
-              message: "Wish picture not deleted",
-            })
-          );
+          yield* removeObject(id, pictureHash);
         }
 
         return deleted;

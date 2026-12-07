@@ -6,6 +6,7 @@ import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
 import { photo, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import type { SentRequest } from "#/lib/test-utils.tsx";
+import { webpBytesOf } from "#/modules/account/crop-to-webp.ts";
 import { OwnedWishlist } from "#/modules/wishlists/owned-wishlist.tsx";
 
 const wishlist = Schema.decodeUnknownSync(Wishlist)({
@@ -113,6 +114,33 @@ describe("a Wish picture, from the Wish form", () => {
       type: "image/webp",
       width: 300,
     });
+  });
+
+  it("lowers the quality where the canvas encodes PNG only, as Safari's", async () => {
+    const side = 400;
+    const canvas = new OffscreenCanvas(side, side);
+    const context = canvas.getContext("2d");
+
+    if (context === null) {
+      throw new Error("No 2D context");
+    }
+
+    const noise = context.createImageData(side, side);
+
+    for (const index of noise.data.keys()) {
+      noise.data[index] = (index * 7919) % 256;
+    }
+
+    context.putImageData(noise, 0, 0);
+
+    const png = await canvas.convertToBlob({ type: "image/png" });
+
+    const [high, low] = await Promise.all([
+      webpBytesOf(png, context, 0.85),
+      webpBytesOf(png, context, 0.4),
+    ]);
+
+    expect(low.length).toBeLessThan(high.length);
   });
 
   it("removes the picture of a Wish on Save", async () => {
