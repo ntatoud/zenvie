@@ -10,6 +10,7 @@ import {
 
 import { inTransaction } from "#/modules/database/index.ts";
 import { checkWebp, FileStore, pictureHashOf } from "#/modules/files/index.ts";
+import type { Holder as HolderSchema } from "#/modules/wishlists/lib/wish-picture-queries.ts";
 import { makeWishPictureQueries } from "#/modules/wishlists/lib/wish-picture-queries.ts";
 import { wishPictureKey } from "#/modules/wishlists/lib/wish-picture-url.ts";
 
@@ -21,11 +22,7 @@ const check = (bytes: Uint8Array) =>
       width <= WISH_PICTURE_MAX_SIDE && height <= WISH_PICTURE_MAX_SIDE
   );
 
-interface Holder {
-  readonly secret: boolean;
-  readonly userId: string;
-  readonly wishId: string;
-}
+type Holder = typeof HolderSchema.Type;
 
 const makeWishPictures = Effect.gen(function* makeWishPictures() {
   const files = yield* FileStore;

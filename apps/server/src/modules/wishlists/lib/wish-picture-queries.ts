@@ -6,7 +6,8 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 import { friendSees } from "#/modules/audiences/index.ts";
 import { db } from "#/modules/database/index.ts";
 
-const Holder = Schema.Struct({
+/** Who asks for a Wish picture: the Owner, or the Friend who added a Secret Wish. */
+export const Holder = Schema.Struct({
   secret: Schema.Boolean,
   userId: Schema.String,
   wishId: Schema.String,
