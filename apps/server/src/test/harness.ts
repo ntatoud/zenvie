@@ -83,12 +83,13 @@ interface Deletion {
 
 /**
  * A `FileStore` that stores nothing, as the placeholder, and records each
- * object it is given in `stored` and each delete in `deleted`. Its URLs are
- * `FILES_URL` and the key. With `failDeletes`, every delete fails.
+ * object it is given in `stored` and each delete in `deleted`; `held` is the
+ * keys a real store would still hold. Its URLs are `FILES_URL` and the key. With `failDeletes`, every delete fails.
  */
 export const recordedFiles = ({ failDeletes = false } = {}) => {
   const stored: (StoredFile & { readonly key: string })[] = [];
   const deleted: Deletion[] = [];
+  const held = new Set<string>();
 
   const layer = Layer.effect(
     FileStore,
@@ -99,6 +100,7 @@ export const recordedFiles = ({ failDeletes = false } = {}) => {
         put: (key: string, file: StoredFile) =>
           Effect.sync(() => {
             stored.push({ ...file, key });
+            held.add(key);
           }),
         remove: (key: string) =>
           Effect.gen(function* remove() {
@@ -109,6 +111,10 @@ export const recordedFiles = ({ failDeletes = false } = {}) => {
               ) AS referenced`.pipe(Effect.orDie);
 
             deleted.push({ key, referenced: row?.referenced ?? false });
+
+            if (!failDeletes) {
+              held.delete(key);
+            }
 
             return yield* failDeletes
               ? Effect.fail(
@@ -121,7 +127,7 @@ export const recordedFiles = ({ failDeletes = false } = {}) => {
     })
   );
 
-  return { deleted, layer, stored };
+  return { deleted, held, layer, stored };
 };
 
 const TestFiles = recordedFiles().layer;

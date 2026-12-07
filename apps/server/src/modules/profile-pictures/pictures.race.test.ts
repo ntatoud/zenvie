@@ -34,7 +34,7 @@ describe.skipIf(!hasRacePostgres)(
       await database.drop();
     });
 
-    it("never deletes the object the User's picture names", async () => {
+    it("never deletes an object a User references, and keeps the one the picture names", async () => {
       const other = new Uint8Array(await readFile(SEED_PICTURE));
       const user = await signUpUser(handler, "race_picture");
 
@@ -61,10 +61,8 @@ describe.skipIf(!hasRacePostgres)(
         files.deleted.filter(({ referenced }) => referenced)
       ).toStrictEqual([]);
       expect(
-        files.deleted
-          .map(({ key }) => key)
-          .filter((key) => pictureUrl.endsWith(key))
-      ).toStrictEqual([]);
+        [...files.held].filter((key) => pictureUrl.endsWith(key))
+      ).toHaveLength(1);
     });
   }
 );
