@@ -25,17 +25,12 @@ import { UserMark } from "#/modules/app/user-mark.tsx";
 
 const MAX_PICKED_BYTES = 5_242_880;
 
-const refusalOf = (file: File) => {
-  const refusal = pickedImageRefusal(file, MAX_PICKED_BYTES);
-
-  if (refusal === null) {
-    return null;
-  }
-
-  return refusal === "unsupported"
-    ? m.account_picture_unsupported()
-    : m.account_picture_too_large();
-};
+const refusalOf = (file: File) =>
+  pickedImageRefusal(file, {
+    maxBytes: MAX_PICKED_BYTES,
+    tooLarge: m.account_picture_too_large,
+    unsupported: m.account_picture_unsupported,
+  });
 
 const dataUrlOf = async (file: File) => {
   let binary = "";

@@ -9,6 +9,7 @@ import {
   FriendSecretWish,
   OpenedFriendWishlist,
 } from "@zenvie/contracts/wishlists/friend-wishlist";
+import { ReservedGroup } from "@zenvie/contracts/wishlists/reserved";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 
 import {
@@ -94,6 +95,27 @@ const openAs = async (viewer: TestUser, owner: TestUser, wishlistId: string) =>
       `/friends/${owner.handle}/wishlists/${wishlistId}`
     )
   );
+
+const reservedPictureOf = async (reserver: TestUser, wishId: string) => {
+  const reserved = await callAs(
+    handler,
+    reserver,
+    "POST",
+    `/wishes/${wishId}/reservation`,
+    { comment: null }
+  );
+
+  expect(reserved.status).toBe(201);
+
+  const groups = await bodyOf(
+    Schema.Array(ReservedGroup),
+    callAs(handler, reserver, "GET", "/reservations")
+  );
+
+  return groups
+    .flatMap(({ reservations }) => reservations)
+    .find((reservation) => reservation.wishId === wishId)?.pictureUrl;
+};
 
 const exportOf = async (user: TestUser) =>
   await bodyOf(
@@ -270,6 +292,16 @@ describe("Wish pictures of an Owner's Wish", () => {
     expect(
       opened.wishlist.wishes.map(({ pictureUrl }) => pictureUrl)
     ).toStrictEqual([url]);
+  });
+
+  it("shows the picture to the Friend who reserved the Wish, in Reserved", async () => {
+    const owner = await newUser();
+    const friend = await newUser();
+    await befriendUsers(handler, owner, friend);
+    const { wishId } = await ownWish(owner);
+    const url = await setWishPicture(handler, owner, wishId);
+
+    await expect(reservedPictureOf(friend, wishId)).resolves.toBe(url);
   });
 
   it("carries each Wish picture's URL in the Data export", async () => {

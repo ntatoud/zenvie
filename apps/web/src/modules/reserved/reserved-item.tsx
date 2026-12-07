@@ -5,6 +5,7 @@ import {
   RiPencilLine,
 } from "@remixicon/react";
 import { useMutation } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 
 import type {
   ReservedGroup,
@@ -26,6 +27,7 @@ import {
 import { ReservationDialog } from "#/modules/friends/reservation-dialog.tsx";
 import { whyNotActive } from "#/modules/reserved/reserved-reasons.ts";
 import { UpdatedSinceReserved } from "#/modules/reserved/updated-since-reserved.tsx";
+import { WishImage } from "#/modules/wishlists/wish-image.tsx";
 
 type Owner = (typeof ReservedGroup.Type)["owner"];
 
@@ -86,6 +88,19 @@ const Details = ({ reservation }: { readonly reservation: Reservation }) => (
   </>
 );
 
+const PicturedItem = ({
+  children,
+  reservation,
+}: {
+  readonly children: ReactNode;
+  readonly reservation: Reservation;
+}) => (
+  <li className="flex gap-3 p-3">
+    <WishImage wish={{ imageUrl: null, pictureUrl: reservation.pictureUrl }} />
+    <div className="flex min-w-0 flex-1 flex-col gap-1">{children}</div>
+  </li>
+);
+
 const ActiveItem = ({
   owner,
   reservation,
@@ -98,7 +113,7 @@ const ActiveItem = ({
   const cancel = useCancelReservation();
 
   return (
-    <li className="flex flex-col gap-1 p-3">
+    <PicturedItem reservation={reservation}>
       <Heading reservation={reservation} />
       <WishlistName name={reservation.wishlistName} />
       <Details reservation={reservation} />
@@ -133,7 +148,7 @@ const ActiveItem = ({
           title: reservation.title,
         }}
       />
-    </li>
+    </PicturedItem>
   );
 };
 
@@ -144,12 +159,12 @@ const ArchivedItem = ({
   readonly reason: string;
   readonly reservation: Reservation;
 }) => (
-  <li className="flex flex-col gap-1 p-3">
+  <PicturedItem reservation={reservation}>
     <Heading reservation={reservation} />
     <WishlistName name={reservation.wishlistName} />
     <p className="text-sm">{reason}</p>
     <Details reservation={reservation} />
-  </li>
+  </PicturedItem>
 );
 
 const DeletedItem = ({

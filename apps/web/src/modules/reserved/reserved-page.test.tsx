@@ -20,6 +20,7 @@ const lamp = {
   comment: "With Sam",
   currency: "EUR",
   note: null,
+  pictureUrl: null,
   price: 1999,
   secret: false,
   state: { _tag: "Active" },
@@ -54,7 +55,10 @@ const scarf = {
   wishlistName: "Christmas",
 };
 
-type Reservation = typeof lamp | typeof tent | typeof kite | typeof scarf;
+type Reservation = Omit<
+  typeof lamp | typeof tent | typeof kite | typeof scarf,
+  "pictureUrl"
+> & { readonly pictureUrl: string | null };
 
 interface Group {
   readonly owner: typeof ALICE;
@@ -158,6 +162,21 @@ describe("the Reserved page, its Reservations", () => {
         item("A lamp").getByRole("button", { name: "Cancel Reservation" })
       )
       .toBeVisible();
+  });
+
+  it("shows the Wish's picture, framed whole", async () => {
+    const pictureUrl = "/pictures/placeholder.webp";
+    serve([[{ owner: ALICE, reservations: [{ ...lamp, pictureUrl }] }]], 500);
+
+    await renderPage();
+
+    await expect
+      .poll(() =>
+        document
+          .querySelector(`img[src="${pictureUrl}"]`)
+          ?.classList.contains("object-contain")
+      )
+      .toBe(true);
   });
 
   it("marks a Secret Wish, under its Owner with its Wishlist's name", async () => {

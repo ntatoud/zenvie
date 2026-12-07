@@ -6,9 +6,10 @@ import {
 
 import { webpBytesOf } from "#/modules/account/crop-to-webp.ts";
 
-const FIRST_QUALITY = 0.85;
-const QUALITY_STEP = 0.15;
-const LOWEST_QUALITY = 0.4;
+const PERCENT = 100;
+const FIRST_QUALITY_PERCENT = 85;
+const QUALITY_STEP_PERCENT = 15;
+const LOWEST_QUALITY_PERCENT = 40;
 
 const fittedSize = (width: number, height: number) => {
   const scale = Math.min(
@@ -46,8 +47,14 @@ export const fitToWebp = async (src: string) => {
   context.drawImage(image, 0, 0, width, height);
 
   const encodeAt = async (
-    quality: number
+    percent: number
   ): Promise<Uint8Array<ArrayBuffer>> => {
+    if (percent < LOWEST_QUALITY_PERCENT) {
+      throw new Error("The picture stays over the limit at every quality.");
+    }
+
+    const quality = percent / PERCENT;
+
     const bytes = await webpBytesOf(
       await canvas.convertToBlob({ quality, type: WISH_PICTURE_TYPE }),
       context,
@@ -58,12 +65,8 @@ export const fitToWebp = async (src: string) => {
       return bytes;
     }
 
-    if (quality - QUALITY_STEP < LOWEST_QUALITY) {
-      throw new Error("The picture stays over the limit at every quality.");
-    }
-
-    return await encodeAt(quality - QUALITY_STEP);
+    return await encodeAt(percent - QUALITY_STEP_PERCENT);
   };
 
-  return await encodeAt(FIRST_QUALITY);
+  return await encodeAt(FIRST_QUALITY_PERCENT);
 };
