@@ -26,8 +26,10 @@ import {
 } from "#/test/harness.ts";
 import type { TestUser as User } from "#/test/harness.ts";
 
+// WARNING: without isolation another file may have loaded env.ts outside production.
 vi.hoisted(() => {
   globalThis.__NETLIFY_CONTEXT__ = "production";
+  vi.resetModules();
 });
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", {
@@ -186,6 +188,8 @@ describe("filing Feedback in production", () => {
 
   afterAll(() => {
     githubServer.close();
+    globalThis.__NETLIFY_CONTEXT__ = undefined;
+    vi.resetModules();
   });
 
   it("answers the URL of the issue it filed", async () => {

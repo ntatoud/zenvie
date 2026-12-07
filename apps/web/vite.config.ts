@@ -138,11 +138,8 @@ export default defineConfig({
         },
       },
       {
-        plugins: [
-          tailwindcss(),
-          viteReact({ compiler: true }),
-          msw({ mode: "worker-only" }),
-        ],
+        extends: true,
+        plugins: [msw({ mode: "worker-only" })],
         test: {
           browser: {
             enabled: true,
