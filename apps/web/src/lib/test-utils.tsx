@@ -31,12 +31,13 @@ export interface Answer {
   readonly after?: Promise<void>;
 }
 
-/** A request the page sent: its JSON body is left out when it had none. */
+/** A request the page sent: its JSON body, and its query, are left out when it had none. */
 export interface SentRequest {
   body?: unknown;
   contentType?: string;
   readonly method: string;
   readonly path: string;
+  query?: Readonly<Record<string, string>>;
 }
 
 const respond = ({ body, status }: Answer) =>
@@ -118,13 +119,18 @@ export const stubApi = (
 
   worker.use(
     http.all("*/api/*", async ({ request: incoming }) => {
-      const path = new URL(incoming.url).pathname;
+      const url = new URL(incoming.url);
+      const path = url.pathname;
 
       if (passThrough(path)) {
         return passthrough();
       }
 
       const request: SentRequest = { method: incoming.method, path };
+
+      if (url.search !== "") {
+        request.query = Object.fromEntries(url.searchParams);
+      }
       const contentType = incoming.headers.get("content-type");
 
       if (contentType !== null && !/json|text/u.test(contentType)) {
