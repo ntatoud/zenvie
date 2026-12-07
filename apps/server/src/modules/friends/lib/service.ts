@@ -11,6 +11,10 @@ import {
   InviteLink,
   InviteNotFound,
 } from "@zenvie/contracts/friends/friend";
+import {
+  USER_SEARCH_LIMIT,
+  UserSearch,
+} from "@zenvie/contracts/friends/user-search";
 import { HANDLE_PATTERN } from "@zenvie/contracts/users/handle";
 
 import { inTransaction } from "#/modules/database/index.ts";
@@ -145,6 +149,23 @@ const remove = Effect.fn("Friends.remove")(function* remove(
   return yield* queries.deleteReservationsBetween(pair);
 });
 
+const search = Effect.fn("Friends.search")(function* search(
+  queries: Queries,
+  userId: string,
+  query: string
+) {
+  const users = yield* queries.usersMatching(
+    userId,
+    query,
+    USER_SEARCH_LIMIT + 1
+  );
+
+  return UserSearch.make({
+    hasMore: users.length > USER_SEARCH_LIMIT,
+    users: users.slice(0, USER_SEARCH_LIMIT),
+  });
+});
+
 const makeFriends = Effect.gen(function* makeFriends() {
   const queries = yield* makeFriendsQueries;
   const notifications = yield* Notifications;
@@ -168,6 +189,7 @@ const makeFriends = Effect.gen(function* makeFriends() {
       removal(queries, userId, handle),
     remove: (userId: string, handle: string) =>
       remove(queries, notifications, userId, handle).pipe(inTransaction(sql)),
+    search: (userId: string, query: string) => search(queries, userId, query),
   };
 });
 

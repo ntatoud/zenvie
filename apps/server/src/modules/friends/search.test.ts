@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { UserSearch } from "@zenvie/contracts/friends/user-search";
+
+import {
+  befriendUsers,
+  bodyOf,
+  callAs,
+  signUpUser,
+  statusOf,
+  testApp,
+} from "#/test/harness.ts";
+import type { TestUser } from "#/test/harness.ts";
+
+const handler = testApp();
+
+const search = async (query: string, user?: TestUser) =>
+  await callAs(
+    handler,
+    user,
+    "GET",
+    `/user-search?query=${encodeURIComponent(query)}`
+  );
+
+const found = async (query: string, user: TestUser) =>
+  await bodyOf(UserSearch, search(query, user));
+
+const handlesFound = async (query: string, user: TestUser) => {
+  const { users } = await found(query, user);
+
+  return users.map(({ handle }) => handle);
+};
+
+describe("/api/user-search", () => {
+  it("finds a User by the start of their Handle, in any letter case", async () => {
+    const searcher = await signUpUser(handler, "hs_searcher");
+    await signUpUser(handler, "hsalice", "Alice");
+    await signUpUser(handler, "xhsbob", "Bob");
+
+    await expect(handlesFound("HSAL", searcher)).resolves.toStrictEqual([
+      "hsalice",
+    ]);
+  });
+
+  it("finds a User by the start of any word of their display name, with or without accents, never by its middle", async () => {
+    const searcher = await signUpUser(handler, "dn_searcher");
+    await signUpUser(handler, "dn_noe", "Noé Zhaoaccent");
+    await signUpUser(handler, "dn_jp", "Jean-Pïerre Zhaohyphen");
+
+    await expect(handlesFound("noe zhao", searcher)).resolves.toStrictEqual([
+      "dn_noe",
+    ]);
+    await expect(handlesFound("ZHAOACC", searcher)).resolves.toStrictEqual([
+      "dn_noe",
+    ]);
+    await expect(handlesFound("pierre", searcher)).resolves.toStrictEqual([
+      "dn_jp",
+    ]);
+    await expect(handlesFound("haoaccent", searcher)).resolves.toStrictEqual(
+      []
+    );
+  });
+
+  it("matches the characters of a query literally", async () => {
+    const searcher = await signUpUser(handler, "lit_searcher");
+    await signUpUser(handler, "lit_other", "Other");
+    await signUpUser(handler, "litxab", "Litx");
+
+    await expect(handlesFound("lit_", searcher)).resolves.toStrictEqual([
+      "lit_other",
+    ]);
+    await expect(handlesFound("%%%", searcher)).resolves.toStrictEqual([]);
+  });
+
+  it("never finds the searcher", async () => {
+    const searcher = await signUpUser(handler, "self_searcher", "Self");
+
+    await expect(handlesFound("self", searcher)).resolves.toStrictEqual([]);
+  });
+
+  it("puts an exact Handle first, then the Users sharing the most Friends, then by display name", async () => {
+    const searcher = await signUpUser(handler, "ord_searcher");
+    const first = await signUpUser(handler, "ordx_first");
+    const second = await signUpUser(handler, "ordx_second");
+    const exact = await signUpUser(handler, "ordx", "Zz Exact");
+    const two = await signUpUser(handler, "ordx_two", "Yy Two");
+    const one = await signUpUser(handler, "ordx_one", "Xx One");
+    await signUpUser(handler, "ordx_beta", "Beta");
+    await signUpUser(handler, "ordx_alpha", "Alpha");
+
+    await befriendUsers(handler, searcher, first);
+    await befriendUsers(handler, searcher, second);
+    await befriendUsers(handler, two, first);
+    await befriendUsers(handler, two, second);
+    await befriendUsers(handler, one, first);
+    await befriendUsers(handler, exact, searcher);
+
+    const handles = await handlesFound("ordx", searcher);
+
+    expect(handles.slice(0, 3)).toStrictEqual(["ordx", "ordx_two", "ordx_one"]);
+    expect(handles.indexOf("ordx_alpha")).toBeLessThan(
+      handles.indexOf("ordx_beta")
+    );
+  });
+
+  it("tells a Friend from anyone else", async () => {
+    const searcher = await signUpUser(handler, "fr_searcher");
+    const friend = await signUpUser(handler, "frx_friend", "Friend");
+    await signUpUser(handler, "frx_stranger", "Stranger");
+    await befriendUsers(handler, searcher, friend);
+
+    const { users } = await found("frx", searcher);
+
+    expect(
+      users.map(({ displayName, handle, isFriend, pictureHash }) => ({
+        displayName,
+        handle,
+        isFriend,
+        pictureHash,
+      }))
+    ).toStrictEqual([
+      {
+        displayName: "Friend",
+        handle: "frx_friend",
+        isFriend: true,
+        pictureHash: null,
+      },
+      {
+        displayName: "Stranger",
+        handle: "frx_stranger",
+        isFriend: false,
+        pictureHash: null,
+      },
+    ]);
+  });
+
+  it("answers at most 20 Users, and says when more match", async () => {
+    const searcher = await signUpUser(handler, "lim_searcher");
+
+    await Array.from({ length: 21 }, (_, index) => `limx_${index + 1}`).reduce(
+      async (previous, handle) => {
+        await previous;
+        await signUpUser(handler, handle);
+      },
+      Promise.resolve()
+    );
+
+    const all = await found("limx", searcher);
+    const some = await found("limx_1", searcher);
+
+    expect(all.users).toHaveLength(20);
+    expect(all.hasMore).toBe(true);
+    expect(some.hasMore).toBe(false);
+  });
+
+  it("refuses a query under 3 characters once trimmed", async () => {
+    const searcher = await signUpUser(handler, "short_searcher");
+
+    await expect(statusOf(search("  ab  ", searcher))).resolves.toBe(400);
+  });
+
+  it("needs a Session", async () => {
+    await expect(statusOf(search("anyone"))).resolves.toBe(401);
+  });
+});
