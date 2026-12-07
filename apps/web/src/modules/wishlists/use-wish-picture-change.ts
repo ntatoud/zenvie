@@ -2,6 +2,7 @@ import type { QueryKey } from "@tanstack/react-query";
 import { Effect } from "effect";
 
 import { useMutation } from "@zenvie/effect-query/use-mutation";
+import { failSubmit } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 
 import { api } from "#/lib/api.ts";
@@ -9,9 +10,10 @@ import { invalidateOnSettled, toastingFailure } from "#/lib/invalidate.ts";
 import type { WishPictureChange } from "#/modules/wishlists/wish-picture-draft.ts";
 
 /**
- * Sends a Wish form's picture change once the Wish is saved, to the Owner's
- * Wish or, with `secret`, to a Secret Wish. A failure leaves the Wish saved
- * and says so in a toast: the form already closed on it.
+ * Saves a Wish, `failure` the form's message when that fails, then sends the
+ * form's picture change to the Owner's Wish or, with `secret`, to a Secret
+ * Wish. A failed picture leaves the Wish saved and says so in a toast: the
+ * form closes on it.
  */
 export const useWishPictureChange = (
   secret: boolean,
@@ -38,7 +40,7 @@ export const useWishPictureChange = (
     api.wishlists.removeSecretWishPicture.mutationOptions(options)
   );
 
-  return (wishId: string, change: WishPictureChange) => {
+  const send = (wishId: string, change: WishPictureChange) => {
     const params = { id: wishId };
 
     if (change.kind === "keep") {
@@ -55,4 +57,14 @@ export const useWishPictureChange = (
 
     return sent.pipe(Effect.asVoid, Effect.ignore);
   };
+
+  return <E>(
+    saved: Effect.Effect<{ readonly id: string }, E>,
+    failure: string,
+    change: WishPictureChange
+  ) =>
+    saved.pipe(
+      Effect.catch(failSubmit(failure)),
+      Effect.flatMap(({ id }) => send(id, change))
+    );
 };

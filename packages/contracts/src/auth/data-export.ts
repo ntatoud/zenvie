@@ -1,9 +1,10 @@
-import { DateTime, Schema } from "effect";
+import { DateTime, Schema, Struct } from "effect";
 
 import { Role } from "#/auth/permissions.ts";
 import { CurrentPassword } from "#/auth/sign-in.ts";
 import { PROFILE_PICTURE_TYPE } from "#/profile-pictures/profile-picture.ts";
 import { ArchiveReason } from "#/wishlists/archived-wish.ts";
+import { OwnedWish } from "#/wishlists/wish.ts";
 
 export const DataExportInput = Schema.Struct({ password: CurrentPassword });
 
@@ -65,12 +66,14 @@ export const ExportedArchive = Schema.Struct({
 export const ExportedWish = Schema.Struct({
   archived: Schema.NullOr(ExportedArchive),
   createdAt: Schema.DateTimeUtcFromDate,
-  imageUrl: Schema.NullOr(Schema.String),
-  note: Schema.NullOr(Schema.String),
-  pictureUrl: Schema.NullOr(Schema.String),
-  price: Schema.NullOr(Schema.Finite),
-  title: Schema.String,
-  url: Schema.NullOr(Schema.String),
+  ...Struct.pick(OwnedWish.fields, [
+    "imageUrl",
+    "note",
+    "pictureUrl",
+    "price",
+    "title",
+    "url",
+  ]),
 });
 
 /**

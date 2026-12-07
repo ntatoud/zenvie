@@ -17,6 +17,6 @@ export {
   withPictureUrlOf,
 } from "#/modules/files/lib/picture.ts";
 
-export { webpSize } from "#/modules/files/lib/webp.ts";
+export { checkWebp } from "#/modules/files/lib/check-webp.ts";
 
 export { limitBodyTo } from "#/modules/files/lib/body-limit.ts";

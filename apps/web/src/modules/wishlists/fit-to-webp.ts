@@ -10,8 +10,7 @@ const FIRST_QUALITY = 0.85;
 const QUALITY_STEP = 0.15;
 const LOWEST_QUALITY = 0.4;
 
-/** The size of `width`×`height` scaled down to fit a Wish picture, never up. */
-export const fittedSize = (width: number, height: number) => {
+const fittedSize = (width: number, height: number) => {
   const scale = Math.min(
     1,
     WISH_PICTURE_MAX_SIDE / width,

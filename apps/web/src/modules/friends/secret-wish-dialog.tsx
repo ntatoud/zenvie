@@ -1,8 +1,5 @@
-import { Effect } from "effect";
-
 import type { FriendSecretWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { useMutation } from "@zenvie/effect-query/use-mutation";
-import { failSubmit } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
@@ -48,7 +45,7 @@ const useSecretWishMutation = (
     })
   );
 
-  const sendPicture = useWishPictureChange(true, RESERVATION_KEYS);
+  const saveWithPicture = useWishPictureChange(true, RESERVATION_KEYS);
 
   const description = m.friends_secret_wish_add_description({
     name: target.ownerName,
@@ -59,15 +56,14 @@ const useSecretWishMutation = (
       return {
         offerGiving: true,
         onSubmit: ({ giving, payload, picture }: WishSubmission) =>
-          add
-            .mutate({
+          saveWithPicture(
+            add.mutate({
               params: { handle: target.handle, id: target.wishlistId },
               payload: { ...payload, reserve: giving },
-            })
-            .pipe(
-              Effect.catch(failSubmit(m.friends_secret_wish_add_failed())),
-              Effect.flatMap((added) => sendPicture(added.id, picture))
-            ),
+            }),
+            m.friends_secret_wish_add_failed(),
+            picture
+          ),
         words: {
           description,
           submit: m.wishes_add_submit(),
@@ -79,9 +75,10 @@ const useSecretWishMutation = (
     return {
       offerGiving: false,
       onSubmit: ({ payload, picture }: WishSubmission) =>
-        edit.mutate({ params: { id: wish.id }, payload }).pipe(
-          Effect.catch(failSubmit(m.friends_secret_wish_edit_failed())),
-          Effect.flatMap(() => sendPicture(wish.id, picture))
+        saveWithPicture(
+          edit.mutate({ params: { id: wish.id }, payload }),
+          m.friends_secret_wish_edit_failed(),
+          picture
         ),
       words: {
         description,

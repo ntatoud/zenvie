@@ -1,11 +1,6 @@
 import { Context, Effect, Layer, Option } from "effect";
 import { SqlClient } from "effect/sql";
 
-import {
-  PictureNotWebp,
-  PictureTooLarge,
-  PictureWrongSize,
-} from "@zenvie/contracts/profile-pictures/profile-picture";
 import { WishNotFound } from "@zenvie/contracts/wishlists/wish";
 import {
   WISH_PICTURE_MAX_BYTES,
@@ -14,26 +9,17 @@ import {
 } from "@zenvie/contracts/wishlists/wish-picture";
 
 import { inTransaction } from "#/modules/database/index.ts";
-import { FileStore, pictureHashOf, webpSize } from "#/modules/files/index.ts";
+import { checkWebp, FileStore, pictureHashOf } from "#/modules/files/index.ts";
 import { makeWishPictureQueries } from "#/modules/wishlists/lib/wish-picture-queries.ts";
 import { wishPictureKey } from "#/modules/wishlists/lib/wish-picture-url.ts";
 
-const check = (bytes: Uint8Array) => {
-  if (bytes.length > WISH_PICTURE_MAX_BYTES) {
-    return Effect.fail(PictureTooLarge.make({}));
-  }
-
-  const size = webpSize(bytes);
-
-  if (Option.isNone(size)) {
-    return Effect.fail(PictureNotWebp.make({}));
-  }
-
-  return size.value.width <= WISH_PICTURE_MAX_SIDE &&
-    size.value.height <= WISH_PICTURE_MAX_SIDE
-    ? Effect.void
-    : Effect.fail(PictureWrongSize.make({}));
-};
+const check = (bytes: Uint8Array) =>
+  checkWebp(
+    bytes,
+    WISH_PICTURE_MAX_BYTES,
+    ({ height, width }) =>
+      width <= WISH_PICTURE_MAX_SIDE && height <= WISH_PICTURE_MAX_SIDE
+  );
 
 interface Holder {
   readonly secret: boolean;
