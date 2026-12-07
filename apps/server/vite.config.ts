@@ -25,5 +25,6 @@ export default defineConfig({
   },
   test: {
     globalSetup: ["src/test/global-setup.ts"],
+    isolate: false,
   },
 });
