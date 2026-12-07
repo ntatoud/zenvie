@@ -75,7 +75,7 @@
   "friends_search_load_failed": "Impossible de rechercher. Réessayez.",
   "friends_search_refresh_failed": "Impossible d'actualiser les résultats.",
   "friends_search_empty_title": "Personne n'a été trouvé",
-  "friends_search_empty_description": "Aucun nom ni identifiant ne commence par «\u00a0{query}\u00a0».",
+  "friends_search_empty_description": "Aucun nom ni identifiant ne commence par ce que vous avez saisi.",
   "friends_search_more": "D'autres personnes correspondent. Précisez votre recherche.",
   "friends_menu": "Actions pour {name}",
   "friends_remove": "Retirer des ami·es",

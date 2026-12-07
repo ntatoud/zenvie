@@ -15,6 +15,7 @@ import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import { FriendLink } from "#/modules/friends/friend-link.tsx";
 import { FriendMenu } from "#/modules/friends/friend-menu.tsx";
 import { InviteShare } from "#/modules/friends/invite-share.tsx";
+import { NameAndHandle } from "#/modules/friends/name-and-handle.tsx";
 
 const MESSAGES = {
   loadFailed: m.friends_load_failed,
@@ -44,14 +45,10 @@ export const Friends = ({
       >
         <FriendLink friend={friend}>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="flex min-w-0 items-baseline gap-1.5">
-              <span className="truncate text-sm font-medium">
-                {friend.displayName}
-              </span>
-              <span className="text-muted-foreground truncate text-sm">
-                {m.common_handle({ handle: friend.handle })}
-              </span>
-            </span>
+            <NameAndHandle
+              displayName={friend.displayName}
+              handle={friend.handle}
+            />
             <time
               className="text-muted-foreground text-xs"
               dateTime={DateTime.formatIso(friend.friendsSince)}

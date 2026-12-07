@@ -17,7 +17,14 @@ const ACCENTED = "àáâãäåāăąçćčďèéêëēėęěìíîïīįñńňò
 
 const UNACCENTED = ACCENTED.normalize("NFD").replaceAll(/\p{Mn}/gu, "");
 
-const WORD_SEPARATORS = String.raw`[[:space:]'’.-]+`;
+const SEPARATOR_CHARACTERS = "'’.-";
+
+const WORD_SEPARATORS = String.raw`[[:space:]${SEPARATOR_CHARACTERS}]+`;
+
+const QUERY_SEPARATORS = new RegExp(
+  String.raw`[\s${SEPARATOR_CHARACTERS}]+`,
+  "gu"
+);
 
 const LIKE_WILDCARDS = /[\\%_]/gu;
 
@@ -29,7 +36,7 @@ const searchableQuery = (query: string) =>
     .toLowerCase()
     .normalize("NFD")
     .replaceAll(/\p{Mn}/gu, "")
-    .replaceAll(/[\s'’.-]+/gu, " ")
+    .replaceAll(QUERY_SEPARATORS, " ")
     .trim();
 
 const searchableName = sql<string>`' ' || regexp_replace(translate(lower(users.display_name), ${ACCENTED}, ${UNACCENTED}), ${WORD_SEPARATORS}, ' ', 'g')`;

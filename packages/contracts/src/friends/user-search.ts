@@ -5,7 +5,7 @@ import { PictureHash } from "#/profile-pictures/profile-picture.ts";
 /** The fewest characters a User search query holds, once trimmed. */
 export const USER_SEARCH_MIN_LENGTH = 3;
 
-const USER_SEARCH_MAX_LENGTH = 50;
+export const USER_SEARCH_MAX_LENGTH = 50;
 
 /** The most Users one User search answers; past it, the User types more. */
 export const USER_SEARCH_LIMIT = 20;

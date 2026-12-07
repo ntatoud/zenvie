@@ -17,6 +17,7 @@ import { QueryStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import { UserMark } from "#/modules/app/user-mark.tsx";
 import { FriendLink } from "#/modules/friends/friend-link.tsx";
+import { NameAndHandle } from "#/modules/friends/name-and-handle.tsx";
 
 const MESSAGES = {
   loadFailed: m.friends_search_load_failed,
@@ -27,12 +28,11 @@ const MESSAGES = {
 type Found = typeof FoundUser.Type;
 
 const FoundUserName = ({ user }: { readonly user: Found }) => (
-  <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-    <span className="truncate text-sm font-medium">{user.displayName}</span>
-    <span className="text-muted-foreground truncate text-sm">
-      {m.common_handle({ handle: user.handle })}
-    </span>
-  </span>
+  <NameAndHandle
+    className="flex-1"
+    displayName={user.displayName}
+    handle={user.handle}
+  />
 );
 
 const FoundUserRow = ({ user }: { readonly user: Found }) =>
@@ -50,16 +50,14 @@ const FoundUserRow = ({ user }: { readonly user: Found }) =>
   );
 
 const FoundUsers = ({
-  query,
   search,
 }: {
-  readonly query: string;
   readonly search: typeof UserSearch.Type;
 }) => {
   if (search.users.length === 0) {
     return (
       <EmptyState
-        description={m.friends_search_empty_description({ query })}
+        description={m.friends_search_empty_description()}
         icon={<RiUserSearchLine aria-hidden />}
         title={m.friends_search_empty_title()}
       />
@@ -113,7 +111,7 @@ export const UserSearchResults = ({ query }: { readonly query: string }) => {
       }}
       skeleton={<FoundUsersSkeleton />}
     >
-      {(search) => <FoundUsers query={query} search={search} />}
+      {(search) => <FoundUsers search={search} />}
     </QueryStates>
   );
 };

@@ -124,8 +124,22 @@ describe("the User search page", () => {
 
     await expect.element(page.getByText("No one found")).toBeVisible();
     await expect
-      .element(page.getByText('No name or handle starts with "zzz".'))
+      .element(page.getByText("No name or handle starts with what you typed."))
       .toBeVisible();
+  });
+
+  it("stops the query at 50 characters", async () => {
+    const reads = serve({ hasMore: false, users: [] });
+
+    await renderPage();
+    await type("a".repeat(60));
+
+    await expect.element(page.getByText("No one found")).toBeVisible();
+    expect(
+      reads
+        .filter(({ path }) => path === "/api/user-search")
+        .map(({ query }) => query)
+    ).toStrictEqual([{ query: "a".repeat(50) }]);
   });
 
   it("offers to try again when the search fails", async () => {

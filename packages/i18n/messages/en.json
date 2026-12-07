@@ -75,7 +75,7 @@
   "friends_search_load_failed": "Could not search. Try again.",
   "friends_search_refresh_failed": "Could not refresh the results.",
   "friends_search_empty_title": "No one found",
-  "friends_search_empty_description": "No name or handle starts with \"{query}\".",
+  "friends_search_empty_description": "No name or handle starts with what you typed.",
   "friends_search_more": "More people match. Type more to narrow it down.",
   "friends_menu": "Actions for {name}",
   "friends_remove": "Remove Friend",

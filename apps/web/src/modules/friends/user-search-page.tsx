@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { USER_SEARCH_MAX_LENGTH } from "@zenvie/contracts/friends/user-search";
 import { m } from "@zenvie/i18n/messages";
 import { SearchInput } from "@zenvie/ui/search-input";
 
@@ -18,6 +19,7 @@ export const UserSearchPage = () => {
       />
       <SearchInput
         aria-label={m.friends_search_label()}
+        maxLength={USER_SEARCH_MAX_LENGTH}
         onSearch={setQuery}
         placeholder={m.friends_search_label()}
       />
