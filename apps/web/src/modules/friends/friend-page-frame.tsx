@@ -23,7 +23,7 @@ export const FriendPageFrame = ({
   readonly refreshFailed: string;
   readonly title: string;
 }) => (
-  <div className="flex flex-col gap-6">
+  <div className="flex flex-1 flex-col gap-6">
     <RefreshFailedAlert error={refreshError} message={refreshFailed} />
     <PageHeader
       action={action}
