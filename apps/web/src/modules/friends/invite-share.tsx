@@ -147,7 +147,7 @@ const InviteQrCode = ({ url }: { readonly url: string }) => {
       {user ? (
         <UserMark
           className="absolute inset-0 m-auto size-13"
-          pictureHash={user.pictureHash}
+          pictureUrl={user.pictureUrl}
           userId={user.id}
         />
       ) : null}

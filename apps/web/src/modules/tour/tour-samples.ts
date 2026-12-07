@@ -119,7 +119,7 @@ const friend = (id: string, displayName: string, handle: string) =>
     friendsSince: CREATED_AT,
     handle,
     id,
-    pictureHash: null,
+    pictureUrl: null,
   });
 
 export const sampleFriends = () => [

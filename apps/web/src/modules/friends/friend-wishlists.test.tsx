@@ -53,19 +53,19 @@ const headerPicture = () =>
     .getByRole("heading", { level: 1 })
     .element()
     .closest("header")
-    ?.querySelector('img[src^="/api/"]') ?? null;
+    ?.querySelector('img[src^="/pictures/"]') ?? null;
 
 describe("a Friend's Wishlists", () => {
   it("shows the Friend's Profile picture in the header", async () => {
-    serve({ owner: { ...ALICE, pictureHash: "0123abcd" }, wishlists: [books] });
+    serve({
+      owner: { ...ALICE, pictureUrl: "/pictures/0123abcd.webp" },
+      wishlists: [books],
+    });
 
     await renderWishlists();
 
     await expect.element(page.getByRole("heading", { level: 1 })).toBeVisible();
-    expect(headerPicture()).toHaveAttribute(
-      "src",
-      `/api/users/${ALICE.id}/picture/0123abcd`
-    );
+    expect(headerPicture()).toHaveAttribute("src", "/pictures/0123abcd.webp");
   });
 
   it("shows the Friend's generated picture in the header without a Profile picture", async () => {

@@ -16,11 +16,11 @@ const makeFriendWishlists = Effect.gen(function* makeFriendWishlists() {
 
   const ownerOf = (userId: string, handle: string) =>
     friends.friend(userId, handle).pipe(
-      Effect.map(({ displayName, handle: ownerHandle, id, pictureHash }) => ({
+      Effect.map(({ displayName, handle: ownerHandle, id, pictureUrl }) => ({
         displayName,
         handle: ownerHandle,
         id,
-        pictureHash,
+        pictureUrl,
       }))
     );
 

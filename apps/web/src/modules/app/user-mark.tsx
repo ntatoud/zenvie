@@ -1,6 +1,5 @@
 import type { ComponentProps } from "react";
 
-import { profilePicturePath } from "@zenvie/contracts/profile-pictures/profile-picture";
 import { Avatar, AvatarFallback, AvatarImage } from "@zenvie/ui/avatar";
 
 import type { Mark } from "#/modules/app/sprout-picture.ts";
@@ -20,20 +19,18 @@ const MARK_BACKGROUNDS: Record<Mark, string> = {
  * User.
  */
 export const UserMark = ({
-  pictureHash,
+  pictureUrl,
   userId,
   ...props
 }: Omit<ComponentProps<typeof Avatar>, "children"> & {
-  readonly pictureHash: string | null;
+  readonly pictureUrl: string | null;
   readonly userId: string;
 }) => {
   const { mark, src } = sproutPicture(userId);
 
   return (
     <Avatar {...props}>
-      {pictureHash === null ? null : (
-        <AvatarImage alt="" src={profilePicturePath(userId, pictureHash)} />
-      )}
+      {pictureUrl === null ? null : <AvatarImage alt="" src={pictureUrl} />}
       <AvatarFallback>
         <img
           alt=""

@@ -23,7 +23,7 @@ import {
   PictureNotWebp,
   PictureWrongSize,
   ProfilePictureBytes,
-  ProfilePictureHash,
+  ProfilePictureUrl,
 } from "#/profile-pictures/profile-picture.ts";
 import { ChangeHandle } from "#/users/change-handle.ts";
 import { HandleAlreadyUsed } from "#/users/handle.ts";
@@ -71,14 +71,14 @@ export class MeApi extends HttpApiGroup.make("me")
         PictureWrongSize.pipe(HttpApiSchema.status(HTTP_UNPROCESSABLE_CONTENT)),
       ],
       payload: ProfilePictureBytes,
-      success: ProfilePictureHash,
+      success: ProfilePictureUrl,
     })
       .middleware(Authenticated)
       .middleware(PictureBodyLimit)
       .annotateMerge(
         documented(
           "me:update",
-          "Sets or replaces the signed-in User's Profile picture with the body, a 256×256 WebP of at most 200 KB, and answers its new hash. 413 PictureTooLarge, 415 PictureNotWebp (by its first bytes) and 422 PictureWrongSize, changing nothing."
+          "Sets or replaces the signed-in User's Profile picture with the body, a 256×256 WebP of at most 200 KB, and answers its URL. 413 PictureTooLarge, 415 PictureNotWebp (by its first bytes) and 422 PictureWrongSize, changing nothing."
         )
       )
   )

@@ -11,6 +11,7 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { areFriends, friendSees } from "#/modules/audiences/index.ts";
 import { countColumn, db, makeCountRows } from "#/modules/database/index.ts";
+import { makePictureUrls } from "#/modules/profile-pictures/index.ts";
 import { reserverIdOf } from "#/modules/reservations/index.ts";
 
 type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;
@@ -97,8 +98,27 @@ const NotificationRow = Schema.Struct({
 
 const decodeNotification = Schema.decodeUnknownEffect(Notification);
 
-const toNotification = ({ details, ...row }: typeof NotificationRow.Type) =>
-  decodeNotification({ ...row, ...details });
+const isUserCard = Schema.is(
+  Schema.Struct({
+    id: Schema.String,
+    pictureHash: Schema.NullOr(Schema.String),
+  })
+);
+
+type PictureUrls = Effect.Success<typeof makePictureUrls>;
+
+const toNotification =
+  ({ withPictureUrl }: PictureUrls) =>
+  ({ details, ...row }: typeof NotificationRow.Type) =>
+    decodeNotification({
+      ...row,
+      ...Object.fromEntries(
+        Object.entries(details).map(([key, value]) => [
+          key,
+          isUserCard(value) ? withPictureUrl(value) : value,
+        ])
+      ),
+    });
 
 const OwnedNotification = Schema.Struct({
   id: Schema.String,
@@ -116,6 +136,7 @@ export const makeNotificationsQueries = Effect.gen(
   function* makeNotificationsQueries() {
     const execute = yield* executor;
     const countRows = yield* makeCountRows;
+    const pictureUrls = yield* makePictureUrls;
 
     const upsert = SqlSchema.void({
       Request: NewNotification,
@@ -301,7 +322,7 @@ export const makeNotificationsQueries = Effect.gen(
         leave(notification).pipe(Effect.orDie),
       list: (userId: string) =>
         list(userId).pipe(
-          Effect.flatMap(Effect.forEach(toNotification)),
+          Effect.flatMap(Effect.forEach(toNotification(pictureUrls))),
           Effect.orDie
         ),
       markAllRead: (userId: string) => markAllRead(userId).pipe(Effect.orDie),

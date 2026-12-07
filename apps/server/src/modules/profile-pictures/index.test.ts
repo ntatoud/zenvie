@@ -1,16 +1,20 @@
+import { createHash } from "node:crypto";
+
 import { Schema } from "effect";
 import { OpenApi } from "effect/http-api";
 import { describe, expect, it } from "vite-plus/test";
 
 import { Api } from "@zenvie/contracts/api";
-import { PictureHash } from "@zenvie/contracts/profile-pictures/profile-picture";
+import { PictureUrl } from "@zenvie/contracts/profile-pictures/profile-picture";
 
 import {
   bodyOf,
   browserHeaders,
   callAs,
+  FILES_URL,
   PROFILE_PICTURE,
   profilePictureRequest,
+  recordedFiles,
   refusalOf,
   setProfilePicture,
   signUpNext,
@@ -21,7 +25,9 @@ import {
 } from "#/test/harness.ts";
 import type { TestUser } from "#/test/harness.ts";
 
-const handler = testApp();
+const files = recordedFiles();
+
+const handler = testApp(undefined, { files: files.layer });
 
 const bytes = (base64: string) =>
   Uint8Array.from(Buffer.from(base64, "base64"));
@@ -125,22 +131,27 @@ const setPicture = async (user: TestUser, body: Uint8Array<ArrayBuffer>) =>
 const deletePicture = async (user: TestUser | undefined) =>
   await callAs(handler, user, "DELETE", "/me/picture");
 
-const getPicture = async (userId: string, hash: string) =>
-  await handler(
-    new Request(`${TEST_APP_URL}/api/users/${userId}/picture/${hash}`)
-  );
-
-const pictureStatus = async (userId: string, hash: string) =>
-  await statusOf(getPicture(userId, hash));
-
-const pictureHashOfMe = async (user: TestUser) => {
+const pictureUrlOfMe = async (user: TestUser) => {
   const me = await bodyOf(
-    Schema.Struct({ pictureHash: PictureHash }),
+    Schema.Struct({ pictureUrl: PictureUrl }),
     callAs(handler, user, "GET", "/me")
   );
 
-  return me.pictureHash;
+  return me.pictureUrl;
 };
+
+const keyOf = (user: TestUser, picture: Uint8Array) =>
+  `profile/${user.id}/${createHash("sha256").update(picture).digest("hex").slice(0, 32)}.webp`;
+
+const storedKeys = () => files.stored.map(({ key }) => key);
+
+const deletesOf = (user: TestUser) =>
+  files.deleted.filter(({ key }) => key.startsWith(`profile/${user.id}/`));
+
+const deleteMe = async (user: TestUser) =>
+  await callAs(handler, user, "POST", "/me/delete", {
+    password: TEST_PASSWORD,
+  });
 
 const newUser = async () => await signUpNext(handler, "picture");
 
@@ -148,46 +159,21 @@ describe("Profile pictures", () => {
   it("gives a new User no picture", async () => {
     const user = await newUser();
 
-    await expect(pictureHashOfMe(user)).resolves.toBeNull();
+    await expect(pictureUrlOfMe(user)).resolves.toBeNull();
   });
 
-  it("sets the picture, answers its hash, which `me` answers too, and serves its bytes to anyone, cached forever", async () => {
+  it("stores the picture at a key of its User and its hash, as a WebP, and answers its URL, which `me` answers too", async () => {
     const user = await newUser();
 
-    const hash = await setPicture(user, PROFILE_PICTURE);
+    const url = await setPicture(user, PROFILE_PICTURE);
 
-    await expect(pictureHashOfMe(user)).resolves.toBe(hash);
-
-    const response = await getPicture(user.id, hash);
-
-    expect({
-      cacheControl: response.headers.get("cache-control"),
-      cdnCacheControl: response.headers.get("netlify-cdn-cache-control"),
-      contentType: response.headers.get("content-type"),
-      status: response.status,
-    }).toStrictEqual({
-      cacheControl: "public, max-age=31536000, immutable",
-      cdnCacheControl: "public, max-age=31536000, immutable",
+    expect(url).toBe(`${FILES_URL}/${keyOf(user, PROFILE_PICTURE)}`);
+    expect(files.stored.at(-1)).toStrictEqual({
+      bytes: PROFILE_PICTURE,
       contentType: "image/webp",
-      status: 200,
+      key: keyOf(user, PROFILE_PICTURE),
     });
-    expect(new Uint8Array(await response.arrayBuffer())).toStrictEqual(
-      PROFILE_PICTURE
-    );
-  });
-
-  it("serves the picture without a cookie, even to a signed-in User, so the CDN may keep it", async () => {
-    const user = await newUser();
-    const hash = await setPicture(user, PROFILE_PICTURE);
-
-    const response = await handler(
-      new Request(`${TEST_APP_URL}/api/users/${user.id}/picture/${hash}`, {
-        headers: { cookie: user.cookie },
-      })
-    );
-
-    expect(response.status).toBe(200);
-    expect(response.headers.getSetCookie()).toStrictEqual([]);
+    await expect(pictureUrlOfMe(user)).resolves.toBe(url);
   });
 
   it("takes a lossless and an extended WebP too", async () => {
@@ -199,38 +185,46 @@ describe("Profile pictures", () => {
     );
   });
 
-  it("replaces the picture: a new hash, and the old one no longer found", async () => {
+  it("replaces the picture: a new URL, and the old object deleted once the change commits", async () => {
     const user = await newUser();
 
     const first = await setPicture(user, PROFILE_PICTURE);
     const second = await setPicture(user, lossless);
 
     expect(second).not.toBe(first);
-    await expect(pictureHashOfMe(user)).resolves.toBe(second);
-    await expect(pictureStatus(user.id, first)).resolves.toBe(404);
-    await expect(pictureStatus(user.id, second)).resolves.toBe(200);
+    await expect(pictureUrlOfMe(user)).resolves.toBe(second);
+    expect(deletesOf(user)).toStrictEqual([
+      { inTransaction: false, key: keyOf(user, PROFILE_PICTURE) },
+    ]);
   });
 
-  it("gives the same picture the same hash, whoever sets it", async () => {
+  it("deletes nothing when the same picture is set again", async () => {
+    const user = await newUser();
+
+    await setPicture(user, PROFILE_PICTURE);
+    await setPicture(user, PROFILE_PICTURE);
+
+    expect(deletesOf(user)).toStrictEqual([]);
+  });
+
+  it("stores the same picture apart for each User who sets it", async () => {
     const ada = await newUser();
     const grace = await newUser();
 
-    await expect(setPicture(ada, PROFILE_PICTURE)).resolves.toBe(
-      await setPicture(grace, PROFILE_PICTURE)
+    await setPicture(ada, PROFILE_PICTURE);
+    await setPicture(grace, PROFILE_PICTURE);
+
+    expect(storedKeys()).toStrictEqual(
+      expect.arrayContaining([
+        keyOf(ada, PROFILE_PICTURE),
+        keyOf(grace, PROFILE_PICTURE),
+      ])
     );
-  });
-
-  it("answers 404 for a User with no picture", async () => {
-    const user = await newUser();
-
-    await expect(
-      refusalOf(await getPicture(user.id, "anything"))
-    ).resolves.toStrictEqual({ status: 404, tag: "PictureNotFound" });
   });
 
   it("refuses a body that is not a WebP, keeping the picture", async () => {
     const user = await newUser();
-    const hash = await setPicture(user, PROFILE_PICTURE);
+    const url = await setPicture(user, PROFILE_PICTURE);
 
     const response = await putPicture(
       user.cookie,
@@ -241,7 +235,7 @@ describe("Profile pictures", () => {
       status: 415,
       tag: "PictureNotWebp",
     });
-    await expect(pictureHashOfMe(user)).resolves.toBe(hash);
+    await expect(pictureUrlOfMe(user)).resolves.toBe(url);
   });
 
   it.each([
@@ -261,7 +255,7 @@ describe("Profile pictures", () => {
       status: 415,
       tag: "PictureNotWebp",
     });
-    await expect(pictureHashOfMe(user)).resolves.toBeNull();
+    await expect(pictureUrlOfMe(user)).resolves.toBeNull();
   });
 
   it.each([
@@ -277,7 +271,7 @@ describe("Profile pictures", () => {
       status: 422,
       tag: "PictureWrongSize",
     });
-    await expect(pictureHashOfMe(user)).resolves.toBeNull();
+    await expect(pictureUrlOfMe(user)).resolves.toBeNull();
   });
 
   it("refuses a WebP over 200 KB", async () => {
@@ -316,7 +310,7 @@ describe("Profile pictures", () => {
       tag: "PictureTooLarge",
     });
     expect(read()).toBeLessThan(1024 * 1024);
-    await expect(pictureHashOfMe(user)).resolves.toBeNull();
+    await expect(pictureUrlOfMe(user)).resolves.toBeNull();
   });
 
   it("takes a WebP of exactly 200 KB", async () => {
@@ -333,53 +327,95 @@ describe("Profile pictures", () => {
     ).resolves.toBe(401);
   });
 
-  it("removes the picture: no hash in `me`, and its URL no longer found", async () => {
+  it("removes the picture: no URL in `me`, and its object deleted once the change commits", async () => {
     const user = await newUser();
-    const hash = await setPicture(user, PROFILE_PICTURE);
+    await setPicture(user, PROFILE_PICTURE);
 
     await expect(statusOf(deletePicture(user))).resolves.toBe(204);
-    await expect(pictureHashOfMe(user)).resolves.toBeNull();
-    await expect(pictureStatus(user.id, hash)).resolves.toBe(404);
+    await expect(pictureUrlOfMe(user)).resolves.toBeNull();
+    expect(deletesOf(user)).toStrictEqual([
+      { inTransaction: false, key: keyOf(user, PROFILE_PICTURE) },
+    ]);
   });
 
   it("removes nothing, and succeeds, when there is no picture", async () => {
     const user = await newUser();
 
     await expect(statusOf(deletePicture(user))).resolves.toBe(204);
-    await expect(pictureHashOfMe(user)).resolves.toBeNull();
+    await expect(pictureUrlOfMe(user)).resolves.toBeNull();
+    expect(deletesOf(user)).toStrictEqual([]);
   });
 
   it("refuses to remove a picture without a Session", async () => {
     const user = await newUser();
-    const hash = await setPicture(user, PROFILE_PICTURE);
+    const url = await setPicture(user, PROFILE_PICTURE);
 
     await expect(statusOf(deletePicture(undefined))).resolves.toBe(401);
-    await expect(pictureStatus(user.id, hash)).resolves.toBe(200);
+    await expect(pictureUrlOfMe(user)).resolves.toBe(url);
+    expect(deletesOf(user)).toStrictEqual([]);
   });
 
-  it("deletes the picture with its User", async () => {
+  it("deletes the picture's object with its User, once the delete commits", async () => {
     const user = await newUser();
-    const hash = await setPicture(user, PROFILE_PICTURE);
+    await setPicture(user, PROFILE_PICTURE);
+
+    await expect(statusOf(deleteMe(user))).resolves.toBe(204);
+    expect(deletesOf(user)).toStrictEqual([
+      { inTransaction: false, key: keyOf(user, PROFILE_PICTURE) },
+    ]);
+  });
+
+  it("deletes no object for a User deleted without a picture", async () => {
+    const user = await newUser();
+
+    await expect(statusOf(deleteMe(user))).resolves.toBe(204);
+    expect(deletesOf(user)).toStrictEqual([]);
+  });
+});
+
+describe("Profile pictures when R2 fails to delete", () => {
+  const failing = recordedFiles({ failDeletes: true });
+  const failingHandler = testApp(undefined, { files: failing.layer });
+
+  const failingUser = async () => await signUpNext(failingHandler, "failing");
+
+  it("still replaces the picture", async () => {
+    const user = await failingUser();
+    await setProfilePicture(failingHandler, user, PROFILE_PICTURE);
+
+    await expect(
+      setProfilePicture(failingHandler, user, lossless)
+    ).resolves.toBe(`${FILES_URL}/${keyOf(user, lossless)}`);
+    expect(failing.deleted.map(({ key }) => key)).toContain(
+      keyOf(user, PROFILE_PICTURE)
+    );
+  });
+
+  it("still removes the picture", async () => {
+    const user = await failingUser();
+    await setProfilePicture(failingHandler, user, PROFILE_PICTURE);
+
+    await expect(
+      statusOf(callAs(failingHandler, user, "DELETE", "/me/picture"))
+    ).resolves.toBe(204);
+  });
+
+  it("still deletes the User", async () => {
+    const user = await failingUser();
+    await setProfilePicture(failingHandler, user, PROFILE_PICTURE);
 
     await expect(
       statusOf(
-        callAs(handler, user, "POST", "/me/delete", {
+        callAs(failingHandler, user, "POST", "/me/delete", {
           password: TEST_PASSWORD,
         })
       )
     ).resolves.toBe(204);
-    await expect(pictureStatus(user.id, hash)).resolves.toBe(404);
   });
 });
 
 describe("API docs", () => {
   const spec = OpenApi.fromApi(Api);
-
-  it("list the Profile picture read in the users group", () => {
-    expect(
-      spec.paths["/api/users/{id}/picture/{hash}"]?.get?.tags
-    ).toStrictEqual(["users"]);
-  });
 
   it("list no group without an endpoint", () => {
     const methods = ["get", "put", "post", "delete", "patch"] as const;

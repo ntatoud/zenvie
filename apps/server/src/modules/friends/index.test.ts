@@ -75,7 +75,7 @@ describe("/api/friends and /api/invites", () => {
         displayName: "Alice",
         handle: "alice",
         id: alice.id,
-        pictureHash: null,
+        pictureUrl: null,
       },
     });
   });

@@ -16,7 +16,7 @@ const picturesOf = async (...userIds: readonly string[]) => {
         <UserMark
           data-testid={testId}
           key={testId}
-          pictureHash={null}
+          pictureUrl={null}
           userId={userId}
         />
       ))}
@@ -40,7 +40,7 @@ const svgOf = (src: string) =>
 describe(UserMark, () => {
   it("shows a decorative generated picture", async () => {
     await render(
-      <UserMark data-testid="mark" pictureHash={null} userId="user-1" />
+      <UserMark data-testid="mark" pictureUrl={null} userId="user-1" />
     );
 
     const picture = page.getByTestId("mark").getByRole("presentation");
@@ -79,28 +79,29 @@ describe(UserMark, () => {
     );
   });
 
-  it("loads the Profile picture from the URL of its hash", async () => {
+  it("loads the Profile picture from its URL", async () => {
     await render(
       <UserMark
         data-testid="mark"
-        pictureHash="0123abcd"
+        pictureUrl="/pictures/0123abcd.webp"
         userId="0196f0c4-0000-7000-8000-000000000002"
       />
     );
 
     expect(
-      page.getByTestId("mark").element().querySelector('img[src^="/api/"]')
-    ).toHaveAttribute(
-      "src",
-      "/api/users/0196f0c4-0000-7000-8000-000000000002/picture/0123abcd"
-    );
+      page.getByTestId("mark").element().querySelector('img[src^="/pictures/"]')
+    ).toHaveAttribute("src", "/pictures/0123abcd.webp");
   });
 
   it("keeps the generated picture when the Profile picture fails to load", async () => {
     await render(
       <>
-        <UserMark data-testid="without" pictureHash={null} userId="user-1" />
-        <UserMark data-testid="with" pictureHash="gone" userId="user-1" />
+        <UserMark data-testid="without" pictureUrl={null} userId="user-1" />
+        <UserMark
+          data-testid="with"
+          pictureUrl="/pictures/gone.webp"
+          userId="user-1"
+        />
       </>
     );
 

@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 import { sql } from "kysely";
 
@@ -6,6 +6,7 @@ import { Role } from "@zenvie/contracts/auth/permissions";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
+import { makePictureUrls } from "#/modules/profile-pictures/index.ts";
 
 const UserRow = Schema.Struct({
   displayName: Schema.String,
@@ -47,6 +48,7 @@ const enabledWithId = (id: string) =>
 
 const makeUserReadQueries = Effect.gen(function* makeUserReadQueries() {
   const execute = yield* executor;
+  const { withPictureUrl } = yield* makePictureUrls;
 
   const userWith = (column: "email" | "handle" | "id") =>
     SqlSchema.findOneOption({
@@ -76,7 +78,11 @@ const makeUserReadQueries = Effect.gen(function* makeUserReadQueries() {
 
   return {
     enabledUser,
-    signedInUser: (id: string) => signedInUser(id).pipe(Effect.orDie),
+    signedInUser: (id: string) =>
+      signedInUser(id).pipe(
+        Effect.map(Option.map(withPictureUrl)),
+        Effect.orDie
+      ),
     userWithEmail: (email: string) => userWithEmail(email).pipe(Effect.orDie),
     userWithHandle: (handle: string) =>
       userWithHandle(handle).pipe(Effect.orDie),
@@ -86,6 +92,7 @@ const makeUserReadQueries = Effect.gen(function* makeUserReadQueries() {
 
 const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
   const execute = yield* executor;
+  const { withPictureUrl } = yield* makePictureUrls;
 
   const newUserId = SqlSchema.findOne({
     Request: Schema.Void,
@@ -148,8 +155,12 @@ const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
       Effect.orDie
     ),
     setDisplayName: (id: string, displayName: string) =>
-      setDisplayName({ displayName, id }).pipe(Effect.orDie),
-    setHandle: (id: string, handle: string) => setHandle({ handle, id }),
+      setDisplayName({ displayName, id }).pipe(
+        Effect.map(withPictureUrl),
+        Effect.orDie
+      ),
+    setHandle: (id: string, handle: string) =>
+      setHandle({ handle, id }).pipe(Effect.map(withPictureUrl)),
     setRole: (id: string, role: typeof Role.Type | null) =>
       setRole({ id, role }).pipe(Effect.orDie),
   };

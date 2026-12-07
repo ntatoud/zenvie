@@ -7,24 +7,26 @@ import { Accounts } from "#/modules/auth/index.ts";
 import { inTransaction } from "#/modules/database/index.ts";
 import { makeMeQueries } from "#/modules/me/lib/queries.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
+import { ProfilePictures } from "#/modules/profile-pictures/index.ts";
 
 type Queries = Effect.Success<typeof makeMeQueries>;
 
 interface DeleteDeps {
   readonly accounts: Accounts["Service"];
   readonly notifications: Notifications["Service"];
+  readonly pictures: ProfilePictures["Service"];
   readonly queries: Queries;
   readonly sql: SqlClient.SqlClient;
 }
 
 const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
-  { accounts, notifications, queries, sql }: DeleteDeps,
+  { accounts, notifications, pictures, queries, sql }: DeleteDeps,
   user: Pick<typeof User.Type, "displayName" | "email" | "id">,
   password: string
 ) {
   yield* accounts.confirmPassword(user, password);
 
-  yield* Effect.gen(function* leaveAndDelete() {
+  const leaveAndDelete = Effect.gen(function* leaveAndDelete() {
     for (const userId of yield* queries.reserversOf(user.id)) {
       yield* notifications.leave({
         causedBy: user.id,
@@ -38,12 +40,15 @@ const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
     yield* accounts.deleteUser(user.id);
   }).pipe(inTransaction(sql));
 
+  yield* pictures.deleteWithUser(user.id, leaveAndDelete);
+
   yield* accounts.signOut;
 });
 
 const makeMe = Effect.gen(function* makeMe() {
   const accounts = yield* Accounts;
   const notifications = yield* Notifications;
+  const pictures = yield* ProfilePictures;
   const queries = yield* makeMeQueries;
   const sql = yield* SqlClient.SqlClient;
 
@@ -51,7 +56,12 @@ const makeMe = Effect.gen(function* makeMe() {
     deleteMe: (
       user: Pick<typeof User.Type, "displayName" | "email" | "id">,
       password: string
-    ) => deleteMe({ accounts, notifications, queries, sql }, user, password),
+    ) =>
+      deleteMe(
+        { accounts, notifications, pictures, queries, sql },
+        user,
+        password
+      ),
     exportMyData: (
       user: Pick<typeof User.Type, "email" | "id">,
       password: string
@@ -69,6 +79,6 @@ export class Me extends Context.Service<Me>()("@zenvie/server/me/Me", {
   make: makeMe,
 }) {
   static readonly layer = Layer.effect(Me, makeMe).pipe(
-    Layer.provide([Accounts.layer, Notifications.layer])
+    Layer.provide([Accounts.layer, Notifications.layer, ProfilePictures.layer])
   );
 }

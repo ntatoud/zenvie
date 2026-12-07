@@ -45,7 +45,7 @@ export const AccountMenu = ({ user }: { readonly user: typeof User.Type }) => {
             />
           }
         >
-          <UserMark pictureHash={user.pictureHash} userId={user.id} />
+          <UserMark pictureUrl={user.pictureUrl} userId={user.id} />
         </MenuTrigger>
         <MenuContent align="end" alignOffset={AVATAR_INSET}>
           <MenuItem render={<Link to="/account" />}>

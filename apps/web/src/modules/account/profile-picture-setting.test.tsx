@@ -8,9 +8,12 @@ import {
   renderAccountPage,
 } from "#/modules/account/testing/render-account-page.tsx";
 
-const NEW_HASH = "5f2b9c0e1d3a4b6c7d8e9f0a1b2c3d4e";
+const NEW_URL = "/pictures/5f2b9c0e1d3a4b6c7d8e9f0a1b2c3d4e.webp";
 
-const pictured = { ...ada, pictureHash: "0a1b2c3d4e5f60718293a4b5c6d7e8f9" };
+const pictured = {
+  ...ada,
+  pictureUrl: "/pictures/0a1b2c3d4e5f60718293a4b5c6d7e8f9.webp",
+};
 
 const servePicture = (status = 200) =>
   stubApi(
@@ -21,7 +24,7 @@ const servePicture = (status = 200) =>
 
       return method === "DELETE"
         ? { status: 204 }
-        : { body: { pictureHash: NEW_HASH }, status: 200 };
+        : { body: { pictureUrl: NEW_URL }, status: 200 };
     },
     { passThrough: (path) => path !== "/api/me/picture" }
   );
@@ -85,7 +88,7 @@ const markOf = () =>
   page.getByRole("region", { name: "Profile" }).getByTestId("profile-picture");
 
 const pictureOf = (mark: ReturnType<typeof markOf>) =>
-  mark.element().querySelector('img[src^="/api/"]');
+  mark.element().querySelector('img[src^="/pictures/"]');
 
 describe("the Account page, its Profile picture", () => {
   it("shows the generated picture when the User has none", async () => {
@@ -106,9 +109,7 @@ describe("the Account page, its Profile picture", () => {
     await expect.element(dialog()).not.toBeInTheDocument();
     await expect
       .poll(() => pictureOf(markOf())?.getAttribute("src"))
-      .toBe(
-        `/api/users/0196f0c4-0000-7000-8000-000000000001/picture/${NEW_HASH}`
-      );
+      .toBe(NEW_URL);
 
     const [upload] = sent;
     const bitmap = await createImageBitmap(blobOf(upload));

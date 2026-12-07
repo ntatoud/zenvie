@@ -20,6 +20,6 @@ export class UsersApi extends HttpApiGroup.make("users")
   .annotateMerge(
     OpenApi.annotations({
       description:
-        "Users: the list of them, and a User's Profile picture. Each endpoint says who may call it.",
+        "Users: the list of them. Each endpoint says who may call it.",
     })
   ) {}

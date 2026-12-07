@@ -19,7 +19,7 @@ describe("/api/me", () => {
       email: "ada@example.com",
       handle: "ada",
       id: ada.id,
-      pictureHash: null,
+      pictureUrl: null,
       role: null,
     });
   });

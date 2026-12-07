@@ -33,7 +33,7 @@ const usePictureForm = (
   return useAppForm({
     defaultValues: {},
     onSubmit: async () => {
-      const { pictureHash } = await Effect.runPromise(
+      const { pictureUrl } = await Effect.runPromise(
         Effect.tryPromise(async () => {
           if (src === null || area === null) {
             throw new Error("No crop yet.");
@@ -46,7 +46,7 @@ const usePictureForm = (
         )
       );
 
-      await updateCurrentUser({ ...user, pictureHash });
+      await updateCurrentUser({ ...user, pictureUrl });
       controller.close();
     },
   });

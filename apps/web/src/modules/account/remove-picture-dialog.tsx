@@ -35,7 +35,7 @@ export const RemovePictureDialog = ({
       },
       onSuccess: async () => {
         controller.close();
-        await updateCurrentUser({ ...user, pictureHash: null });
+        await updateCurrentUser({ ...user, pictureUrl: null });
       },
     })
   );

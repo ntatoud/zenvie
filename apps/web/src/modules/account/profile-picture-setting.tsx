@@ -69,11 +69,11 @@ export const ProfilePictureSetting = ({
       <div className="flex w-full items-center justify-between gap-3 @xl:justify-end">
         <UserMark
           data-testid="profile-picture"
-          pictureHash={user.pictureHash}
+          pictureUrl={user.pictureUrl}
           size="lg"
           userId={user.id}
         />
-        {user.pictureHash === null ? (
+        {user.pictureUrl === null ? (
           <Button
             aria-label={m.account_picture_change_label()}
             className="-mr-3"
