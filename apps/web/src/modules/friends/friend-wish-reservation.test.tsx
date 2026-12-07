@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import { renderRoutes, requestsSent, stubApi } from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
@@ -59,6 +59,13 @@ const renderWishlist = async () =>
 
 const card = (title: string) => page.getByRole("article", { name: title });
 
+const openDetail = async (title: string) => {
+  await card(title).getByRole("button", { exact: true, name: title }).click();
+};
+
+const detailAction = (name: string) =>
+  page.getByRole("dialog").getByRole("button", { exact: true, name });
+
 const tapped = (element: Element) => {
   const { height, left, top, width } = element.getBoundingClientRect();
 
@@ -66,7 +73,7 @@ const tapped = (element: Element) => {
 };
 
 describe("what a Friend's Wishlist offers on a Wish", () => {
-  it("offers Reserve on an available Wish, a menu on mine, nothing on another's", async () => {
+  it("offers Reserve on an available Wish, and says who reserved the others", async () => {
     serve([[lamp, kite, teapot]], { status: 500 });
 
     await renderWishlist();
@@ -74,18 +81,40 @@ describe("what a Friend's Wishlist offers on a Wish", () => {
     await expect
       .element(card("A lamp").getByRole("button", { name: "Reserve" }))
       .toBeVisible();
-    await card("A kite")
-      .getByRole("button", { name: "Your Reservation" })
-      .click();
     await expect
-      .element(page.getByRole("menuitem", { name: "Edit comment" }))
+      .element(card("A kite").getByText("Reserved by you"))
       .toBeVisible();
     await expect
-      .element(page.getByRole("menuitem", { name: "Cancel Reservation" }))
+      .element(card("A teapot").getByText("Reserved by Bob"))
       .toBeVisible();
     await expect
-      .element(card("A teapot").getByRole("button"))
+      .element(card("A teapot").getByRole("button", { name: "Reserve" }))
       .not.toBeInTheDocument();
+  });
+
+  it("offers in the detail of my Reservation to edit its comment or cancel it, and nothing on another's", async () => {
+    serve([[kite, teapot]], { status: 500 });
+
+    await renderWishlist();
+    await openDetail("A kite");
+
+    const detail = page.getByRole("dialog", { name: "A kite" });
+    await expect.element(detail.getByText("Reserved by you")).toBeVisible();
+    await expect.element(detail.getByText("Blue one")).toBeVisible();
+    await expect.element(detailAction("Edit comment")).toBeVisible();
+    await expect.element(detailAction("Cancel Reservation")).toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    await openDetail("A teapot");
+
+    await expect
+      .element(page.getByRole("dialog", { name: "A teapot" }))
+      .toBeVisible();
+    await expect
+      .element(detailAction("Cancel Reservation"))
+      .not.toBeInTheDocument();
+    await expect.element(detailAction("Reserve")).not.toBeInTheDocument();
   });
 
   it("tells me, and only me, that the Owner changed a Wish I reserved", async () => {
@@ -111,7 +140,7 @@ describe("what a Friend's Wishlist offers on a Wish", () => {
 });
 
 describe("opening a Wish of a Friend's Wishlist", () => {
-  it("opens a Wish's link from a tap anywhere on its card, but on Reserve and my comment", async () => {
+  it("opens a Wish's detail from a tap anywhere on its card, but on Reserve", async () => {
     const linked = { url: "https://example.com/item" };
     serve(
       [
@@ -130,26 +159,36 @@ describe("opening a Wish of a Friend's Wishlist", () => {
       .element(card("A teapot").getByText("Reserved by Bob"))
       .toBeVisible();
 
-    const linkOf = (title: string) => card(title).getByRole("link").element();
+    const opener = (title: string) =>
+      card(title).getByRole("button", { exact: true, name: title }).element();
 
-    expect(tapped(card("A teapot").getByText("A teapot").element())).toBe(
-      linkOf("A teapot")
-    );
     expect(
       tapped(card("A teapot").getByText("Reserved by Bob").element())
-    ).toBe(linkOf("A teapot"));
-
+    ).toBe(opener("A teapot"));
     expect(tapped(card("A kite").getByText("Reserved by you").element())).toBe(
-      linkOf("A kite")
-    );
-    expect(
-      tapped(card("A kite").getByText("Blue one").element())?.closest("button")
-    ).toBe(
-      card("A kite").getByRole("button", { name: "Your Reservation" }).element()
+      opener("A kite")
     );
     expect(
       tapped(card("A lamp").getByRole("button", { name: "Reserve" }).element())
     ).toBe(card("A lamp").getByRole("button", { name: "Reserve" }).element());
+  });
+});
+
+describe("reading a Wish of a Friend's Wishlist in full", () => {
+  it("shows a long note in full, with the link, in the Wish's detail", async () => {
+    const note = "Any colour but beige. ".repeat(20).trim();
+    serve([[{ ...lamp, note, url: "https://example.com/item" }]], {
+      status: 500,
+    });
+
+    await renderWishlist();
+    await openDetail("A lamp");
+
+    const detail = page.getByRole("dialog", { name: "A lamp" });
+    await expect.element(detail.getByText(note)).toBeVisible();
+    await expect
+      .element(detail.getByRole("link", { name: "View on example.com" }))
+      .toHaveAttribute("href", "https://example.com/item");
   });
 });
 
@@ -175,7 +214,7 @@ describe("reserving a Wish of a Friend's Wishlist", () => {
     await expect.element(page.getByText("Reserved.")).toBeVisible();
     await expect
       .element(page.getByRole("region", { name: "Already reserved" }))
-      .toHaveTextContent("Already reservedA lampWith SamReserved by you");
+      .toHaveTextContent("Already reservedA lampReserved by you");
     expect(sent).toStrictEqual([
       {
         body: { comment: "With Sam" },
@@ -239,10 +278,8 @@ describe("editing my Reservation", () => {
     });
 
     await renderWishlist();
-    await card("A kite")
-      .getByRole("button", { name: "Your Reservation" })
-      .click();
-    await page.getByRole("menuitem", { name: "Edit comment" }).click();
+    await openDetail("A kite");
+    await detailAction("Edit comment").click();
 
     const field = page
       .getByRole("dialog", { name: "Your comment on A kite" })
@@ -252,7 +289,12 @@ describe("editing my Reservation", () => {
     await field.fill("Red one");
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("dialog", { name: "Your comment on A kite" }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("dialog", { name: "A kite" }))
+      .toBeVisible();
     expect(sent).toStrictEqual([
       {
         body: { comment: "Red one" },
@@ -270,10 +312,8 @@ describe("cancelling my Reservation", () => {
     });
 
     await renderWishlist();
-    await card("A kite")
-      .getByRole("button", { name: "Your Reservation" })
-      .click();
-    await page.getByRole("menuitem", { name: "Cancel Reservation" }).click();
+    await openDetail("A kite");
+    await detailAction("Cancel Reservation").click();
 
     await expect
       .element(page.getByText("Reservation cancelled."))

@@ -2,7 +2,7 @@
 
 import type { DrawerContentState } from "@ui-sdk/react/drawer";
 import { createContext, use } from "react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, PointerEvent, ReactNode } from "react";
 
 import {
   Dialog,
@@ -11,6 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@zenvie/ui/dialog";
 import {
   Drawer,
@@ -19,6 +20,7 @@ import {
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
+  DrawerTrigger,
   useDrawerController,
 } from "@zenvie/ui/drawer";
 import type { DrawerController } from "@zenvie/ui/drawer";
@@ -27,12 +29,30 @@ import { useIsMobile } from "#/hooks/use-mobile.ts";
 
 const AsDrawer = createContext(false);
 
+const Dismiss = createContext<(() => void) | undefined>(undefined);
+
+// WARNING: ui-sdk lands a press during a nested dialog's exit on it, so the backdrop below closes its own dialog then.
+const dismissPastExit =
+  (dismiss: (() => void) | undefined) =>
+  (event: PointerEvent<HTMLDivElement>) => {
+    const backdrop = event.currentTarget;
+
+    if (
+      dismiss !== undefined &&
+      Object.hasOwn(backdrop.dataset, "open") &&
+      backdrop.ownerDocument.querySelector("[data-nested][data-closed]")
+    ) {
+      dismiss();
+    }
+  };
+
 function ResponsiveDialog<Payload = unknown>({
-  controller,
   onOpenChange,
   children,
+  ...options
 }: {
-  controller: ResponsiveDialogController<Payload>;
+  controller?: ResponsiveDialogController<Payload>;
+  open?: boolean;
   onOpenChange?: (open: boolean) => void;
   children?: ReactNode;
 }) {
@@ -42,17 +62,26 @@ function ResponsiveDialog<Payload = unknown>({
     onOpenChange?.(open);
   };
 
+  const dismiss =
+    options.open === undefined
+      ? undefined
+      : () => {
+          handleOpenChange(false);
+        };
+
   return (
     <AsDrawer value={asDrawer}>
-      {asDrawer ? (
-        <Drawer controller={controller} onOpenChange={handleOpenChange}>
-          {children}
-        </Drawer>
-      ) : (
-        <Dialog controller={controller} onOpenChange={handleOpenChange}>
-          {children}
-        </Dialog>
-      )}
+      <Dismiss value={dismiss}>
+        {asDrawer ? (
+          <Drawer {...options} onOpenChange={handleOpenChange}>
+            {children}
+          </Drawer>
+        ) : (
+          <Dialog {...options} onOpenChange={handleOpenChange}>
+            {children}
+          </Dialog>
+        )}
+      </Dismiss>
     </AsDrawer>
   );
 }
@@ -82,12 +111,23 @@ function ResponsiveDialogContent<Payload = unknown>({
     | ((state: ResponsiveDialogContentState<Payload>) => ReactNode);
   size?: "default" | "tall" | undefined;
 }) {
+  const onBackdropPointerDown = dismissPastExit(use(Dismiss));
+
   return use(AsDrawer) ? (
-    <DrawerContent<Payload> className={className} size={size}>
+    <DrawerContent<Payload>
+      className={className}
+      onBackdropPointerDown={onBackdropPointerDown}
+      size={size}
+    >
       {children}
     </DrawerContent>
   ) : (
-    <DialogContent<Payload> className={className}>{children}</DialogContent>
+    <DialogContent<Payload>
+      className={className}
+      onBackdropPointerDown={onBackdropPointerDown}
+    >
+      {children}
+    </DialogContent>
   );
 }
 
@@ -123,6 +163,24 @@ function ResponsiveDialogDescription(props: PartProps) {
   );
 }
 
+/**
+ * Opens the dialog of `controller` with `payload`. Placed inside another
+ * dialog, it stacks the new one on top, so closing it goes back to the first.
+ */
+function ResponsiveDialogTrigger<Payload>({
+  children,
+  ...options
+}: {
+  className: string;
+  children?: ReactNode;
+  controller: ResponsiveDialogController<Payload>;
+  payload?: Payload;
+}) {
+  const Trigger = useIsMobile() ? DrawerTrigger : DialogTrigger;
+
+  return <Trigger {...options}>{children}</Trigger>;
+}
+
 /** A drawer's controller, which a dialog takes too: the one the dialog is created with keeps working across sizes. */
 const useResponsiveDialogController = useDrawerController;
 
@@ -135,6 +193,7 @@ export {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
+  ResponsiveDialogTrigger,
   useResponsiveDialogController,
 };
 

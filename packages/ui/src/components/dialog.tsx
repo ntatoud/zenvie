@@ -11,7 +11,7 @@ import {
 import type { DialogContentState } from "@ui-sdk/react/dialog";
 import { cn } from "cn";
 import { useState } from "react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, PointerEventHandler, ReactNode } from "react";
 
 import { m } from "@zenvie/i18n/messages";
 import { Button } from "@zenvie/ui/button";
@@ -21,6 +21,7 @@ import { DialogCloseButton } from "#/lib/dialog-close-button.tsx";
 function DialogContent<Payload = unknown>({
   className,
   children,
+  onBackdropPointerDown,
   showCloseButton = true,
   ...props
 }: Omit<
@@ -29,14 +30,18 @@ function DialogContent<Payload = unknown>({
 > & {
   className?: string | undefined;
   children?: ReactNode | ((state: DialogContentState<Payload>) => ReactNode);
+  onBackdropPointerDown?: PointerEventHandler<HTMLDivElement> | undefined;
   showCloseButton?: boolean;
 }) {
   return (
     <>
-      <DialogBackdropPrimitive className="fixed inset-0 isolate z-50 bg-black/30 transition-opacity duration-150 ease-out data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-sm" />
+      <DialogBackdropPrimitive
+        className="fixed inset-0 isolate z-50 bg-black/30 transition-opacity duration-150 ease-out data-closed:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-sm"
+        onPointerDown={onBackdropPointerDown}
+      />
       <DialogContentPrimitive<Payload>
         className={cn(
-          "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 fixed top-1/2 left-1/2 z-50 m-0 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-4xl border-0 p-6 text-sm shadow-xl ring-1 transition-[opacity,scale] duration-150 ease-out outline-none data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:opacity-0 motion-safe:data-ending-style:scale-95 motion-safe:data-starting-style:scale-95 sm:max-w-md",
+          "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 fixed top-1/2 left-1/2 z-50 m-0 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-4xl border-0 p-6 text-sm shadow-xl ring-1 transition-[opacity,scale] duration-150 ease-out outline-none data-closed:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:opacity-0 motion-safe:data-ending-style:scale-95 motion-safe:data-starting-style:scale-95 sm:max-w-md",
           className
         )}
         render={({ children: resolved, ...content }) => (

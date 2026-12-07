@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@zenvie/ui/tabs";
 
 import { HistoryList } from "#/modules/wishlists/history-list.tsx";
 import type { WishActions } from "#/modules/wishlists/wish-card.tsx";
+import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
 import { WishesList } from "#/modules/wishlists/wishes-list.tsx";
 
 /**
@@ -16,10 +17,12 @@ import { WishesList } from "#/modules/wishlists/wishes-list.tsx";
  */
 export const WishesSection = ({
   actions,
+  detail,
   wishlist,
   onAdd,
 }: {
   readonly actions: WishActions;
+  readonly detail?: WishDetailState | undefined;
   readonly wishlist: Wishlist;
   readonly onAdd: () => Promise<void>;
 }) => (
@@ -29,7 +32,12 @@ export const WishesSection = ({
       <TabsTab value="history">{m.wishes_tab_history()}</TabsTab>
     </TabsList>
     <TabsPanel className="flex flex-1 flex-col gap-4" value="wishes">
-      <WishesList actions={actions} onAdd={onAdd} wishlist={wishlist} />
+      <WishesList
+        actions={actions}
+        detail={detail}
+        onAdd={onAdd}
+        wishlist={wishlist}
+      />
       <Button
         aria-label={m.wishes_add()}
         className="bottom-above-tab-bar right-safe-5 fixed z-20 size-14 shadow-lg md:hidden [&_svg:not([class*='size-'])]:size-6"

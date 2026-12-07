@@ -1,140 +1,35 @@
-import { RiCloseLine, RiMoreLine, RiPencilLine } from "@remixicon/react";
-import { useId } from "react";
+import { RiArrowRightUpLine, RiCheckLine } from "@remixicon/react";
 import type { ReactNode } from "react";
 
 import type { FriendWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { m } from "@zenvie/i18n/messages";
-import { Badge } from "@zenvie/ui/badge";
-import { Button } from "@zenvie/ui/button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@zenvie/ui/menu";
-import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
+import { AnchorButton } from "@zenvie/ui/anchor-button";
+import { Button, buttonVariants } from "@zenvie/ui/button";
+import {
+  ResponsiveDialogTrigger,
+  useResponsiveDialogController,
+} from "@zenvie/ui/responsive-dialog";
 
 import { useCancelReservation } from "#/modules/friends/friend-wishes.ts";
 import { ReservationDialog } from "#/modules/friends/reservation-dialog.tsx";
 import { UpdatedSinceReserved } from "#/modules/reserved/updated-since-reserved.tsx";
-import { WishCardBody } from "#/modules/wishlists/wish-card-body.tsx";
+import { WishCardLayout } from "#/modules/wishlists/wish-card-body.tsx";
+import {
+  useShownWish,
+  WishDetail,
+  WishDetailActions,
+} from "#/modules/wishlists/wish-detail.tsx";
+import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
+import { linkDomain } from "#/modules/wishlists/wish-display.ts";
 
 type CardWish = Omit<FriendWish, "brand">;
 
-const reservedBy = (reservation: NonNullable<FriendWish["reservation"]>) =>
+type Reservation = NonNullable<FriendWish["reservation"]>;
+
+const reservedBy = (reservation: Reservation) =>
   reservation.isMine
     ? m.friends_wish_reserved_by_you()
     : m.friends_wish_reserved_by({ name: reservation.reserver.displayName });
-
-const CommentTrigger = ({ comment }: { readonly comment: string | null }) => {
-  const commentId = useId();
-
-  return (
-    <MenuTrigger
-      render={
-        <button
-          aria-describedby={comment === null ? undefined : commentId}
-          aria-label={m.friends_wish_reservation_menu()}
-          className="bg-muted hover:bg-muted/70 active:bg-muted/50 focus-visible:ring-ring/50 hit-area relative z-10 mt-2 flex w-full items-start gap-1 rounded-lg px-2 py-1.5 text-left text-xs transition-colors outline-none focus-visible:ring-3"
-          type="button"
-        />
-      }
-    >
-      {comment === null ? (
-        <span className="text-muted-foreground min-w-0 flex-1">
-          {m.friends_wish_reservation_menu()}
-        </span>
-      ) : (
-        <span className="min-w-0 flex-1 break-words" id={commentId}>
-          {comment}
-        </span>
-      )}
-      <RiMoreLine aria-hidden className="text-muted-foreground size-4" />
-    </MenuTrigger>
-  );
-};
-
-const MyReservation = ({
-  comment,
-  ownerName,
-  wish,
-}: {
-  readonly comment: string | null;
-  readonly ownerName: string;
-  readonly wish: CardWish;
-}) => {
-  const edit = useResponsiveDialogController();
-
-  const cancel = useCancelReservation();
-
-  return (
-    <>
-      <Menu>
-        <CommentTrigger comment={comment} />
-        <MenuContent>
-          <MenuItem onSelect={async () => await edit.open()}>
-            <RiPencilLine aria-hidden />
-            {m.friends_wish_edit_comment()}
-          </MenuItem>
-          <MenuItem
-            destructive
-            disabled={cancel.isPending}
-            onSelect={() => {
-              cancel.mutate({ params: { id: wish.id } });
-            }}
-          >
-            <RiCloseLine aria-hidden />
-            {m.friends_wish_cancel()}
-          </MenuItem>
-        </MenuContent>
-      </Menu>
-      <ReservationDialog controller={edit} ownerName={ownerName} wish={wish} />
-    </>
-  );
-};
-
-const ReservationBadge = ({
-  reservation,
-}: {
-  readonly reservation: NonNullable<FriendWish["reservation"]>;
-}) => (
-  <Badge
-    className="not-data-[variant=default]:bg-card pointer-events-none absolute top-2 left-2 max-w-[calc(100%-1rem)] shadow-sm"
-    variant={reservation.isMine ? "default" : "outline"}
-  >
-    <span className="truncate">{reservedBy(reservation)}</span>
-  </Badge>
-);
-
-const ReservationComment = ({
-  ownerName,
-  reservation,
-  wish,
-}: {
-  readonly ownerName: string;
-  readonly reservation: NonNullable<FriendWish["reservation"]>;
-  readonly wish: CardWish;
-}) => {
-  if (reservation.isMine) {
-    return (
-      <>
-        {reservation.updatedSinceReserved && (
-          <span className="mt-2">
-            <UpdatedSinceReserved />
-          </span>
-        )}
-        <MyReservation
-          comment={reservation.comment}
-          ownerName={ownerName}
-          wish={wish}
-        />
-      </>
-    );
-  }
-
-  return (
-    reservation.comment !== null && (
-      <span className="bg-muted text-muted-foreground mt-2 rounded-lg px-2 py-1.5 text-xs break-words">
-        {reservation.comment}
-      </span>
-    )
-  );
-};
 
 const ReserveButton = ({
   ownerName,
@@ -146,14 +41,13 @@ const ReserveButton = ({
   const dialog = useResponsiveDialogController();
 
   return (
-    <div className="relative z-10 px-3 pb-3">
+    <>
       <Button
-        className="w-full"
+        className="shadow-action relative z-10 w-full font-semibold"
         onClick={async () => {
           await dialog.open();
         }}
         size="sm"
-        variant="secondary"
       >
         {m.friends_wish_reserve()}
       </Button>
@@ -162,54 +56,212 @@ const ReserveButton = ({
         ownerName={ownerName}
         wish={wish}
       />
-    </div>
+    </>
+  );
+};
+
+const ReservedPill = ({
+  reservation,
+}: {
+  readonly reservation: Reservation;
+}) => (
+  <span
+    className={`flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-2xl px-3 py-1.5 text-center text-xs leading-tight font-semibold ${reservation.isMine ? "bg-secondary text-secondary-foreground" : "bg-background text-muted-foreground"}`}
+  >
+    {reservation.isMine && (
+      <RiCheckLine aria-hidden className="size-3.5 shrink-0" />
+    )}
+    <span className="break-words">{reservedBy(reservation)}</span>
+  </span>
+);
+
+const CardReservation = ({
+  ownerName,
+  wish,
+}: {
+  readonly ownerName: string;
+  readonly wish: CardWish;
+}) => {
+  const { reservation } = wish;
+
+  if (reservation === null) {
+    return <ReserveButton ownerName={ownerName} wish={wish} />;
+  }
+
+  return (
+    <>
+      {reservation.isMine && reservation.updatedSinceReserved && (
+        <UpdatedSinceReserved />
+      )}
+      <ReservedPill reservation={reservation} />
+    </>
   );
 };
 
 export const FriendWishCard = ({
-  actions,
   byline,
   currency,
+  onOpen,
   ownerName,
   wish,
 }: {
-  readonly actions?: ReactNode;
   readonly byline?: ReactNode;
   readonly currency: string;
+  readonly onOpen?: () => void;
   readonly ownerName: string;
   readonly wish: CardWish;
+}) => (
+  <WishCardLayout
+    byline={byline}
+    currency={currency}
+    footer={<CardReservation ownerName={ownerName} wish={wish} />}
+    onOpen={onOpen}
+    wish={wish}
+  />
+);
+
+const ReservationBox = ({
+  reservation,
+}: {
+  readonly reservation: Reservation;
+}) => (
+  <div
+    className={`flex flex-col gap-2.5 rounded-lg px-4 py-3 ${reservation.isMine ? "bg-secondary text-secondary-foreground" : "bg-muted/60"}`}
+  >
+    <span className="flex items-center gap-1.5 text-sm font-semibold">
+      <RiCheckLine aria-hidden className="size-4 shrink-0" />
+      {reservedBy(reservation)}
+    </span>
+    {reservation.isMine && reservation.updatedSinceReserved && (
+      <UpdatedSinceReserved />
+    )}
+    {reservation.comment !== null && (
+      <div className="bg-background/60 flex flex-col gap-0.5 rounded-md px-3 py-2">
+        {reservation.isMine && (
+          <span className="text-xs opacity-75">
+            {m.friends_wish_your_comment()}
+          </span>
+        )}
+        <p className="text-sm leading-normal break-words whitespace-pre-line">
+          {reservation.comment}
+        </p>
+      </div>
+    )}
+  </div>
+);
+
+const LinkButton = ({
+  primary,
+  url,
+}: {
+  readonly primary: boolean;
+  readonly url: string;
+}) => (
+  <AnchorButton
+    href={url}
+    rel="noopener noreferrer"
+    size="lg"
+    target="_blank"
+    variant={primary ? "default" : "secondary"}
+  >
+    {m.wishes_detail_view_on({ domain: linkDomain(url) })}
+    <RiArrowRightUpLine aria-hidden className="ml-1.5" />
+  </AnchorButton>
+);
+
+/**
+ * The detail of the open Wish of a Friend's Wishlist: its Reservation, and
+ * what I can do with it. Reserving or editing my comment closes it for the
+ * dialog; cancelling keeps it open, now unreserved. `renderMore` adds the actions
+ * of a Secret Wish I added.
+ */
+export const FriendWishDetail = <Wish extends CardWish>({
+  currency,
+  detail,
+  renderMore,
+  noteLabel,
+  ownerName,
+  wishes,
+}: {
+  readonly currency: string;
+  readonly detail: WishDetailState;
+  readonly renderMore?: (wish: Wish) => ReactNode;
+  readonly noteLabel: (wish: Wish) => string;
+  readonly ownerName: string;
+  readonly wishes: readonly Wish[];
 }) => {
-  const titleId = useId();
+  const { open, wish } = useShownWish(wishes, detail);
+  const reservationDialog = useResponsiveDialogController();
+  const cancel = useCancelReservation();
+
+  const close = () => {
+    detail.onOpenChange(null);
+  };
+
+  const reservation = wish?.reservation ?? null;
 
   return (
-    <li>
-      <article
-        aria-labelledby={titleId}
-        className="bg-card has-[a:hover]:border-foreground/20 has-[a:focus-visible]:border-ring has-[a:focus-visible]:ring-ring/30 relative flex h-full flex-col overflow-hidden rounded-2xl border transition duration-150 ease-out has-[a:active]:scale-98 has-[a:focus-visible]:ring-3"
+    <>
+      <WishDetail
+        currency={currency}
+        noteLabel={wish === undefined ? "" : noteLabel(wish)}
+        onClose={close}
+        open={open}
+        wish={wish}
       >
-        <WishCardBody
-          currency={currency}
-          linkable
-          titleId={titleId}
+        {wish !== undefined && (
+          <>
+            {reservation !== null && (
+              <ReservationBox reservation={reservation} />
+            )}
+            <WishDetailActions>
+              {reservation === null && (
+                <ResponsiveDialogTrigger
+                  className={buttonVariants({ size: "lg" })}
+                  controller={reservationDialog}
+                >
+                  {m.friends_wish_reserve()}
+                </ResponsiveDialogTrigger>
+              )}
+              {wish.url !== null && (
+                <LinkButton primary={reservation !== null} url={wish.url} />
+              )}
+              {reservation?.isMine === true && (
+                <>
+                  <ResponsiveDialogTrigger
+                    className={buttonVariants({
+                      size: "lg",
+                      variant: "secondary",
+                    })}
+                    controller={reservationDialog}
+                  >
+                    {m.friends_wish_edit_comment()}
+                  </ResponsiveDialogTrigger>
+                  <Button
+                    className="text-destructive hover:text-destructive"
+                    disabled={cancel.isPending}
+                    onClick={() => {
+                      cancel.mutate({ params: { id: wish.id } });
+                    }}
+                    size="lg"
+                    variant="ghost"
+                  >
+                    {m.friends_wish_cancel()}
+                  </Button>
+                </>
+              )}
+              {renderMore?.(wish)}
+            </WishDetailActions>
+          </>
+        )}
+      </WishDetail>
+      {wish !== undefined && (
+        <ReservationDialog
+          controller={reservationDialog}
+          ownerName={ownerName}
           wish={wish}
-        >
-          {byline}
-          {wish.reservation !== null && (
-            <ReservationComment
-              ownerName={ownerName}
-              reservation={wish.reservation}
-              wish={wish}
-            />
-          )}
-        </WishCardBody>
-        {wish.reservation !== null && (
-          <ReservationBadge reservation={wish.reservation} />
-        )}
-        {actions}
-        {wish.reservation === null && (
-          <ReserveButton ownerName={ownerName} wish={wish} />
-        )}
-      </article>
-    </li>
+        />
+      )}
+    </>
   );
 };

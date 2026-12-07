@@ -19,18 +19,7 @@ import {
   sampleWishlist,
 } from "#/modules/tour/tour-samples.ts";
 import { WishCard } from "#/modules/wishlists/wish-card.tsx";
-import type { WishActions } from "#/modules/wishlists/wish-card.tsx";
 import { WishlistItem } from "#/modules/wishlists/wishlists-list.tsx";
-
-const nothing = async () => {
-  await Promise.resolve();
-};
-
-const NO_ACTIONS: WishActions = {
-  archive: nothing,
-  edit: nothing,
-  remove: nothing,
-};
 
 const Stage = ({
   children,
@@ -71,12 +60,7 @@ const WishlistsScene = () => (
     </ListCard>
     <ul className="motion-safe:animate-pop-in grid grid-cols-3 gap-2 *:odd:-rotate-2 *:even:translate-y-2 *:even:rotate-2">
       {sampleOwnedWishes().map((wish) => (
-        <WishCard
-          actions={NO_ACTIONS}
-          currency={SAMPLE_CURRENCY}
-          key={wish.id}
-          wish={wish}
-        />
+        <WishCard currency={SAMPLE_CURRENCY} key={wish.id} wish={wish} />
       ))}
     </ul>
   </Stage>
@@ -106,11 +90,7 @@ const ReservationsScene = () => (
       </figure>
       <figure className="flex translate-y-3 rotate-2 flex-col gap-2">
         <ul className="flex-1">
-          <WishCard
-            actions={NO_ACTIONS}
-            currency={SAMPLE_CURRENCY}
-            wish={sampleOwnedBoots()}
-          />
+          <WishCard currency={SAMPLE_CURRENCY} wish={sampleOwnedBoots()} />
         </ul>
         <Caption>{m.tour_sample_you_see()}</Caption>
       </figure>

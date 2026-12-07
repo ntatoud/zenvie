@@ -10,9 +10,12 @@ import { api } from "#/lib/api.ts";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { RefreshFailedAlert } from "#/modules/app/refresh-failed-alert.tsx";
 import { RetryAlert } from "#/modules/app/retry-alert.tsx";
-import { WishCard } from "#/modules/wishlists/wish-card.tsx";
+import { wishGridClassName } from "#/modules/wishlists/wish-card-body.tsx";
+import { OwnedWishDetail, WishCard } from "#/modules/wishlists/wish-card.tsx";
 import type { WishActions } from "#/modules/wishlists/wish-card.tsx";
 import { WishCardsSkeleton } from "#/modules/wishlists/wish-cards-skeleton.tsx";
+import { useWishDetail } from "#/modules/wishlists/wish-detail.tsx";
+import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
 
 const WishesPending = () => (
   <>
@@ -37,13 +40,17 @@ const NoWishes = ({ onAdd }: { readonly onAdd: () => Promise<void> }) => (
 
 export const WishesList = ({
   actions,
+  detail: pageDetail,
   wishlist,
   onAdd,
 }: {
   readonly actions: WishActions;
+  readonly detail?: WishDetailState | undefined;
   readonly wishlist: Wishlist;
   readonly onAdd: () => Promise<void>;
 }) => {
+  const detail = useWishDetail(pageDetail);
+
   const wishes = useQuery(
     api.wishlists.wishes.queryOptions({
       input: { params: { id: wishlist.id } },
@@ -78,16 +85,24 @@ export const WishesList = ({
           error={refreshError}
           message={m.wishes_refresh_failed()}
         />
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul className={wishGridClassName}>
           {data.map((wish) => (
             <WishCard
-              actions={actions}
               currency={wishlist.currency}
               key={wish.id}
+              onOpen={() => {
+                detail.onOpenChange(wish.id);
+              }}
               wish={wish}
             />
           ))}
         </ul>
+        <OwnedWishDetail
+          actions={actions}
+          currency={wishlist.currency}
+          detail={detail}
+          wishes={data}
+        />
       </>
     ),
   });

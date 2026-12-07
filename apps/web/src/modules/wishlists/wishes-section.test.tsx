@@ -68,8 +68,10 @@ const archivedBook: ArchivedWishJson = {
 const serve = (
   wishes: readonly WishJson[],
   history: readonly ArchivedWishJson[] = []
-) =>
-  stubApi(({ method, path }) => {
+) => {
+  let held = wishes;
+
+  return stubApi(({ method, path }) => {
     if (path.endsWith("/archive")) {
       return { body: method === "POST" ? archivedBike : bike, status: 200 };
     }
@@ -78,16 +80,28 @@ const serve = (
       return { body: history, status: 200 };
     }
 
+    if (method === "DELETE") {
+      held = held.filter(({ id }) => !path.endsWith(id));
+
+      return { status: 204 };
+    }
+
     return method === "POST"
       ? {
           body: { ...bike, id: "0196f0c4-0000-7000-8000-000000000b03" },
           status: 201,
         }
-      : { body: wishes, status: 200 };
+      : { body: held, status: 200 };
   });
+};
 
 const renderSection = async () =>
   await renderRoutes({ "/": () => <OwnedWishlist wishlist={wishlist} /> });
+
+// WARNING: a press during a popup's exit animation lands on what fades out.
+const allClosed = async () => {
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+};
 
 describe("the Wishes of My Wishlist, listed", () => {
   it("invites the Owner to add a first Wish when there is none", async () => {
@@ -107,7 +121,7 @@ describe("the Wishes of My Wishlist, listed", () => {
 
     await renderSection();
 
-    const card = page.getByRole("button", { name: "A bike" });
+    const card = page.getByRole("article", { name: "A bike" });
     await expect
       .element(card)
       .toHaveTextContent("A bikeThe blue one€249.99example.com");
@@ -116,51 +130,75 @@ describe("the Wishes of My Wishlist, listed", () => {
     );
     expect(
       page
-        .getByRole("button", { name: "A book" })
+        .getByRole("article", { name: "A book" })
         .element()
         .querySelector("img")
     ).toBeNull();
     expect(
       page
-        .getByRole("button", { name: /^A b/u })
+        .getByRole("article", { name: /^A b/u })
         .elements()
         .map((element) => element.textContent.slice(0, 6))
     ).toStrictEqual(["A bike", "A book"]);
+  });
+
+  it("shows a long title and note in full in the Wish's detail", async () => {
+    const title = "A bike with a basket, a bell and a child seat "
+      .repeat(4)
+      .trim();
+
+    const note = "Blue, or green if there is no blue left in the shop. "
+      .repeat(4)
+      .trim();
+
+    serve([{ ...bike, note, title }]);
+
+    await renderSection();
+    await page.getByRole("button", { name: title }).click();
+
+    const detail = page.getByRole("dialog", { name: title });
+
+    await expect.element(detail.getByText(note)).toBeVisible();
   });
 
   it("shows no image when its link does not load", async () => {
     serve([{ ...bike, imageUrl: "https://image.invalid/bike.jpg" }]);
 
     await renderSection();
-    const card = page.getByRole("button", { name: "A bike" });
+    const card = page.getByRole("article", { name: "A bike" });
     await expect.element(card).toBeVisible();
 
     await expect.poll(() => card.element().querySelector("img")).toBeNull();
   });
 });
 
-describe("a Wish card, its actions", () => {
-  it("opens the actions of a Wish when its card is tapped", async () => {
+const detailAction = (name: string) =>
+  page.getByRole("dialog").getByRole("button", { exact: true, name });
+
+describe("a Wish card, its detail", () => {
+  it("opens the detail of a Wish, with its actions, when its card is tapped", async () => {
     serve([bike]);
 
     await renderSection();
     await page.getByRole("button", { name: "A bike" }).click();
 
-    await expect
-      .element(page.getByRole("menuitem", { name: "Edit" }))
-      .toBeVisible();
-    await expect
-      .element(page.getByRole("menuitem", { name: "Delete" }))
-      .toBeVisible();
+    const detail = page.getByRole("dialog", { name: "A bike" });
+    await expect.element(detail.getByText("The blue one")).toBeVisible();
+    await expect.element(detailAction("Edit")).toBeVisible();
+    await expect.element(detailAction("Archive")).toBeVisible();
+    await expect.element(detailAction("Delete")).toBeVisible();
   });
 
-  it("opens the link of a Wish in a new tab from its actions", async () => {
+  it("opens the link of a Wish in a new tab from its detail", async () => {
     serve([bike]);
 
     await renderSection();
     await page.getByRole("button", { name: "A bike" }).click();
 
-    const open = page.getByRole("menuitem", { name: "Open link" });
+    const open = page
+      .getByRole("dialog", { name: "A bike" })
+      .getByRole("link", { name: "example.com" });
+
     await expect.element(open).toHaveAttribute("href", bike.url);
     await expect.element(open).toHaveAttribute("target", "_blank");
     await expect.element(open).toHaveAttribute("rel", "noopener noreferrer");
@@ -172,11 +210,9 @@ describe("a Wish card, its actions", () => {
     await renderSection();
     await page.getByRole("button", { name: "A book" }).click();
 
+    await expect.element(detailAction("Edit")).toBeVisible();
     await expect
-      .element(page.getByRole("menuitem", { name: "Edit" }))
-      .toBeVisible();
-    await expect
-      .element(page.getByRole("menuitem", { name: "Open link" }))
+      .element(page.getByRole("dialog").getByRole("link"))
       .not.toBeInTheDocument();
   });
 });
@@ -187,7 +223,7 @@ describe("a Wish, edited and deleted", () => {
 
     await renderSection();
     await page.getByRole("button", { name: "A bike" }).click();
-    await page.getByRole("menuitem", { name: "Edit" }).click();
+    await detailAction("Edit").click();
 
     const price = page.getByRole("textbox", {
       name: "Price in EUR (optional)",
@@ -212,33 +248,32 @@ describe("a Wish, edited and deleted", () => {
       });
   });
 
-  it("asks before deleting a Wish", async () => {
+  it("asks before deleting a Wish, then closes its detail", async () => {
     const sent = serve([bike]);
 
     await renderSection();
     await page.getByRole("button", { name: "A bike" }).click();
-    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await detailAction("Delete").click();
 
     await expect
       .element(page.getByRole("alertdialog", { name: "Delete A bike?" }))
       .toBeVisible();
     expect(sent.some(({ method }) => method === "DELETE")).toBeFalsy();
 
-    await page.getByRole("button", { name: "Delete" }).click();
+    await page
+      .getByRole("alertdialog", { name: "Delete A bike?" })
+      .getByRole("button", { name: "Delete" })
+      .click();
 
     await expect
       .poll(() => sent.find(({ method }) => method === "DELETE")?.path)
       .toBe(`/api/wishes/${bike.id}`);
+    await allClosed();
   });
 });
 
-const allClosed = async () => {
-  await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
-  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-};
-
 describe("a Wish's dialogs, shared by every card", () => {
-  it("opens for the Wish of the card they came from, and give the focus back to that card", async () => {
+  it("opens on top of the detail of the Wish they came from, and give the focus back to it", async () => {
     serve([bike, book]);
 
     await renderSection();
@@ -246,30 +281,32 @@ describe("a Wish's dialogs, shared by every card", () => {
     const bookCard = page.getByRole("button", { name: "A book" });
 
     await bookCard.click();
-    await page.getByRole("menuitem", { name: "Edit" }).click();
+    await detailAction("Edit").click();
     await expect
       .element(page.getByRole("textbox", { name: "Title" }))
       .toHaveValue("A book");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(detailAction("Edit")).toHaveFocus();
     await userEvent.keyboard("{Escape}");
     await expect.element(bookCard).toHaveFocus();
     await allClosed();
 
     await bikeCard.click();
-    await page.getByRole("menuitem", { name: "Edit" }).click();
+    await detailAction("Edit").click();
     await expect
       .element(page.getByRole("textbox", { name: "Title" }))
       .toHaveValue("A bike");
     await userEvent.keyboard("{Escape}");
-    await expect.element(bikeCard).toHaveFocus();
-    await allClosed();
+    await expect
+      .element(page.getByRole("dialog", { name: "A bike" }))
+      .toBeVisible();
 
-    await bookCard.click();
-    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await detailAction("Delete").click();
     await page
-      .getByRole("alertdialog", { name: "Delete A book?" })
+      .getByRole("alertdialog", { name: "Delete A bike?" })
       .getByRole("button", { name: "Cancel" })
       .click();
-    await expect.element(bookCard).toHaveFocus();
+    await expect.element(detailAction("Delete")).toHaveFocus();
   });
 });
 
@@ -420,7 +457,7 @@ describe("a Wish, restored and archived", () => {
 
     await renderSection();
     await page.getByRole("button", { name: "A bike" }).click();
-    await page.getByRole("menuitem", { name: "Archive" }).click();
+    await detailAction("Archive").click();
 
     const dialog = page.getByRole("dialog", { name: "Archive A bike" });
     await expect.element(dialog).toBeVisible();

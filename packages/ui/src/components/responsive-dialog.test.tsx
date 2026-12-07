@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
@@ -10,6 +11,7 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
+  ResponsiveDialogTrigger,
   useResponsiveDialogController,
 } from "@zenvie/ui/responsive-dialog";
 
@@ -174,6 +176,65 @@ describe("the ResponsiveDialog, opened with a payload", () => {
       await expect
         .element(page.getByRole("dialog", { name: "Rename Birthday" }))
         .toBeVisible();
+    }
+  );
+});
+
+function Stacked() {
+  const [open, setOpen] = useState(false);
+  const child = useResponsiveDialogController();
+
+  return (
+    <>
+      <Button
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        Details
+      </Button>
+      <ResponsiveDialog onOpenChange={setOpen} open={open}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Details</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogTrigger className="" controller={child}>
+            Edit
+          </ResponsiveDialogTrigger>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+      <ResponsiveDialog controller={child}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Edit</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    </>
+  );
+}
+
+describe("the ResponsiveDialog, stacked on another", () => {
+  it.each([
+    ["a laptop", 1280],
+    ["a phone", 390],
+  ])(
+    "on %s, closes both on two quick presses outside, the second during the first one's exit",
+    async (_, width) => {
+      expect.hasAssertions();
+
+      await page.viewport(width, 800);
+      await render(<Stacked />);
+      await page.getByRole("button", { name: "Details" }).click();
+      await page.getByRole("button", { name: "Edit" }).click();
+      await expect
+        .element(page.getByRole("dialog", { name: "Edit" }))
+        .toBeVisible();
+
+      await userEvent.click(document.body, { position: { x: 10, y: 10 } });
+      await userEvent.click(document.body, { position: { x: 10, y: 10 } });
+
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
     }
   );
 });

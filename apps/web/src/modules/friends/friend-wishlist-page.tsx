@@ -8,11 +8,14 @@ import {
   friendWishlistQuery,
 } from "#/modules/friends/friend-wishes.ts";
 import { FriendWishlist } from "#/modules/friends/friend-wishlist.tsx";
+import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
 
 export const FriendWishlistPage = ({
+  detail,
   handle,
   wishlistId,
 }: {
+  readonly detail: WishDetailState;
   readonly handle: string;
   readonly wishlistId: string;
 }) => {
@@ -27,7 +30,7 @@ export const FriendWishlistPage = ({
 
   return (
     <div className="flex flex-1 flex-col">
-      <FriendWishlist handle={handle} wishlistId={wishlistId} />
+      <FriendWishlist detail={detail} handle={handle} wishlistId={wishlistId} />
     </div>
   );
 };

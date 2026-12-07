@@ -8,6 +8,7 @@ import { DeadEnd } from "#/modules/app/dead-end.tsx";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import { OwnedWishlist } from "#/modules/wishlists/owned-wishlist.tsx";
+import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
 import { wishlistByIdQueryOptions } from "#/modules/wishlists/wishlist-by-id-query.ts";
 
 const MESSAGES = {
@@ -25,7 +26,13 @@ const WishlistNotFound = () => (
   />
 );
 
-export const WishlistById = ({ id }: { readonly id: string }) => (
+export const WishlistById = ({
+  detail,
+  id,
+}: {
+  readonly detail?: WishDetailState | undefined;
+  readonly id: string;
+}) => (
   <QueryStates
     className="flex flex-1 flex-col gap-6"
     messages={MESSAGES}
@@ -38,6 +45,7 @@ export const WishlistById = ({ id }: { readonly id: string }) => (
       ) : (
         <OwnedWishlist
           back={<BackButton label={m.wishlists_back()} to="/" />}
+          detail={detail}
           wishlist={wishlist}
         />
       )

@@ -13,7 +13,12 @@ import type {
 } from "@ui-sdk/react/drawer";
 import { cn } from "cn";
 import { useState } from "react";
-import type { ComponentProps, FocusEvent, ReactNode } from "react";
+import type {
+  ComponentProps,
+  FocusEvent,
+  PointerEventHandler,
+  ReactNode,
+} from "react";
 
 const revealMargin = 16;
 
@@ -48,6 +53,7 @@ function revealLabel(event: FocusEvent<HTMLDivElement>) {
 function DrawerContent<Payload = unknown>({
   className,
   children,
+  onBackdropPointerDown,
   size = "default",
   ...props
 }: Omit<
@@ -56,15 +62,19 @@ function DrawerContent<Payload = unknown>({
 > & {
   className?: string | undefined;
   children?: ReactNode | ((state: DrawerContentState<Payload>) => ReactNode);
+  onBackdropPointerDown?: PointerEventHandler<HTMLDivElement> | undefined;
   size?: "default" | "tall" | undefined;
 }) {
   // WARNING: on touch ui-sdk places the content in a viewport 120px taller than the screen, so a margin there moves nothing and 100% reaches under the bottom edge.
   return (
     <>
-      <DrawerBackdropPrimitive className="fixed inset-0 size-full bg-black/30 supports-backdrop-filter:backdrop-blur-sm" />
+      <DrawerBackdropPrimitive
+        className="fixed inset-0 size-full bg-black/30 data-closed:pointer-events-none supports-backdrop-filter:backdrop-blur-sm"
+        onPointerDown={onBackdropPointerDown}
+      />
       <DrawerContentPrimitive<Payload>
         className={cn(
-          "flex w-full flex-col px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] outline-none in-data-keyboard:max-h-[calc(var(--visual-viewport-height)-0.75rem)] in-data-keyboard:pb-3",
+          "flex w-full origin-top [scale:calc(1-var(--drawer-stack,0)*0.05)] flex-col px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] outline-none in-data-keyboard:max-h-[calc(var(--visual-viewport-height)-0.75rem)] in-data-keyboard:pb-3 data-closed:pointer-events-none",
           size === "tall"
             ? "max-h-[calc(var(--visual-viewport-height,100dvh)-4rem)]"
             : "max-h-[calc(var(--visual-viewport-height,100dvh)-6rem)]"

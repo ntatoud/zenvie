@@ -1,118 +1,84 @@
-import {
-  RiArchiveLine,
-  RiDeleteBinLine,
-  RiExternalLinkLine,
-  RiPencilLine,
-} from "@remixicon/react";
-import { useId } from "react";
-
 import type { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { m } from "@zenvie/i18n/messages";
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@zenvie/ui/menu";
+import { Button, buttonVariants } from "@zenvie/ui/button";
+import { ResponsiveDialogTrigger } from "@zenvie/ui/responsive-dialog";
+import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
-import { WishCardBody } from "#/modules/wishlists/wish-card-body.tsx";
+import { WishCardLayout } from "#/modules/wishlists/wish-card-body.tsx";
+import {
+  useShownWish,
+  WishDetail,
+  WishDetailActions,
+} from "#/modules/wishlists/wish-detail.tsx";
+import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
 
 export interface WishActions {
-  readonly archive: (wish: OwnedWish) => Promise<void>;
-  readonly edit: (wish: OwnedWish) => Promise<void>;
+  readonly archive: ResponsiveDialogController<OwnedWish>;
+  readonly edit: ResponsiveDialogController<OwnedWish | null>;
   readonly remove: (wish: OwnedWish) => Promise<void>;
 }
 
-const WishCardTrigger = ({
+/** A Wish of My Wishlist as a card: tapping it opens its detail. */
+export const WishCard = ({
   currency,
+  onOpen,
   wish,
 }: {
   readonly currency: string;
+  readonly onOpen?: () => void;
   readonly wish: OwnedWish;
-}) => {
-  const titleId = useId();
+}) => <WishCardLayout currency={currency} onOpen={onOpen} wish={wish} />;
 
-  return (
-    <MenuTrigger
-      render={
-        <button
-          aria-labelledby={titleId}
-          className="bg-card hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-ring/30 flex h-full w-full flex-col overflow-hidden rounded-2xl border text-left transition duration-150 ease-out outline-none focus-visible:ring-3 active:scale-98"
-          type="button"
-        />
-      }
-    >
-      <WishCardBody
-        currency={currency}
-        linkable={false}
-        titleId={titleId}
-        wish={wish}
-      />
-    </MenuTrigger>
-  );
-};
-
-const OpenLinkItem = ({ url }: { readonly url: string }) => (
-  <>
-    <MenuItem
-      render={
-        <a
-          aria-label={m.wishes_open_link()}
-          href={url}
-          rel="noopener noreferrer"
-          target="_blank"
-        />
-      }
-    >
-      <RiExternalLinkLine aria-hidden />
-      {m.wishes_open_link()}
-    </MenuItem>
-    <MenuSeparator />
-  </>
-);
-
-export const WishCard = ({
+export const OwnedWishDetail = ({
   actions,
   currency,
-  wish,
+  detail,
+  wishes,
 }: {
   readonly actions: WishActions;
   readonly currency: string;
-  readonly wish: OwnedWish;
-}) => (
-  <li>
-    <Menu>
-      <WishCardTrigger currency={currency} wish={wish} />
-      <MenuContent>
-        {wish.url !== null && <OpenLinkItem url={wish.url} />}
-        <MenuItem
-          onSelect={async () => {
-            await actions.edit(wish);
-          }}
-        >
-          <RiPencilLine aria-hidden />
-          {m.wishes_edit()}
-        </MenuItem>
-        <MenuItem
-          onSelect={async () => {
-            await actions.archive(wish);
-          }}
-        >
-          <RiArchiveLine aria-hidden />
-          {m.wishes_archive()}
-        </MenuItem>
-        <MenuSeparator />
-        <MenuItem
-          destructive
-          onSelect={async () => {
-            await actions.remove(wish);
-          }}
-        >
-          <RiDeleteBinLine aria-hidden />
-          {m.wishes_delete()}
-        </MenuItem>
-      </MenuContent>
-    </Menu>
-  </li>
-);
+  readonly detail: WishDetailState;
+  readonly wishes: readonly OwnedWish[];
+}) => {
+  const { open, wish } = useShownWish(wishes, detail);
+
+  return (
+    <WishDetail
+      currency={currency}
+      noteLabel={m.wishes_detail_note()}
+      onClose={() => {
+        detail.onOpenChange(null);
+      }}
+      open={open}
+      wish={wish}
+    >
+      {wish !== undefined && (
+        <WishDetailActions>
+          <ResponsiveDialogTrigger
+            className={buttonVariants({ size: "lg" })}
+            controller={actions.edit}
+            payload={wish}
+          >
+            {m.wishes_edit()}
+          </ResponsiveDialogTrigger>
+          <ResponsiveDialogTrigger
+            className={buttonVariants({ size: "lg", variant: "secondary" })}
+            controller={actions.archive}
+            payload={wish}
+          >
+            {m.wishes_archive()}
+          </ResponsiveDialogTrigger>
+          <Button
+            onClick={async () => {
+              await actions.remove(wish);
+            }}
+            size="lg"
+            variant="destructive"
+          >
+            {m.wishes_delete()}
+          </Button>
+        </WishDetailActions>
+      )}
+    </WishDetail>
+  );
+};
