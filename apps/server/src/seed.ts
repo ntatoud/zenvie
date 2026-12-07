@@ -5,6 +5,7 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 import { seedDevUsers } from "#/modules/auth/index.ts";
 import { db } from "#/modules/database/index.ts";
 import { seedReleaseFlags } from "#/modules/feature-flags/index.ts";
+import { PlaceholderFiles } from "#/modules/files/index.ts";
 import { seedProfilePictures } from "#/modules/profile-pictures/index.ts";
 import { CIRCLES, FRIENDSHIPS, NOTIFICATIONS, WISHLISTS } from "#/seed-data.ts";
 import type {
@@ -301,4 +302,4 @@ export const seed = Effect.gen(function* seed() {
   for (const wishlist of WISHLISTS) {
     yield* seedWishlist({ circleIdOf, idOf }, wishlist);
   }
-}).pipe(Effect.orDie);
+}).pipe(Effect.orDie, Effect.provide(PlaceholderFiles));

@@ -44,7 +44,7 @@ export const TabBar = ({ user }: { readonly user: typeof User.Type }) => {
             mark: (
               <UserMark
                 className="group-aria-[current=page]:ring-primary-foreground size-7 transition-shadow duration-200 group-aria-[current=page]:ring-2"
-                pictureHash={user.pictureHash}
+                pictureUrl={user.pictureUrl}
                 userId={user.id}
               />
             ),

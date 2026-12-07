@@ -3,14 +3,14 @@ import { openAsBlob } from "node:fs";
 import { PgliteClient } from "@effect/sql-pglite";
 import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { HttpRouter } from "effect/http";
-import type { SqlClient } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { afterAll, beforeAll, inject } from "vite-plus/test";
 
 import { DEV_USER_PASSWORD } from "@zenvie/contracts/auth/dev-sign-in";
 import { Circle } from "@zenvie/contracts/circles/circle";
 import { InviteLink } from "@zenvie/contracts/friends/friend";
 import { HTTP_CREATED } from "@zenvie/contracts/http-status";
-import { ProfilePictureHash } from "@zenvie/contracts/profile-pictures/profile-picture";
+import { ProfilePictureUrl } from "@zenvie/contracts/profile-pictures/profile-picture";
 import {
   FriendWishlistList,
   OpenedFriendWishlist,
@@ -22,6 +22,8 @@ import { AppLayer } from "#/app.ts";
 import { nameTransforms } from "#/modules/database/index.ts";
 import { EmailNotSent, Emails } from "#/modules/emails/index.ts";
 import type { Email } from "#/modules/emails/index.ts";
+import { FileNotDeleted, FileStore } from "#/modules/files/index.ts";
+import type { StoredFile } from "#/modules/files/index.ts";
 import type { Templates } from "#/test/templates.ts";
 import { lazyWebHandler } from "#/web-handler.ts";
 
@@ -72,6 +74,64 @@ export const recordedEmails = () => {
 
 const TestEmails = recordedEmails().layer;
 
+export const FILES_URL = "https://files.zenvie.test";
+
+interface Deletion {
+  readonly key: string;
+  readonly referenced: boolean;
+}
+
+/**
+ * A `FileStore` that stores nothing, as the placeholder, and records each
+ * object it is given in `stored` and each delete in `deleted`; `held` is the
+ * keys a real store would still hold. Its URLs are `FILES_URL` and the key. With `failDeletes`, every delete fails.
+ */
+export const recordedFiles = ({ failDeletes = false } = {}) => {
+  const stored: (StoredFile & { readonly key: string })[] = [];
+  const deleted: Deletion[] = [];
+  const held = new Set<string>();
+
+  const layer = Layer.effect(
+    FileStore,
+    Effect.gen(function* recordingFileStore() {
+      const sql = yield* SqlClient.SqlClient;
+
+      return {
+        put: (key: string, file: StoredFile) =>
+          Effect.sync(() => {
+            stored.push({ ...file, key });
+            held.add(key);
+          }),
+        remove: (key: string) =>
+          Effect.gen(function* remove() {
+            const [row] = yield* sql<{ readonly referenced: boolean }>`
+              SELECT EXISTS (
+                SELECT 1 FROM users
+                WHERE 'profile/' || id || '/' || picture_hash || '.webp' = ${key}
+              ) AS referenced`.pipe(Effect.orDie);
+
+            deleted.push({ key, referenced: row?.referenced ?? false });
+
+            if (!failDeletes) {
+              held.delete(key);
+            }
+
+            return yield* failDeletes
+              ? Effect.fail(
+                  new FileNotDeleted({ cause: new Error("R2 is down"), key })
+                )
+              : Effect.void;
+          }),
+        urlOf: (key: string) => `${FILES_URL}/${key}`,
+      };
+    })
+  );
+
+  return { deleted, held, layer, stored };
+};
+
+const TestFiles = recordedFiles().layer;
+
 export const FailingEmails = Layer.succeed(Emails, {
   send: () =>
     Effect.fail(new EmailNotSent({ cause: new Error("SMTP is down") })),
@@ -87,12 +147,14 @@ export const testApp = <E = never>(
   {
     emails = TestEmails,
     env = TestEnv,
+    files = TestFiles,
     layers = [],
     memoMap,
     routes = AppLayer,
   }: {
     readonly emails?: typeof TestEmails;
     readonly env?: typeof TestEnv;
+    readonly files?: typeof TestFiles;
     readonly layers?: readonly Layer.Layer<never>[];
     readonly memoMap?: Layer.MemoMap;
     readonly routes?: typeof AppLayer;
@@ -100,7 +162,10 @@ export const testApp = <E = never>(
 ) => {
   const { handler, dispose } = lazyWebHandler(() =>
     HttpRouter.toWebHandler(
-      routes.pipe(Layer.provide([database, env, emails, ...layers])),
+      routes.pipe(
+        Layer.provide(files),
+        Layer.provide([database, env, emails, ...layers])
+      ),
       { disableLogger: true, memoMap }
     )
   );
@@ -276,7 +341,7 @@ export const PROFILE_PICTURE = Uint8Array.from(
   )
 );
 
-const decodePictureHash = Schema.decodeUnknownSync(ProfilePictureHash);
+const decodePictureUrl = Schema.decodeUnknownSync(ProfilePictureUrl);
 
 export const profilePictureRequest = (
   cookie: string | undefined,
@@ -296,7 +361,7 @@ export const profilePictureRequest = (
   });
 };
 
-/** Gives `user` a Profile picture, `PROFILE_PICTURE` by default: its hash. */
+/** Gives `user` a Profile picture, `PROFILE_PICTURE` by default: its URL. */
 export const setProfilePicture = async (
   handler: Handler,
   user: Pick<TestUser, "cookie">,
@@ -308,7 +373,7 @@ export const setProfilePicture = async (
     HTTP_OK
   );
 
-  return decodePictureHash(await response.json()).pictureHash;
+  return decodePictureUrl(await response.json()).pictureUrl;
 };
 
 export const feedbackBody = (overrides: ApiBody = {}) =>

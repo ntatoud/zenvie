@@ -16,34 +16,34 @@ import type { TestUser } from "#/test/harness.ts";
 
 const handler = testApp();
 
-const listedPictureHash = async (viewer: TestUser, friend: TestUser) => {
+const listedPictureUrl = async (viewer: TestUser, friend: TestUser) => {
   const friends = await bodyOf(
     Schema.Array(Friend),
     callAs(handler, viewer, "GET", "/friends")
   );
 
-  return friends.find(({ id }) => id === friend.id)?.pictureHash;
+  return friends.find(({ id }) => id === friend.id)?.pictureUrl;
 };
 
-const friendPictureHash = async (viewer: TestUser, friend: TestUser) => {
+const friendPictureUrl = async (viewer: TestUser, friend: TestUser) => {
   const read = await bodyOf(
     Friend,
     callAs(handler, viewer, "GET", `/friends/${friend.handle}`)
   );
 
-  return read.pictureHash;
+  return read.pictureUrl;
 };
 
-const ownerPictureHash = async (viewer: TestUser, friend: TestUser) => {
+const ownerPictureUrl = async (viewer: TestUser, friend: TestUser) => {
   const { owner } = await bodyOf(
     FriendWishlistList,
     callAs(handler, viewer, "GET", `/friends/${friend.handle}/wishlists`)
   );
 
-  return owner.pictureHash;
+  return owner.pictureUrl;
 };
 
-const inviterPictureHash = async (inviter: TestUser) => {
+const inviterPictureUrl = async (inviter: TestUser) => {
   const { token } = await bodyOf(
     InviteLink,
     callAs(handler, inviter, "GET", "/friends/invite-link")
@@ -54,38 +54,38 @@ const inviterPictureHash = async (inviter: TestUser) => {
     callAs(handler, undefined, "GET", `/invites/${token}`)
   );
 
-  return invite.inviter.pictureHash;
+  return invite.inviter.pictureUrl;
 };
 
 let pia: TestUser;
 let noah: TestUser;
-let piaHash: string;
+let piaUrl: string;
 
 describe("Profile pictures of Friends and inviters", () => {
   beforeAll(async () => {
     pia = await signUpUser(handler, "pia", "Pia");
     noah = await signUpUser(handler, "noah", "Noah");
-    piaHash = await setProfilePicture(handler, pia);
+    piaUrl = await setProfilePicture(handler, pia);
     await befriendUsers(handler, pia, noah);
   });
 
-  it("lists each Friend with their picture's hash, null for none", async () => {
-    await expect(listedPictureHash(noah, pia)).resolves.toBe(piaHash);
-    await expect(listedPictureHash(pia, noah)).resolves.toBeNull();
+  it("lists each Friend with their picture's URL, null for none", async () => {
+    await expect(listedPictureUrl(noah, pia)).resolves.toBe(piaUrl);
+    await expect(listedPictureUrl(pia, noah)).resolves.toBeNull();
   });
 
-  it("answers one Friend with their picture's hash, null for none", async () => {
-    await expect(friendPictureHash(noah, pia)).resolves.toBe(piaHash);
-    await expect(friendPictureHash(pia, noah)).resolves.toBeNull();
+  it("answers one Friend with their picture's URL, null for none", async () => {
+    await expect(friendPictureUrl(noah, pia)).resolves.toBe(piaUrl);
+    await expect(friendPictureUrl(pia, noah)).resolves.toBeNull();
   });
 
-  it("answers a Friend's Wishlists with their picture's hash, null for none", async () => {
-    await expect(ownerPictureHash(noah, pia)).resolves.toBe(piaHash);
-    await expect(ownerPictureHash(pia, noah)).resolves.toBeNull();
+  it("answers a Friend's Wishlists with their picture's URL, null for none", async () => {
+    await expect(ownerPictureUrl(noah, pia)).resolves.toBe(piaUrl);
+    await expect(ownerPictureUrl(pia, noah)).resolves.toBeNull();
   });
 
-  it("answers the inviter's picture hash to a visitor with no Session, null for none", async () => {
-    await expect(inviterPictureHash(pia)).resolves.toBe(piaHash);
-    await expect(inviterPictureHash(noah)).resolves.toBeNull();
+  it("answers the inviter's picture URL to a visitor with no Session, null for none", async () => {
+    await expect(inviterPictureUrl(pia)).resolves.toBe(piaUrl);
+    await expect(inviterPictureUrl(noah)).resolves.toBeNull();
   });
 });

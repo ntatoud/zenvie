@@ -102,11 +102,7 @@ export const InvitePage = ({
 }) => (
   <PublicLayout>
     <div className="flex flex-col items-center gap-5 text-center">
-      <UserMark
-        pictureHash={inviter.pictureHash}
-        size="lg"
-        userId={inviter.id}
-      />
+      <UserMark pictureUrl={inviter.pictureUrl} size="lg" userId={inviter.id} />
       <div className="flex flex-col gap-1">
         <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">
           {m.invite_title({ name: inviter.displayName })}

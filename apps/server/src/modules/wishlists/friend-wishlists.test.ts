@@ -153,7 +153,7 @@ describe("/api/friends/:handle/wishlists", () => {
       displayName: "Alice",
       handle: "alice",
       id: alice.id,
-      pictureHash: null,
+      pictureUrl: null,
     });
     expect(listed.map(({ id }) => id)).toStrictEqual([
       wishlists.today,
@@ -190,7 +190,7 @@ describe("/api/friends/:handle/wishlists", () => {
         displayName: "Bob",
         handle: "bob",
         id: bob.id,
-        pictureHash: null,
+        pictureUrl: null,
       },
       wishlists: [],
     });

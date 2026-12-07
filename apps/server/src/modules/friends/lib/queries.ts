@@ -3,13 +3,26 @@ import { SqlSchema } from "effect/sql";
 import { sql } from "kysely";
 import type { RawBuilder } from "kysely";
 
-import { Friend, Inviter } from "@zenvie/contracts/friends/friend";
+import { Friend } from "@zenvie/contracts/friends/friend";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
+import { makePictureUrls } from "#/modules/profile-pictures/index.ts";
 import { makeReservationsBetweenQueries } from "#/modules/reservations/index.ts";
 
 const Token = Schema.Struct({ inviteToken: Schema.String });
+
+const InviterRow = Schema.Struct({
+  displayName: Schema.String,
+  handle: Schema.String,
+  id: Schema.String,
+  pictureHash: Schema.NullOr(Schema.String),
+});
+
+const FriendRow = Schema.Struct({
+  ...InviterRow.fields,
+  friendsSince: Schema.DateTimeUtcFromDate,
+});
 
 const Pair = Schema.Struct({
   firstUserId: Schema.String,
@@ -45,6 +58,7 @@ const friendsQuery = (userId: string) =>
 
 const makeInviteQueries = Effect.gen(function* makeInviteQueries() {
   const execute = yield* executor;
+  const { withPictureUrl } = yield* makePictureUrls;
 
   const setToken = (value: (token: string) => string | RawBuilder<string>) =>
     SqlSchema.findOne({
@@ -68,7 +82,7 @@ const makeInviteQueries = Effect.gen(function* makeInviteQueries() {
 
   const inviterWithToken = SqlSchema.findOneOption({
     Request: Schema.String,
-    Result: Inviter,
+    Result: InviterRow,
     execute: (token) =>
       execute(
         db
@@ -80,7 +94,10 @@ const makeInviteQueries = Effect.gen(function* makeInviteQueries() {
 
   return {
     inviterWithToken: (token: string) =>
-      inviterWithToken(token).pipe(Effect.orDie),
+      inviterWithToken(token).pipe(
+        Effect.map(Option.map(withPictureUrl)),
+        Effect.orDie
+      ),
     keepOrSetToken: (userId: string, token: string) =>
       keepOrSetToken({ token, userId }).pipe(
         Effect.map(({ inviteToken }) => inviteToken),
@@ -96,10 +113,14 @@ const makeInviteQueries = Effect.gen(function* makeInviteQueries() {
 
 const makeFriendReadQueries = Effect.gen(function* makeFriendReadQueries() {
   const execute = yield* executor;
+  const { withPictureUrl } = yield* makePictureUrls;
+
+  const toFriend = (row: typeof FriendRow.Type) =>
+    Friend.make(withPictureUrl(row));
 
   const friendsOf = SqlSchema.findAll({
     Request: Schema.String,
-    Result: Friend,
+    Result: FriendRow,
     execute: (userId) =>
       execute(
         friendsQuery(userId).orderBy("users.displayName").orderBy("users.id")
@@ -108,7 +129,7 @@ const makeFriendReadQueries = Effect.gen(function* makeFriendReadQueries() {
 
   const friendWithHandle = SqlSchema.findOneOption({
     Request: Schema.Struct({ handle: Schema.String, userId: Schema.String }),
-    Result: Friend,
+    Result: FriendRow,
     execute: ({ handle, userId }) =>
       execute(friendsQuery(userId).where("users.handle", "=", handle)),
   });
@@ -130,8 +151,15 @@ const makeFriendReadQueries = Effect.gen(function* makeFriendReadQueries() {
 
   return {
     friendWithHandle: (userId: string, handle: string) =>
-      friendWithHandle({ handle, userId }).pipe(Effect.orDie),
-    friendsOf: (userId: string) => friendsOf(userId).pipe(Effect.orDie),
+      friendWithHandle({ handle, userId }).pipe(
+        Effect.map(Option.map(toFriend)),
+        Effect.orDie
+      ),
+    friendsOf: (userId: string) =>
+      friendsOf(userId).pipe(
+        Effect.map((rows) => rows.map(toFriend)),
+        Effect.orDie
+      ),
     heldFriendship: (pair: typeof Pair.Type) =>
       heldFriendship(pair).pipe(Effect.map(Option.isSome), Effect.orDie),
   };

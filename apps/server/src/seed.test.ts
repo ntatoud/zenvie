@@ -18,7 +18,6 @@ const TABLES = [
   "wishlist_audience_friends",
   "wishes",
   "reservations",
-  "user_pictures",
   "notifications",
 ] as const;
 
@@ -126,9 +125,7 @@ const landmarks = Effect.gen(function* landmarks() {
     SELECT DISTINCT audience FROM wishlists ORDER BY audience`;
 
   const pictures = yield* sql<{ readonly handle: string }>`
-    SELECT u.handle FROM user_pictures p
-    JOIN users u ON u.id = p.user_id AND u.picture_hash IS NOT NULL
-    ORDER BY u.handle`;
+    SELECT handle FROM users WHERE picture_hash IS NOT NULL ORDER BY handle`;
 
   const notified = yield* sql<{ readonly handle: string }>`
     SELECT DISTINCT u.handle FROM notifications n

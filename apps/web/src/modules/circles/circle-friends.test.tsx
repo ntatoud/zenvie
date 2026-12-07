@@ -12,7 +12,7 @@ const friendOf = (displayName: string, handle: string, id: string) => ({
   friendsSince: "2026-11-30T10:00:00.000Z",
   handle,
   id,
-  pictureHash: null,
+  pictureUrl: null,
 });
 
 const alice = friendOf(

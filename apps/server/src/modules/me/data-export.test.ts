@@ -7,7 +7,6 @@ import {
   bodyOf,
   callAs,
   cookiesOf,
-  PROFILE_PICTURE,
   setProfilePicture,
   signInRequest,
   signUpUser,
@@ -83,7 +82,7 @@ describe("exporting one's data", () => {
   });
 
   it("holds the format, its version, and when it was made", () => {
-    expect(body).toMatchObject({ format: "zenvie-data-export", version: 1 });
+    expect(body).toMatchObject({ format: "zenvie-data-export", version: 2 });
 
     const { exportedAt } = decodeExport(body);
     const made = DateTime.toEpochMillis(exportedAt);
@@ -184,25 +183,21 @@ describe("exporting one's data", () => {
 describe("exporting one's data with a Profile picture", () => {
   let response: Response;
   let body: unknown;
+  let pictureUrl: string;
 
   beforeAll(async () => {
     const pia = await signUpUser(handler, "pia");
-    await setProfilePicture(handler, pia);
+    pictureUrl = await setProfilePicture(handler, pia);
     response = await exportData(pia, TEST_PASSWORD);
     body = await response.json();
   });
 
-  it("holds the picture's WebP bytes as base64, with its media type", () => {
+  it("holds the URL the picture loads from, with its media type", () => {
     expect(response.status).toBe(200);
-    expect(body).toMatchObject({
-      profilePicture: {
-        base64: Buffer.from(PROFILE_PICTURE).toString("base64"),
-        mediaType: "image/webp",
-      },
+    expect(decodeExport(body).profilePicture).toStrictEqual({
+      mediaType: "image/webp",
+      url: pictureUrl,
     });
-    expect(decodeExport(body).profilePicture?.base64).toStrictEqual(
-      PROFILE_PICTURE
-    );
   });
 });
 

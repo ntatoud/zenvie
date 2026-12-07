@@ -71,6 +71,6 @@ export const ADA_EXPORT = {
     role: null,
     signedUpAt: "2026-11-01T08:00:00.000Z",
   },
-  version: 1,
+  version: 2,
   wishlists: [],
 };

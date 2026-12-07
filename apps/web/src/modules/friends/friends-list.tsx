@@ -48,7 +48,7 @@ export const Friends = ({
           params={{ handle: friend.handle }}
           to="/friends/$handle"
         >
-          <UserMark pictureHash={friend.pictureHash} userId={friend.id} />
+          <UserMark pictureUrl={friend.pictureUrl} userId={friend.id} />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="flex min-w-0 items-baseline gap-1.5">
               <span className="truncate text-sm font-medium">

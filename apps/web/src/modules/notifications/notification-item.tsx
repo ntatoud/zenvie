@@ -157,19 +157,19 @@ const NotificationMark = ({
   if (notification.kind === "new-friend") {
     const { friend } = notification;
 
-    return <UserMark pictureHash={friend.pictureHash} userId={friend.id} />;
+    return <UserMark pictureUrl={friend.pictureUrl} userId={friend.id} />;
   }
 
   if (notification.kind === "shared-wishlist") {
     const { owner } = notification;
 
-    return <UserMark pictureHash={owner.pictureHash} userId={owner.id} />;
+    return <UserMark pictureUrl={owner.pictureUrl} userId={owner.id} />;
   }
 
   if (notification.kind === "secret-wish-reserved") {
     const { reserver } = notification;
 
-    return <UserMark pictureHash={reserver.pictureHash} userId={reserver.id} />;
+    return <UserMark pictureUrl={reserver.pictureUrl} userId={reserver.id} />;
   }
 
   const Icon = ICONS[notification.kind];

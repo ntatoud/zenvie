@@ -115,7 +115,7 @@ const FriendWishlistsLoaded = ({
       mark={
         <UserMark
           className="size-9"
-          pictureHash={owner.pictureHash}
+          pictureUrl={owner.pictureUrl}
           userId={owner.id}
         />
       }

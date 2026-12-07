@@ -15,7 +15,6 @@ import { FeedbackModule } from "#/modules/feedback/index.ts";
 import { FriendsModule } from "#/modules/friends/index.ts";
 import { MeModule } from "#/modules/me/index.ts";
 import { NotificationsModule } from "#/modules/notifications/index.ts";
-import { ProfilePicturesModule } from "#/modules/profile-pictures/index.ts";
 import { SystemModule } from "#/modules/system/index.ts";
 import { UsersModule } from "#/modules/users/index.ts";
 import { WishlistsModule } from "#/modules/wishlists/index.ts";
@@ -32,7 +31,6 @@ const ApiRoutes = HttpApiBuilder.layer(Api, {
     FriendsModule,
     CirclesModule,
     FeatureFlagsModule,
-    ProfilePicturesModule,
     FeedbackModule,
     NotificationsModule,
   ]),

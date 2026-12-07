@@ -1,10 +1,10 @@
 import { Context, Schema } from "effect";
 
 import { Role } from "#/auth/permissions.ts";
-import { PictureHash } from "#/profile-pictures/profile-picture.ts";
+import { PictureUrl } from "#/profile-pictures/profile-picture.ts";
 
 /**
- * The signed-in User, as the app shows them, with the hash of their Profile
+ * The signed-in User, as the app shows them, with the URL of their Profile
  * picture (`null` for none) and their Role (`null` for none)
  * to derive their Permissions with `permissionsOf`.
  */
@@ -13,7 +13,7 @@ export const User = Schema.Struct({
   email: Schema.String,
   handle: Schema.String,
   id: Schema.String,
-  pictureHash: PictureHash,
+  pictureUrl: PictureUrl,
   role: Schema.NullOr(Role),
 });
 

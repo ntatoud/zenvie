@@ -11,13 +11,13 @@ interface FriendJson {
   readonly friendsSince: string;
   readonly handle: string;
   readonly id: string;
-  readonly pictureHash: string | null;
+  readonly pictureUrl: string | null;
 }
 
 const alice: FriendJson = {
   ...ALICE,
   friendsSince: "2026-11-30T10:00:00.000Z",
-  pictureHash: "0123abcd",
+  pictureUrl: "/pictures/0123abcd.webp",
 };
 
 const bob: FriendJson = {
@@ -25,14 +25,14 @@ const bob: FriendJson = {
   friendsSince: "2026-10-01T10:00:00.000Z",
   handle: "bob",
   id: "0196f0c4-0000-7000-8000-000000000b0b",
-  pictureHash: null,
+  pictureUrl: null,
 };
 
 const profilePictureOf = (name: string) =>
   page
     .getByRole("link", { name: new RegExp(name, "u") })
     .element()
-    .querySelector('img[src^="/api/"]');
+    .querySelector('img[src^="/pictures/"]');
 
 const serve = (body: readonly FriendJson[] | ErrorBody, status = 200) =>
   stubApi(() => ({ body, status }));
@@ -82,7 +82,7 @@ describe("the Friends page", () => {
       .toBeVisible();
     expect(profilePictureOf("Alice")).toHaveAttribute(
       "src",
-      `/api/users/${ALICE.id}/picture/0123abcd`
+      "/pictures/0123abcd.webp"
     );
     expect(profilePictureOf("Bob")).toBeNull();
   });

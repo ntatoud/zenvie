@@ -1,9 +1,9 @@
 import { Schema } from "effect";
 
-import { PictureHash } from "#/profile-pictures/profile-picture.ts";
+import { PictureUrl } from "#/profile-pictures/profile-picture.ts";
 
 /**
- * A Friend of the signed-in User, the hash of their Profile picture (`null`
+ * A Friend of the signed-in User, the URL of their Profile picture (`null`
  * for none), and since when they are Friends.
  */
 export class Friend extends Schema.Class<
@@ -14,7 +14,7 @@ export class Friend extends Schema.Class<
   friendsSince: Schema.DateTimeUtcFromDate,
   handle: Schema.String,
   id: Schema.String,
-  pictureHash: PictureHash,
+  pictureUrl: PictureUrl,
 }) {}
 
 /**
@@ -27,14 +27,14 @@ export const InviteLink = Schema.Struct({ token: Schema.String });
 export const INVITE_TOKEN_PATTERN = /^[\w-]{22}$/u;
 
 /**
- * The User an Invite link belongs to, with the hash of their Profile picture
+ * The User an Invite link belongs to, with the URL of their Profile picture
  * (`null` for none).
  */
 export const Inviter = Schema.Struct({
   displayName: Schema.String,
   handle: Schema.String,
   id: Schema.String,
-  pictureHash: PictureHash,
+  pictureUrl: PictureUrl,
 });
 
 export const Invite = Schema.Struct({ inviter: Inviter });

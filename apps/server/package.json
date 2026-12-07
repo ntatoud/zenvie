@@ -23,6 +23,7 @@
     "@zenvie/effect-kysely": "workspace:*",
     "@zenvie/emails": "workspace:*",
     "@zenvie/i18n": "workspace:*",
+    "aws4fetch": "catalog:",
     "effect": "catalog:",
     "kysely": "catalog:",
     "nodemailer": "catalog:"

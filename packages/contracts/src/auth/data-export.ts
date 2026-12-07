@@ -11,7 +11,7 @@ export const DataExportInput = Schema.Struct({ password: CurrentPassword });
  * The version of the Data export's format. A section added later keeps it;
  * a field renamed or removed raises it, so a reader knows what it holds.
  */
-export const DATA_EXPORT_VERSION = 1;
+export const DATA_EXPORT_VERSION = 2;
 
 export const ExportedUser = Schema.Struct({
   displayName: Schema.String,
@@ -128,12 +128,12 @@ export const ExportedSecretWish = Schema.Struct({
 });
 
 /**
- * The User's Profile picture: its WebP bytes, base64 in the JSON, and their
- * media type, so a reader can show it without guessing.
+ * The User's Profile picture: the URL its WebP loads from, and its media
+ * type, so a reader can show it without guessing.
  */
 export const ExportedProfilePicture = Schema.Struct({
-  base64: Schema.Uint8ArrayFromBase64,
   mediaType: Schema.Literal(PROFILE_PICTURE_TYPE),
+  url: Schema.String,
 });
 
 /**

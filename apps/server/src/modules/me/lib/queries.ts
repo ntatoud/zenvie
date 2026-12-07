@@ -10,7 +10,7 @@ import { PROFILE_PICTURE_TYPE } from "@zenvie/contracts/profile-pictures/profile
 import { Accounts } from "#/modules/auth/index.ts";
 import { makeCircleExportQueries } from "#/modules/circles/index.ts";
 import { makeFriendExportQueries } from "#/modules/friends/index.ts";
-import { makePictureQueries } from "#/modules/profile-pictures/index.ts";
+import { ProfilePictures } from "#/modules/profile-pictures/index.ts";
 import {
   makeReservationQueries,
   makeReserverQueries,
@@ -21,19 +21,19 @@ export const makeMeQueries = Effect.gen(function* makeMeQueries() {
   const accounts = yield* Accounts;
   const circles = yield* makeCircleExportQueries;
   const friends = yield* makeFriendExportQueries;
-  const pictures = yield* makePictureQueries;
+  const pictures = yield* ProfilePictures;
   const reservations = yield* makeReservationQueries;
   const wishlists = yield* makeWishlistExportQueries;
 
   const profilePicture = (id: string) =>
-    pictures.currentBytesOf(id).pipe(
+    pictures.urlOf(id).pipe(
       Effect.map(
         Option.match({
           onNone: () => null,
-          onSome: ({ bytes }) =>
+          onSome: (url) =>
             ExportedProfilePicture.make({
-              base64: bytes,
               mediaType: PROFILE_PICTURE_TYPE,
+              url,
             }),
         })
       )

@@ -9,17 +9,17 @@ import { PreferencesProvider } from "#/modules/preferences/preferences-provider.
 const TOKEN = "AAAAAAAAAAAAAAAAAAAAAA";
 
 const renderInvite = async ({
-  pictureHash,
+  pictureUrl,
   signedIn,
 }: {
-  readonly pictureHash: string | null;
+  readonly pictureUrl: string | null;
   readonly signedIn: boolean;
 }) =>
   await renderRoutes({
     "/": () => (
       <PreferencesProvider>
         <InvitePage
-          inviter={{ ...ALICE, pictureHash }}
+          inviter={{ ...ALICE, pictureUrl }}
           signedIn={signedIn}
           token={TOKEN}
         />
@@ -28,35 +28,35 @@ const renderInvite = async ({
   });
 
 const inviterPicture = () =>
-  page.getByRole("main").element().querySelector('img[src^="/api/"]');
+  page.getByRole("main").element().querySelector('img[src^="/pictures/"]');
 
 describe("an Invite link's page", () => {
   it("shows a visitor the inviter's Profile picture", async () => {
-    await renderInvite({ pictureHash: "0123abcd", signedIn: false });
+    await renderInvite({
+      pictureUrl: "/pictures/0123abcd.webp",
+      signedIn: false,
+    });
 
     await expect
       .element(page.getByRole("link", { name: "Sign in" }))
       .toBeVisible();
-    expect(inviterPicture()).toHaveAttribute(
-      "src",
-      `/api/users/${ALICE.id}/picture/0123abcd`
-    );
+    expect(inviterPicture()).toHaveAttribute("src", "/pictures/0123abcd.webp");
   });
 
   it("shows a signed-in User the inviter's Profile picture", async () => {
-    await renderInvite({ pictureHash: "0123abcd", signedIn: true });
+    await renderInvite({
+      pictureUrl: "/pictures/0123abcd.webp",
+      signedIn: true,
+    });
 
     await expect
       .element(page.getByRole("button", { name: "Accept" }))
       .toBeVisible();
-    expect(inviterPicture()).toHaveAttribute(
-      "src",
-      `/api/users/${ALICE.id}/picture/0123abcd`
-    );
+    expect(inviterPicture()).toHaveAttribute("src", "/pictures/0123abcd.webp");
   });
 
   it("shows the inviter's generated picture without a Profile picture", async () => {
-    await renderInvite({ pictureHash: null, signedIn: false });
+    await renderInvite({ pictureUrl: null, signedIn: false });
 
     await expect
       .element(

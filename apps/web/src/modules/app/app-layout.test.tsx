@@ -26,7 +26,7 @@ const ada: typeof User.Type = {
   email: "ada@example.com",
   handle: "ada",
   id: "0196f0c4-0000-7000-8000-000000000001",
-  pictureHash: null,
+  pictureUrl: null,
   role: null,
 };
 
@@ -35,7 +35,7 @@ const grace: typeof User.Type = {
   email: "grace@example.com",
   handle: "grace",
   id: "0196f0c4-0000-7000-8000-000000000002",
-  pictureHash: null,
+  pictureUrl: null,
   role: "admin",
 };
 
@@ -195,15 +195,17 @@ describe("on a phone", () => {
 
   it("shows the User's Profile picture in the Account tab", async () => {
     await page.viewport(PHONE.width, PHONE.height);
-    await renderAt("/", { user: { ...ada, pictureHash: "0123abcd" } });
+    await renderAt("/", {
+      user: { ...ada, pictureUrl: "/pictures/0123abcd.webp" },
+    });
 
     expect(
       page
         .getByRole("navigation", { name: "Tabs" })
         .getByRole("link", { name: "Account" })
         .element()
-        .querySelector('img[src^="/api/"]')
-    ).toHaveAttribute("src", `/api/users/${ada.id}/picture/0123abcd`);
+        .querySelector('img[src^="/pictures/"]')
+    ).toHaveAttribute("src", "/pictures/0123abcd.webp");
   });
 
   it("opens the page of a tab", async () => {
@@ -339,18 +341,20 @@ describe("from a desktop width, the avatar menu", () => {
 
     const menu = page.getByRole("button", { name: "Account menu" });
     await expect.element(menu.getByRole("presentation")).toBeVisible();
-    expect(menu.element().querySelector('img[src^="/api/"]')).toBeNull();
+    expect(menu.element().querySelector('img[src^="/pictures/"]')).toBeNull();
   });
 
   it("shows the User's Profile picture", async () => {
-    await renderOnDesktop("/", { user: { ...ada, pictureHash: "0123abcd" } });
+    await renderOnDesktop("/", {
+      user: { ...ada, pictureUrl: "/pictures/0123abcd.webp" },
+    });
 
     expect(
       page
         .getByRole("button", { name: "Account menu" })
         .element()
-        .querySelector('img[src^="/api/"]')
-    ).toHaveAttribute("src", `/api/users/${ada.id}/picture/0123abcd`);
+        .querySelector('img[src^="/pictures/"]')
+    ).toHaveAttribute("src", "/pictures/0123abcd.webp");
   });
 
   it("opens Account from the avatar menu", async () => {

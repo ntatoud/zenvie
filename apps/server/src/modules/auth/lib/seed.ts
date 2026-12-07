@@ -1,5 +1,5 @@
 import { Auth, Operations } from "@yielded/auth";
-import { Effect, Option } from "effect";
+import { Effect, Layer, Option } from "effect";
 
 import {
   DEV_USER_PASSWORD,
@@ -9,6 +9,7 @@ import {
 import { AppAuth } from "#/modules/auth/lib/auth.ts";
 import { AuthLive } from "#/modules/auth/lib/live.ts";
 import { makeUserQueries } from "#/modules/auth/lib/queries.ts";
+import { PlaceholderFiles } from "#/modules/files/index.ts";
 
 const localRequest = Auth.AuthRequest.of({
   credentialCommandSink: () => Effect.void,
@@ -44,4 +45,4 @@ export const seedDevUsers = Effect.gen(function* seedDevUsers() {
 
     yield* Effect.logInfo(`Created ${email}`);
   }
-}).pipe(Effect.provide(AuthLive));
+}).pipe(Effect.provide(AuthLive.pipe(Layer.provideMerge(PlaceholderFiles))));

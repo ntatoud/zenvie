@@ -122,11 +122,38 @@ export const smtpIn = (netlifyContext: string | undefined) => {
 
 export const Smtp = smtpIn(globalThis.__NETLIFY_CONTEXT__);
 
+/**
+ * The R2 bucket pictures live in (ADR 0017), and the public URL it serves them
+ * on (ADR 0018). Its EU jurisdiction gives it an endpoint of its own.
+ */
+export const R2Env = Config.all({
+  accessKeyId: Config.String("R2_ACCESS_KEY_ID"),
+  bucket: Config.String("R2_BUCKET"),
+  endpoint: Config.URL("R2_ENDPOINT"),
+  publicUrl: Config.URL("R2_PUBLIC_URL"),
+  secretAccessKey: Config.Redacted("R2_SECRET_ACCESS_KEY"),
+});
+
+export type R2Config = Config.Success<typeof R2Env>;
+
+/**
+ * The R2 bucket, in a bundle built for `netlifyContext`: only production
+ * writes to it, and only it has the keys. Elsewhere none, and the file store
+ * is a placeholder.
+ */
+export const r2In = (netlifyContext: string | undefined) =>
+  netlifyContext === "production"
+    ? R2Env.pipe(Config.map(Option.some))
+    : Config.succeed(Option.none<R2Config>());
+
+export const R2 = r2In(globalThis.__NETLIFY_CONTEXT__);
+
 const Env = Config.all({
   appUrl: AppUrl,
   database: DatabaseEnv,
   devTools: DevTools,
   githubApp: GithubApp,
+  r2: R2,
   smtp: Smtp,
 });
 

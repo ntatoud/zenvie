@@ -54,7 +54,7 @@ const Rows = ({
           <TableRow key={user.id}>
             <TableCell>
               <span className="flex items-center gap-3">
-                <UserMark pictureHash={null} size="sm" userId={user.id} />
+                <UserMark pictureUrl={null} size="sm" userId={user.id} />
                 {user.displayName}
               </span>
             </TableCell>

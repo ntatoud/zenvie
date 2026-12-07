@@ -9,7 +9,6 @@ import { FeedbackApi } from "#/feedback/api.ts";
 import { FriendsApi } from "#/friends/api.ts";
 import { MeApi } from "#/me/api.ts";
 import { NotificationsApi } from "#/notifications/api.ts";
-import { ProfilePicturesApi } from "#/profile-pictures/api.ts";
 import { SystemApi } from "#/system/api.ts";
 import { UsersApi } from "#/users/api.ts";
 import { WishlistsApi } from "#/wishlists/api.ts";
@@ -23,7 +22,6 @@ export class Api extends HttpApi.make("wishlist")
   .add(FriendsApi)
   .add(CirclesApi)
   .add(FeatureFlagsApi)
-  .add(ProfilePicturesApi)
   .add(FeedbackApi)
   .add(NotificationsApi)
   .prefix("/api")
