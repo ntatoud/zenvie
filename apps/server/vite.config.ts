@@ -21,11 +21,6 @@ export default defineConfig({
         command: "node --env-file-if-exists=../../.env src/seed-main.ts",
         dependsOn: ["@zenvie/i18n#compile"],
       },
-      "files:copy-profile-pictures": {
-        cache: false,
-        command:
-          "node --env-file-if-exists=../../.env src/copy-profile-pictures-main.ts",
-      },
     },
   },
   test: {

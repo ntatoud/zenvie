@@ -5,12 +5,14 @@ import { createSchema } from "#/modules/database/lib/migrations/0001-create-sche
 import { createFeedbackSends } from "#/modules/database/lib/migrations/0002-create-feedback-sends.ts";
 import { createNotifications } from "#/modules/database/lib/migrations/0003-create-notifications.ts";
 import { addNotificationDetails } from "#/modules/database/lib/migrations/0004-add-notification-details.ts";
+import { dropUserPictures } from "#/modules/database/lib/migrations/0005-drop-user-pictures.ts";
 
 export const migrations = Migrator.fromRecord({
   "0001_create_schema": createSchema,
   "0002_create_feedback_sends": createFeedbackSends,
   "0003_create_notifications": createNotifications,
   "0004_add_notification_details": addNotificationDetails,
+  "0005_drop_user_pictures": dropUserPictures,
 });
 
 const runMigrations = Migrator.make({});
