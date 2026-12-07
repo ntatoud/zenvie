@@ -12,6 +12,10 @@ const route = getRouteApi("/_public/sign-in");
 export const SignInPage = () => {
   const { redirect } = route.useSearch();
 
+  const passwordReset = route.useRouteContext({
+    select: (context) => context.featureFlags["password-reset"],
+  });
+
   return (
     <>
       <PublicPageHeader
@@ -20,7 +24,7 @@ export const SignInPage = () => {
         }
         title={m.auth_sign_in_title()}
       />
-      <SignInForm redirect={redirect} />
+      <SignInForm passwordReset={passwordReset} redirect={redirect} />
       <SwitchPageLink
         prompt={m.auth_sign_up_prompt()}
         redirect={redirect}

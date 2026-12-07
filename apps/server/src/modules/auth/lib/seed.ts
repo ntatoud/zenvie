@@ -7,7 +7,7 @@ import {
 } from "@zenvie/contracts/auth/dev-sign-in";
 
 import { AppAuth } from "#/modules/auth/lib/auth.ts";
-import { AuthLive } from "#/modules/auth/lib/live.ts";
+import { ScriptAuthLive } from "#/modules/auth/lib/live.ts";
 import { makeUserQueries } from "#/modules/auth/lib/queries.ts";
 import { PlaceholderFiles } from "#/modules/files/index.ts";
 
@@ -41,8 +41,10 @@ export const seedDevUsers = Effect.gen(function* seedDevUsers() {
         Effect.orDie
       );
 
+    yield* queries.verifyEmail(id);
+
     yield* queries.setRole(id, role);
 
     yield* Effect.logInfo(`Created ${email}`);
   }
-}).pipe(Effect.provide(AuthLive.pipe(Layer.provideMerge(PlaceholderFiles))));
+}).pipe(Effect.provide(ScriptAuthLive.pipe(Layer.provideMerge(PlaceholderFiles))));

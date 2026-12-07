@@ -14,6 +14,7 @@ import type { Locale } from "@zenvie/i18n/runtime";
 
 import { AppUrl, DevTools } from "#/env.ts";
 import { AppAuth } from "#/modules/auth/lib/auth.ts";
+import { makePasswordResets } from "#/modules/auth/lib/password-reset.ts";
 import { makeUserQueries } from "#/modules/auth/lib/queries.ts";
 import { isReservedHandle } from "#/modules/auth/lib/reserved-handles.ts";
 import { Emails, welcomeEmail } from "#/modules/emails/index.ts";
@@ -78,6 +79,8 @@ const signUp = Effect.fn("Users.signUp")(function* signUp(
   const user = yield* queries
     .userWithId(id)
     .pipe(Effect.flatMap(Effect.fromOption(() => EmailAlreadyUsed.make({}))));
+
+  yield* queries.verifyEmail(id);
 
   yield* auth
     .signIn({ email: input.email, password: input.password })
@@ -151,6 +154,7 @@ const makeUsers = Effect.gen(function* makeUsers() {
   const queries = yield* makeUserQueries;
   const auth = yield* AppAuth;
   const devTools = yield* DevTools;
+  const requestPasswordReset = yield* makePasswordResets;
 
   const emails = yield* Emails;
   const appUrl = yield* AppUrl;
@@ -167,6 +171,8 @@ const makeUsers = Effect.gen(function* makeUsers() {
     changeHandle: (id: string, handle: string) =>
       changeHandle(queries, id, handle),
     devSignIn: (email: string) => devSignIn(auth, devTools, email),
+    requestPasswordReset: (email: string, network: string, language: Locale) =>
+      requestPasswordReset(auth, email, network, language),
     signIn: (input: typeof SignInInput.Type) => signIn(queries, auth, input),
     signUp: (input: typeof SignUpInput.Type, language: Locale) =>
       signUp(queries, auth, input).pipe(

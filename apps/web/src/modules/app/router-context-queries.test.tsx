@@ -30,6 +30,7 @@ describe("the queries read into the router context", () => {
     const flags = {
       "christmas-theme": true,
       contributions: false,
+      "password-reset": false,
       tour: false,
     };
 
