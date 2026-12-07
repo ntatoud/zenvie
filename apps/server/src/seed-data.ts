@@ -138,7 +138,6 @@ const userWishlists: readonly SeedWishlist[] = [
       },
       {
         archived: "Received",
-        imageUrl: photo("1514228742587-6b1558fcca3d"),
         price: 1800,
         reservedBy: "friend",
         title: "Ceramic mug",
@@ -271,11 +270,7 @@ const friendWishlists: readonly SeedWishlist[] = [
     wishes: [
       { archived: "Received", price: 2900, title: "Doormat" },
       { price: 4000, reservedBy: "alice", title: "Olive tree" },
-      {
-        archived: "NoLongerWanted",
-        imageUrl: photo("1503602642458-232111445657"),
-        title: "Bar stools",
-      },
+      { archived: "NoLongerWanted", title: "Bar stools" },
     ],
   },
   {
@@ -461,13 +456,7 @@ const otherWishlists: readonly SeedWishlist[] = [
     eventInDays: 22,
     name: "Christmas",
     owner: "gabrielle",
-    wishes: [
-      {
-        imageUrl: photo("1544787219-7f47ccb76574"),
-        price: 4200,
-        title: "Tea set",
-      },
-    ],
+    wishes: [{ price: 4200, title: "Tea set" }],
   },
   {
     audience: { kind: "all-friends" },

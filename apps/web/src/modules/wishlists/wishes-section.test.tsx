@@ -197,7 +197,7 @@ describe("a Wish card, its detail", () => {
 
     const open = page
       .getByRole("dialog", { name: "A bike" })
-      .getByRole("link", { name: "example.com" });
+      .getByRole("link", { name: "View on example.com" });
 
     await expect.element(open).toHaveAttribute("href", bike.url);
     await expect.element(open).toHaveAttribute("target", "_blank");

@@ -18,11 +18,15 @@ export const WishImage = ({
 
   return (
     <span
-      className={`bg-background shrink-0 overflow-hidden ${large ? "aspect-video w-full rounded-lg border" : "size-24 rounded-xl"}`}
+      className={`bg-background shrink-0 overflow-hidden ${large ? "flex w-full justify-center rounded-lg border" : "size-24 rounded-xl"}`}
     >
       <img
         alt=""
-        className="size-full object-cover transition-transform duration-250 ease-out group-hover/wish:scale-103 motion-reduce:transition-none"
+        className={
+          large
+            ? "h-54 w-auto max-w-full object-contain"
+            : "size-full object-cover transition-transform duration-250 ease-out group-hover/wish:scale-103 motion-reduce:transition-none"
+        }
         height={(large ? LARGE : THUMBNAIL).height}
         loading="lazy"
         onError={() => {

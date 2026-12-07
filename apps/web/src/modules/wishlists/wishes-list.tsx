@@ -10,11 +10,14 @@ import { api } from "#/lib/api.ts";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { RefreshFailedAlert } from "#/modules/app/refresh-failed-alert.tsx";
 import { RetryAlert } from "#/modules/app/retry-alert.tsx";
-import { wishGridClassName } from "#/modules/wishlists/wish-card-body.tsx";
-import { OwnedWishDetail, WishCard } from "#/modules/wishlists/wish-card.tsx";
+import { WishCard, WishGrid } from "#/modules/wishlists/wish-card-body.tsx";
+import { OwnedWishDetail } from "#/modules/wishlists/wish-card.tsx";
 import type { WishActions } from "#/modules/wishlists/wish-card.tsx";
 import { WishCardsSkeleton } from "#/modules/wishlists/wish-cards-skeleton.tsx";
-import { useWishDetail } from "#/modules/wishlists/wish-detail.tsx";
+import {
+  useCloseUnknownWish,
+  useWishDetail,
+} from "#/modules/wishlists/wish-detail.tsx";
 import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
 
 const WishesPending = () => (
@@ -57,6 +60,8 @@ export const WishesList = ({
     })
   );
 
+  useCloseUnknownWish(detail, wishes.data);
+
   const retry = async () => {
     await wishes.refetch();
   };
@@ -85,18 +90,16 @@ export const WishesList = ({
           error={refreshError}
           message={m.wishes_refresh_failed()}
         />
-        <ul className={wishGridClassName}>
-          {data.map((wish) => (
-            <WishCard
-              currency={wishlist.currency}
-              key={wish.id}
-              onOpen={() => {
-                detail.onOpenChange(wish.id);
-              }}
-              wish={wish}
-            />
-          ))}
-        </ul>
+        <WishGrid
+          onOpen={(id) => {
+            detail.onOpenChange(id);
+          }}
+          wishes={data}
+        >
+          {(wish, open) => (
+            <WishCard currency={wishlist.currency} onOpen={open} wish={wish} />
+          )}
+        </WishGrid>
         <OwnedWishDetail
           actions={actions}
           currency={wishlist.currency}

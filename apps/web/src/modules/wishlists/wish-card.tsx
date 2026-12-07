@@ -4,11 +4,11 @@ import { Button, buttonVariants } from "@zenvie/ui/button";
 import { ResponsiveDialogTrigger } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
-import { WishCardLayout } from "#/modules/wishlists/wish-card-body.tsx";
 import {
   useShownWish,
   WishDetail,
   WishDetailActions,
+  WishLinkButton,
 } from "#/modules/wishlists/wish-detail.tsx";
 import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
 
@@ -17,17 +17,6 @@ export interface WishActions {
   readonly edit: ResponsiveDialogController<OwnedWish | null>;
   readonly remove: (wish: OwnedWish) => Promise<void>;
 }
-
-/** A Wish of My Wishlist as a card: tapping it opens its detail. */
-export const WishCard = ({
-  currency,
-  onOpen,
-  wish,
-}: {
-  readonly currency: string;
-  readonly onOpen?: () => void;
-  readonly wish: OwnedWish;
-}) => <WishCardLayout currency={currency} onOpen={onOpen} wish={wish} />;
 
 export const OwnedWishDetail = ({
   actions,
@@ -40,12 +29,12 @@ export const OwnedWishDetail = ({
   readonly detail: WishDetailState;
   readonly wishes: readonly OwnedWish[];
 }) => {
-  const { open, wish } = useShownWish(wishes, detail);
+  const { open, wish } = useShownWish(wishes, detail.openId);
 
   return (
     <WishDetail
       currency={currency}
-      noteLabel={m.wishes_detail_note()}
+      noteLabel={() => m.wishes_detail_note()}
       onClose={() => {
         detail.onOpenChange(null);
       }}
@@ -61,6 +50,9 @@ export const OwnedWishDetail = ({
           >
             {m.wishes_edit()}
           </ResponsiveDialogTrigger>
+          {wish.url !== null && (
+            <WishLinkButton primary={false} url={wish.url} />
+          )}
           <ResponsiveDialogTrigger
             className={buttonVariants({ size: "lg", variant: "secondary" })}
             controller={actions.archive}

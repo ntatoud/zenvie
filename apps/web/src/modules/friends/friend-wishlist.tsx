@@ -29,9 +29,12 @@ import {
 import { NotAFriend } from "#/modules/friends/not-a-friend.tsx";
 import { NotSharedWithAll } from "#/modules/friends/not-shared-with-all.tsx";
 import { SecretWishes } from "#/modules/friends/secret-wishes.tsx";
-import { wishGridClassName } from "#/modules/wishlists/wish-card-body.tsx";
+import { WishGrid } from "#/modules/wishlists/wish-card-body.tsx";
 import { WishCardsSkeleton } from "#/modules/wishlists/wish-cards-skeleton.tsx";
-import { useWishDetail } from "#/modules/wishlists/wish-detail.tsx";
+import {
+  useCloseUnknownWish,
+  useWishDetail,
+} from "#/modules/wishlists/wish-detail.tsx";
 import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
 
 const WishesSection = ({
@@ -59,19 +62,21 @@ const WishesSection = ({
       {wishes.length === 0 ? (
         <p className="text-muted-foreground text-sm">{empty}</p>
       ) : (
-        <ul className={wishGridClassName}>
-          {wishes.map((wish) => (
+        <WishGrid
+          onOpen={(id) => {
+            detail.onOpenChange(id);
+          }}
+          wishes={wishes}
+        >
+          {(wish, open) => (
             <FriendWishCard
               currency={currency}
-              key={wish.id}
-              onOpen={() => {
-                detail.onOpenChange(wish.id);
-              }}
+              onOpen={open}
               ownerName={ownerName}
               wish={wish}
             />
-          ))}
-        </ul>
+          )}
+        </WishGrid>
       )}
     </section>
   );
@@ -151,6 +156,8 @@ const FriendWishlistLoaded = ({
   const name = owner.displayName;
   const { subtitle, title } = friendWishlistHeading(data);
   const detail = useWishDetail(pageDetail);
+
+  useCloseUnknownWish(detail, [...wishlist.wishes, ...wishlist.secretWishes]);
 
   return (
     <FriendPageFrame

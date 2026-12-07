@@ -1,9 +1,9 @@
-import { RiArrowRightUpLine, RiCheckLine } from "@remixicon/react";
+import { RiCheckLine } from "@remixicon/react";
 import type { ReactNode } from "react";
 
 import type { FriendWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { m } from "@zenvie/i18n/messages";
-import { AnchorButton } from "@zenvie/ui/anchor-button";
+import { Badge } from "@zenvie/ui/badge";
 import { Button, buttonVariants } from "@zenvie/ui/button";
 import {
   ResponsiveDialogTrigger,
@@ -13,14 +13,14 @@ import {
 import { useCancelReservation } from "#/modules/friends/friend-wishes.ts";
 import { ReservationDialog } from "#/modules/friends/reservation-dialog.tsx";
 import { UpdatedSinceReserved } from "#/modules/reserved/updated-since-reserved.tsx";
-import { WishCardLayout } from "#/modules/wishlists/wish-card-body.tsx";
+import { WishCard } from "#/modules/wishlists/wish-card-body.tsx";
 import {
   useShownWish,
   WishDetail,
   WishDetailActions,
+  WishLinkButton,
 } from "#/modules/wishlists/wish-detail.tsx";
 import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
-import { linkDomain } from "#/modules/wishlists/wish-display.ts";
 
 type CardWish = Omit<FriendWish, "brand">;
 
@@ -65,14 +65,13 @@ const ReservedPill = ({
 }: {
   readonly reservation: Reservation;
 }) => (
-  <span
-    className={`flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-2xl px-3 py-1.5 text-center text-xs leading-tight font-semibold ${reservation.isMine ? "bg-secondary text-secondary-foreground" : "bg-background text-muted-foreground"}`}
+  <Badge
+    className={`h-auto min-h-8 w-full min-w-0 gap-1.5 rounded-2xl px-3 py-1.5 text-center leading-tight font-semibold whitespace-normal ${reservation.isMine ? "" : "bg-background text-muted-foreground"}`}
+    variant={reservation.isMine ? "secondary" : "outline"}
   >
-    {reservation.isMine && (
-      <RiCheckLine aria-hidden className="size-3.5 shrink-0" />
-    )}
+    {reservation.isMine && <RiCheckLine aria-hidden />}
     <span className="break-words">{reservedBy(reservation)}</span>
-  </span>
+  </Badge>
 );
 
 const CardReservation = ({
@@ -111,7 +110,7 @@ export const FriendWishCard = ({
   readonly ownerName: string;
   readonly wish: CardWish;
 }) => (
-  <WishCardLayout
+  <WishCard
     byline={byline}
     currency={currency}
     footer={<CardReservation ownerName={ownerName} wish={wish} />}
@@ -150,30 +149,11 @@ const ReservationBox = ({
   </div>
 );
 
-const LinkButton = ({
-  primary,
-  url,
-}: {
-  readonly primary: boolean;
-  readonly url: string;
-}) => (
-  <AnchorButton
-    href={url}
-    rel="noopener noreferrer"
-    size="lg"
-    target="_blank"
-    variant={primary ? "default" : "secondary"}
-  >
-    {m.wishes_detail_view_on({ domain: linkDomain(url) })}
-    <RiArrowRightUpLine aria-hidden className="ml-1.5" />
-  </AnchorButton>
-);
-
 /**
  * The detail of the open Wish of a Friend's Wishlist: its Reservation, and
- * what I can do with it. Reserving or editing my comment closes it for the
- * dialog; cancelling keeps it open, now unreserved. `renderMore` adds the actions
- * of a Secret Wish I added.
+ * what I can do with it. Reserving or editing my comment opens its dialog
+ * stacked on the detail; cancelling keeps the detail open, now unreserved.
+ * `renderMore` adds the actions of a Secret Wish I added.
  */
 export const FriendWishDetail = <Wish extends CardWish>({
   currency,
@@ -190,7 +170,7 @@ export const FriendWishDetail = <Wish extends CardWish>({
   readonly ownerName: string;
   readonly wishes: readonly Wish[];
 }) => {
-  const { open, wish } = useShownWish(wishes, detail);
+  const { open, wish } = useShownWish(wishes, detail.openId);
   const reservationDialog = useResponsiveDialogController();
   const cancel = useCancelReservation();
 
@@ -204,7 +184,7 @@ export const FriendWishDetail = <Wish extends CardWish>({
     <>
       <WishDetail
         currency={currency}
-        noteLabel={wish === undefined ? "" : noteLabel(wish)}
+        noteLabel={noteLabel}
         onClose={close}
         open={open}
         wish={wish}
@@ -224,7 +204,7 @@ export const FriendWishDetail = <Wish extends CardWish>({
                 </ResponsiveDialogTrigger>
               )}
               {wish.url !== null && (
-                <LinkButton primary={reservation !== null} url={wish.url} />
+                <WishLinkButton primary={reservation !== null} url={wish.url} />
               )}
               {reservation?.isMine === true && (
                 <>

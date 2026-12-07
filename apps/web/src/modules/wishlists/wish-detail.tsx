@@ -3,6 +3,8 @@ import { useEffect, useEffectEvent, useState } from "react";
 import type { ReactNode } from "react";
 
 import { formatPrice } from "@zenvie/i18n/format";
+import { m } from "@zenvie/i18n/messages";
+import { AnchorButton } from "@zenvie/ui/anchor-button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -28,16 +30,40 @@ export const useWishDetail = (state?: WishDetailState) => {
 };
 
 /**
- * The Wish of `wishes` the detail shows, kept while it closes so it does not
- * empty as it slides out. When the open Wish leaves `wishes` (deleted,
- * archived), the detail closes.
+ * Closes the detail when its Wish is not among the page's `wishes` once they
+ * have loaded: deleted, archived, or a stale link. The page's URL is cleaned
+ * up with it, so the next detail opened adds a history entry again.
  */
-export const useShownWish = <Wish extends { readonly id: string }>(
-  wishes: readonly Wish[],
-  detail: WishDetailState
+export const useCloseUnknownWish = (
+  detail: WishDetailState,
+  wishes: readonly { readonly id: string }[] | undefined
 ) => {
   const { openId } = detail;
 
+  const unknown =
+    openId !== null &&
+    wishes !== undefined &&
+    !wishes.some(({ id }) => id === openId);
+
+  const close = useEffectEvent(() => {
+    detail.onOpenChange(null);
+  });
+
+  useEffect(() => {
+    if (unknown) {
+      close();
+    }
+  }, [unknown]);
+};
+
+/**
+ * The Wish of `wishes` the detail shows, kept while it closes so it does not
+ * empty as it slides out.
+ */
+export const useShownWish = <Wish extends { readonly id: string }>(
+  wishes: readonly Wish[],
+  openId: string | null
+) => {
   const found =
     openId === null ? undefined : wishes.find(({ id }) => id === openId);
 
@@ -47,31 +73,26 @@ export const useShownWish = <Wish extends { readonly id: string }>(
     setShown(found);
   }
 
-  const gone = openId !== null && shown?.id === openId && found === undefined;
-
-  const close = useEffectEvent(() => {
-    detail.onOpenChange(null);
-  });
-
-  useEffect(() => {
-    if (gone) {
-      close();
-    }
-  }, [gone]);
-
   return { open: found !== undefined, wish: found ?? shown };
 };
 
-const WishLinkChip = ({ url }: { readonly url: string }) => (
-  <a
-    className="bg-muted text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-3"
+export const WishLinkButton = ({
+  primary,
+  url,
+}: {
+  readonly primary: boolean;
+  readonly url: string;
+}) => (
+  <AnchorButton
     href={url}
     rel="noopener noreferrer"
+    size="lg"
     target="_blank"
+    variant={primary ? "default" : "secondary"}
   >
-    <span className="truncate">{linkDomain(url)}</span>
-    <RiArrowRightUpLine aria-hidden className="size-3.5 shrink-0" />
-  </a>
+    {m.wishes_detail_view_on({ domain: linkDomain(url) })}
+    <RiArrowRightUpLine aria-hidden className="ml-1.5" />
+  </AnchorButton>
 );
 
 const WishNote = ({
@@ -90,10 +111,10 @@ const WishNote = ({
 );
 
 /**
- * Everything about a Wish, nothing cut short: its image, title, price, link
- * and note, then `children` (its Reservation and its actions).
+ * Everything about a Wish, nothing cut short: its image, title, price and
+ * note under `noteLabel`, then `children` (its Reservation and its actions).
  */
-export const WishDetail = ({
+export const WishDetail = <Wish extends WishContent>({
   children,
   currency,
   noteLabel,
@@ -103,10 +124,10 @@ export const WishDetail = ({
 }: {
   readonly children?: ReactNode;
   readonly currency: string;
-  readonly noteLabel: string;
+  readonly noteLabel: (wish: Wish) => string;
   readonly onClose: () => void;
   readonly open: boolean;
-  readonly wish: WishContent | undefined;
+  readonly wish: Wish | undefined;
 }) => (
   <ResponsiveDialog
     onOpenChange={(isOpen) => {
@@ -124,19 +145,14 @@ export const WishDetail = ({
             <ResponsiveDialogTitle className="font-heading text-xl leading-snug font-bold tracking-tight break-words">
               {wish.title}
             </ResponsiveDialogTitle>
-            {(wish.price !== null || wish.url !== null) && (
-              <div className="flex min-w-0 items-center gap-2.5">
-                {wish.price !== null && (
-                  <span className="text-base font-semibold tabular-nums">
-                    {formatPrice(wish.price, currency)}
-                  </span>
-                )}
-                {wish.url !== null && <WishLinkChip url={wish.url} />}
-              </div>
+            {wish.price !== null && (
+              <span className="text-base font-semibold tabular-nums">
+                {formatPrice(wish.price, currency)}
+              </span>
             )}
           </ResponsiveDialogHeader>
           {wish.note !== null && (
-            <WishNote label={noteLabel} note={wish.note} />
+            <WishNote label={noteLabel(wish)} note={wish.note} />
           )}
           {children}
         </>

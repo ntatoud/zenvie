@@ -1,5 +1,5 @@
 import { RiArrowRightUpLine } from "@remixicon/react";
-import { useId } from "react";
+import { Fragment, useId } from "react";
 import type { ReactNode } from "react";
 
 import { formatPrice } from "@zenvie/i18n/format";
@@ -59,7 +59,7 @@ const WishMeta = ({
  * stretched over the card, under anything raised above it (`relative z-10`)
  * in `footer`. `byline` goes under its note.
  */
-export const WishCardLayout = ({
+export const WishCard = ({
   byline,
   currency,
   footer,
@@ -111,3 +111,23 @@ export const WishCardLayout = ({
     </li>
   );
 };
+
+export const WishGrid = <Wish extends { readonly id: string }>({
+  children,
+  onOpen,
+  wishes,
+}: {
+  readonly children: (wish: Wish, open: () => void) => ReactNode;
+  readonly onOpen: (id: string) => void;
+  readonly wishes: readonly Wish[];
+}) => (
+  <ul className={wishGridClassName}>
+    {wishes.map((wish) => (
+      <Fragment key={wish.id}>
+        {children(wish, () => {
+          onOpen(wish.id);
+        })}
+      </Fragment>
+    ))}
+  </ul>
+);

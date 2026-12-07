@@ -18,7 +18,7 @@ import {
   sampleSecretWishTarget,
   sampleWishlist,
 } from "#/modules/tour/tour-samples.ts";
-import { WishCard } from "#/modules/wishlists/wish-card.tsx";
+import { WishCard } from "#/modules/wishlists/wish-card-body.tsx";
 import { WishlistItem } from "#/modules/wishlists/wishlists-list.tsx";
 
 const Stage = ({

@@ -21,7 +21,7 @@ import {
 } from "#/modules/friends/friend-wish-card.tsx";
 import { SecretWishDialog } from "#/modules/friends/secret-wish-dialog.tsx";
 import type { SecretWishTarget } from "#/modules/friends/secret-wish-dialog.tsx";
-import { wishGridClassName } from "#/modules/wishlists/wish-card-body.tsx";
+import { WishGrid } from "#/modules/wishlists/wish-card-body.tsx";
 import { useWishDetail } from "#/modules/wishlists/wish-detail.tsx";
 import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
 
@@ -114,20 +114,22 @@ export const SecretWishes = ({
           {m.friends_secret_wishes_none({ name })}
         </p>
       ) : (
-        <ul className={wishGridClassName}>
-          {wishes.map((wish) => (
+        <WishGrid
+          onOpen={(id) => {
+            detail.onOpenChange(id);
+          }}
+          wishes={wishes}
+        >
+          {(wish, open) => (
             <FriendWishCard
               byline={<AddedBy wish={wish} />}
               currency={target.currency}
-              key={wish.id}
-              onOpen={() => {
-                detail.onOpenChange(wish.id);
-              }}
+              onOpen={open}
               ownerName={name}
               wish={wish}
             />
-          ))}
-        </ul>
+          )}
+        </WishGrid>
       )}
       <FriendWishDetail
         currency={target.currency}
