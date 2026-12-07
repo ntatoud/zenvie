@@ -22,7 +22,6 @@ export interface PasswordResetEmailProps {
   readonly resetUrl: string;
 }
 
-/** The Reset email: the link of a Password reset. */
 const PasswordResetEmail = ({
   language,
   resetUrl,
