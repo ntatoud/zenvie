@@ -84,6 +84,22 @@ describe("/api/user-search", () => {
     ]);
   });
 
+  it("finds a name typed exactly, whatever its script, and Vietnamese without its marks", async () => {
+    const searcher = await signUpUser(handler, "script_searcher");
+    await signUpUser(handler, "script_andrei", "Андрей Скриптов");
+    await signUpUser(handler, "script_nguyen", "Nguyễn Scriptvan");
+
+    await expect(handlesFound("андрей", searcher)).resolves.toStrictEqual([
+      "script_andrei",
+    ]);
+    await expect(handlesFound("Nguyễn", searcher)).resolves.toStrictEqual([
+      "script_nguyen",
+    ]);
+    await expect(handlesFound("nguyen", searcher)).resolves.toStrictEqual([
+      "script_nguyen",
+    ]);
+  });
+
   it("matches the characters of a query literally", async () => {
     const searcher = await signUpUser(handler, "lit_searcher");
     await signUpUser(handler, "lit_other", "Other");

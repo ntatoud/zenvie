@@ -10,41 +10,15 @@ import {
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
+import {
+  ACCENTED,
+  UNACCENTED,
+  WORD_SEPARATORS,
+  escapeLike,
+  searchableQuery,
+} from "#/modules/friends/lib/search-text.ts";
 
 type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;
-
-const LATIN_ACCENTED_FIRST = 0xc0;
-
-const LATIN_ACCENTED_LAST = 0x2_4f;
-
-const unaccented = (letter: string) =>
-  letter.normalize("NFD").replaceAll(/\p{Mn}/gu, "");
-
-const ACCENTED = Array.from(
-  { length: LATIN_ACCENTED_LAST - LATIN_ACCENTED_FIRST + 1 },
-  (_, index) => String.fromCodePoint(LATIN_ACCENTED_FIRST + index)
-)
-  .filter((letter) => /^[a-z]$/iu.test(unaccented(letter)))
-  .join("");
-
-const UNACCENTED = unaccented(ACCENTED).toLowerCase();
-
-const SEPARATOR_CHARACTERS = "'’.-";
-
-const WORD_SEPARATORS = String.raw`[[:space:]${SEPARATOR_CHARACTERS}]+`;
-
-const QUERY_SEPARATORS = new RegExp(
-  String.raw`[\s${SEPARATOR_CHARACTERS}]+`,
-  "gu"
-);
-
-const LIKE_WILDCARDS = /[\\%_]/gu;
-
-const escapeLike = (text: string) =>
-  text.replaceAll(LIKE_WILDCARDS, (character) => `\\${character}`);
-
-const searchableQuery = (query: string) =>
-  unaccented(query.toLowerCase()).replaceAll(QUERY_SEPARATORS, " ").trim();
 
 const searchableName = sql<string>`' ' || regexp_replace(translate(lower(users.display_name), ${ACCENTED}, ${UNACCENTED}), ${WORD_SEPARATORS}, ' ', 'g')`;
 
