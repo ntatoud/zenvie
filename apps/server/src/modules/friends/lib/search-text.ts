@@ -16,13 +16,19 @@ const LATIN_ACCENTED_RANGES = [
   [LATIN_EXTENDED_ADDITIONAL_FIRST, LATIN_EXTENDED_ADDITIONAL_LAST],
 ] as const;
 
-export const ACCENTED = LATIN_ACCENTED_RANGES.flatMap(([first, last]) =>
+const LATIN_ACCENTED = LATIN_ACCENTED_RANGES.flatMap(([first, last]) =>
   codePointsBetween(first, last)
 )
   .filter((letter) => /^[a-z]$/iu.test(unaccented(letter)))
   .join("");
 
-export const UNACCENTED = unaccented(ACCENTED).toLowerCase();
+const FINAL_SIGMA = "ς";
+
+const SIGMA = "σ";
+
+export const ACCENTED = `${LATIN_ACCENTED}${FINAL_SIGMA}`;
+
+export const UNACCENTED = `${unaccented(LATIN_ACCENTED).toLowerCase()}${SIGMA}`;
 
 const FOLDED = new Map(
   Array.from(ACCENTED, (letter, index) => [letter, UNACCENTED[index] ?? letter])
@@ -45,9 +51,10 @@ export const escapeLike = (text: string) =>
 /** A query folded as `searchableName` folds a display name, so the two compare. */
 export const searchableQuery = (query: string) =>
   Array.from(
-    query.normalize("NFC").toLowerCase(),
-    (letter) => FOLDED.get(letter) ?? letter
+    query.normalize("NFC"),
+    (letter) => FOLDED.get(letter) ?? letter.toLowerCase()
   )
+    .map((letter) => FOLDED.get(letter) ?? letter)
     .join("")
     .replaceAll(QUERY_SEPARATORS, " ")
     .trim();

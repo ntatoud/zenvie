@@ -20,7 +20,7 @@ import {
 
 type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;
 
-const searchableName = sql<string>`' ' || regexp_replace(translate(lower(users.display_name), ${ACCENTED}, ${UNACCENTED}), ${WORD_SEPARATORS}, ' ', 'g')`;
+const searchableName = sql<string>`' ' || regexp_replace(translate(lower(normalize(users.display_name, NFC)), ${ACCENTED}, ${UNACCENTED}), ${WORD_SEPARATORS}, ' ', 'g')`;
 
 const friendIdsOf = (userId: string | Expression<string>) =>
   db

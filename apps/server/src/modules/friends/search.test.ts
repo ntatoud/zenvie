@@ -100,6 +100,26 @@ describe("/api/user-search", () => {
     ]);
   });
 
+  it("lowercases a query as the database lowercases a name, and reads a decomposed name as composed", async () => {
+    const searcher = await signUpUser(handler, "case_searcher");
+    await signUpUser(handler, "case_ilker", "İlker Casefold");
+    await signUpUser(handler, "case_maria", "ΜΑΡΙΑΣ Casefold");
+    await signUpUser(handler, "case_elodie", "E\u0301lodie Casefold");
+
+    await expect(handlesFound("İlker", searcher)).resolves.toStrictEqual([
+      "case_ilker",
+    ]);
+    await expect(handlesFound("ΜΑΡΙΑΣ", searcher)).resolves.toStrictEqual([
+      "case_maria",
+    ]);
+    await expect(handlesFound("μαριας", searcher)).resolves.toStrictEqual([
+      "case_maria",
+    ]);
+    await expect(handlesFound("elodie", searcher)).resolves.toStrictEqual([
+      "case_elodie",
+    ]);
+  });
+
   it("matches the characters of a query literally", async () => {
     const searcher = await signUpUser(handler, "lit_searcher");
     await signUpUser(handler, "lit_other", "Other");
