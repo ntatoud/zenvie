@@ -76,7 +76,7 @@ const deleteWishlist = async () => {
 };
 
 describe("one Wishlist of mine, by its id", () => {
-  it("shows that Wishlist, its currency and its Wishes, not another of mine", async () => {
+  it("shows that Wishlist and its Wishes, not another of mine", async () => {
     serve([usChristmas, birthday]);
 
     await renderAt(BIRTHDAY_ID);
@@ -84,7 +84,6 @@ describe("one Wishlist of mine, by its id", () => {
     await expect
       .element(page.getByRole("heading", { level: 1 }))
       .toHaveTextContent("Birthday");
-    await expect.element(page.getByText("Prices in EUR")).toBeVisible();
     await expect
       .element(page.getByRole("button", { name: "A bike" }))
       .toBeVisible();
@@ -115,7 +114,9 @@ describe("one Wishlist of mine, by its id", () => {
       params: { id: BIRTHDAY_ID },
       to: "/wishlists/$id",
     });
-    await expect.element(page.getByText("Prices in EUR")).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { level: 1 }))
+      .toHaveTextContent("Birthday");
 
     await deleteWishlist();
 
@@ -160,7 +161,9 @@ describe("one Wishlist of mine, when the id is not one", () => {
       params: { id: BIRTHDAY_ID },
       to: "/wishlists/$id",
     });
-    await expect.element(page.getByText("Prices in EUR")).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { level: 1 }))
+      .toHaveTextContent("Birthday");
     await deleteWishlist();
     await expect
       .poll(() => router.state.location.pathname, { timeout: SLOW_MS * 2 })

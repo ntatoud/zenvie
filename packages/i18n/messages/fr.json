@@ -327,7 +327,6 @@
   "wishlists_create_submit": "Créer",
   "wishlists_limit_reached": "Vous avez déjà {limit} wishlists, le maximum. Supprimez-en une pour en créer une autre.",
   "wishlists_create_failed": "Impossible de créer votre wishlist. Réessayez.",
-  "wishlists_prices_in": "Prix en {currency}",
   "wishlists_menu": "Menu de la wishlist",
   "wishlists_rename": "Renommer",
   "wishlists_rename_title": "Renommer votre wishlist",

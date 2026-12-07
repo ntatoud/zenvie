@@ -170,10 +170,10 @@ const LinkRow = ({
   };
 
   return (
-    <div className="bg-muted flex items-center gap-1 rounded-full p-1">
+    <div className="bg-muted flex items-center rounded-full p-1">
       <Button
         aria-label={m.friends_invite_copy()}
-        className="min-w-0 flex-1 justify-between rounded-full pl-2 font-normal"
+        className="min-w-0 flex-1 justify-between rounded-full pr-2 pl-2 font-normal"
         onClick={copy}
         size="sm"
         variant="ghost"

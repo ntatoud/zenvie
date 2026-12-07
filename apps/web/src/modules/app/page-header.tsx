@@ -23,24 +23,24 @@ export const PageHeader = ({
     {back === undefined ? null : (
       <div className="flex h-9 shrink-0 items-center">{back}</div>
     )}
-    <div className="flex min-w-0 flex-1 items-start justify-between gap-4">
-      <div className="flex min-w-0 items-start gap-3">
-        {mark === undefined ? null : (
-          <div className="flex h-9 shrink-0 items-center">{mark}</div>
-        )}
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance break-words">
-            {title}
-          </h1>
-          {description === undefined ? null : (
-            <p className="text-muted-foreground text-sm text-pretty">
-              {description}
-            </p>
-          )}
+    <div className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-y-1">
+      {mark === undefined ? null : (
+        <div className="col-start-1 row-start-1 mr-3 flex h-9 shrink-0 items-center">
+          {mark}
         </div>
-      </div>
+      )}
+      <h1 className="font-heading col-start-2 row-start-1 text-3xl font-semibold tracking-tight text-balance break-words">
+        {title}
+      </h1>
       {action === undefined ? null : (
-        <div className="flex h-9 shrink-0 items-center gap-2">{action}</div>
+        <div className="col-start-3 row-start-1 ml-4 flex h-9 shrink-0 items-center gap-2">
+          {action}
+        </div>
+      )}
+      {description === undefined ? null : (
+        <p className="text-muted-foreground col-span-2 col-start-2 text-sm text-pretty">
+          {description}
+        </p>
       )}
     </div>
   </header>
