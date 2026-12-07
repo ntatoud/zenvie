@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { formatPrice } from "@zenvie/i18n/format";
 
 import { linkDomain } from "#/modules/wishlists/wish-display.ts";
+import { WishGridDecoration } from "#/modules/wishlists/wish-grid-decoration.tsx";
 import { WishImage } from "#/modules/wishlists/wish-image.tsx";
 
 export interface WishContent {
@@ -112,7 +113,14 @@ export const WishCard = ({
   );
 };
 
-export const WishGrid = <Wish extends { readonly id: string }>({
+const leavesEmptyCell = (wishes: readonly WishContent[]) =>
+  wishes.filter((wish) => !isWide(wish)).length % 2 === 1;
+
+/**
+ * An odd count of short cards leaves one cell empty, anywhere in the grid: the
+ * decoration comes last and `grid-flow-dense` places it back in that cell.
+ */
+export const WishGrid = <Wish extends WishContent>({
   children,
   onOpen,
   wishes,
@@ -129,5 +137,6 @@ export const WishGrid = <Wish extends { readonly id: string }>({
         })}
       </Fragment>
     ))}
+    {leavesEmptyCell(wishes) && <WishGridDecoration />}
   </ul>
 );
