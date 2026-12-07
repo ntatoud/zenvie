@@ -116,11 +116,19 @@ _French_: propriétaire
 
 ## Wish
 
-One thing on a Wishlist that its Owner would like to receive: a title, and optionally a link, a price and a note. Its Owner adds it, or a Friend does as a Secret Wish. The note is the words of whoever added the Wish; no one else can write one.
+One thing on a Wishlist that its Owner would like to receive: a title, and optionally a link, a price, a Wish picture and a note. Its Owner adds it, or a Friend does as a Secret Wish. The note is the words of whoever added the Wish; no one else can write one.
 
 _Avoid_: item, gift, product
 
 _French_: envie
+
+## Wish picture
+
+The picture that shows what a Wish is, seen by whoever can see the Wish. Optional: whoever adds the Wish uploads it, or gives the address of a picture on the web, which the app copies so it never changes or disappears with its source. It goes with its Wish.
+
+_Avoid_: image, photo, thumbnail
+
+_French_: photo de l'envie
 
 ## Secret Wish
 
