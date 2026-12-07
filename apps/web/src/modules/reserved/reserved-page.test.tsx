@@ -1,10 +1,8 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { calls, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { ReservedPage } from "#/modules/reserved/reserved-page.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const ALICE = {
   displayName: "Alice",

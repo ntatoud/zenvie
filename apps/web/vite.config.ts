@@ -7,6 +7,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
+import { msw } from "msw/vite";
 import { defineConfig } from "vite-plus";
 import type { Plugin } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
@@ -155,11 +156,28 @@ export default defineConfig({
   test: {
     projects: [
       // Plain modules run in Node.
-      { extends: true, test: { include: ["src/**/*.test.ts"], name: "node" } },
+      {
+        extends: true,
+        test: {
+          // The route tree imports the API's handler, which checks the
+          // server's env as it loads; a test never opens the database.
+          env: {
+            APP_URL: "http://localhost:3000",
+            DATABASE_URL: "postgres://zenvie:zenvie@127.0.0.1:54321/zenvie",
+          },
+          include: ["src/**/*.test.ts"],
+          name: "node",
+        },
+      },
       // Components run in a browser, compiled as the app compiles them, without
       // TanStack Start: a test mounts its own router.
       {
-        plugins: [tailwindcss(), viteReact({ compiler: true })],
+        plugins: [
+          tailwindcss(),
+          viteReact({ compiler: true }),
+          // Serves the worker the tests answer the API with.
+          msw({ mode: "worker-only" }),
+        ],
         test: {
           browser: {
             enabled: true,
@@ -169,7 +187,7 @@ export default defineConfig({
           },
           include: ["src/**/*.test.tsx"],
           name: "browser",
-          setupFiles: ["src/styles.css"],
+          setupFiles: ["src/styles.css", "src/lib/test-setup.ts"],
         },
       },
     ],

@@ -1,11 +1,9 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import type { QueryObserverResult } from "@tanstack/react-query";
 import { Array as Arr, Option } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { matchListQuery, matchQuery, UiState } from "#/ui-state.ts";
-
-vi.setConfig({ testTimeout: 5000 });
 
 type Loaded = Exclude<
   UiState<string, Readonly<Error>>,

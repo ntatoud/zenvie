@@ -1,7 +1,12 @@
-import { setTimeout as sleep } from "node:timers/promises";
-
 import { Schema } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 
 import { ArchivedWish } from "@zenvie/contracts/wishlists/archived-wish";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
@@ -148,6 +153,16 @@ describe("/api/wishes/:id/archive, an archived Wish", () => {
 });
 
 describe("/api/wishlists/:id/history, listing", () => {
+  // Postgres stamps rows with the clock; only the Date is faked, so the test
+  // moves it instead of waiting for a later millisecond.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("lists History most recently archived first", async () => {
     const { session, wishlistId } = await owner();
 
@@ -163,7 +178,7 @@ describe("/api/wishlists/:id/history, listing", () => {
 
     // Archived in the other order than added: History follows the archiving.
     await handler(archive(session, second.id, { reason: "Received" }));
-    await sleep(5);
+    vi.setSystemTime(Date.now() + 1000);
     await handler(archive(session, first.id, { reason: "AlreadyHave" }));
 
     const listed = await historyOf(session, wishlistId);

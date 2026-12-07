@@ -1,15 +1,13 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { renderRoutes } from "#/lib/test-utils.tsx";
 import { DataExportSetting } from "#/modules/account/data-export-setting.tsx";
 import {
   ADA_EXPORT,
-  catchDownloads,
+  watchDownloads,
   serve,
 } from "#/modules/account/testing/password-requests.ts";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const renderSetting = async () =>
   await renderRoutes({ "/": DataExportSetting });
@@ -52,7 +50,7 @@ describe("downloading one's data", () => {
   });
 
   it("shows a wrong password on its field, then downloads the file and closes", async () => {
-    const downloads = catchDownloads();
+    const downloads = watchDownloads();
 
     const sent = serve(
       { body: { _tag: "WrongPassword" }, status: 403 },
@@ -68,7 +66,7 @@ describe("downloading one's data", () => {
     await expect
       .element(dialog().getByText("This is not your password."))
       .toBeVisible();
-    expect(downloads).toStrictEqual([]);
+    expect(downloads()).toStrictEqual([]);
 
     await password().fill("correct horse battery");
     await confirm().click();
@@ -86,11 +84,11 @@ describe("downloading one's data", () => {
         path: "/api/me/export",
       },
     ]);
-    expect(downloads.map(({ fileName }) => fileName)).toStrictEqual([
+    expect(downloads().map(({ fileName }) => fileName)).toStrictEqual([
       "zenvie-export-ada-2026-12-03.json",
     ]);
 
-    const [download] = downloads;
+    const [download] = downloads();
 
     expect(download?.file.type).toBe("application/json");
     expect(JSON.parse((await download?.file.text()) ?? "")).toStrictEqual(
@@ -99,7 +97,7 @@ describe("downloading one's data", () => {
   });
 
   it("stays open with a message when the export fails", async () => {
-    const downloads = catchDownloads();
+    const downloads = watchDownloads();
     serve({ status: 500 });
     await renderSetting();
 
@@ -112,6 +110,6 @@ describe("downloading one's data", () => {
         dialog().getByText("Could not export your data. Try again.").first()
       )
       .toBeVisible();
-    expect(downloads).toStrictEqual([]);
+    expect(downloads()).toStrictEqual([]);
   });
 });

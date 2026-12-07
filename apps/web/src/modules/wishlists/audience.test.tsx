@@ -1,15 +1,18 @@
 import { Schema } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { SetAudience } from "@zenvie/contracts/wishlists/audience";
 import { NewWishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { bodies, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import {
+  bodies,
+  renderRoutes,
+  requestsSent,
+  stubApi,
+} from "#/lib/test-utils.tsx";
 import { MyWishlistsPage } from "#/modules/wishlists/my-wishlists-page.tsx";
 import { WishlistById } from "#/modules/wishlists/wishlist-by-id.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const decodeNewWishlist = Schema.decodeUnknownSync(NewWishlist);
 
@@ -202,7 +205,8 @@ describe("the Audience of a new Wishlist", () => {
       .toHaveTextContent(kind);
     await submitCreate();
 
-    await expect.poll(() => sent).toHaveLength(1);
+    await expect.element(dialog()).not.toBeInTheDocument();
+    expect(sent).toHaveLength(1);
     expect(bodies(sent)[0]).toMatchObject({ audience });
   });
 
@@ -283,7 +287,7 @@ describe("who sees a Wishlist of mine", () => {
     await dialog().getByRole("button", { name: "Save" }).click();
 
     await expect.element(shown("2 Friends")).toBeVisible();
-    expect(bodies(sent)).toStrictEqual([
+    expect(bodies(await requestsSent(sent, 1))).toStrictEqual([
       { audience: { circleIds: [FAMILY], friendIds: [], kind: "some" } },
     ]);
   });

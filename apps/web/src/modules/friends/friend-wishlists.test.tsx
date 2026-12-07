@@ -1,14 +1,12 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import type { FriendWishlistList } from "@zenvie/contracts/wishlists/friend-wishlist";
 
 import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
-import type { ErrorBody } from "#/lib/test-utils.tsx";
+import type { ErrorBody, SentRequest } from "#/lib/test-utils.tsx";
 import { FriendWishlists } from "#/modules/friends/friend-wishlists.tsx";
 import { ALICE } from "#/modules/friends/test-utils.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 type Summary = (typeof FriendWishlistList.Encoded)["wishlists"][number];
 
@@ -42,8 +40,9 @@ const housewarming = summary({
 
 const serve = (
   body: typeof FriendWishlistList.Encoded | ErrorBody,
-  status = 200
-) => stubApi(() => ({ body, status }));
+  status = 200,
+  reads?: SentRequest[]
+) => stubApi(() => ({ body, status }), { reads });
 
 const renderWishlists = async () =>
   await renderRoutes({ "/": () => <FriendWishlists handle={ALICE.handle} /> });
@@ -175,7 +174,8 @@ describe("a Friend's Wishlists, when there is nothing to show", () => {
   });
 
   it("tells a User who is not a Friend that no Friend is here", async () => {
-    serve({ _tag: "FriendNotFound" }, 404);
+    const reads: SentRequest[] = [];
+    serve({ _tag: "FriendNotFound" }, 404, reads);
 
     await renderWishlists();
 
@@ -184,7 +184,7 @@ describe("a Friend's Wishlists, when there is nothing to show", () => {
       .element(page.getByRole("link", { name: "Back to Friends" }))
       .toHaveAttribute("href", "/friends");
     // A 404 is not tried again.
-    expect(fetch).toHaveBeenCalledOnce();
+    expect(reads).toHaveLength(1);
   });
 
   it("offers to try again when the load fails", async () => {

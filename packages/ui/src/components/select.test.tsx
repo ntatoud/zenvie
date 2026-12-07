@@ -16,8 +16,6 @@ import {
 } from "@zenvie/ui/select";
 import { elementOf } from "@zenvie/ui/testing/dom";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 type OnValueChange = (value: string | null) => void;
 
 const roles: Readonly<{ label: string; value: string }>[] = [

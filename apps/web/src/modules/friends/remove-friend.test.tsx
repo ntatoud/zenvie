@@ -1,15 +1,13 @@
 import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { api } from "#/lib/api.ts";
-import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import { renderRoutes, requestsSent, stubApi } from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendWishlists } from "#/modules/friends/friend-wishlists.tsx";
 import { FriendsList } from "#/modules/friends/friends-list.tsx";
 import { ALICE } from "#/modules/friends/test-utils.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const friends = [{ ...ALICE, friendsSince: "2026-11-30T10:00:00.000Z" }];
 
@@ -187,7 +185,7 @@ describe("removing a Friend, reopened or failed", () => {
       .element(page.getByText("Alice is no longer your Friend."))
       .toBeVisible();
     expect(router.state.location.pathname).toBe("/");
-    expect(sent).toStrictEqual([
+    await expect(requestsSent(sent, 1)).resolves.toStrictEqual([
       { method: "DELETE", path: "/api/friends/alice" },
     ]);
   });
@@ -206,9 +204,12 @@ describe("removing a Friend, and the Circles", () => {
     await expect
       .element(page.getByText("Alice is no longer your Friend."))
       .toBeVisible();
-    expect(
-      client.getQueryState(api.circles.list.key({ type: "query" }))
-        ?.isInvalidated
-    ).toBeTruthy();
+    await expect
+      .poll(
+        () =>
+          client.getQueryState(api.circles.list.key({ type: "query" }))
+            ?.isInvalidated
+      )
+      .toBeTruthy();
   });
 });

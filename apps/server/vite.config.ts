@@ -29,10 +29,5 @@ export default defineConfig({
   test: {
     // Builds the empty, migrated and seeded databases once; each suite loads a copy.
     globalSetup: ["src/modules/testing/global-setup.ts"],
-    // A suite's first request still loads its PGlite database and builds the
-    // app, about 1.5s on a laptop; a slow CI runner can take longer than
-    // Vitest's 5s default, and its 10s for a hook, where it often runs.
-    hookTimeout: 30_000,
-    testTimeout: 30_000,
   },
 });

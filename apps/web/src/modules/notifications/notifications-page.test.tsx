@@ -6,8 +6,6 @@ import type { Notification } from "@zenvie/contracts/notifications/notification"
 import { calls, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { NotificationsPage } from "#/modules/notifications/notifications-page.tsx";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 type NotificationJson = typeof Notification.Encoded;
 
 /** 12 hex digits made of `handle`, for the uuids the API sends. */

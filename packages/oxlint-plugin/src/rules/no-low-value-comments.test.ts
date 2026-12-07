@@ -1,9 +1,6 @@
 import { RuleTester } from "vite-plus/lint/plugins-dev";
-import { describe, it } from "vite-plus/test";
 
 import { noLowValueComments as rule } from "#/rules/no-low-value-comments.ts";
-
-const ConfiguredRuleTester = Object.assign(RuleTester, { describe, it });
 
 const filename = "/repo/apps/server/src/notes.ts";
 
@@ -15,7 +12,7 @@ const fails = (code: string, message: string) => ({
 
 const passes = (code: string) => ({ code, filename });
 
-new ConfiguredRuleTester().run("no-low-value-comments", rule, {
+new RuleTester().run("no-low-value-comments", rule, {
   invalid: [
     fails(
       "// ---- Helpers ----\nconst a = 1;",

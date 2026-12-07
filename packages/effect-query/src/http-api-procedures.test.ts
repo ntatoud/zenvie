@@ -10,12 +10,10 @@ import {
   HttpApiTest,
 } from "effect/http-api";
 import type { HttpApiClient } from "effect/http-api";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { makeHttpApiProcedures } from "#/http-api-procedures.ts";
 import { mutateEffect } from "#/mutate-effect.ts";
-
-vi.setConfig({ testTimeout: 5000 });
 
 const ItemNotFound = Schema.TaggedStruct("ItemNotFound", { id: Schema.String });
 

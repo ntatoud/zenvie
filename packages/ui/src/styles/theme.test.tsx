@@ -1,8 +1,6 @@
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { cdp, page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 type ColorScheme = "light" | "dark";
 

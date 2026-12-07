@@ -22,8 +22,6 @@ import {
 } from "@zenvie/ui/alert-dialog";
 import { Button } from "@zenvie/ui/button";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 function DeleteUser(props: Readonly<{ onDelete: () => void }>): ReactElement {
   const [open, setOpen] = useState(false);
 
@@ -175,7 +173,14 @@ describe("the AlertDialog of a confirm", () => {
   it("asks about its payload, answers yes on its confirm and no on Cancel, and gives the focus back", async () => {
     expect.hasAssertions();
 
-    const onAnswer = vi.fn<(name: string, yes: boolean) => void>();
+    const answers: [string, boolean][] = [];
+    let answered = Promise.withResolvers<null>();
+
+    const onAnswer = (name: string, yes: boolean): void => {
+      answers.push([name, yes]);
+      answered.resolve(null);
+    };
+
     await render(<DeleteUsers onAnswer={onAnswer} />);
 
     await page.getByRole("button", { name: "Delete Grace" }).click();
@@ -183,9 +188,9 @@ describe("the AlertDialog of a confirm", () => {
       .getByRole("alertdialog", { name: "Delete Grace?" })
       .getByRole("button", { name: "Delete" })
       .click();
-    await vi.waitFor(() => {
-      expect(onAnswer).toHaveBeenLastCalledWith("Grace", true);
-    });
+    await answered.promise;
+    expect(answers.at(-1)).toStrictEqual(["Grace", true]);
+    answered = Promise.withResolvers<null>();
     await expect
       .element(page.getByRole("button", { name: "Delete Grace" }))
       .toHaveFocus();
@@ -196,8 +201,7 @@ describe("the AlertDialog of a confirm", () => {
       .getByRole("alertdialog", { name: "Delete Ada?" })
       .getByRole("button", { name: "Cancel" })
       .click();
-    await vi.waitFor(() => {
-      expect(onAnswer).toHaveBeenLastCalledWith("Ada", false);
-    });
+    await answered.promise;
+    expect(answers.at(-1)).toStrictEqual(["Ada", false]);
   });
 });

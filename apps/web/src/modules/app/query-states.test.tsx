@@ -4,7 +4,7 @@ import {
   queryOptions,
 } from "@tanstack/react-query";
 import { Effect } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
@@ -113,21 +113,24 @@ describe(QueryStates, () => {
       .toHaveAttribute("aria-hidden", "true");
   });
 
-  it(
-    "says the app is waking up once a load is slow, not before",
-    {
-      timeout: SLOW_LOADING_AFTER_MS + 5000,
-    },
-    async () => {
-      await renderWith(client(), <OneQuery read={pending} />);
-      const waking = page.getByText(/Zenvie is waking up/u);
+  it("says the app is waking up once a load is slow, not before", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
 
-      await expect.element(waking).not.toBeInTheDocument();
-      await expect
-        .element(waking, { timeout: SLOW_LOADING_AFTER_MS + 3000 })
-        .toBeVisible();
-    }
-  );
+    await renderWith(client(), <OneQuery read={pending} />);
+    const waking = page.getByText(/Zenvie is waking up/u);
+
+    await expect.element(waking).not.toBeInTheDocument();
+
+    await vi.advanceTimersByTimeAsync(SLOW_LOADING_AFTER_MS - 1);
+    await expect.element(waking).not.toBeInTheDocument();
+
+    await vi.advanceTimersByTimeAsync(1);
+    vi.useRealTimers();
+    await expect.element(waking).toBeVisible();
+  });
 
   it("shows the data once loaded", async () => {
     await renderWith(client(), <OneQuery read={answering([["Apple"]])} />);

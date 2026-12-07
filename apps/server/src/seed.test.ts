@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Duration, Effect } from "effect";
+import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { DEV_USERS } from "@zenvie/contracts/auth/dev-sign-in";
@@ -7,8 +7,6 @@ import { DEV_USERS } from "@zenvie/contracts/auth/dev-sign-in";
 import { replaceDataOnce } from "#/modules/database/index.ts";
 import { TestDatabase } from "#/modules/testing/index.ts";
 import { seed } from "#/seed.ts";
-
-const timeout = Duration.toMillis(Duration.seconds(60));
 
 const TABLES = [
   "users",
@@ -177,19 +175,15 @@ describe("pnpm db:seed's data", () => {
             "user:Mechanical keyboard",
           ],
         });
-      }).pipe(Effect.provide(TestDatabase)),
-    timeout
+      }).pipe(Effect.provide(TestDatabase))
   );
 
-  it.effect(
-    "fills a Deploy Preview's emptied database",
-    () =>
-      Effect.gen(function* fillsPreview() {
-        assert.isTrue(yield* replaceDataOnce(seed));
+  it.effect("fills a Deploy Preview's emptied database", () =>
+    Effect.gen(function* fillsPreview() {
+      assert.isTrue(yield* replaceDataOnce(seed));
 
-        assert.strictEqual((yield* counts).users, DEV_USERS.length);
-        assert.deepStrictEqual(yield* broken, []);
-      }).pipe(Effect.provide(TestDatabase)),
-    timeout
+      assert.strictEqual((yield* counts).users, DEV_USERS.length);
+      assert.deepStrictEqual(yield* broken, []);
+    }).pipe(Effect.provide(TestDatabase))
   );
 });

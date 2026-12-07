@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
@@ -13,8 +13,6 @@ import {
   WISHLIST_ID,
 } from "#/modules/friends/test-utils.tsx";
 import type { SecretWishJson } from "#/modules/friends/test-utils.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const scarf: SecretWishJson = {
   addedBy: ME,

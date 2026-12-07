@@ -7,8 +7,6 @@ import { DeliveryForm } from "#/testing/delivery-form.tsx";
 import { ToggleForm } from "#/testing/toggle-form.tsx";
 import { ToppingsForm } from "#/testing/toppings-form.tsx";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 describe("field.Select", () => {
   it("opens a list as wide as its control, not as the page", async () => {
     expect.hasAssertions();

@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
-import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import { renderRoutes, requestsSent, stubApi } from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendWishlist } from "#/modules/friends/friend-wishlist.tsx";
 import {
@@ -13,8 +13,6 @@ import {
   WISHLIST_ID,
 } from "#/modules/friends/test-utils.tsx";
 import type { FriendWishJson } from "#/modules/friends/test-utils.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const lamp = friendWish();
 
@@ -205,7 +203,9 @@ describe("reserving a Wish of a Friend's Wishlist", () => {
       .click();
 
     await expect.element(page.getByText("Reserved.")).toBeVisible();
-    expect(sent[0]?.body).toStrictEqual({ comment: null });
+    const [request] = await requestsSent(sent, 1);
+
+    expect(request?.body).toStrictEqual({ comment: null });
   });
 });
 

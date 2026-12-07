@@ -10,8 +10,6 @@ import {
 } from "@zenvie/ui/segmented-control";
 import { slot } from "@zenvie/ui/testing/dom";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 function ignore(): void {
   // Nothing listens: the tests that leave out `onValueChange` check the control, not what it reports.
 }

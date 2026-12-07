@@ -1,11 +1,9 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { calls, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { CirclesList } from "#/modules/circles/circles-list.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const FAMILY = "0196f0c4-0000-7000-8000-00000000fa01";
 

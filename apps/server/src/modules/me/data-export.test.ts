@@ -58,6 +58,8 @@ describe("exporting one's data", () => {
   let otherSession = "";
   let response: Response;
   let body: unknown;
+  let exportRequestedAt = 0;
+  let exportAnsweredAt = 0;
 
   beforeAll(async () => {
     ivy = await signUpUser(handler, "ivy", "Ivy Rose");
@@ -66,7 +68,9 @@ describe("exporting one's data", () => {
         signInRequest({ email: ivy.email, password: TEST_PASSWORD })
       )
     );
+    exportRequestedAt = Date.now();
     response = await exportData(ivy, TEST_PASSWORD);
+    exportAnsweredAt = Date.now();
     body = await response.json();
   });
 
@@ -84,10 +88,10 @@ describe("exporting one's data", () => {
     expect(body).toMatchObject({ format: "zenvie-data-export", version: 1 });
 
     const { exportedAt } = decodeExport(body);
-    const age = Date.now() - DateTime.toEpochMillis(exportedAt);
+    const made = DateTime.toEpochMillis(exportedAt);
 
-    expect(age).toBeGreaterThanOrEqual(0);
-    expect(age).toBeLessThan(60_000);
+    expect(made).toBeGreaterThanOrEqual(exportRequestedAt);
+    expect(made).toBeLessThanOrEqual(exportAnsweredAt);
   });
 
   it("holds the User's details", () => {

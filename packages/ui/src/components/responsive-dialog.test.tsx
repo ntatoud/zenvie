@@ -14,8 +14,6 @@ import {
   useResponsiveDialogController,
 } from "@zenvie/ui/responsive-dialog";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 const onOpenChange = vi.fn<(open: boolean) => void>();
 
 function Example(): ReactElement {

@@ -1,12 +1,10 @@
 import { RiSettings3Line } from "@remixicon/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import { Button } from "@zenvie/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@zenvie/ui/tooltip";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 describe("the Tooltip", () => {
   it("names an icon-only trigger, and shows on keyboard focus", async () => {

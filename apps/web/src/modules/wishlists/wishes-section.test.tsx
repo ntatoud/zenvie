@@ -1,13 +1,11 @@
 import { Schema } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import { renderRoutes, serveImage, stubApi } from "#/lib/test-utils.tsx";
 import { OwnedWishlist } from "#/modules/wishlists/owned-wishlist.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const wishlist = Schema.decodeUnknownSync(Wishlist)({
   audience: { kind: "all-friends" },
@@ -110,6 +108,7 @@ describe("the Wishes of My Wishlist, listed", () => {
 
   it("shows each Wish as a card: image, title, price, link domain and note", async () => {
     serve([bike, book]);
+    serveImage(bike.imageUrl ?? "");
 
     await renderSection();
 

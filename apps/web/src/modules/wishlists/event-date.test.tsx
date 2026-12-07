@@ -1,13 +1,11 @@
 import { Schema } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { isPastOn, SetEventDate } from "@zenvie/contracts/wishlists/wishlist";
 
 import { bodies, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { WishlistById } from "#/modules/wishlists/wishlist-by-id.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const decodeSetEventDate = Schema.decodeUnknownSync(SetEventDate);
 

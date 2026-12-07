@@ -1,5 +1,5 @@
 import { RiEyeLine } from "@remixicon/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
@@ -10,8 +10,6 @@ import {
   PasswordInputControl,
   PasswordInputToggle,
 } from "@zenvie/ui/password-input";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 async function setup(): Promise<RenderResult> {
   return await render(

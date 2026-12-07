@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 
 import { assert, describe, it } from "@effect/vitest";
-import { ConfigProvider, Duration, Effect, Layer } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 
 import {
@@ -115,26 +115,15 @@ const failsUnreachable = Effect.gen(function* failsUnreachable() {
   assert.notInclude(error.message, "s3cret");
 });
 
-const TIMEOUT = Duration.toMillis(Duration.seconds(30));
-
 describe("database", () => {
   it.effect(
     "migrate creates the tables, and running it again changes nothing",
-    () => migratesOnce,
-    TIMEOUT
+    () => migratesOnce
   );
 
-  it.effect(
-    "a User's role is null or admin, nothing else",
-    () => checksRole,
-    TIMEOUT
-  );
+  it.effect("a User's role is null or admin, nothing else", () => checksRole);
 
-  it.effect(
-    "a User's Handle is unique and lowercase",
-    () => checksHandle,
-    TIMEOUT
-  );
+  it.effect("a User's Handle is unique and lowercase", () => checksHandle);
 
   it.effect(
     "fails with DatabaseUnreachable, the password masked, when Postgres refuses",

@@ -4,7 +4,7 @@ import { PgliteClient } from "@effect/sql-pglite";
 import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import type { SqlClient } from "effect/sql";
-import { afterAll, inject } from "vite-plus/test";
+import { afterAll, beforeAll, inject } from "vite-plus/test";
 
 import { DEV_USER_PASSWORD } from "@zenvie/contracts/auth/dev-sign-in";
 import { Circle } from "@zenvie/contracts/circles/circle";
@@ -90,8 +90,8 @@ export const FailingEmails = Layer.succeed(Emails, {
 
 /**
  * The app as the host builds it (`src/handler.ts`) on `database`, disposed
- * after the file's tests: its request handler. Lazy, so the database boots on
- * the first request, not when the describe block is collected.
+ * after the file's tests: its request handler. Lazy, so the database boots in
+ * the file's first hook, not when the describe block is collected.
  */
 export const testApp = <E = never>(
   database: Layer.Layer<SqlClient.SqlClient, E> = TestDatabase,
@@ -116,6 +116,12 @@ export const testApp = <E = never>(
     )
   );
 
+  // The build loads the database and boots the app: a hook has twice a test's
+  // default timeout, and no test pays for it.
+  beforeAll(async () => {
+    await handler(new Request(`${TEST_APP_URL}/api/health`));
+    await handler(signInRequest({ email: "warm-up@zenvie.dev" }));
+  });
   afterAll(dispose);
 
   return handler;

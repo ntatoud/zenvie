@@ -16,8 +16,6 @@ import {
 import { Field, FieldLabel } from "@zenvie/ui/field";
 import { Input } from "@zenvie/ui/input";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 const drawer = () => page.getByRole("dialog", { name: "Share" });
 
 describe("the Drawer, its card", () => {

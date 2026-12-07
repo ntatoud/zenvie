@@ -1,3 +1,6 @@
+// Not ultracite/oxlint/landmines: that preset loads the subpath plugins of
+// landmines 0.1, which 0.4 only ships as one plugin.
+import landmines from "@interfere/landmines/configs/recommended.json" with { type: "json" };
 import { defineConfig } from "oxlint";
 import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
@@ -6,6 +9,11 @@ import shadcn from "ultracite/oxlint/shadcn";
 import vitest from "ultracite/oxlint/vitest";
 
 const jsPlugins = selectJsPlugins(["react-doctor"]);
+
+// The JSON import types each severity as string, which oxlint's rule map refuses.
+const landminesRules = Object.fromEntries(
+  Object.keys(landmines.rules).map((rule) => [rule, "error" as const])
+);
 
 const relativeImport = {
   group: ["./*", "../*"],
@@ -20,6 +28,7 @@ export default defineConfig({
   jsPlugins: [
     ...jsPlugins.jsPlugins,
     ...shadcn.jsPlugins,
+    ...landmines.jsPlugins,
     "@zenvie/oxlint-plugin",
   ],
   options: { typeAware: true, typeCheck: true },
@@ -151,6 +160,7 @@ export default defineConfig({
     },
   ],
   rules: {
+    ...landminesRules,
     // Ultracite turns it off; a named constant says what a number means and
     // where else it lives. -1, 0, 1 and 2 read as themselves.
     "no-magic-numbers": [

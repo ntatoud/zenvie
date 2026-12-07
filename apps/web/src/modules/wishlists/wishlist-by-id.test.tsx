@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { Effect } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
@@ -12,8 +12,6 @@ import {
 } from "#/modules/wishlists/test-utils.ts";
 import type { ListedWishlistJson } from "#/modules/wishlists/test-utils.ts";
 import { WishlistById } from "#/modules/wishlists/wishlist-by-id.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const SLOW_MS = 2000;
 

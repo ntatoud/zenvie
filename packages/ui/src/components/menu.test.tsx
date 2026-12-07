@@ -21,8 +21,6 @@ import {
   MenuTrigger,
 } from "@zenvie/ui/menu";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 async function setup(
   onRename: () => void = vi.fn<() => void>()
 ): Promise<RenderResult> {

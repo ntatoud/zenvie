@@ -1,8 +1,11 @@
 import { generateKeyPairSync, verify } from "node:crypto";
 
 import { ConfigProvider, Logger, Schema } from "effect";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
 import {
-  afterEach,
+  afterAll,
+  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -82,48 +85,59 @@ const IssueRequest = Schema.Struct({
 
 const decodeIssueRequest = Schema.decodeUnknownSync(IssueRequest);
 
-const fakeGithub = async (
-  input: RequestInfo | URL,
-  init?: RequestInit
-): Promise<Response> => {
-  const call = new Request(input, init);
-  const text = await call.text();
+const record = async (request: Request) => {
+  const text = await request.clone().text();
 
   calls.push({
-    authorization: call.headers.get("authorization"),
+    authorization: request.headers.get("authorization"),
     body: text === "" ? undefined : JSON.parse(text),
-    method: call.method,
-    url: call.url,
+    method: request.method,
+    url: request.url,
   });
 
-  if (call.url.endsWith("/access_tokens")) {
-    return Response.json(
-      { expires_at: "2099-01-01T00:00:00Z", token: INSTALLATION_TOKEN },
-      { status: 201 }
-    );
-  }
-
-  if (github.answerLost) {
-    throw new TypeError("fetch failed");
-  }
-
-  if (github.issueStatus !== 201) {
-    return Response.json(
-      { message: "Service unavailable" },
-      { status: github.issueStatus }
-    );
-  }
-
-  const { labels } = decodeIssueRequest(JSON.parse(text));
-
-  return Response.json(
-    {
-      html_url: ISSUE_URL,
-      labels: github.keptLabels(labels).map((name) => ({ name })),
-    },
-    { status: 201 }
-  );
+  return text;
 };
+
+const githubServer = setupServer(
+  http.post(
+    "https://api.github.com/app/installations/:installation/access_tokens",
+    async ({ request }) => {
+      await record(request);
+
+      return HttpResponse.json(
+        { expires_at: "2099-01-01T00:00:00Z", token: INSTALLATION_TOKEN },
+        { status: 201 }
+      );
+    }
+  ),
+  http.post(
+    "https://api.github.com/repos/ntatoud/zenvie/issues",
+    async ({ request }) => {
+      const text = await record(request);
+
+      if (github.answerLost) {
+        return HttpResponse.error();
+      }
+
+      if (github.issueStatus !== 201) {
+        return HttpResponse.json(
+          { message: "Service unavailable" },
+          { status: github.issueStatus }
+        );
+      }
+
+      const { labels } = decodeIssueRequest(JSON.parse(text));
+
+      return HttpResponse.json(
+        {
+          html_url: ISSUE_URL,
+          labels: github.keptLabels(labels).map((name) => ({ name })),
+        },
+        { status: 201 }
+      );
+    }
+  )
+);
 
 // What the server logs, each entry its messages.
 const logged: unknown[][] = [];
@@ -165,15 +179,19 @@ const verifiedClaims = (jwt: string) => {
 };
 
 describe("filing Feedback in production", () => {
+  beforeAll(() => {
+    githubServer.listen({ onUnhandledFrame: "error" });
+  });
+
   beforeEach(() => {
     calls.length = 0;
     logged.length = 0;
     github = filesEverything();
-    vi.stubGlobal("fetch", fakeGithub);
+    githubServer.resetHandlers();
   });
 
-  afterEach(() => {
-    vi.unstubAllGlobals();
+  afterAll(() => {
+    githubServer.close();
   });
 
   it("answers the URL of the issue it filed", async () => {

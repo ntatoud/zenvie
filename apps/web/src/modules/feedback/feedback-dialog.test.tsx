@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { FeedbackInput } from "@zenvie/contracts/feedback/feedback";
@@ -60,7 +60,10 @@ describe("sending feedback from the Account page", () => {
 
   it("sends the kind, the trimmed text and where it was sent from, then thanks and closes", async () => {
     const sent = serveFeedback();
-    vi.stubGlobal("__APP_VERSION__", "1.4.0");
+    globalThis.__APP_VERSION__ = "1.4.0";
+    onTestFinished(() => {
+      globalThis.__APP_VERSION__ = undefined;
+    });
     await renderAccountPage();
 
     await sendFeedback("Idea", "  A dark mode for the share page.  ");

@@ -17,6 +17,6 @@ export const prefetchInBrowser = <T, E, Key extends QueryKey>(
     return;
   }
 
-  // A failed read shows on the page, which reads it again.
-  queryClient.query(options).catch(() => null);
+  // A failed read shows on the page, which reads it again: report it only.
+  queryClient.query(options).catch(reportError);
 };

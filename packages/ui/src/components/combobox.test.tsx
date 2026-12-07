@@ -1,7 +1,7 @@
 import { checkPattern } from "@ui-sdk/core/testing";
 import type { ReactElement } from "react";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
@@ -14,8 +14,6 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@zenvie/ui/combobox";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const fruits = ["Apple", "Banana", "Cherry"];
 

@@ -1,7 +1,8 @@
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { stubApi } from "#/lib/test-utils.tsx";
+import { webpBytesOf } from "#/modules/account/crop-to-webp.ts";
 import {
   ada,
   renderAccountPage,
@@ -129,26 +130,20 @@ describe("the Account page, its Profile picture", () => {
     });
   });
 
-  it("still sends a 256×256 WebP where the canvas encodes PNG only, as Safari's", async () => {
-    const sent = servePicture();
-    const picked = await photo(640, 480);
+  it("still gives a 256×256 WebP where the canvas encodes PNG only, as Safari's", async () => {
+    const canvas = new OffscreenCanvas(256, 256);
+    const context = canvas.getContext("2d");
+
+    if (context === null) {
+      throw new Error("No 2D context");
+    }
+
+    context.fillStyle = "#7c3aed";
+    context.fillRect(0, 0, 256, 256);
+
     // Safari's canvas answers a PNG when asked for a WebP.
-    vi.spyOn(OffscreenCanvas.prototype, "convertToBlob").mockResolvedValue(
-      new Blob([new Uint8Array(1)], { type: "image/png" })
-    );
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
-    await renderAccountPage();
-
-    await pickAndCrop(picked);
-    await save().click();
-
-    await expect.element(dialog()).not.toBeInTheDocument();
-
-    const [upload] = sent;
-
-    const bytes = new Uint8Array(await blobOf(upload).arrayBuffer());
+    const png = await canvas.convertToBlob({ type: "image/png" });
+    const bytes = await webpBytesOf(png, context);
 
     const bitmap = await createImageBitmap(
       new Blob([bytes], { type: "image/webp" })

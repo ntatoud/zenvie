@@ -1,7 +1,12 @@
-import { setTimeout as sleep } from "node:timers/promises";
-
 import { Schema } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 
@@ -150,11 +155,20 @@ describe("/api/wishlists/:id/wishes, reading Wishes", () => {
 });
 
 describe("/api/wishlists/:id/wishes, editing a Wish", () => {
+  // Postgres stamps rows with the clock; only the Date is faked, so the test
+  // moves it instead of waiting for a later millisecond.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("edits a Wish, which moves its contentUpdatedAt", async () => {
     const { user, wishlistId } = await owner();
     const added = await addOne(user, wishlistId, bike);
-    // The timestamps keep milliseconds: the edit comes at least one later.
-    await sleep(5);
+    vi.setSystemTime(Date.now() + 1000);
 
     const edited = await editOne(user, added.id, {
       ...bike,
@@ -171,7 +185,7 @@ describe("/api/wishlists/:id/wishes, editing a Wish", () => {
   it("moves contentUpdatedAt when only the image changes", async () => {
     const { user, wishlistId } = await owner();
     const added = await addOne(user, wishlistId, bike);
-    await sleep(5);
+    vi.setSystemTime(Date.now() + 1000);
 
     const edited = await editOne(user, added.id, {
       ...bike,

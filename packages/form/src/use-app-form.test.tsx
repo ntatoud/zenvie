@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import type { ReactElement } from "react";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
@@ -17,8 +17,6 @@ import { PasswordsForm } from "#/testing/passwords-form.tsx";
 import { useAppForm } from "#/use-app-form.ts";
 import type { FieldComponents } from "#/use-app-form.ts";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 function height(element: Element): number {
   return element.getBoundingClientRect().height;
 }
@@ -32,6 +30,30 @@ const Required = (message: string): ValueSchema =>
   Schema.Struct({
     value: Schema.String.check(Schema.isNonEmpty({ message })),
   });
+
+// A callback that keeps the arguments of its calls and settles `called` on the first.
+function recorder<Args extends unknown[] = []>() {
+  const first = Promise.withResolvers<Args>();
+  const calls: Args[] = [];
+
+  return {
+    called: first.promise,
+    calls,
+    record: (...args: Args) => {
+      calls.push(args);
+      first.resolve(args);
+    },
+  };
+}
+
+function rejecting(failure: Error): () => Promise<void> {
+  async function submit(): Promise<void> {
+    await Promise.resolve();
+    throw failure;
+  }
+
+  return submit;
+}
 
 function ignore(): void {
   // Submits nowhere: the tests that leave out `onSubmit` check the form, not what it sends.
@@ -434,8 +456,8 @@ describe("form.SubmitButton", () => {
   it("follows the field in the tab order, and submits with Enter", async () => {
     expect.hasAssertions();
 
-    const onSubmit = vi.fn<() => void>();
-    await render(<NameForm onSubmit={onSubmit} />);
+    const submitted = recorder();
+    await render(<NameForm onSubmit={submitted.record} />);
 
     await userEvent.tab();
     await userEvent.keyboard("Ada");
@@ -445,20 +467,22 @@ describe("form.SubmitButton", () => {
       .toHaveFocus();
     await userEvent.keyboard("{Enter}");
 
-    await expect.poll(() => onSubmit).toHaveBeenCalledOnce();
+    await submitted.called;
+    expect(submitted.calls).toHaveLength(1);
   });
 
   it("submits with Ctrl+Enter from a field", async () => {
     expect.hasAssertions();
 
-    const onSubmit = vi.fn<() => void>();
-    await render(<NameForm onSubmit={onSubmit} />);
+    const submitted = recorder();
+    await render(<NameForm onSubmit={submitted.record} />);
 
     await userEvent.tab();
     await userEvent.keyboard("Ada");
     await userEvent.keyboard("{Control>}{Enter}{/Control}");
 
-    await expect.poll(() => onSubmit).toHaveBeenCalledOnce();
+    await submitted.called;
+    expect(submitted.calls).toHaveLength(1);
   });
 
   it("keeps the focus and ignores every way to submit while the form submits", async () => {
@@ -466,9 +490,12 @@ describe("form.SubmitButton", () => {
 
     const response: PromiseWithResolvers<void> = Promise.withResolvers();
 
-    const onSubmit = vi.fn<() => Promise<void>>(async () => {
+    let submissions = 0;
+
+    const onSubmit = async (): Promise<void> => {
+      submissions += 1;
       await response.promise;
-    });
+    };
 
     await render(<NameForm onSubmit={onSubmit} />);
     const input = page.getByRole("textbox", { name: "Name" });
@@ -488,7 +515,7 @@ describe("form.SubmitButton", () => {
     await save.click({ force: true });
     await input.click();
     await userEvent.keyboard("{Enter}");
-    expect(onSubmit.mock.calls).toStrictEqual([[expect.anything()]]);
+    expect(submissions).toBe(1);
 
     response.resolve();
     await expect.element(save).not.toHaveAttribute("aria-disabled");
@@ -517,13 +544,14 @@ describe("form.Root, its submit and focus", () => {
   ])("submits with %s+Enter from a field", async (_name, modifier) => {
     expect.hasAssertions();
 
-    const onSubmit = vi.fn<() => void>();
-    await render(<NameForm onSubmit={onSubmit} />);
+    const submitted = recorder();
+    await render(<NameForm onSubmit={submitted.record} />);
 
     await userEvent.tab();
     await userEvent.keyboard(`Ada{${modifier}>}{Enter}{/${modifier}}`);
 
-    await expect.poll(() => onSubmit).toHaveBeenCalledOnce();
+    await submitted.called;
+    expect(submitted.calls).toHaveLength(1);
   });
 
   it("says the error of the focused field when Enter is pressed in it", async () => {
@@ -564,9 +592,9 @@ describe("form.Root, a submit that failed", () => {
   it("shows and says why a submit failed, and leaves the focus where it is", async () => {
     expect.hasAssertions();
 
-    const onSubmit = vi
-      .fn<() => Promise<void>>()
-      .mockRejectedValue(new SubmitFailedError("Could not save. Try again."));
+    const onSubmit = rejecting(
+      new SubmitFailedError("Could not save. Try again.")
+    );
 
     await render(<NameForm onSubmit={onSubmit} />);
     const save = page.getByRole("button", { name: "Save" });
@@ -602,9 +630,9 @@ describe("form.DialogFooter, a dialog's footer", () => {
   it("shows why a submit failed above the footer, and only there", async () => {
     expect.hasAssertions();
 
-    const onSubmit = vi
-      .fn<() => Promise<void>>()
-      .mockRejectedValue(new SubmitFailedError("Could not save. Try again."));
+    const onSubmit = rejecting(
+      new SubmitFailedError("Could not save. Try again.")
+    );
 
     await render(<PlacedErrorsForm onSubmit={onSubmit} />);
     const save = page.getByRole("button", { name: "Save" });
@@ -630,11 +658,7 @@ describe("form.DialogFooter, a dialog's footer", () => {
 });
 
 const emailTaken = (): (() => Promise<void>) =>
-  vi
-    .fn<() => Promise<void>>()
-    .mockRejectedValue(
-      new FieldRefusedError("email", "This email is already used.")
-    );
+  rejecting(new FieldRefusedError("email", "This email is already used."));
 
 async function fillRefusedAccount(
   props: Readonly<{ onChange?: () => void }> = {}
@@ -664,9 +688,9 @@ describe("form.Root, a refusal of one field", () => {
   it("shows a refusal of one field on that field, focuses it, and clears it on an edit", async () => {
     expect.hasAssertions();
 
-    const onSubmit = vi
-      .fn<() => Promise<void>>()
-      .mockRejectedValue(new FieldRefusedError("name", "This name is taken."));
+    const onSubmit = rejecting(
+      new FieldRefusedError("name", "This name is taken.")
+    );
 
     await render(<NameForm onSubmit={onSubmit} />);
     const input = page.getByRole("textbox", { name: "Name" });
@@ -701,20 +725,20 @@ describe("form.Root, a refusal and its edits", () => {
   it("clears a refusal on an edit in a form with listeners of its own", async () => {
     expect.hasAssertions();
 
-    const onChange = vi.fn<() => void>();
-    const email = await fillRefusedAccount({ onChange });
+    const changes = recorder();
+    const email = await fillRefusedAccount({ onChange: changes.record });
     await page.getByRole("button", { name: "Save" }).click();
 
     await expectRefusalClearedByEdit(email);
-    expect(onChange).toHaveBeenCalledWith(expect.anything());
+    expect(changes.calls.length).toBeGreaterThan(0);
   });
 
   it("says the refusal of the field Enter was pressed in", async () => {
     expect.hasAssertions();
 
-    const onSubmit = vi
-      .fn<() => Promise<void>>()
-      .mockRejectedValue(new FieldRefusedError("name", "This name is taken."));
+    const onSubmit = rejecting(
+      new FieldRefusedError("name", "This name is taken.")
+    );
 
     await render(<NameForm onSubmit={onSubmit} />);
     const input = page.getByRole("textbox", { name: "Name" });
@@ -733,8 +757,8 @@ describe("form.Root, an issue of the form itself", () => {
   it("shows an issue of the form itself, and says it at each submit", async () => {
     expect.hasAssertions();
 
-    const onSubmit = vi.fn<() => void>();
-    await render(<PasswordsForm onSubmit={onSubmit} />);
+    const submitted = recorder();
+    await render(<PasswordsForm onSubmit={submitted.record} />);
     const save = page.getByRole("button", { name: "Save" });
     const said = announcements();
 
@@ -749,7 +773,7 @@ describe("form.Root, an issue of the form itself", () => {
     expect(shown("Passwords must match")).toHaveLength(1);
     // Not an alert: it comes and goes while the user types the confirmation.
     expect(page.getByRole("alert").elements()).toStrictEqual([]);
-    expect(onSubmit).not.toHaveBeenCalled();
+    expect(submitted.calls).toStrictEqual([]);
   });
 
   it("does not say an error again when the form is reset to the values it was about", async () => {
@@ -800,11 +824,11 @@ describe("form.Root, after the request", () => {
   it("drops the message of a SubmitFailedError on the next edit", async () => {
     expect.hasAssertions();
 
-    const onSubmit = vi
-      .fn<() => Promise<void>>()
-      .mockRejectedValue(new SubmitFailedError("Could not save"));
-
-    await render(<PasswordsForm onSubmit={onSubmit} />);
+    await render(
+      <PasswordsForm
+        onSubmit={rejecting(new SubmitFailedError("Could not save"))}
+      />
+    );
 
     await page.getByRole("button", { name: "Save" }).click();
     await expect.poll(() => shown("Could not save")).toHaveLength(1);
@@ -820,21 +844,25 @@ describe("form.Root, a bug in onSubmit", () => {
   it("reports any other error thrown by onSubmit", async () => {
     expect.hasAssertions();
 
-    const reportError = vi.fn<typeof globalThis.reportError>();
-    vi.stubGlobal("reportError", reportError);
+    // `reportError` dispatches an `error` event on the window; the capture listener takes it before the runner's.
+    const reported = Promise.withResolvers<unknown>();
+
+    const listener = (event: ErrorEvent): void => {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      reported.resolve(event.error);
+    };
+
+    window.addEventListener("error", listener, { capture: true });
     onTestFinished(() => {
-      vi.unstubAllGlobals();
+      window.removeEventListener("error", listener, { capture: true });
     });
     const bug = new TypeError("bug");
-    await render(
-      <PasswordsForm
-        onSubmit={vi.fn<() => Promise<void>>().mockRejectedValue(bug)}
-      />
-    );
+    await render(<PasswordsForm onSubmit={rejecting(bug)} />);
 
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect.poll(() => reportError).toHaveBeenCalledWith(bug);
+    await expect(reported.promise).resolves.toBe(bug);
     expect(page.getByText("bug").elements()).toStrictEqual([]);
   });
 });
@@ -846,8 +874,8 @@ describe("field.Date", () => {
   it("submits the day picked in its calendar as YYYY-MM-DD", async () => {
     expect.hasAssertions();
 
-    const onSubmit = vi.fn<(due: string) => void>();
-    await render(<DateForm initial="2026-10-16" onSubmit={onSubmit} />);
+    const due = recorder<[string]>();
+    await render(<DateForm initial="2026-10-16" onSubmit={due.record} />);
 
     await expect.element(dueDate()).toHaveValue("10/16/2026");
     await page.getByRole("button", { name: "Choose a date" }).click();
@@ -856,26 +884,28 @@ describe("field.Date", () => {
       .click();
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect.poll(() => onSubmit).toHaveBeenCalledWith("2026-10-20");
+    await due.called;
+    expect(due.calls).toStrictEqual([["2026-10-20"]]);
   });
 
   it("submits a typed date as YYYY-MM-DD", async () => {
     expect.hasAssertions();
 
-    const onSubmit = vi.fn<(due: string) => void>();
-    await render(<DateForm onSubmit={onSubmit} />);
+    const due = recorder<[string]>();
+    await render(<DateForm onSubmit={due.record} />);
 
     await dueDate().fill("12/25/2026");
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect.poll(() => onSubmit).toHaveBeenCalledWith("2026-12-25");
+    await due.called;
+    expect(due.calls).toStrictEqual([["2026-12-25"]]);
   });
 
   it("refuses text that is not a date, says why, and submits once it is one", async () => {
     expect.hasAssertions();
 
-    const onSubmit = vi.fn<(due: string) => void>();
-    await render(<DateForm initial="2026-10-16" onSubmit={onSubmit} />);
+    const due = recorder<[string]>();
+    await render(<DateForm initial="2026-10-16" onSubmit={due.record} />);
 
     await dueDate().fill("32/13/2026");
     // Leaving the field shows why, before the submit.
@@ -886,25 +916,27 @@ describe("field.Date", () => {
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect.element(dueDate()).toHaveFocus();
-    expect(onSubmit).not.toHaveBeenCalled();
+    expect(due.calls).toStrictEqual([]);
 
     await dueDate().fill("10/20/2026");
     // An edit drops the error, so the Save button stays where the pointer finds it.
     await expect.element(dueDate()).not.toHaveAccessibleDescription();
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect.poll(() => onSubmit).toHaveBeenCalledWith("2026-10-20");
+    await due.called;
+    expect(due.calls).toStrictEqual([["2026-10-20"]]);
   });
 
   it("submits an empty string once the date is cleared", async () => {
     expect.hasAssertions();
 
-    const onSubmit = vi.fn<(due: string) => void>();
-    await render(<DateForm initial="2026-10-16" onSubmit={onSubmit} />);
+    const due = recorder<[string]>();
+    await render(<DateForm initial="2026-10-16" onSubmit={due.record} />);
 
     await page.getByRole("button", { name: "Clear the date" }).click();
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect.poll(() => onSubmit).toHaveBeenCalledWith("");
+    await due.called;
+    expect(due.calls).toStrictEqual([[""]]);
   });
 });

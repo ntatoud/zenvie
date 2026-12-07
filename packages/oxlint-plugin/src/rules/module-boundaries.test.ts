@@ -1,9 +1,6 @@
 import { RuleTester } from "vite-plus/lint/plugins-dev";
-import { describe, it } from "vite-plus/test";
 
 import { moduleBoundaries as rule } from "#/rules/module-boundaries.ts";
-
-const ConfiguredRuleTester = Object.assign(RuleTester, { describe, it });
 
 const src = "/repo/apps/server/src";
 const notesIndex = `${src}/modules/notes/index.ts`;
@@ -17,7 +14,7 @@ const throughIndex = (module: string): RuleTester.Error => ({
   message: `Import another module through its index.ts (#/modules/${module}/index.ts), not its internals.`,
 });
 
-new ConfiguredRuleTester().run("module-boundaries", rule, {
+new RuleTester().run("module-boundaries", rule, {
   invalid: [
     ...[otherModule, app, notesTest].map((filename) => ({
       code: `import { Users } from "#/modules/users/lib/service.ts";`,

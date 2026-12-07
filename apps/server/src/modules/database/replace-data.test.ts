@@ -1,11 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Duration, Effect } from "effect";
+import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { migrate, replaceDataOnce } from "#/modules/database/index.ts";
 import { EmptyDatabase } from "#/modules/testing/index.ts";
-
-const timeout = Duration.toMillis(Duration.seconds(30));
 
 const insertUser = (handle: string) =>
   Effect.gen(function* insertsUser() {
@@ -44,51 +42,42 @@ const count = (table: string) =>
   }).pipe(Effect.orDie);
 
 describe("replacing a preview's data", () => {
-  it.effect(
-    "empties every table, then fills it with the given data",
-    () =>
-      Effect.gen(function* replaces() {
-        yield* migrate;
-        yield* insertUser("production");
+  it.effect("empties every table, then fills it with the given data", () =>
+    Effect.gen(function* replaces() {
+      yield* migrate;
+      yield* insertUser("production");
 
-        assert.isTrue(yield* replaceDataOnce(insertUser("seeded")));
+      assert.isTrue(yield* replaceDataOnce(insertUser("seeded")));
 
-        assert.deepStrictEqual(yield* handles, ["seeded"]);
-        assert.strictEqual(yield* count("wishlists"), 1);
-        assert.strictEqual(yield* count("auth_pending"), 1);
-      }).pipe(Effect.provide(EmptyDatabase)),
-    timeout
+      assert.deepStrictEqual(yield* handles, ["seeded"]);
+      assert.strictEqual(yield* count("wishlists"), 1);
+      assert.strictEqual(yield* count("auth_pending"), 1);
+    }).pipe(Effect.provide(EmptyDatabase))
   );
 
-  it.effect(
-    "runs once: data added after it survives the next build",
-    () =>
-      Effect.gen(function* runsOnce() {
-        yield* migrate;
-        yield* replaceDataOnce(insertUser("seeded"));
-        yield* insertUser("tester");
+  it.effect("runs once: data added after it survives the next build", () =>
+    Effect.gen(function* runsOnce() {
+      yield* migrate;
+      yield* replaceDataOnce(insertUser("seeded"));
+      yield* insertUser("tester");
 
-        assert.isFalse(yield* replaceDataOnce(insertUser("again")));
+      assert.isFalse(yield* replaceDataOnce(insertUser("again")));
 
-        assert.deepStrictEqual(yield* handles, ["seeded", "tester"]);
-      }).pipe(Effect.provide(EmptyDatabase)),
-    timeout
+      assert.deepStrictEqual(yield* handles, ["seeded", "tester"]);
+    }).pipe(Effect.provide(EmptyDatabase))
   );
 
-  it.effect(
-    "fills again a database whose fill failed",
-    () =>
-      Effect.gen(function* retries() {
-        yield* migrate;
+  it.effect("fills again a database whose fill failed", () =>
+    Effect.gen(function* retries() {
+      yield* migrate;
 
-        const failed = yield* replaceDataOnce(
-          insertUser("half").pipe(Effect.andThen(Effect.die("fill failed")))
-        ).pipe(Effect.exit);
+      const failed = yield* replaceDataOnce(
+        insertUser("half").pipe(Effect.andThen(Effect.die("fill failed")))
+      ).pipe(Effect.exit);
 
-        assert.isTrue(failed._tag === "Failure");
-        assert.isTrue(yield* replaceDataOnce(insertUser("seeded")));
-        assert.deepStrictEqual(yield* handles, ["seeded"]);
-      }).pipe(Effect.provide(EmptyDatabase)),
-    timeout
+      assert.isTrue(failed._tag === "Failure");
+      assert.isTrue(yield* replaceDataOnce(insertUser("seeded")));
+      assert.deepStrictEqual(yield* handles, ["seeded"]);
+    }).pipe(Effect.provide(EmptyDatabase))
   );
 });

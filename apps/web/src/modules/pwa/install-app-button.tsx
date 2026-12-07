@@ -12,6 +12,7 @@ import {
 } from "@zenvie/ui/responsive-dialog";
 
 import { installApp, useInstallMethod } from "#/modules/pwa/install-prompt.ts";
+import type { Browser } from "#/modules/pwa/install-prompt.ts";
 
 const installSteps = {
   chrome: m.pwa_install_steps_chrome,
@@ -27,8 +28,13 @@ const installSteps = {
  * browser's own dialog where it has one, otherwise the steps to follow. Hidden
  * in the installed app.
  */
-export const InstallAppButton = () => {
-  const method = useInstallMethod();
+export const InstallAppButton = ({
+  browser,
+}: {
+  /** The browser to install in; a test names one the test browser is not. */
+  readonly browser?: () => Browser;
+}) => {
+  const method = useInstallMethod(browser);
   const steps = useResponsiveDialogController();
 
   if (method === "installed" || method === "unknown") {

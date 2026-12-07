@@ -9,8 +9,6 @@ import { getLocale, overwriteGetLocale } from "@zenvie/i18n/runtime";
 import { DatePicker } from "@zenvie/ui/date-picker";
 import { elementOf } from "@zenvie/ui/testing/dom";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 const englishLocale = getLocale;
 
 function inFrench(): void {

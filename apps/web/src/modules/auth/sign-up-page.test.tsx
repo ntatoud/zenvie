@@ -17,8 +17,6 @@ import { stripRedirectHome } from "#/modules/auth/redirect.ts";
 import { SignUpPage } from "#/modules/auth/sign-up-page.tsx";
 import { SignUpSearch } from "#/modules/auth/sign-up-search.ts";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 type Answer = "created" | "emailAlreadyUsed" | "handleAlreadyUsed";
 
 const answers = {

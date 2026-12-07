@@ -16,7 +16,6 @@ export default defineConfig({
     // Only one page of a browser has the focus: the keystrokes of a file running in parallel go to another.
     fileParallelism: false,
     include: ["src/**/*.test.{ts,tsx}"],
-    retry: 0,
     sequence: { shuffle: true },
     setupFiles: ["src/styles/globals.css", "src/testing/setup.ts"],
   },

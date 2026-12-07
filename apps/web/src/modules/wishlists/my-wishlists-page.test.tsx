@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { NewWishlist } from "@zenvie/contracts/wishlists/wishlist";
@@ -14,8 +14,6 @@ import {
 import type { ListedWishlistJson } from "#/modules/wishlists/test-utils.ts";
 
 const decodeNewWishlist = Schema.decodeUnknownSync(NewWishlist);
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const wedding: ListedWishlistJson = {
   ...birthday,

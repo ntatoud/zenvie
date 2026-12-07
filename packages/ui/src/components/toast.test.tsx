@@ -1,10 +1,8 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import { Toaster, toast } from "@zenvie/ui/toast";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 // The toasts of `toast()` live in one queue for the page, kept from a test to the next: each test names its own.
 describe("the Toaster", () => {

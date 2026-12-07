@@ -1,6 +1,6 @@
 import { checkPattern } from "@ui-sdk/core/testing";
 import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
@@ -16,8 +16,6 @@ import {
   DialogTrigger,
   useDialogController,
 } from "@zenvie/ui/dialog";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 function trigger(): Locator {
   return page.getByRole("button", { name: "Edit profile" });

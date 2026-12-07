@@ -1,16 +1,14 @@
 import { Deferred, Effect } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { renderRoutes } from "#/lib/test-utils.tsx";
 import { DeleteMeSetting } from "#/modules/account/delete-me-setting.tsx";
 import {
   ADA_EXPORT,
-  catchDownloads,
+  watchDownloads,
   serve,
 } from "#/modules/account/testing/password-requests.ts";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const renderSetting = async () =>
   await renderRoutes(
@@ -146,7 +144,7 @@ describe("deleting oneself, the password", () => {
 
 describe("deleting oneself, downloading one's data first", () => {
   it("offers the download once a password is typed, downloads with it, and keeps the dialog open with nothing deleted", async () => {
-    const downloads = catchDownloads();
+    const downloads = watchDownloads();
     const sent = serve({ body: ADA_EXPORT, status: 200 });
     const router = await renderSetting();
 
@@ -157,7 +155,7 @@ describe("deleting oneself, downloading one's data first", () => {
     await download().click();
 
     await expect
-      .poll(() => downloads.map(({ fileName }) => fileName))
+      .poll(() => downloads().map(({ fileName }) => fileName))
       .toStrictEqual(["zenvie-export-ada-2026-12-03.json"]);
     await expect.element(dialog()).toBeVisible();
     await expect.element(password()).toHaveValue("correct horse battery");
@@ -172,7 +170,7 @@ describe("deleting oneself, downloading one's data first", () => {
   });
 
   it("shows a wrong password on its field, as deleting would, and downloads nothing", async () => {
-    const downloads = catchDownloads();
+    const downloads = watchDownloads();
     const sent = serve({ body: { _tag: "WrongPassword" }, status: 403 });
     const router = await renderSetting();
 
@@ -184,7 +182,7 @@ describe("deleting oneself, downloading one's data first", () => {
       .element(dialog().getByText("This is not your password."))
       .toBeVisible();
     await expect.element(password()).toHaveAttribute("aria-invalid", "true");
-    expect(downloads).toStrictEqual([]);
+    expect(downloads()).toStrictEqual([]);
     expect(router.state.location.pathname).toBe("/");
     expect(sent).toStrictEqual([
       {
@@ -196,7 +194,7 @@ describe("deleting oneself, downloading one's data first", () => {
   });
 
   it("says why when the export fails, and deletes nothing", async () => {
-    const downloads = catchDownloads();
+    const downloads = watchDownloads();
     const sent = serve({ status: 500 });
     await renderSetting();
 
@@ -208,13 +206,13 @@ describe("deleting oneself, downloading one's data first", () => {
       .element(page.getByText("Could not export your data. Try again."))
       .toBeVisible();
     await expect.element(dialog()).toBeVisible();
-    expect(downloads).toStrictEqual([]);
+    expect(downloads()).toStrictEqual([]);
     expect(sent.map(({ path }) => path)).toStrictEqual(["/api/me/export"]);
   });
 
   it("deletes only once a download under way is saved", async () => {
     const exported = Effect.runSync(Deferred.make<undefined>());
-    const downloads = catchDownloads();
+    const downloads = watchDownloads();
 
     const sent = serve(
       {
@@ -238,7 +236,7 @@ describe("deleting oneself, downloading one's data first", () => {
     Effect.runSync(Deferred.succeed(exported, undefined));
 
     await expect.element(page.getByText("Sign-in page")).toBeVisible();
-    expect(downloads.map(({ fileName }) => fileName)).toStrictEqual([
+    expect(downloads().map(({ fileName }) => fileName)).toStrictEqual([
       "zenvie-export-ada-2026-12-03.json",
     ]);
     expect(sent.map(({ path }) => path)).toStrictEqual([

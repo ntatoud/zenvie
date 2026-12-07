@@ -8,8 +8,6 @@ import { ImageCropper } from "@zenvie/ui/image-cropper";
 import type { ImageCropArea } from "@zenvie/ui/image-cropper";
 import { elementOf, slot } from "@zenvie/ui/testing/dom";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 type OnAreaChange = (area: ImageCropArea) => void;
 
 // 400 by 200 pixels: a square frame shows 200 by 200 of it at most.
@@ -91,19 +89,17 @@ describe("the ImageCropper", () => {
   it("reports the largest square in the middle once the image loads, in the image's pixels", async () => {
     expect.hasAssertions();
 
-    const onAreaChange = vi.fn<OnAreaChange>();
+    const reported = Promise.withResolvers<ImageCropArea>();
     await render(
       <ImageCropper
         aria-label="Profile picture"
         src={photo}
         alt="Your photo"
-        onAreaChange={onAreaChange}
+        onAreaChange={reported.resolve}
       />
     );
 
-    await expect
-      .poll(() => onAreaChange.mock.lastCall?.[0])
-      .toStrictEqual(wholeHeightAt(100));
+    await expect(reported.promise).resolves.toStrictEqual(wholeHeightAt(100));
     await expect
       .element(page.getByRole("group", { name: "Profile picture" }))
       .toBeVisible();

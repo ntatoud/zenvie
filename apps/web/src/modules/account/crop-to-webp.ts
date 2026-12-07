@@ -23,6 +23,20 @@ const encodeInWasm = async (context: OffscreenCanvasRenderingContext2D) => {
 };
 
 /**
+ * What the canvas encoded as the bytes of a WebP: its own, or, where it
+ * answered another type, the canvas's pixels encoded in WebAssembly.
+ */
+export const webpBytesOf = async (
+  encoded: Blob,
+  context: OffscreenCanvasRenderingContext2D
+): Promise<Uint8Array<ArrayBuffer>> =>
+  new Uint8Array(
+    encoded.type === PROFILE_PICTURE_TYPE
+      ? await encoded.arrayBuffer()
+      : await encodeInWasm(context)
+  );
+
+/**
  * The `area` of the image at `src`, resized to a Profile picture's square and
  * encoded as WebP: the bytes the server takes.
  */
@@ -64,9 +78,5 @@ export const cropToWebp = async (
     type: PROFILE_PICTURE_TYPE,
   });
 
-  return new Uint8Array(
-    blob.type === PROFILE_PICTURE_TYPE
-      ? await blob.arrayBuffer()
-      : await encodeInWasm(context)
-  );
+  return await webpBytesOf(blob, context);
 };

@@ -7,8 +7,8 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { Effect, Schema } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { Deferred, Effect, Schema } from "effect";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
@@ -127,10 +127,25 @@ describe("reading without waiting, in the browser", () => {
     const queryClient = newQueryClient();
     queryClient.setQueryData(FLAGS_KEY, "cached", { updatedAt: 0 });
 
+    const reported = Effect.runSync(Deferred.make<unknown>());
+
+    const onError = (event: ErrorEvent) => {
+      event.preventDefault();
+      Effect.runSync(Deferred.succeed(reported, event.error));
+    };
+
+    globalThis.addEventListener("error", onError);
+    onTestFinished(() => {
+      globalThis.removeEventListener("error", onError);
+    });
+
     await expect(
       read(queryClient, async () => await Promise.reject(new Error("down")))
     ).resolves.toBe("cached");
 
+    await expect(
+      Effect.runPromise(Deferred.await(reported))
+    ).resolves.toStrictEqual(new Error("down"));
     await vi.waitFor(() => {
       expect(queryClient.getQueryState(FLAGS_KEY)?.fetchStatus).toBe("idle");
     });
