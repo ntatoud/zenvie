@@ -92,29 +92,38 @@ describe("/api/user-search", () => {
     await expect(handlesFound("self", searcher)).resolves.toStrictEqual([]);
   });
 
-  it("puts an exact Handle first, then the Users sharing the most Friends, then by display name", async () => {
-    const searcher = await signUpUser(handler, "ord_searcher");
-    const first = await signUpUser(handler, "ordx_first");
-    const second = await signUpUser(handler, "ordx_second");
-    const exact = await signUpUser(handler, "ordx", "Zz Exact");
-    const two = await signUpUser(handler, "ordx_two", "Yy Two");
-    const one = await signUpUser(handler, "ordx_one", "Xx One");
-    await signUpUser(handler, "ordx_beta", "Beta");
-    await signUpUser(handler, "ordx_alpha", "Alpha");
+  describe("the order", () => {
+    let searcher: TestUser;
 
-    await befriendUsers(handler, searcher, first);
-    await befriendUsers(handler, searcher, second);
-    await befriendUsers(handler, two, first);
-    await befriendUsers(handler, two, second);
-    await befriendUsers(handler, one, first);
-    await befriendUsers(handler, exact, searcher);
+    beforeAll(async () => {
+      searcher = await signUpUser(handler, "ord_searcher");
+      const first = await signUpUser(handler, "ordx_first");
+      const second = await signUpUser(handler, "ordx_second");
+      const exact = await signUpUser(handler, "ordx", "Zz Exact");
+      const two = await signUpUser(handler, "ordx_two", "Yy Two");
+      const one = await signUpUser(handler, "ordx_one", "Xx One");
+      await signUpEach(["ordx_beta", "ordx_alpha"]);
 
-    const handles = await handlesFound("ordx", searcher);
+      await befriendUsers(handler, searcher, first);
+      await befriendUsers(handler, searcher, second);
+      await befriendUsers(handler, two, first);
+      await befriendUsers(handler, two, second);
+      await befriendUsers(handler, one, first);
+      await befriendUsers(handler, exact, searcher);
+    });
 
-    expect(handles.slice(0, 3)).toStrictEqual(["ordx", "ordx_two", "ordx_one"]);
-    expect(handles.indexOf("ordx_alpha")).toBeLessThan(
-      handles.indexOf("ordx_beta")
-    );
+    it("puts an exact Handle first, then the Users sharing the most Friends, then by display name", async () => {
+      const handles = await handlesFound("ordx", searcher);
+
+      expect(handles.slice(0, 3)).toStrictEqual([
+        "ordx",
+        "ordx_two",
+        "ordx_one",
+      ]);
+      expect(handles.indexOf("ordx_alpha")).toBeLessThan(
+        handles.indexOf("ordx_beta")
+      );
+    });
   });
 
   it("tells a Friend from anyone else", async () => {
