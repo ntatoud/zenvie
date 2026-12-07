@@ -14,7 +14,9 @@ export const UserSearchQuery = Schema.String.pipe(
   Schema.decode(SchemaTransformation.trim())
 ).check(
   Schema.isMinLength(USER_SEARCH_MIN_LENGTH),
-  Schema.isMaxLength(USER_SEARCH_MAX_LENGTH)
+  Schema.isMaxLength(USER_SEARCH_MAX_LENGTH),
+  // WARNING: Postgres refuses a NUL in text, so refuse it here or the API answers 500, not 400.
+  Schema.makeFilter((value: string) => !value.includes("\u0000"))
 );
 
 /**

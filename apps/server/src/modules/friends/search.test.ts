@@ -240,6 +240,12 @@ describe("/api/user-search", () => {
     await expect(statusOf(search("  ab  ", searcher))).resolves.toBe(400);
   });
 
+  it("refuses a query with a NUL character", async () => {
+    const searcher = await signUpUser(handler, "nul_searcher");
+
+    await expect(statusOf(search("abc\u0000", searcher))).resolves.toBe(400);
+  });
+
   it("needs a Session", async () => {
     await expect(statusOf(search("anyone"))).resolves.toBe(401);
   });

@@ -217,6 +217,26 @@ describe("the User search page", () => {
     ).toStrictEqual([{ query: "123" }]);
   });
 
+  it.each([
+    ["null", "null"],
+    ["an array", "%5B1%5D"],
+    ["an object", "%7B%22a%22%3A1%7D"],
+  ])("reads %s in its URL as no query", async (_, q) => {
+    const reads = serve({ hasMore: false, users: [] });
+
+    await renderPage(`/friends/search?q=${q}`);
+
+    await expect.element(searchBox()).toHaveValue("");
+    await expect
+      .element(
+        page.getByText("Type at least 3 characters of a name or handle.")
+      )
+      .toBeVisible();
+    expect(
+      reads.filter(({ path }) => path === "/api/user-search")
+    ).toStrictEqual([]);
+  });
+
   it("offers to try again when the search fails", async () => {
     serve({ message: "boom" }, 500);
 
