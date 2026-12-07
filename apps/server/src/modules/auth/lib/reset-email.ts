@@ -9,7 +9,8 @@ import { Emails, passwordResetEmail } from "#/modules/emails/index.ts";
 /** The page a Reset email's link opens; the next ticket builds it. */
 const RESET_PATH = "/reset-password";
 
-/** `AppUrl`'s reset page, with the proof of yielded's link as its `token`. */
+// yielded's link sits on a placeholder origin (`auth.ts`): its proof moves
+// to `AppUrl`'s reset page, as the `token` the page reads.
 const resetUrlOn = (appUrl: URL, link: string): string => {
   const url = new URL(RESET_PATH, appUrl);
 

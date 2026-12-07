@@ -1,5 +1,4 @@
 import { Duration, Layer } from "effect";
-import { HttpRouter } from "effect/http";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
 import {
@@ -7,45 +6,39 @@ import {
   PASSWORD_RESET_NETWORK_LIMIT,
 } from "@zenvie/contracts/auth/password-reset";
 
-import { AppLayer } from "#/app.ts";
-import { ResetAnswerFloor } from "#/modules/auth/index.ts";
+import { ResetAnswerTime } from "#/modules/auth/index.ts";
 import { seedReleaseFlags } from "#/modules/feature-flags/index.ts";
 import {
   browserHeaders,
   hasRacePostgres,
-  lazyWebHandler,
   makeRaceDatabase,
   recordedEmails,
   signUpUser,
   TEST_APP_URL,
-  TestEnv,
+  testApp,
 } from "#/modules/testing/index.ts";
 
 // Two requests on a real Postgres, both started while a third connection
 // keeps every write to the table waiting. Skipped without RACE_DATABASE_URL.
+// Long enough for a request held up by the race to finish.
+const ANSWER_MILLIS = 500;
+
 describe.skipIf(!hasRacePostgres)("racing two Password reset requests", () => {
   const database = makeRaceDatabase();
   const emails = recordedEmails();
 
-  const { handler, dispose } = lazyWebHandler(() =>
-    HttpRouter.toWebHandler(
-      AppLayer.pipe(
-        Layer.provide([
-          // The password-reset flag on, as a Release flag is in dev.
-          Layer.effectDiscard(seedReleaseFlags).pipe(
-            Layer.provideMerge(database.layer)
-          ),
-          TestEnv,
-          emails.layer,
-          Layer.succeed(ResetAnswerFloor, Duration.zero),
-        ])
-      ),
-      { disableLogger: true }
-    )
+  const handler = testApp(
+    // The password-reset flag on, as a Release flag is in dev.
+    Layer.effectDiscard(seedReleaseFlags).pipe(
+      Layer.provideMerge(database.layer)
+    ),
+    {
+      emails: emails.layer,
+      layers: [Layer.succeed(ResetAnswerTime, Duration.millis(ANSWER_MILLIS))],
+    }
   );
 
   afterAll(async () => {
-    await dispose();
     await database.drop();
   });
 
@@ -70,7 +63,6 @@ describe.skipIf(!hasRacePostgres)("racing two Password reset requests", () => {
     }
   };
 
-  /** Starts both requests while writes wait, then lets them through. */
   const race = async (
     first: readonly [string, string],
     second: readonly [string, string]

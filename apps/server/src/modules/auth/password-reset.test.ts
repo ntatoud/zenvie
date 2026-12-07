@@ -1,51 +1,32 @@
 import { Duration, Layer } from "effect";
-import { HttpRouter } from "effect/http";
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "vite-plus/test";
+import { beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {
   PASSWORD_RESET_EMAIL_LIMIT,
   PASSWORD_RESET_NETWORK_LIMIT,
 } from "@zenvie/contracts/auth/password-reset";
 
-import { AppLayer } from "#/app.ts";
-import { ResetAnswerFloor } from "#/modules/auth/index.ts";
+import { ResetAnswerTime } from "#/modules/auth/index.ts";
 import {
   browserHeaders,
   cookiesOf,
-  lazyWebHandler,
   recordedEmails,
   SeededDatabase,
   signInRequest,
   signUpUser,
   TEST_APP_URL,
-  TestEnv,
+  testApp,
 } from "#/modules/testing/index.ts";
 
 const emails = recordedEmails();
 
 // Short, so the suite stays quick, yet longer than a send to `emails` takes.
-const FLOOR_MILLIS = 300;
+const ANSWER_MILLIS = 500;
 
-const { handler, dispose } = lazyWebHandler(() =>
-  HttpRouter.toWebHandler(
-    AppLayer.pipe(
-      Layer.provide([
-        SeededDatabase,
-        TestEnv,
-        emails.layer,
-        Layer.succeed(ResetAnswerFloor, Duration.millis(FLOOR_MILLIS)),
-      ])
-    ),
-    { disableLogger: true }
-  )
-);
+const handler = testApp(SeededDatabase, {
+  emails: emails.layer,
+  layers: [Layer.succeed(ResetAnswerTime, Duration.millis(ANSWER_MILLIS))],
+});
 
 let networks = 0;
 
@@ -105,7 +86,6 @@ const setPasswordReset = async (enabled: boolean) => {
   );
 };
 
-/** How long a Password reset request for `email` takes to answer. */
 const timed = async (email: string) => {
   const started = performance.now();
 
@@ -114,7 +94,6 @@ const timed = async (email: string) => {
   return performance.now() - started;
 };
 
-/** The link of the Reset email `email` holds. */
 const linkOf = (email: { readonly text: string } | undefined) =>
   /http:\/\/localhost:3000\/reset-password\?token=eal1\.[\w-]+/u.exec(
     email?.text ?? ""
@@ -124,8 +103,6 @@ describe("a Password reset request", () => {
   beforeEach(() => {
     emails.sent.length = 0;
   });
-
-  afterAll(dispose);
 
   describe("while the password-reset flag is off", () => {
     it("answers 404 FeatureOff and sends nothing", async () => {
@@ -181,15 +158,15 @@ describe("a Password reset request", () => {
       );
     });
 
-    it("answers no sooner than the floor, whether or not a User has the email", async () => {
+    it("answers no sooner than the answer time, whether or not a User has the email", async () => {
       await signUpUser(handler, "reset_timing");
 
       await expect(
         timed("reset_timing@example.com")
-      ).resolves.toBeGreaterThanOrEqual(FLOOR_MILLIS);
+      ).resolves.toBeGreaterThanOrEqual(ANSWER_MILLIS);
       await expect(
         timed("nobody_timing@example.com")
-      ).resolves.toBeGreaterThanOrEqual(FLOOR_MILLIS);
+      ).resolves.toBeGreaterThanOrEqual(ANSWER_MILLIS);
     });
 
     it("answers an email no User has the same, and sends nothing", async () => {
