@@ -13,6 +13,7 @@ import {
   RESERVATION_KEYS,
   settleStaleRefusal,
 } from "#/modules/friends/friend-wishes.ts";
+import { useWishPictureChange } from "#/modules/wishlists/use-wish-picture-change.ts";
 import { WishFormDialog } from "#/modules/wishlists/wish-form-dialog.tsx";
 import type { WishSubmission } from "#/modules/wishlists/wish-form-dialog.tsx";
 
@@ -47,6 +48,8 @@ const useSecretWishMutation = (
     })
   );
 
+  const sendPicture = useWishPictureChange(true, RESERVATION_KEYS);
+
   const description = m.friends_secret_wish_add_description({
     name: target.ownerName,
   });
@@ -55,13 +58,16 @@ const useSecretWishMutation = (
     if (wish === null) {
       return {
         offerGiving: true,
-        onSubmit: ({ giving, payload }: WishSubmission) =>
+        onSubmit: ({ giving, payload, picture }: WishSubmission) =>
           add
             .mutate({
               params: { handle: target.handle, id: target.wishlistId },
               payload: { ...payload, reserve: giving },
             })
-            .pipe(Effect.catch(failSubmit(m.friends_secret_wish_add_failed()))),
+            .pipe(
+              Effect.catch(failSubmit(m.friends_secret_wish_add_failed())),
+              Effect.flatMap((added) => sendPicture(added.id, picture))
+            ),
         words: {
           description,
           submit: m.wishes_add_submit(),
@@ -72,10 +78,11 @@ const useSecretWishMutation = (
 
     return {
       offerGiving: false,
-      onSubmit: ({ payload }: WishSubmission) =>
-        edit
-          .mutate({ params: { id: wish.id }, payload })
-          .pipe(Effect.catch(failSubmit(m.friends_secret_wish_edit_failed()))),
+      onSubmit: ({ payload, picture }: WishSubmission) =>
+        edit.mutate({ params: { id: wish.id }, payload }).pipe(
+          Effect.catch(failSubmit(m.friends_secret_wish_edit_failed())),
+          Effect.flatMap(() => sendPicture(wish.id, picture))
+        ),
       words: {
         description,
         submit: m.wishes_edit_submit(),

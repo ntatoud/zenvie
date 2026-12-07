@@ -36,6 +36,7 @@ export const friendWish = (overrides: Partial<FriendWishJson> = {}) =>
     id: "0196f0c4-0000-7000-8000-000000000b01",
     imageUrl: null,
     note: null,
+    pictureUrl: null,
     price: null,
     reservation: null,
     title: "A lamp",

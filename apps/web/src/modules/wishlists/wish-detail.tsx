@@ -140,7 +140,7 @@ export const WishDetail = <Wish extends WishContent>({
     <ResponsiveDialogContent className="gap-5">
       {wish !== undefined && (
         <>
-          <WishImage large url={wish.imageUrl} />
+          <WishImage large wish={wish} />
           <ResponsiveDialogHeader className="gap-2 text-left">
             <ResponsiveDialogTitle size="lg">
               {wish.title}

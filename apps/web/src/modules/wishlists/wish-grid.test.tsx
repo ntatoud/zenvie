@@ -10,6 +10,7 @@ const wish = (id: string, title: string) =>
     id,
     imageUrl: null,
     note: null,
+    pictureUrl: null,
     price: null,
     title,
     url: null,

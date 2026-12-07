@@ -21,6 +21,7 @@ interface WishJson {
   readonly createdAt: string;
   readonly id: string;
   readonly imageUrl: string | null;
+  readonly pictureUrl: string | null;
   readonly note: string | null;
   readonly price: number | null;
   readonly title: string;
@@ -38,6 +39,7 @@ const bike: WishJson = {
   id: "0196f0c4-0000-7000-8000-000000000b01",
   imageUrl: "https://www.example.com/bike.jpg",
   note: "The blue one",
+  pictureUrl: null,
   price: 24_999,
   title: "A bike",
   url: "https://www.example.com/bike",
@@ -48,6 +50,7 @@ const book: WishJson = {
   id: "0196f0c4-0000-7000-8000-000000000b02",
   imageUrl: null,
   note: null,
+  pictureUrl: null,
   price: null,
   title: "A book",
   url: null,

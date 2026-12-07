@@ -15,20 +15,26 @@ import {
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { AccountSetting } from "#/modules/account/account-setting.tsx";
+import {
+  ACCEPTED_IMAGE_TYPES,
+  pickedImageRefusal,
+} from "#/modules/account/picked-image.ts";
 import { ProfilePictureDialog } from "#/modules/account/profile-picture-dialog.tsx";
 import { RemovePictureDialog } from "#/modules/account/remove-picture-dialog.tsx";
 import { UserMark } from "#/modules/app/user-mark.tsx";
 
-const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-
 const MAX_PICKED_BYTES = 5_242_880;
 
 const refusalOf = (file: File) => {
-  if (!ACCEPTED_TYPES.includes(file.type)) {
-    return m.account_picture_unsupported();
+  const refusal = pickedImageRefusal(file, MAX_PICKED_BYTES);
+
+  if (refusal === null) {
+    return null;
   }
 
-  return file.size > MAX_PICKED_BYTES ? m.account_picture_too_large() : null;
+  return refusal === "unsupported"
+    ? m.account_picture_unsupported()
+    : m.account_picture_too_large();
 };
 
 const dataUrlOf = async (file: File) => {
@@ -114,7 +120,7 @@ export const ProfilePictureSetting = ({
           </Menu>
         )}
         <input
-          accept={ACCEPTED_TYPES.join(",")}
+          accept={ACCEPTED_IMAGE_TYPES.join(",")}
           aria-label={m.account_picture_file_label()}
           className="cursor-pointer"
           hidden

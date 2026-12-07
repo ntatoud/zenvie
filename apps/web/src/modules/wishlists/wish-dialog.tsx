@@ -9,6 +9,7 @@ import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
 import { invalidateOnSuccess } from "#/lib/invalidate.ts";
+import { useWishPictureChange } from "#/modules/wishlists/use-wish-picture-change.ts";
 import { WishFormDialog } from "#/modules/wishlists/wish-form-dialog.tsx";
 import type { WishSubmission } from "#/modules/wishlists/wish-form-dialog.tsx";
 import { WISH_KEYS } from "#/modules/wishlists/wishlist-mutations.ts";
@@ -22,24 +23,28 @@ const useWishMutation = (wishlist: Wishlist) => {
     api.wishlists.editWish.mutationOptions(invalidateOnSuccess(...WISH_KEYS))
   );
 
+  const sendPicture = useWishPictureChange(false, WISH_KEYS);
+
   return (wish: OwnedWish | null) => {
     if (wish === null) {
       return {
         offerGiving: false,
-        onSubmit: ({ payload }: WishSubmission) =>
-          add
-            .mutate({ params: { id: wishlist.id }, payload })
-            .pipe(Effect.catch(failSubmit(m.wishes_add_failed()))),
+        onSubmit: ({ payload, picture }: WishSubmission) =>
+          add.mutate({ params: { id: wishlist.id }, payload }).pipe(
+            Effect.catch(failSubmit(m.wishes_add_failed())),
+            Effect.flatMap((added) => sendPicture(added.id, picture))
+          ),
         words: { submit: m.wishes_add_submit(), title: m.wishes_add_title() },
       };
     }
 
     return {
       offerGiving: false,
-      onSubmit: ({ payload }: WishSubmission) =>
-        edit
-          .mutate({ params: { id: wish.id }, payload })
-          .pipe(Effect.catch(failSubmit(m.wishes_edit_failed()))),
+      onSubmit: ({ payload, picture }: WishSubmission) =>
+        edit.mutate({ params: { id: wish.id }, payload }).pipe(
+          Effect.catch(failSubmit(m.wishes_edit_failed())),
+          Effect.flatMap(() => sendPicture(wish.id, picture))
+        ),
       words: { submit: m.wishes_edit_submit(), title: m.wishes_edit_title() },
     };
   };

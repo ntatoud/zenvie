@@ -10,10 +10,11 @@ const WASM_QUALITY = 85;
 const encodeInWasm = async (context: OffscreenCanvasRenderingContext2D) => {
   const { default: encode } = await import("@jsquash/webp/encode");
 
-  return await encode(
-    context.getImageData(0, 0, PROFILE_PICTURE_SIZE, PROFILE_PICTURE_SIZE),
-    { quality: WASM_QUALITY }
-  );
+  const { height, width } = context.canvas;
+
+  return await encode(context.getImageData(0, 0, width, height), {
+    quality: WASM_QUALITY,
+  });
 };
 
 /**

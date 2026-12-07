@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
-import { stubApi } from "#/lib/test-utils.tsx";
+import { photo, stubApi } from "#/lib/test-utils.tsx";
 import { webpBytesOf } from "#/modules/account/crop-to-webp.ts";
 import {
   ada,
@@ -31,22 +31,6 @@ const servePicture = (status = 200) =>
 
 const blobOf = (upload?: { readonly body?: unknown }) =>
   upload?.body instanceof Blob ? upload.body : new Blob();
-
-const photo = async (width: number, height: number, type = "image/png") => {
-  const canvas = new OffscreenCanvas(width, height);
-  const context = canvas.getContext("2d");
-
-  if (context === null) {
-    throw new Error("No 2D context");
-  }
-
-  context.fillStyle = "#7c3aed";
-  context.fillRect(0, 0, width, height);
-
-  const blob = await canvas.convertToBlob({ type });
-
-  return new File([blob], "photo", { type });
-};
 
 const heavy = (bytes: number) =>
   new File([new Uint8Array(bytes)], "heavy.png", { type: "image/png" });

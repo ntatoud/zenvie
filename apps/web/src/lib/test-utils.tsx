@@ -218,3 +218,23 @@ export const inFrench = () => {
     overwriteGetLocale(englishLocale);
   });
 };
+
+export const photo = async (
+  width: number,
+  height: number,
+  type = "image/png"
+) => {
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext("2d");
+
+  if (context === null) {
+    throw new Error("No 2D context");
+  }
+
+  context.fillStyle = "#7c3aed";
+  context.fillRect(0, 0, width, height);
+
+  const blob = await canvas.convertToBlob({ type });
+
+  return new File([blob], "photo", { type });
+};
