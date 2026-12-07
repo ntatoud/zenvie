@@ -1,6 +1,5 @@
-import { RiArrowRightSLine, RiUserSearchLine } from "@remixicon/react";
+import { RiUserSearchLine } from "@remixicon/react";
 import { keepPreviousData } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 
 import { USER_SEARCH_MIN_LENGTH } from "@zenvie/contracts/friends/user-search";
 import type {
@@ -17,6 +16,7 @@ import { ListSkeleton } from "#/modules/app/list-skeleton.tsx";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import { UserMark } from "#/modules/app/user-mark.tsx";
+import { FriendLink } from "#/modules/friends/friend-link.tsx";
 
 const MESSAGES = {
   loadFailed: m.friends_search_load_failed,
@@ -26,36 +26,26 @@ const MESSAGES = {
 
 type Found = typeof FoundUser.Type;
 
-const FoundUserLine = ({ user }: { readonly user: Found }) => (
-  <>
-    <UserMark pictureHash={user.pictureHash} userId={user.id} />
-    <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-      <span className="truncate text-sm font-medium">{user.displayName}</span>
-      <span className="text-muted-foreground truncate text-sm">
-        {m.common_handle({ handle: user.handle })}
-      </span>
+const FoundUserName = ({ user }: { readonly user: Found }) => (
+  <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+    <span className="truncate text-sm font-medium">{user.displayName}</span>
+    <span className="text-muted-foreground truncate text-sm">
+      {m.common_handle({ handle: user.handle })}
     </span>
-  </>
+  </span>
 );
 
 const FoundUserRow = ({ user }: { readonly user: Found }) =>
   user.isFriend ? (
-    <li className="hover:bg-muted/60 active:bg-muted transition-colors">
-      <Link
-        className="group focus-visible:ring-ring/50 flex min-w-0 items-center gap-3 px-3 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-inset"
-        params={{ handle: user.handle }}
-        to="/friends/$handle"
-      >
-        <FoundUserLine user={user} />
-        <RiArrowRightSLine
-          aria-hidden
-          className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-        />
-      </Link>
+    <li className="hover:bg-muted/60 active:bg-muted flex transition-colors">
+      <FriendLink friend={user}>
+        <FoundUserName user={user} />
+      </FriendLink>
     </li>
   ) : (
     <li className="flex min-w-0 items-center gap-3 px-3 py-2.5">
-      <FoundUserLine user={user} />
+      <UserMark pictureHash={user.pictureHash} userId={user.id} />
+      <FoundUserName user={user} />
     </li>
   );
 
