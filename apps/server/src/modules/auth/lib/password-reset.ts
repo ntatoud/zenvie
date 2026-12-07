@@ -60,7 +60,6 @@ export const ResetAnswerTime = Context.Reference<Duration.Duration>(
 const digestOf = (value: string): string =>
   createHash("sha256").update(value).digest("hex");
 
-/** The advisory lock key of `email`'s count, and of `network`'s. */
 const resetLockKeys = (email: string, network: string) => ({
   email: `password-reset:email:${digestOf(email)}`,
   network: `password-reset:network:${digestOf(network)}`,
@@ -77,20 +76,16 @@ const makeResetRequestQueries = Effect.gen(function* makeResetRequestQueries() {
     ).pipe(Effect.orDie);
 
   return {
-    countByEmail: (emailDigest: string, since: Date) =>
+    countSince: (
+      column: "emailDigest" | "networkDigest",
+      digest: string,
+      since: Date
+    ) =>
       countRows(
         db
           .selectFrom("passwordResetRequests")
           .select(countColumn)
-          .where("emailDigest", "=", emailDigest)
-          .where("requestedAt", ">", since)
-      ),
-    countByNetwork: (networkDigest: string, since: Date) =>
-      countRows(
-        db
-          .selectFrom("passwordResetRequests")
-          .select(countColumn)
-          .where("networkDigest", "=", networkDigest)
+          .where(column, "=", digest)
           .where("requestedAt", ">", since)
       ),
     insert: (row: {
@@ -104,7 +99,6 @@ const makeResetRequestQueries = Effect.gen(function* makeResetRequestQueries() {
     // Always the email's lock first, then the network's: two requests never
     // wait on each other's.
     lock,
-    /** Every row requested at or before `before`. */
     prune: (before: Date) =>
       execute(
         db
@@ -166,8 +160,17 @@ export const makePasswordResets = Effect.gen(function* makePasswordResets() {
     yield* queries.lock(keys.email);
     yield* queries.lock(keys.network);
 
-    const byEmail = yield* queries.countByEmail(emailDigest, since);
-    const byNetwork = yield* queries.countByNetwork(networkDigest, since);
+    const byEmail = yield* queries.countSince(
+      "emailDigest",
+      emailDigest,
+      since
+    );
+
+    const byNetwork = yield* queries.countSince(
+      "networkDigest",
+      networkDigest,
+      since
+    );
 
     if (
       byEmail >= PASSWORD_RESET_EMAIL_LIMIT ||

@@ -18,17 +18,10 @@ const emptySignIn: typeof SignInInput.Encoded = { login: "", password: "" };
 const emailOf = (login: string): string | undefined =>
   login.slice(1).includes("@") ? login.trim() : undefined;
 
-/** Opens `/forgot-password` with the email typed so far, when it is one. */
-const ForgotPasswordLink = ({
-  login,
-  redirect,
-}: {
-  readonly login: string;
-  readonly redirect: string;
-}) => (
+const ForgotPasswordLink = ({ login }: { readonly login: string }) => (
   <Link
     className="text-muted-foreground hover:text-primary self-start text-sm underline underline-offset-4 transition-colors"
-    search={{ email: emailOf(login), redirect }}
+    search={{ email: emailOf(login) }}
     to="/forgot-password"
   >
     {m.auth_forgot_password_link()}
@@ -84,9 +77,7 @@ export const SignInForm = ({
           </form.AppField>
           {passwordReset && (
             <form.Subscribe selector={(state) => state.values.login}>
-              {(login) => (
-                <ForgotPasswordLink login={login} redirect={redirect} />
-              )}
+              {(login) => <ForgotPasswordLink login={login} />}
             </form.Subscribe>
           )}
         </div>

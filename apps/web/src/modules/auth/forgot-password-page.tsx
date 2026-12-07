@@ -6,10 +6,8 @@ import { SwitchPageLink } from "#/modules/auth/switch-page-link.tsx";
 
 export const ForgotPasswordPage = ({
   email = "",
-  redirect,
 }: {
   readonly email?: string;
-  readonly redirect: string;
 }) => (
   <>
     <PublicPageHeader
@@ -17,11 +15,7 @@ export const ForgotPasswordPage = ({
       title={m.auth_forgot_password_title()}
     />
     <ForgotPasswordForm email={email} />
-    <SwitchPageLink
-      prompt={m.auth_forgot_password_back_prompt()}
-      redirect={redirect}
-      to="/sign-in"
-    >
+    <SwitchPageLink prompt={m.auth_forgot_password_back_prompt()} to="/sign-in">
       {m.auth_sign_in_link()}
     </SwitchPageLink>
   </>

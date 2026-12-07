@@ -622,7 +622,7 @@
   "auth_forgot_password_title": "Reset your password",
   "auth_forgot_password_intro": "Give the email of your account: we send it a link to choose a new password.",
   "auth_forgot_password_submit": "Send the link",
-  "auth_forgot_password_sent": "If an account exists for this email, we sent a link. It works once, for one hour.",
+  "auth_forgot_password_sent": "If an account exists for this email, we sent a link.",
   "auth_forgot_password_failed": "Could not send the link. Try again.",
   "auth_forgot_password_back_prompt": "Remembered it?",
   "email_password_reset_subject": "Reset your Zenvie password",

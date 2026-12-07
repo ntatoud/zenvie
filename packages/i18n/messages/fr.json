@@ -622,7 +622,7 @@
   "auth_forgot_password_title": "Réinitialiser le mot de passe",
   "auth_forgot_password_intro": "Indiquez l'e-mail de votre compte : nous y envoyons un lien pour choisir un nouveau mot de passe.",
   "auth_forgot_password_submit": "Envoyer le lien",
-  "auth_forgot_password_sent": "Si un compte existe pour cet e-mail, nous avons envoyé un lien. Il fonctionne une seule fois, pendant une heure.",
+  "auth_forgot_password_sent": "Si un compte existe pour cet e-mail, nous avons envoyé un lien.",
   "auth_forgot_password_failed": "Impossible d'envoyer le lien. Réessayez.",
   "auth_forgot_password_back_prompt": "Ça vous revient ?",
   "email_password_reset_subject": "Réinitialisez votre mot de passe Zenvie",
