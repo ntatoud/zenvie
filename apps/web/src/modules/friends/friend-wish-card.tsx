@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 
 import type { FriendWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { m } from "@zenvie/i18n/messages";
-import { Badge } from "@zenvie/ui/badge";
 import { Button, buttonVariants } from "@zenvie/ui/button";
 import {
   ResponsiveDialogTrigger,
@@ -60,18 +59,19 @@ const ReserveButton = ({
   );
 };
 
-const ReservedPill = ({
+const ReservedStatus = ({
   reservation,
 }: {
   readonly reservation: Reservation;
 }) => (
-  <Badge
-    className={`h-auto min-h-8 w-full min-w-0 gap-1.5 rounded-2xl px-3 py-1.5 text-center leading-tight font-semibold whitespace-normal ${reservation.isMine ? "" : "bg-background text-muted-foreground"}`}
-    variant={reservation.isMine ? "secondary" : "outline"}
+  <span
+    className={`flex min-w-0 items-start gap-1.5 text-xs leading-tight font-semibold ${reservation.isMine ? "text-primary" : "text-muted-foreground"}`}
   >
-    {reservation.isMine && <RiCheckLine aria-hidden />}
+    {reservation.isMine && (
+      <RiCheckLine aria-hidden className="size-3.5 shrink-0" />
+    )}
     <span className="break-words">{reservedBy(reservation)}</span>
-  </Badge>
+  </span>
 );
 
 const CardReservation = ({
@@ -92,7 +92,7 @@ const CardReservation = ({
       {reservation.isMine && reservation.updatedSinceReserved && (
         <UpdatedSinceReserved />
       )}
-      <ReservedPill reservation={reservation} />
+      <ReservedStatus reservation={reservation} />
     </>
   );
 };
