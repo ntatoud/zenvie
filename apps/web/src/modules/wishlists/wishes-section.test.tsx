@@ -430,7 +430,7 @@ describe("the History of My Wishlist", () => {
     expect(
       items.elements().map((element) => element.textContent)
     ).toStrictEqual([
-      "A bikeReceived · Nov 30, 2026€249.99Restore",
+      "A bikeThe blue oneReceived · Nov 30, 2026€249.99example.comRestore",
       "A bookNo longer wanted · Nov 29, 2026Restore",
     ]);
   });
@@ -443,6 +443,25 @@ describe("a Wish, restored and archived", () => {
     await renderSection();
     await page.getByRole("tab", { name: "History" }).click();
     await page.getByRole("button", { name: "Restore A bike" }).click();
+
+    await expect
+      .poll(() => sent.find(({ method }) => method === "DELETE"))
+      .toStrictEqual({
+        method: "DELETE",
+        path: `/api/wishes/${bike.id}/archive`,
+      });
+  });
+
+  it("restores a Wish from its detail in History", async () => {
+    const sent = serve([], [archivedBike]);
+
+    await renderSection();
+    await page.getByRole("tab", { name: "History" }).click();
+    await page.getByRole("button", { name: "A bike" }).click();
+    await expect
+      .element(page.getByRole("dialog").getByText("Received · Nov 30, 2026"))
+      .toBeVisible();
+    await detailAction("Restore").click();
 
     await expect
       .poll(() => sent.find(({ method }) => method === "DELETE"))
