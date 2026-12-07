@@ -22,7 +22,7 @@ export const wishGridClassName =
   "grid grid-flow-dense grid-cols-2 gap-2.5 sm:gap-3";
 
 export const wishCardClassName =
-  "group/wish bg-muted/70 relative flex h-full flex-col gap-3 rounded-2xl p-3.5 text-left transition duration-200 ease-out";
+  "group/wish bg-muted/70 relative flex h-full min-h-32 flex-col gap-3 rounded-2xl p-3.5 text-left transition duration-200 ease-out";
 
 const WIDE_TITLE = 28;
 const WIDE_NOTE = 60;

@@ -11,6 +11,7 @@ export const WishImage = ({
   readonly url: string | null;
 }) => {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
 
   if (url === null || url === failedUrl) {
     return null;
@@ -18,19 +19,23 @@ export const WishImage = ({
 
   return (
     <span
-      className={`bg-background shrink-0 overflow-hidden ${large ? "flex w-full justify-center rounded-lg border" : "size-24 rounded-xl"}`}
+      className={`shrink-0 overflow-hidden ${large ? "bg-background flex w-full justify-center rounded-lg border" : "bg-foreground/5 size-24 rounded-xl"}`}
     >
       <img
         alt=""
-        className={
-          large
-            ? "h-54 w-auto max-w-full object-contain"
-            : "size-full object-cover transition-transform duration-250 ease-out group-hover/wish:scale-103 motion-reduce:transition-none"
-        }
+        className={`transition duration-250 ease-out motion-reduce:transition-none ${url === loadedUrl ? "opacity-100" : "opacity-0"} ${large ? "h-54 w-auto max-w-full object-contain" : "size-full object-cover group-hover/wish:scale-103"}`}
         height={(large ? LARGE : THUMBNAIL).height}
         loading="lazy"
         onError={() => {
           setFailedUrl(url);
+        }}
+        onLoad={() => {
+          setLoadedUrl(url);
+        }}
+        ref={(img) => {
+          if (img?.complete === true && img.naturalWidth > 0) {
+            setLoadedUrl(url);
+          }
         }}
         referrerPolicy="no-referrer"
         src={url}
