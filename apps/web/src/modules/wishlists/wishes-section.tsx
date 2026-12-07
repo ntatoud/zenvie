@@ -23,12 +23,12 @@ export const WishesSection = ({
   readonly wishlist: Wishlist;
   readonly onAdd: () => Promise<void>;
 }) => (
-  <Tabs defaultValue="wishes">
+  <Tabs className="flex-1" defaultValue="wishes">
     <TabsList aria-label={m.wishes_tabs_label()}>
       <TabsTab value="wishes">{m.wishes_tab_wishes()}</TabsTab>
       <TabsTab value="history">{m.wishes_tab_history()}</TabsTab>
     </TabsList>
-    <TabsPanel className="flex flex-col gap-4" value="wishes">
+    <TabsPanel className="flex flex-1 flex-col gap-4" value="wishes">
       <WishesList actions={actions} onAdd={onAdd} wishlist={wishlist} />
       <Button
         aria-label={m.wishes_add()}
@@ -39,7 +39,7 @@ export const WishesSection = ({
         <RiAddLine aria-hidden />
       </Button>
     </TabsPanel>
-    <TabsPanel className="flex flex-col gap-4" value="history">
+    <TabsPanel className="flex flex-1 flex-col gap-4" value="history">
       <HistoryList wishlist={wishlist} />
     </TabsPanel>
   </Tabs>
