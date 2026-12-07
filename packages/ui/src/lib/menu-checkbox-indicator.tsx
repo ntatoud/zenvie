@@ -1,9 +1,8 @@
 import { RiCheckLine } from "@remixicon/react";
 import { MenuItemIndicator } from "@ui-sdk/react/menu";
-import type { ReactElement } from "react";
 
 /** The box before the label, shown unticked too: the item that holds it names the group `checkbox-item`, which colors the box once checked. */
-export function MenuCheckboxIndicator(): ReactElement {
+export function MenuCheckboxIndicator() {
   return (
     <span
       aria-hidden="true"

@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { migrate, replaceDataOnce } from "#/modules/database/index.ts";
-import { EmptyDatabase } from "#/modules/testing/index.ts";
+import { EmptyDatabase } from "#/test/harness.ts";
 
 const insertUser = (handle: string) =>
   Effect.gen(function* insertsUser() {

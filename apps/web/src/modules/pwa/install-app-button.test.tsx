@@ -7,7 +7,6 @@ import { InstallAppButton } from "#/modules/pwa/install-app-button.tsx";
 import { currentBrowser } from "#/modules/pwa/install-prompt.ts";
 import type { Browser } from "#/modules/pwa/install-prompt.ts";
 
-/** A `beforeinstallprompt` as the head's script keeps it. */
 const offerInstallPrompt = () => {
   const prompted = Effect.runSync(Deferred.make<undefined>());
 
@@ -25,7 +24,6 @@ const offerInstallPrompt = () => {
   };
 };
 
-/** The test browser, a desktop Chromium in a tab, unless `browser` says another. */
 const renderInstallAppButton = async (browser?: () => Browser) => {
   onTestFinished(() => {
     globalThis.__installPrompt = null;

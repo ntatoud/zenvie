@@ -11,16 +11,14 @@ import {
 import type {
   Compilable,
   DeleteResult,
-  Driver,
   InsertResult,
   KyselyPlugin,
   MergeResult,
   UpdateResult,
 } from "kysely";
 
-// Kysely's own `execute` would run nothing and return no rows: refuse it, so a
-// query run without the executor fails at once.
-const compileOnlyDriver = (): Driver =>
+// WARNING: Kysely's own execute would run nothing and return no rows, so refuse it: a query run without the executor must fail at once.
+const compileOnlyDriver = () =>
   Object.assign(new DummyDriver(), {
     acquireConnection: (): never => {
       throw new Error(
@@ -36,7 +34,7 @@ const compileOnlyDriver = (): Driver =>
  */
 export const postgres = <Database>(
   options: { readonly plugins?: readonly KyselyPlugin[] } = {}
-): Kysely<Database> =>
+) =>
   new Kysely<Database>({
     dialect: {
       createAdapter: () => new PostgresAdapter(),
@@ -68,7 +66,6 @@ export type Execute = <Row>(
 export const executor: Effect.Effect<Execute, never, SqlClient.SqlClient> =
   SqlClient.SqlClient.pipe(
     Effect.map((sql) => <Row>(query: Compilable<Row>) => {
-      // The compiled text holds placeholders only: Kysely binds every value.
       const { sql: text, parameters } = query.compile();
 
       return sql.unsafe<RowOf<Row> & object>(text, parameters);

@@ -1,7 +1,7 @@
 import { RiCloseLine, RiSearchLine } from "@remixicon/react";
 import { InputClear } from "@ui-sdk/react/input";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { ComponentProps, ReactElement, Ref } from "react";
+import type { ComponentProps, Ref } from "react";
 
 import { m } from "@zenvie/i18n/messages";
 import {
@@ -17,7 +17,7 @@ function setRef<Value>(ref: Ref<Value> | undefined, value: Value) {
   if (isFunction(ref)) {
     const cleanup = ref(value);
 
-    return (): void => {
+    return () => {
       if (isFunction(cleanup)) {
         cleanup();
       } else {
@@ -30,7 +30,7 @@ function setRef<Value>(ref: Ref<Value> | undefined, value: Value) {
     ref.current = value;
   }
 
-  return (): void => {
+  return () => {
     if (ref) {
       ref.current = null;
     }
@@ -44,7 +44,7 @@ function SearchField({
   ...props
 }: ComponentProps<typeof InputGroupInput> & {
   search: (text: string) => void;
-}): ReactElement {
+}) {
   return (
     <InputGroupInput
       onKeyDown={(event) => {
@@ -54,7 +54,6 @@ function SearchField({
           search(event.currentTarget.value);
         }
       }}
-      // A search still waiting runs when the input is left, so a click that follows (a reset, a link) acts on it.
       onBlur={(event) => {
         onBlur?.(event);
         search(event.currentTarget.value);
@@ -78,7 +77,7 @@ function useDebouncedSearch({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const searched = useRef(defaultValue.trim());
 
-  function search(text: string): void {
+  function search(text: string) {
     clearTimeout(timer.current);
     const trimmed = text.trim();
 
@@ -90,7 +89,7 @@ function useDebouncedSearch({
     onSearch(trimmed);
   }
 
-  function type(text: string): void {
+  function type(text: string) {
     clearTimeout(timer.current);
 
     if (text.trim() === "") {
@@ -102,8 +101,6 @@ function useDebouncedSearch({
     }
   }
 
-  // A search that is still waiting must not run once the input is gone. The compiler keeps it stable while `ref` is,
-  // so React runs its cleanup on unmount only, not on every render.
   function attach(node: HTMLInputElement | null) {
     const detach = setRef(ref, node);
 
@@ -116,7 +113,7 @@ function useDebouncedSearch({
   return { attach, search, searched, timer, type };
 }
 
-const ClearSearchButton = ({ label }: { label: string }): ReactElement => (
+const ClearSearchButton = ({ label }: { label: string }) => (
   <InputClear
     render={<InputGroupButton size="icon-xs" className="mr-1" />}
     aria-label={label}
@@ -155,7 +152,7 @@ function SearchInput({
   onBlur,
   ref,
   ...props
-}: SearchInputProps): ReactElement {
+}: SearchInputProps) {
   const { attach, search, searched, timer, type } = useDebouncedSearch({
     defaultValue,
     delay,
@@ -192,7 +189,6 @@ function SearchInput({
         }}
         onKeyDown={onKeyDown}
         onBlur={onBlur}
-        // The Clear button replaces the browser's own.
         className="[&::-webkit-search-cancel-button]:appearance-none"
         {...props}
       />

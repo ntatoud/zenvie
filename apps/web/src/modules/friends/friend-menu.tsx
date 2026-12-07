@@ -16,7 +16,6 @@ import { FriendCirclesDialog } from "#/modules/friends/friend-circles-dialog.tsx
 import type { NamedFriend } from "#/modules/friends/named-friend.ts";
 import { RemoveFriendDialog } from "#/modules/friends/remove-friend-dialog.tsx";
 
-// From the edge of the 36px icon button to its 16px dots: the menu ends level with the dots, not the padding.
 const DOTS_INSET = 10;
 
 export const FriendMenu = ({

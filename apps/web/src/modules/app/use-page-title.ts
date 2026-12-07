@@ -14,8 +14,6 @@ export const usePageTitle = (
 ) => {
   const router = useRouter();
 
-  // The router rewrites `<title>` when a `head` gives a new string, as after a
-  // Language switch: the effect runs again then, and writes `text` over it.
   const routeTitle = useRouterState({
     select: (state) => headTitle(state.matches),
   });
@@ -29,9 +27,6 @@ export const usePageTitle = (
       document.title = tabTitle;
     }
 
-    // Writing `document.title` changes the `<title>` the router renders behind
-    // its back: when the next page's `head` title is the same string, the
-    // router leaves it as is, and the tab would keep `text`. Put it back.
     return () => {
       const current = headTitle(router.state.matches);
 

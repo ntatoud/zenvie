@@ -30,14 +30,13 @@ describe("the search params of /sign-in", () => {
     ["an encoded dot that normalizes to //host", "/%2e//evil.example"],
     ["a relative path", "lists/42"],
     ["an empty string", ""],
-    // The router parses `?redirect=42` as a number.
     ["a number", 42],
   ])("redirect to / instead of %s", (_case, redirect) => {
     expect(decode({ redirect })).toStrictEqual({ redirect: "/" });
   });
 });
 
-const signInHref = (redirect: string): string => {
+const signInHref = (redirect: string) => {
   const rootRoute = createRootRoute();
 
   const signIn = createRoute({

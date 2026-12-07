@@ -28,7 +28,6 @@ const bob: FriendJson = {
   pictureHash: null,
 };
 
-/** The Profile picture shown in the link to `name`, or null for none. */
 const profilePictureOf = (name: string) =>
   page
     .getByRole("link", { name: new RegExp(name, "u") })

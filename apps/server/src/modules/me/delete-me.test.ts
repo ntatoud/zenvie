@@ -17,8 +17,8 @@ import {
   statusOf,
   TEST_PASSWORD,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser } from "#/test/harness.ts";
 
 const handler = testApp();
 
@@ -90,8 +90,6 @@ describe("deleting oneself with a wrong password", () => {
 });
 
 describe("once Ann deletes herself", () => {
-  // Ann and Ben are Friends, Ben and Cal too. Ann reserved Ben's bike, Ben
-  // reserved Ann's mug, Cal reserved Ben's kite.
   let ann: TestUser;
   let ben: TestUser;
   let cal: TestUser;

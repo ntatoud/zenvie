@@ -105,7 +105,6 @@ describe("the Account page, its Handle", () => {
 
     await changeHandle("ada_king");
 
-    // The visible error, ahead of the form's screen-reader <output>, which says it a frame later.
     await expect
       .element(
         page.getByText("Could not change your Handle. Try again.").first()

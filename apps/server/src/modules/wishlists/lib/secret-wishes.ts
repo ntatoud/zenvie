@@ -25,8 +25,7 @@ const makeSecretWishes = Effect.gen(function* makeSecretWishes() {
       .secretWish(wishId)
       .pipe(Effect.map((row) => friendSecretWish(userId, row)));
 
-  // The Friendship is held until the inserts commit: a removal racing it
-  // waits, then finds the new Secret Wish.
+  // WARNING: hold the Friendship until the inserts commit, so a racing removal finds the new Secret Wish.
   const add = Effect.fn("SecretWishes.add")(function* add(
     userId: string,
     handle: string,
@@ -86,8 +85,7 @@ const makeSecretWishes = Effect.gen(function* makeSecretWishes() {
     return yield* read(userId, wishId);
   });
 
-  // The row is locked first: a Reservation racing the delete either
-  // commits before it, and refuses it, or waits and finds it deleted.
+  // WARNING: lock the row first, so a racing Reservation either commits before the delete or finds it deleted.
   const remove = Effect.fn("SecretWishes.delete")(function* remove(
     userId: string,
     wishId: string

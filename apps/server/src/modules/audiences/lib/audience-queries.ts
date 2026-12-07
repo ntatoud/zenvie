@@ -109,8 +109,7 @@ export const makeAudienceQueries = Effect.gen(function* makeAudienceQueries() {
   const execute = yield* executor;
   const countRows = yield* makeCountRows;
 
-  // `for update`: what deletes these rows (a Circle's delete, a Friendship's
-  // end) waits for the change of Audience that clears them, or the other way.
+  // WARNING: `for update`, so a Circle's delete or a Friendship's end and a change of Audience run in turn.
   const lockRows = SqlSchema.void({
     Request: Schema.String,
     execute: (wishlistId) =>

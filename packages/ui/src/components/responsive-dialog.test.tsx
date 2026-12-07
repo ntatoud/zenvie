@@ -1,4 +1,3 @@
-import type { ReactElement } from "react";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
@@ -16,7 +15,7 @@ import {
 
 const onOpenChange = vi.fn<(open: boolean) => void>();
 
-function Example(): ReactElement {
+function Example() {
   const controller = useResponsiveDialogController();
 
   return (
@@ -40,7 +39,7 @@ function Example(): ReactElement {
   );
 }
 
-async function openAt(width: number): Promise<void> {
+async function openAt(width: number) {
   onTestFinished(() => {
     onOpenChange.mockClear();
   });
@@ -87,7 +86,6 @@ describe("the ResponsiveDialog, when it opens", () => {
 });
 
 describe("the ResponsiveDialog, its card and its closing", () => {
-  // The card's width, dimmed backdrop and centered title are pinned with the Drawer; here only that a phone gets one.
   it("is a card over the bottom edge on a phone", async () => {
     expect.hasAssertions();
 
@@ -124,7 +122,7 @@ describe("the ResponsiveDialog, its card and its closing", () => {
   });
 });
 
-function Lists(): ReactElement {
+function Lists() {
   const controller = useResponsiveDialogController<string>();
 
   return (
@@ -170,7 +168,6 @@ describe("the ResponsiveDialog, opened with a payload", () => {
       await expect
         .element(page.getByRole("button", { name: "Rename Wedding" }))
         .toHaveFocus();
-      // A press while the dialog fades out lands on its backdrop.
       await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 
       await page.getByRole("button", { name: "Rename Birthday" }).click();

@@ -5,7 +5,7 @@ import {
   TooltipContent as TooltipContentPrimitive,
 } from "@ui-sdk/react/tooltip";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 function TooltipContent({
   className,
@@ -17,7 +17,7 @@ function TooltipContent({
 > & {
   className?: string | undefined;
   children?: ReactNode;
-}): ReactElement {
+}) {
   return (
     <TooltipContentPrimitive
       className={cn(

@@ -28,20 +28,16 @@ export function isIssuesByPath(error: ValidationError): error is IssuesByPath {
 }
 
 /** Schema validators report issues; function validators may return a plain string. */
-export function toMessage(error: ValidationError): Message | undefined {
+export function toMessage(error: ValidationError) {
   if (isText(error)) {
     return { message: error };
   }
 
-  if (isMessage(error)) {
-    return error;
-  }
-
-  return undefined;
+  return isMessage(error) ? error : undefined;
 }
 
 /** The text of each message, in the current Language; a message said twice is kept once. */
-export function textsOf(messages: readonly (Message | undefined)[]): string[] {
+export function textsOf(messages: readonly (Message | undefined)[]) {
   return [
     ...new Set(
       messages.flatMap((issue) =>

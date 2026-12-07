@@ -8,10 +8,8 @@ import {
   makeRaceDatabase,
   signUpUser,
   testApp,
-} from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
 
-// Two transactions on a real Postgres, ordered by a third that holds a row
-// they need. Skipped without RACE_DATABASE_URL.
 describe.skipIf(!hasRacePostgres)("racing a change of Audience", () => {
   const database = makeRaceDatabase();
 
@@ -30,8 +28,6 @@ describe.skipIf(!hasRacePostgres)("racing a change of Audience", () => {
       audience: { circleIds: [deleted], friendIds: [], kind: "some" },
     });
 
-    // The change of Audience waits on the Wishlist's row, holding whatever
-    // it locked before it; the Circle's delete starts while it waits.
     const release = await database.holdRow("wishlists", id);
 
     const change = handler(
@@ -52,7 +48,6 @@ describe.skipIf(!hasRacePostgres)("racing a change of Audience", () => {
     const responses = await Promise.all([change, removal]);
     const statuses = responses.map(({ status }) => status);
 
-    // A deadlock (40P01) is a SqlError, a defect, so a 500.
     expect(statuses).toStrictEqual([200, 204]);
   });
 });

@@ -36,8 +36,6 @@ export const DeleteDialog = ({
       ...toastingFailure(m.wishlists_delete_failed),
       onSuccess: async (_data, _variables, _onMutateResult, context) => {
         controller.close();
-        // Leave before the list changes: this page would show itself not
-        // found. Then drop the Wishlist from it, so `/` and Back find it gone.
         await navigate({ to: "/" });
         const { queryKey } = api.wishlists.list.queryOptions();
         context.client.setQueryData(queryKey, (wishlists) =>

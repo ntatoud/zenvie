@@ -8,7 +8,7 @@ const resolvedDuring = async (
   headers: Readonly<Record<string, string>>,
   message: string,
   params?: MessageParams
-): Promise<string> => {
+) => {
   let resolved = "";
 
   await paraglideMiddleware(

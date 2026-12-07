@@ -58,8 +58,6 @@ const signUp = Effect.fn("Users.signUp")(function* signUp(
 
   const id = yield* queries.newUserId;
 
-  // A failed registration: the email or the Handle was taken in between
-  // (a unique key refused the User), or it is a defect.
   yield* auth
     .register({
       email: input.email,
@@ -97,9 +95,6 @@ const changeHandle = Effect.fn("Users.changeHandle")(function* changeHandle(
     return yield* Effect.fail(HandleAlreadyUsed.make({}));
   }
 
-  // A failed update: another User holds the Handle, or took it in between
-  // (the unique key refused it), or it is a defect. The caller's own Handle
-  // updates to itself.
   return yield* queries
     .setHandle(id, handle)
     .pipe(

@@ -6,7 +6,6 @@ import { LIGHT_COLORS } from "@zenvie/brand/light-colors";
 
 const themeCss = readFileSync(new URL("theme.css", import.meta.url), "utf-8");
 
-/** The light `oklch()` of `--<name>` in the default theme, the first block of `theme.css`. */
 const lightOklch = (name: string) => {
   const match = new RegExp(
     String.raw`--${name}:\s*light-dark\(\s*oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)`,
@@ -29,7 +28,6 @@ const toSrgbByte = (linear: number) => {
   return Math.max(0, Math.min(255, Math.round(srgb * 255)));
 };
 
-/** `oklch(l c h)` as `#rrggbb`, by the OKLab matrices of CSS Color 4. */
 const oklchToHex = ([lightness, chroma, hue]: readonly [
   number,
   number,

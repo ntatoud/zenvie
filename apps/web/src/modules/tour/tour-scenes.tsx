@@ -22,7 +22,6 @@ import { WishCard } from "#/modules/wishlists/wish-card.tsx";
 import type { WishActions } from "#/modules/wishlists/wish-card.tsx";
 import { WishlistItem } from "#/modules/wishlists/wishlists-list.tsx";
 
-// The scenes are inert: their menus never open, so no action ever runs.
 const nothing = async () => {
   await Promise.resolve();
 };
@@ -62,7 +61,6 @@ const Caption = ({ children }: { readonly children: ReactNode }) => (
   </figcaption>
 );
 
-// The gift sits 0.15em low in its own box: lifted back to the sticker's middle.
 const WishlistsScene = () => (
   <Stage
     sticker={<GiftMark className="-translate-y-[0.15em] text-3xl" />}

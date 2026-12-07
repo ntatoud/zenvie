@@ -4,18 +4,25 @@ const SHORT_SHA_LENGTH = 7;
 
 type Release = readonly [number, number, number];
 
-const parseRelease = (tag: string): Release[] => {
+const parseRelease = (tag: string) => {
   const groups = releaseTag.exec(tag)?.groups;
 
-  return groups === undefined
-    ? []
-    : [[Number(groups.major), Number(groups.minor), Number(groups.patch)]];
+  if (groups === undefined) {
+    return [];
+  }
+
+  const release: Release = [
+    Number(groups.major),
+    Number(groups.minor),
+    Number(groups.patch),
+  ];
+
+  return [release];
 };
 
 const compareReleases = (a: Release, b: Release) =>
   a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 
-/** The highest `vX.Y.Z` of the tags, without its `v`; `0.0.0` with none. */
 const lastRelease = (tags: readonly string[]) => {
   let highest: Release = [0, 0, 0];
 

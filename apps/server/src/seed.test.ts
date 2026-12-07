@@ -5,8 +5,8 @@ import { SqlClient } from "effect/sql";
 import { DEV_USERS } from "@zenvie/contracts/auth/dev-sign-in";
 
 import { replaceDataOnce } from "#/modules/database/index.ts";
-import { TestDatabase } from "#/modules/testing/index.ts";
 import { seed } from "#/seed.ts";
+import { TestDatabase } from "#/test/harness.ts";
 
 const TABLES = [
   "users",
@@ -36,7 +36,6 @@ const counts = Effect.gen(function* counts() {
   return result;
 }).pipe(Effect.orDie);
 
-// Who sees each live Wishlist, as its Audience says.
 const VISIBLE = `
   WITH friends AS (
     SELECT first_user_id AS a, second_user_id AS b FROM friendships
@@ -55,7 +54,6 @@ const VISIBLE = `
           WHERE ac.wishlist_id = l.id AND m.friend_id = f.b)))
   )`;
 
-/** Rows that break a rule the services hold, each named; none expected. */
 const broken = Effect.gen(function* broken() {
   const sql = yield* SqlClient.SqlClient;
 

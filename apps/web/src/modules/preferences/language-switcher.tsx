@@ -11,7 +11,6 @@ import {
 
 import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
 
-// Each Language is named in itself, whatever the Language of the page: it is how people find their own.
 const NAMES = { en: "English", fr: "Français" } as const satisfies Record<
   Locale,
   string

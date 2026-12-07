@@ -9,7 +9,7 @@ import {
   TEST_APP_URL,
   testApp,
   TestDatabase,
-} from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
 
 const PASSWORD = "correct horse battery";
 
@@ -26,7 +26,7 @@ const signUp = (handle: string, headers: Record<string, string> = {}) => {
   });
 };
 
-const getSession = (cookie: string): Request =>
+const getSession = (cookie: string) =>
   new Request(`${TEST_APP_URL}/api/auth/getSession`, {
     body: JSON.stringify({}),
     headers: { ...browserHeaders, cookie },

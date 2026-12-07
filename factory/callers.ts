@@ -1,8 +1,3 @@
-/**
- * `vpr callers [base]`: a PR's Callers section, from the graphify code graph.
- * Each exported symbol at `base` (default `origin/main`) whose declaration the
- * diff touches, with its direct callers by file (open-pr, review).
- */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
@@ -12,7 +7,6 @@ interface Declaration {
   readonly line: number;
 }
 
-// 64 MiB: a whole-branch diff outgrows execFileSync's 1 MiB default.
 const OUTPUT_LIMIT = 67_108_864;
 
 const git = (...args: string[]) =>
@@ -36,7 +30,6 @@ const symbolOf = (label: string | undefined) => {
   return IDENTIFIER.test(name) ? name : undefined;
 };
 
-/** `count` lines from `start`; a deletion (count 0) counts as the line after it. */
 const range = (start: number, count: number) =>
   Array.from({ length: Math.max(count, 1) }, (_, index) => start + index);
 
@@ -45,7 +38,6 @@ const sectionLines = (section: string) =>
     range(Number(groups?.start), Number(groups?.count ?? "1"))
   );
 
-/** The new-side lines the diff touches, by source file. A deleted file names none. */
 const touchedLines = (base: string) =>
   new Map(
     git("diff", "--unified=0", `${base}...HEAD`)
@@ -71,17 +63,12 @@ const graphRows = (filter: string) =>
     .filter((row) => row !== "")
     .map((row) => row.split("\t"));
 
-// Each node as `<id>\t<label>\t<file>\t<line>`.
 const NODE_ROWS = String.raw`.nodes[] | select([.id, .label, .source_file, .source_location] | all(type == "string")) | [.id, .label, .source_file, (.source_location | ltrimstr("L"))] | @tsv`;
 
-// Each edge from code into a symbol that graphify `affected` follows (a doc
-// that cites it is no caller), as
-// `<caller id>\t<symbol id>\t<caller file>`.
 const CALLER_ROWS = String.raw`.links[] | select(.relation | IN("calls", "indirect_call", "references", "imports", "imports_from", "dynamic_import", "re_exports", "inherits", "extends", "implements", "uses", "mixes_in", "embeds", "defines", "requires")) | select(.source_file | type == "string" and test("\\.tsx?$")) | [.source, .target, .source_file] | @tsv`;
 
 const labels = new Map<string, string>();
 
-/** Each file's declarations, line 1 (the file's own node) left out. */
 const declarationsByFile = new Map<string, Declaration[]>();
 
 for (const [id = "", label, file = "", line = ""] of graphRows(NODE_ROWS)) {
@@ -97,7 +84,6 @@ for (const [id = "", label, file = "", line = ""] of graphRows(NODE_ROWS)) {
   }
 }
 
-/** Each symbol's direct callers: the caller symbols in each file, by file. */
 const callersById = new Map<string, Map<string, Set<string>>>();
 
 for (const [caller = "", id = "", file = ""] of graphRows(CALLER_ROWS)) {
@@ -140,16 +126,12 @@ const atBase = (base: string, file: string) => {
   try {
     return git("show", `${base}:${file}`);
   } catch {
-    // A file the PR adds: none of its symbols existed.
     return "";
   }
 };
 
-// A line at column 0 that opens something new (not `}`, `)`, `]` or `>`) ends the
-// declaration above it.
 const OPENS_TOP_LEVEL = /^[^\s})\]>]/u;
 
-/** The last line of the declaration starting at `start` (1-based), in `source` split by line. */
 const endOf = (rows: readonly string[], start: number) => {
   const next = rows.findIndex(
     (row, index) => index >= start && OPENS_TOP_LEVEL.test(row)

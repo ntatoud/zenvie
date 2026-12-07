@@ -38,7 +38,7 @@ import {
   TEST_APP_URL,
   testApp,
   TestDatabase,
-} from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
 
 const decodeUser = Schema.decodeUnknownSync(Schema.toCodecJson(SignedUpUser));
 
@@ -49,7 +49,6 @@ const join = (displayName: string, email: string, handle?: string) =>
     ? signUp({ displayName, email, password: PASSWORD })
     : signUp({ displayName, email, handle, password: PASSWORD });
 
-/** What a refusal answers: its status, its error and the cookies it sets. */
 const refusalWithCookies = async (response: Response) => ({
   cookies: response.headers.getSetCookie(),
   status: response.status,
@@ -59,24 +58,24 @@ const refusalWithCookies = async (response: Response) => ({
 const sortedStatuses = (responses: readonly Response[]) =>
   responses.map(({ status }) => status).toSorted((left, right) => left - right);
 
-const getSession = (cookie: string): Request =>
+const getSession = (cookie: string) =>
   new Request(`${TEST_APP_URL}/api/auth/getSession`, {
     body: JSON.stringify({}),
     headers: { ...browserHeaders, cookie },
     method: "POST",
   });
 
-const signOut = (cookie: string): Request =>
+const signOut = (cookie: string) =>
   new Request(`${TEST_APP_URL}/api/auth/signOut`, {
     body: JSON.stringify({}),
     headers: { ...browserHeaders, cookie },
     method: "POST",
   });
 
-const myWishlists = (cookie: string): Request =>
+const myWishlists = (cookie: string) =>
   new Request(`${TEST_APP_URL}/api/wishlists`, { headers: { cookie } });
 
-const me = (cookie?: string): Request =>
+const me = (cookie?: string) =>
   new Request(`${TEST_APP_URL}/api/me`, {
     headers: cookie === undefined ? {} : { cookie },
   });
@@ -148,7 +147,6 @@ describe("/api/auth/sign-up, an email taken or racing", () => {
 describe("/api/auth/sign-up, the password", () => {
   it.each([
     ["under 12 characters", "elevenchars"],
-    // 6 characters, 12 UTF-16 units: counted in characters.
     ["of 6 emoji, 12 UTF-16 units", "😀".repeat(6)],
     ["over 1024 characters", "a".repeat(1025)],
     ["with a lone surrogate", `\uD800${PASSWORD}`],
@@ -164,7 +162,6 @@ describe("/api/auth/sign-up, the password", () => {
 
 describe("/api/auth/sign-up, the display name and email", () => {
   it("counts the display name in characters", async () => {
-    // 26 characters, 52 UTF-16 units.
     const response = await signUpHandler(
       join("😀".repeat(26), "smiles@example.com")
     );
@@ -229,7 +226,6 @@ const RESERVED_HANDLES = [
 ];
 
 describe("/api/auth/sign-up, a reserved Handle", () => {
-  // Before the list below signs anyone up, so no User holds `admin` yet.
   it("refuses a reserved Handle in any letter case, with spaces around it", async () => {
     const response = await signUpHandler(
       join("Shouting", "shouting@example.com", "  ADMIN ")
@@ -257,7 +253,6 @@ describe("/api/auth/sign-up, a reserved Handle", () => {
         tag: "HandleAlreadyUsed",
       });
 
-      // No User was created: the email is still free.
       const retry = await signUpHandler(
         signUp({
           displayName: "Reserved",
@@ -344,7 +339,7 @@ describe("/api/auth/sign-up on HTTPS", () => {
 
 const signInHandler = testApp();
 
-const signedUpForSignIn = async (email: string): Promise<SignedUpUser> => {
+const signedUpForSignIn = async (email: string) => {
   const response = await signInHandler(
     signUp({ displayName: "Ada", email, password: PASSWORD })
   );
@@ -407,7 +402,7 @@ describe("/api/auth/signIn", () => {
 const signInByLogin = (body: {
   readonly login: string;
   readonly password: string;
-}): Request =>
+}) =>
   new Request(`${TEST_APP_URL}/api/auth/sign-in`, {
     body: JSON.stringify(body),
     headers: browserHeaders,
@@ -416,10 +411,7 @@ const signInByLogin = (body: {
 
 const loginHandler = testApp();
 
-const signedUpByHandle = async (
-  email: string,
-  handle: string
-): Promise<SignedUpUser> => {
+const signedUpByHandle = async (email: string, handle: string) => {
   const response = await loginHandler(
     signUp({ displayName: "Ada", email, handle, password: PASSWORD })
   );
@@ -484,7 +476,7 @@ describe("/api/auth/sign-in, without a login", () => {
 
 const signOutHandler = testApp();
 
-const signedIn = async (email: string): Promise<string> => {
+const signedIn = async (email: string) => {
   const response = await signOutHandler(signIn({ email, password: PASSWORD }));
 
   return cookiesOf(response);
@@ -534,7 +526,7 @@ describe("/api/auth/signOut, another device", () => {
   });
 });
 
-const devSignIn = (email: string): Request =>
+const devSignIn = (email: string) =>
   new Request(`${TEST_APP_URL}/api/auth/dev-sign-in`, {
     body: JSON.stringify({ email }),
     headers: browserHeaders,
@@ -652,10 +644,6 @@ describe("Permissions", () => {
   });
 });
 
-/**
- * A test-only endpoint behind `Authenticated` that requires `users:list`, a
- * Permission only the Admin Role grants.
- */
 class AdminOnlyApi extends HttpApi.make("adminOnly").add(
   HttpApiGroup.make("adminOnly")
     .add(
@@ -678,12 +666,11 @@ const AdminOnlyRoutes = HttpApiBuilder.layer(AdminOnlyApi).pipe(
   Layer.provide(HttpServer.layerServices)
 );
 
-const adminOnly = (cookie?: string): Request =>
+const adminOnly = (cookie?: string) =>
   new Request(`${TEST_APP_URL}/api/test/users`, {
     headers: cookie === undefined ? {} : { cookie },
   });
 
-// The database runtime shares the handler's memo map, and goes after it.
 const withDatabase = (
   routes: typeof AppLayer,
   Database: typeof TestDatabase
@@ -704,7 +691,7 @@ describe("an endpoint whose Permission only an Admin holds", () => {
     SeededDatabase
   );
 
-  const signedInAs = async (email: string): Promise<string> =>
+  const signedInAs = async (email: string) =>
     cookiesOf(await handler(signIn({ email })));
 
   it("lets an Admin through", async () => {
@@ -761,8 +748,6 @@ describe("an endpoint whose Permission only an Admin holds", () => {
 describe("a password a User signs up with", () => {
   const { database, handler } = withDatabase(AppLayer, TestDatabase);
 
-  // The tests hash at the production cost: they run `AuthLive`, as the host
-  // does. OWASP's Argon2id minimum: 19 MiB, 2 passes, 1 lane.
   it("is hashed with Argon2id at the production cost", async () => {
     const response = await handler(join("Hash", "hash@example.com"));
 

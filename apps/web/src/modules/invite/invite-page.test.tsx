@@ -27,7 +27,6 @@ const renderInvite = async ({
     ),
   });
 
-/** The inviter's Profile picture, or null for none. */
 const inviterPicture = () =>
   page.getByRole("main").element().querySelector('img[src^="/api/"]');
 

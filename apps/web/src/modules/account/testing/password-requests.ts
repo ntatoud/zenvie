@@ -15,12 +15,6 @@ export const serve = (...answers: readonly Answer[]) => {
   });
 };
 
-interface Download {
-  readonly fileName: string;
-  readonly file: Blob;
-}
-
-// Spies only observe: the click really downloads, which the test browser discards.
 export const watchDownloads = () => {
   const createObjectURL = vi.spyOn(URL, "createObjectURL");
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click");
@@ -30,7 +24,7 @@ export const watchDownloads = () => {
     click.mockRestore();
   });
 
-  return (): Download[] => {
+  return () => {
     const files = new Map<string, Blob>();
 
     for (const [index, [file]] of createObjectURL.mock.calls.entries()) {

@@ -10,7 +10,7 @@ import {
   ComboboxList as ComboboxListPrimitive,
 } from "@ui-sdk/react/combobox";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { InputGroup, inputGroupInputClassName } from "@zenvie/ui/input-group";
 
@@ -28,7 +28,7 @@ function ComboboxInput({
   showTrigger?: boolean;
   showClear?: boolean;
   size?: NonNullable<ComponentProps<typeof InputGroup>["size"]>;
-}): ReactElement {
+}) {
   return (
     <InputGroup size={size} className={cn("w-auto", className)}>
       <ComboboxInputPrimitive
@@ -48,9 +48,7 @@ function ComboboxInput({
 function ComboboxContent({
   className,
   ...props
-}: WithClassName<
-  ComponentProps<typeof ComboboxContentPrimitive>
->): ReactElement {
+}: WithClassName<ComponentProps<typeof ComboboxContentPrimitive>>) {
   return (
     <ComboboxContentPrimitive
       className={cn(
@@ -65,7 +63,7 @@ function ComboboxContent({
 function ComboboxList({
   className,
   ...props
-}: WithClassName<ComponentProps<typeof ComboboxListPrimitive>>): ReactElement {
+}: WithClassName<ComponentProps<typeof ComboboxListPrimitive>>) {
   return (
     <ComboboxListPrimitive
       className={cn(
@@ -81,9 +79,7 @@ function ComboboxItem<Value = string>({
   className,
   children,
   ...props
-}: WithClassName<
-  ComponentProps<typeof ComboboxItemPrimitive<Value>>
->): ReactElement {
+}: WithClassName<ComponentProps<typeof ComboboxItemPrimitive<Value>>>) {
   return (
     <ComboboxItemPrimitive
       className={cn(
@@ -103,7 +99,7 @@ function ComboboxItem<Value = string>({
 function ComboboxEmpty({
   className,
   ...props
-}: WithClassName<ComponentProps<typeof ComboboxEmptyPrimitive>>): ReactElement {
+}: WithClassName<ComponentProps<typeof ComboboxEmptyPrimitive>>) {
   return (
     <ComboboxEmptyPrimitive
       className={cn(

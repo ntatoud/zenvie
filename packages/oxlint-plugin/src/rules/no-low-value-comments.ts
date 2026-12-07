@@ -1,8 +1,5 @@
 import { defineRule } from "vite-plus/lint/plugins";
 
-// Adapted from pingdotgg/t3code's oxlint-plugin-t3code. TODO and FIXME are
-// left to core's no-warning-comments.
-
 interface Comment {
   readonly loc: {
     readonly end: { readonly column: number; readonly line: number };
@@ -35,14 +32,11 @@ const DIRECTIVE =
 const DIVIDER_LINE = /^(?:[-=*#~_/+]{3,}.*|.*[-=*#~_]{3,})$/u;
 const TEST_STEP = /^(?:arrange|act|assert|given|when|then)\s*[:.]?$/iu;
 
-// `owner/repo#123` names an external tracker; a bare `#123` is our own history.
 const BARE_ISSUE_REF = /(?<![\w/&#-])#[1-9]\d{1,4}(?![\w-])/u;
 const CODE_SPAN = /`[^`]*`/gu;
 
-// Past this, the reason needs cutting, not more context.
 const MAX_COMMENT_LINES = 4;
 
-// More words than this say something the name cannot.
 const MAX_RESTATING_WORDS = 6;
 const SHORT_WORD = 3;
 const LICENSE = /^!|@license|\bcopyright\b|\bSPDX-License-Identifier\b/iu;
@@ -57,8 +51,6 @@ const DECLARATION =
 
 const REEXPORT = /^\s*export\s+(?:type\s+)?(?:\*|\{)[^;]*\bfrom\b/u;
 
-// A comment shorter than this, with none of these words, no clause after a
-// colon and no number, names what the code below is instead of why.
 const MAX_LABEL_WORDS = 14;
 
 const REASON =
@@ -99,7 +91,7 @@ const isLine = ({ comments }: Group) => comments[0]?.type === "Line";
 const textOf = ({ comments }: Group) =>
   comments.map((comment) => comment.value).join("\n");
 
-const groupComments = (comments: readonly Comment[]): Group[] => {
+const groupComments = (comments: readonly Comment[]) => {
   const groups: Group[] = [];
 
   for (const comment of comments) {
@@ -216,6 +208,7 @@ const CHECKS: readonly Check[] = [
   },
 ];
 
+/** Adapted from pingdotgg/t3code's oxlint-plugin-t3code; TODO and FIXME are left to core's no-warning-comments. */
 export const noLowValueComments = defineRule({
   create(context) {
     const { sourceCode } = context;
@@ -237,7 +230,6 @@ export const noLowValueComments = defineRule({
             continue;
           }
 
-          // `lines` is 0-indexed, so the comment's 1-indexed end line is the next one.
           const nextLine = sourceCode.lines[last.loc.end.line] ?? "";
 
           const failed = CHECKS.find((check) =>

@@ -15,10 +15,6 @@ export const NotificationKind = Schema.Literals([
   "secret-wish-reserved",
 ]);
 
-/**
- * Another User a Notification is about, with the hash of their Profile picture
- * (`null` for none).
- */
 const OtherUser = Schema.Struct({
   displayName: Schema.String,
   handle: Schema.String,
@@ -29,7 +25,6 @@ const OtherUser = Schema.Struct({
 const notificationFields = {
   id: Schema.String,
   read: Schema.Boolean,
-  /** When it was left, or last updated while unread. */
   updatedAt: Schema.DateTimeUtcFromDate,
 };
 
@@ -122,8 +117,6 @@ export const SecretWishReservedNotification = Schema.Struct({
   wishlistId: Schema.String,
 });
 
-// Plain structs, not classes: the web app words each kind in the reader's
-// Language, so the server sends what it is about, never text.
 export const Notification = Schema.Union([
   NewFriendNotification,
   WishChangedNotification,

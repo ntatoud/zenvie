@@ -28,11 +28,6 @@ const circles = [
 const MEMBER_PATH =
   /^\/api\/circles\/(?<id>[^/]+)\/friends(?:\/(?<handle>[^/]+))?$/u;
 
-/**
- * Serves the Friends, the Circles and who is in each, from `members` (the
- * Circle ids holding Alice), which an add or a remove changes, unless
- * `failWith` answers them instead. Returns the requests other than reads.
- */
 const serve = ({
   circles: served = circles,
   failWith,
@@ -132,7 +127,6 @@ describe("a Friend's Circles, from their menu", () => {
       { method: "PUT", path: `/api/circles/${WORK}/friends/alice` },
     ]);
 
-    // Read again on the next opening.
     await openCircles();
     await expect.element(box("Work")).toBeChecked();
     await expect.element(box("Family")).toBeChecked();
@@ -177,7 +171,6 @@ describe("a Friend's Circles, from their menu", () => {
 
     await expect
       .element(
-        // Shown under the form, and said by its live region.
         page.getByText("Could not save Alice's Circles. Try again.").first()
       )
       .toBeVisible();

@@ -34,7 +34,6 @@ export interface Answer {
 /** A request the page sent: its JSON body is left out when it had none. */
 export interface SentRequest {
   body?: unknown;
-  // Set, with the body as a Blob, for a body that is neither JSON nor text.
   contentType?: string;
   readonly method: string;
   readonly path: string;
@@ -118,7 +117,6 @@ export const stubApi = (
   const sent: SentRequest[] = [];
 
   worker.use(
-    // Only the API: the dev server's modules and fonts go through the worker too.
     http.all("*/api/*", async ({ request: incoming }) => {
       const path = new URL(incoming.url).pathname;
 

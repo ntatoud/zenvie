@@ -11,6 +11,11 @@ import type { WishInput } from "@zenvie/contracts/wishlists/wish";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
+import {
+  OwnedBy,
+  deletedNow,
+  makeSoftDelete,
+} from "#/modules/wishlists/lib/owned.ts";
 
 export const wishColumns = [
   "id",
@@ -43,8 +48,6 @@ const liveWishlistsOf = (ownerId: string) =>
     .select("id")
     .where("ownerId", "=", ownerId)
     .where("deletedAt", "is", null);
-
-const OwnedBy = Schema.Struct({ id: Schema.String, ownerId: Schema.String });
 
 const ownersWishes = () =>
   db.selectFrom("wishes").where("addedById", "is", null);
@@ -133,24 +136,12 @@ const makeWishWriteQueries = Effect.gen(function* makeWishWriteQueries() {
       ),
   });
 
-  // fallow-ignore-start code-duplication -- the softDelete of queries.ts on another table: a helper generic over both would need a cast
-  const softDelete = SqlSchema.findOneOption({
-    Request: OwnedBy,
-    Result: Schema.Struct({ id: Schema.String }),
-    execute: ({ id, ownerId }) =>
-      execute(
-        liveOwned({ id, ownerId })
-          .set({ deletedAt: new Date(), updatedAt: new Date() })
-          .returning("id")
-      ),
-  });
-  // fallow-ignore-end code-duplication
-
   return {
     insert: (wishlistId: string, content: typeof WishInput.Type) =>
       insert({ ...content, wishlistId }).pipe(Effect.orDie),
-    softDelete: (owned: typeof OwnedBy.Type) =>
-      softDelete(owned).pipe(Effect.orDie),
+    softDelete: makeSoftDelete((owned) =>
+      execute(liveOwned(owned).set(deletedNow()).returning("id"))
+    ),
     update: (owned: typeof OwnedBy.Type, content: typeof WishInput.Type) =>
       update({ ...owned, content }).pipe(Effect.orDie),
   };

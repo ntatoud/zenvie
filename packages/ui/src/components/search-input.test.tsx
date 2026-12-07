@@ -1,10 +1,7 @@
 import { createAgent } from "@ui-sdk/react/agent";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { Mock } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
-import type { RenderResult } from "vitest-browser-react";
 
 import { SearchInput } from "@zenvie/ui/search-input";
 import { slot } from "@zenvie/ui/testing/dom";
@@ -12,17 +9,17 @@ import { slot } from "@zenvie/ui/testing/dom";
 const agent = createAgent();
 const delay = 50;
 
-function searchbox(): Locator {
+function searchbox() {
   return page.getByRole("searchbox", { name: "Search users" });
 }
 
-function clear(): Locator {
+function clear() {
   return page.getByRole("button", { name: "Clear search" });
 }
 
 async function setup(
   props: Readonly<{ defaultValue?: string; delay?: number }> = {}
-): Promise<{ onSearch: Mock<(search: string) => void>; screen: RenderResult }> {
+) {
   const onSearch = vi.fn<(search: string) => void>();
 
   const screen = await render(
@@ -37,7 +34,7 @@ async function setup(
   return { onSearch, screen };
 }
 
-async function pause(ms: number): Promise<null> {
+async function pause(ms: number) {
   const { promise, resolve } = Promise.withResolvers<null>();
   setTimeout(() => {
     resolve(null);
@@ -118,7 +115,6 @@ describe("the SearchInput, when it does not search", () => {
   it("does not search once it is gone", async () => {
     expect.hasAssertions();
 
-    // A delay well above the typing, so only the unmount can cancel the search.
     const pending = 400;
     const { onSearch, screen } = await setup({ delay: pending });
 
@@ -206,7 +202,7 @@ describe("the SearchInput, its value and focus", () => {
     await setup();
     const frame = slot("input-group");
 
-    function ring(): string {
+    function ring() {
       return getComputedStyle(frame).boxShadow;
     }
 

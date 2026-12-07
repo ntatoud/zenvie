@@ -12,8 +12,8 @@ import {
   statusOf,
   tagOf,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
 const handler = testApp();
 
@@ -41,10 +41,8 @@ const setEventDate = async (user: As, id: string, eventDate: string | null) =>
 const remove = async (user: As, id: string) =>
   await callAs(handler, user, "DELETE", `/wishlists/${id}`);
 
-// Each test signs up a User of its own: the limit of Wishlists is per User.
 const signUp = async () => await signUpNext(handler, "user");
 
-/** The first of the User's live Wishlists, or `null` when they have none. */
 const myWishlist = async (user: TestUser) => {
   const [first] = await bodyOf(Schema.Array(ListedWishlist), list(user));
 
@@ -53,11 +51,8 @@ const myWishlist = async (user: TestUser) => {
 
 const createOne = async (user: TestUser) => await createWishlist(handler, user);
 
-// The live Wishlists a User may own, written out: a change to the limit is a
-// change to these tests too.
 const WISHLIST_LIMIT = 20;
 
-/** Creates `count` Wishlists of `user`; the Owner's lock runs them in turn. */
 const createMany = async (user: TestUser, count: number) =>
   await Promise.all(
     Array.from({ length: count }, async () => await createOne(user))

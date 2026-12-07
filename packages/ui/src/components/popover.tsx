@@ -6,14 +6,14 @@ import {
   PopoverTitle as PopoverTitlePrimitive,
 } from "@ui-sdk/react/popover";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 function PopoverContent({
   className,
   ...props
 }: Omit<ComponentProps<typeof PopoverContentPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <PopoverContentPrimitive
       className={cn(
@@ -25,10 +25,7 @@ function PopoverContent({
   );
 }
 
-function PopoverHeader({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function PopoverHeader({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="popover-header"
@@ -43,7 +40,7 @@ function PopoverTitle({
   ...props
 }: Omit<ComponentProps<typeof PopoverTitlePrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <PopoverTitlePrimitive
       className={cn("text-base font-medium", className)}
@@ -57,7 +54,7 @@ function PopoverDescription({
   ...props
 }: Omit<ComponentProps<typeof PopoverDescriptionPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <PopoverDescriptionPrimitive
       className={cn("text-muted-foreground", className)}

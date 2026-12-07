@@ -132,7 +132,6 @@ describe("deleting oneself, the password", () => {
     await password().fill("correct horse battery");
     await confirm().click();
 
-    // The visible error, ahead of the form's screen-reader <output>, which says it a frame later.
     await expect
       .element(
         dialog().getByText("Could not delete your account. Try again.").first()
@@ -264,7 +263,6 @@ describe("deleting oneself, downloading one's data first", () => {
 
     Effect.runSync(Deferred.succeed(refused, undefined));
 
-    // Time for the refusal to land; a field shows its error once left.
     await Effect.runPromise(Effect.sleep("300 millis"));
     await password().click();
     await userEvent.keyboard("{Tab}");

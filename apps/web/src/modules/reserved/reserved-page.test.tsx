@@ -61,12 +61,6 @@ interface Group {
   readonly reservations: readonly Reservation[];
 }
 
-/**
- * Serves Reserved from `reads`, the next one after each request that changes
- * something (the last one stays), and answers those with `status`. Reads fail
- * when `loadFails`. Returns the requests other than reads. Never by read count:
- * the shared MSW worker answers here a read the test before left in flight.
- */
 const serve = (
   reads: readonly (readonly Group[])[],
   status: number,

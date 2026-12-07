@@ -21,7 +21,7 @@ export const isPast = (today: string) =>
 
 export const inV1Order =
   (today: string) =>
-  <Row>(query: WishlistsQuery<Row>): WishlistsQuery<Row> => {
+  <Row>(query: WishlistsQuery<Row>) => {
     const date = asDate(today);
 
     return query

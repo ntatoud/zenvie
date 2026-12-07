@@ -18,7 +18,6 @@ export const ReservationComment = Schema.String.pipe(
       max: RESERVATION_COMMENT_MAX_LENGTH,
     })
   ),
-  // Postgres refuses a NUL in `text`: refused here, it answers 400, not 500.
   Schema.makeFilter(
     (value: string) => !value.includes("\u0000"),
     validationMessage("validation_reservation_forbidden_character")

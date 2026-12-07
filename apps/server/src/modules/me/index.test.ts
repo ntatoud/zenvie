@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { Api } from "@zenvie/contracts/api";
 
-import { callAs, signUpUser, testApp } from "#/modules/testing/index.ts";
+import { callAs, signUpUser, testApp } from "#/test/harness.ts";
 
 describe("/api/me", () => {
   const handler = testApp();

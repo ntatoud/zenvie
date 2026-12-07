@@ -34,17 +34,15 @@ const useMembers = (circle: Circle) => {
 
   const state = (() => {
     if (friends.isLoadingError || members.isLoadingError) {
-      return UiState.error<unknown, MembershipsLoaded>(
-        friends.error ?? members.error
-      );
+      return UiState.error(friends.error ?? members.error);
     }
 
     if (friends.data === undefined || members.data === undefined) {
-      return UiState.pending<MembershipsLoaded, unknown>();
+      return UiState.pending();
     }
 
     if (friends.data.length === 0) {
-      return UiState.empty<unknown, MembershipsLoaded>();
+      return UiState.empty();
     }
 
     return UiState.success<MembershipsLoaded, unknown>({
@@ -62,7 +60,6 @@ const useMembers = (circle: Circle) => {
   };
 };
 
-// Mounted only while the dialog is open: each opening reads who is in it.
 const CircleFriendsBody = ({
   circle,
   controller,
@@ -80,7 +77,6 @@ const CircleFriendsBody = ({
   const { name } = circle;
 
   const save = async (before: readonly string[], wanted: readonly string[]) => {
-    // A Circle deleted elsewhere is no failure to retry: the dialog closes.
     const outcome = await Effect.runPromise(
       saveMemberships(before, wanted).pipe(
         Effect.as("saved" as const),

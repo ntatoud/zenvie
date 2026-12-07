@@ -5,7 +5,6 @@ import {
   baseLocale,
   extractLocaleFromRequestWithStrategies,
 } from "@zenvie/i18n/runtime";
-import type { Locale } from "@zenvie/i18n/runtime";
 
 /**
  * The Language of `request`, as the web app resolves a page's: its `language`
@@ -13,9 +12,7 @@ import type { Locale } from "@zenvie/i18n/runtime";
  * strategy is left out: a Sign-up comes from a page, never a shared link. The
  * host hands the server a Web `Request`, which `toWebResult` returns as is.
  */
-export const requestLanguage = (
-  request: HttpServerRequest.HttpServerRequest
-): Locale =>
+export const requestLanguage = (request: HttpServerRequest.HttpServerRequest) =>
   Result.getOrElse(
     Result.map(HttpServerRequest.toWebResult(request), (webRequest) =>
       extractLocaleFromRequestWithStrategies(webRequest, [

@@ -5,7 +5,6 @@ type Reason = typeof ArchiveReason.Type;
 
 export const ARCHIVE_REASONS: readonly Reason[] = ArchiveReason.literals;
 
-// One entry per reason, both of its words: a new reason fails the type check here until it has them.
 const words: Readonly<
   Record<
     Reason,
@@ -26,7 +25,6 @@ const words: Readonly<
   },
 };
 
-export const archiveChoice = (reason: Reason): string => words[reason].choice();
+export const archiveChoice = (reason: Reason) => words[reason].choice();
 
-export const archivedBecause = (reason: Reason): string =>
-  words[reason].because();
+export const archivedBecause = (reason: Reason) => words[reason].because();

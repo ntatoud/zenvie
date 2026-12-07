@@ -9,14 +9,12 @@ import {
   migrate,
   MigratedDatabase,
 } from "#/modules/database/index.ts";
-import { EmptyDatabase } from "#/modules/testing/index.ts";
+import { EmptyDatabase } from "#/test/harness.ts";
 
-// One file per migration, named `<id>-<name>.ts`.
 const migrationIds = readdirSync(new URL("lib/migrations", import.meta.url))
   .map((file) => Number(file.slice(0, file.indexOf("-"))))
   .toSorted((a, b) => a - b);
 
-// No server listens on port 1: the connection is refused at once.
 const unreachableUrl = "postgres://zenvie:s3cret@127.0.0.1:1/zenvie";
 
 const migratesOnce = Effect.gen(function* migratesOnce() {

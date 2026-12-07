@@ -19,8 +19,8 @@ import {
   signUpNext,
   tagOf,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody } from "#/test/harness.ts";
 
 const Fields = Schema.Record(Schema.String, Schema.Unknown);
 
@@ -53,7 +53,6 @@ const book = {
 
 const handler = testApp();
 
-// A new User and their Wishlist.
 const owner = async () => {
   const user = await signUpNext(handler, "archiver");
   const wishlist = await createWishlist(handler, user);
@@ -153,8 +152,6 @@ describe("/api/wishes/:id/archive, an archived Wish", () => {
 });
 
 describe("/api/wishlists/:id/history, listing", () => {
-  // Postgres stamps rows with the clock; only the Date is faked, so the test
-  // moves it instead of waiting for a later millisecond.
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
   });
@@ -176,7 +173,6 @@ describe("/api/wishlists/:id/history, listing", () => {
       title: "Second",
     });
 
-    // Archived in the other order than added: History follows the archiving.
     await handler(archive(session, second.id, { reason: "Received" }));
     vi.setSystemTime(Date.now() + 1000);
     await handler(archive(session, first.id, { reason: "AlreadyHave" }));

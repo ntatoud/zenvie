@@ -1,10 +1,7 @@
 import { checkPattern } from "@ui-sdk/core/testing";
-import type { ReactElement } from "react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { Mock } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import {
@@ -22,10 +19,10 @@ import {
 } from "@zenvie/ui/alert-dialog";
 import { Button } from "@zenvie/ui/button";
 
-function DeleteUser(props: Readonly<{ onDelete: () => void }>): ReactElement {
+function DeleteUser(props: Readonly<{ onDelete: () => void }>) {
   const [open, setOpen] = useState(false);
 
-  function header(): ReactElement {
+  function header() {
     return (
       <AlertDialogHeader>
         <AlertDialogTitle>Delete Ada?</AlertDialogTitle>
@@ -36,7 +33,7 @@ function DeleteUser(props: Readonly<{ onDelete: () => void }>): ReactElement {
     );
   }
 
-  function footer(): ReactElement {
+  function footer() {
     return (
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -65,15 +62,15 @@ function DeleteUser(props: Readonly<{ onDelete: () => void }>): ReactElement {
   );
 }
 
-function trigger(): Locator {
+function trigger() {
   return page.getByRole("button", { name: "Delete user" });
 }
 
-function dialog(): Locator {
+function dialog() {
   return page.getByRole("alertdialog", { name: "Delete Ada?" });
 }
 
-async function openDialog(): Promise<Mock<() => void>> {
+async function openDialog() {
   const onDelete = vi.fn<() => void>();
   await render(<DeleteUser onDelete={onDelete} />);
   await trigger().click();
@@ -133,7 +130,7 @@ describe("the AlertDialog", () => {
 
 function DeleteUsers(
   props: Readonly<{ onAnswer: (name: string, yes: boolean) => void }>
-): ReactElement {
+) {
   const confirm = useConfirm<string>();
 
   return (
@@ -176,7 +173,7 @@ describe("the AlertDialog of a confirm", () => {
     const answers: [string, boolean][] = [];
     let answered = Promise.withResolvers<null>();
 
-    const onAnswer = (name: string, yes: boolean): void => {
+    const onAnswer = (name: string, yes: boolean) => {
       answers.push([name, yes]);
       answered.resolve(null);
     };

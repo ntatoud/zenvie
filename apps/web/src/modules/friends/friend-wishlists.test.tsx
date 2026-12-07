@@ -10,16 +10,17 @@ import { ALICE } from "#/modules/friends/test-utils.tsx";
 
 type Summary = (typeof FriendWishlistList.Encoded)["wishlists"][number];
 
-const summary = (overrides: Partial<Summary> = {}): Summary => ({
-  currency: "EUR",
-  eventDate: null,
-  id: "0196f0c4-0000-7000-8000-00000000000b",
-  isPast: false,
-  name: "Books",
-  sharedWithAllFriends: true,
-  wishCount: 0,
-  ...overrides,
-});
+const summary = (overrides: Partial<Summary> = {}) =>
+  ({
+    currency: "EUR",
+    eventDate: null,
+    id: "0196f0c4-0000-7000-8000-00000000000b",
+    isPast: false,
+    name: "Books",
+    sharedWithAllFriends: true,
+    wishCount: 0,
+    ...overrides,
+  }) satisfies Summary;
 
 const christmas = summary({
   eventDate: "2026-12-25",
@@ -47,7 +48,6 @@ const serve = (
 const renderWishlists = async () =>
   await renderRoutes({ "/": () => <FriendWishlists handle={ALICE.handle} /> });
 
-/** The Profile picture in the page's header, or null for none. */
 const headerPicture = () =>
   page
     .getByRole("heading", { level: 1 })
@@ -183,7 +183,6 @@ describe("a Friend's Wishlists, when there is nothing to show", () => {
     await expect
       .element(page.getByRole("link", { name: "Back to Friends" }))
       .toHaveAttribute("href", "/friends");
-    // A 404 is not tried again.
     expect(reads).toHaveLength(1);
   });
 

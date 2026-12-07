@@ -24,11 +24,6 @@ const wedding: ListedWishlistJson = {
   wishCount: 3,
 };
 
-/**
- * Answers the API as a server holding `wishlists` would. A create answers
- * `created` (201) with the payload it was sent, or the limit error (409) once
- * `full`. Returns the requests other than reads.
- */
 const serve = (
   wishlists: readonly ListedWishlistJson[],
   { full = false }: { readonly full?: boolean } = {}
@@ -85,8 +80,6 @@ describe("My Wishlists, listed", () => {
       .element(page.getByRole("heading", { level: 1 }))
       .toHaveTextContent("My Wishlists");
 
-    // Each row: its name, its event date when set, the mark of a past one,
-    // how many Wishes it holds, then who sees it.
     await expect
       .poll(() =>
         page
@@ -178,7 +171,6 @@ describe("My Wishlists, creating one", () => {
 
     await openCreate();
     await page.getByRole("textbox", { name: "Name" }).fill("Christmas");
-    // A typed date opens the calendar on its month.
     await page.getByLabelText("Event date (optional)").fill("2026-12-01");
     await page.getByRole("button", { name: "Choose a date" }).click();
     await page
@@ -208,7 +200,6 @@ describe("My Wishlists, creating one", () => {
 
     await expect
       .element(
-        // The form also announces it in a status, read by a screen reader.
         page
           .getByText(
             "You already have 20 Wishlists, the most you can own. Delete one to create another."

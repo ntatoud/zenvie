@@ -89,8 +89,6 @@ describe("a Friend's Wishlist, its Wishes", () => {
     const available = page.getByRole("region", { name: "Still available" });
     const reserved = page.getByRole("region", { name: "Already reserved" });
 
-    // Each card in full: title, note, price, link; then who reserved it, and
-    // what the caller may do with it.
     await expect
       .element(available.getByRole("article", { name: "Headphones" }))
       .toHaveTextContent("HeadphonesBlack, over-ear€249.99example.comReserve");
@@ -165,7 +163,6 @@ describe("a Friend's Wishlist, when there is nothing to show", () => {
     await expect
       .element(page.getByRole("link", { name: "Back to Friends" }))
       .toHaveAttribute("href", "/friends");
-    // A 404 is not tried again.
     expect(reads).toHaveLength(1);
   });
 

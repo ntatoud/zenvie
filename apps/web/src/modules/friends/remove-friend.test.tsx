@@ -11,11 +11,6 @@ import { ALICE } from "#/modules/friends/test-utils.tsx";
 
 const friends = [{ ...ALICE, friendsSince: "2026-11-30T10:00:00.000Z" }];
 
-/**
- * Answers the reads of the Friends, Alice's Wishlists and the removal count,
- * and every other request with `answer`. Returns the requests other than
- * reads.
- */
 const serve = ({
   answer = { status: 204 },
   reservations,
@@ -149,7 +144,6 @@ describe("removing a Friend, reopened or failed", () => {
     serve({ reservations: 0 });
     await openRemoval();
 
-    // Right after it opens, before the count comes back.
     expect(document.body.textContent).not.toContain("Your 2 Reservations");
     await expect
       .poll(cancelledLines)

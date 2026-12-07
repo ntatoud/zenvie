@@ -76,7 +76,6 @@ describe("the Account page, its Language", () => {
   });
 });
 
-/** The row labels of the section titled `title`, in the order shown. */
 const rowsOf = (title: string) =>
   page
     .getByRole("region", { exact: true, name: title })
@@ -87,7 +86,6 @@ const rowsOf = (title: string) =>
     )
     .map((paragraph) => paragraph.textContent);
 
-/** Each section of the page, by its heading, with its row labels, in the order shown. */
 const sections = () =>
   page
     .getByRole("heading", { level: 2 })
@@ -145,7 +143,6 @@ describe("the Account page, its version", () => {
     const version = page.getByRole("link", { name: "0.4.0" });
 
     await expect.element(version).toBeVisible();
-    // The last thing on the page, under Delete my account.
     expect(
       version
         .element()
@@ -223,7 +220,6 @@ describe("the Account page, its display name", () => {
 
     await changeDisplayName("Ada King");
 
-    // The visible error, ahead of the form's screen-reader <output>, which says it a frame later.
     await expect
       .element(
         page.getByText("Could not change your display name. Try again.").first()

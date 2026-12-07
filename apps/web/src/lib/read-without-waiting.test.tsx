@@ -26,19 +26,12 @@ const read = async (queryClient: QueryClient, queryFn: () => Promise<string>) =>
     "fallback"
   );
 
-// An unregistered router types its route context as `any`.
 const decodeFlags = Schema.decodeUnknownSync(
   Schema.Struct({ flags: Schema.String })
 );
 
-/** A read that never answers, as a database still waking up. */
-const stalled = async (): Promise<string> =>
-  await Effect.runPromise(Effect.never);
+const stalled = async () => await Effect.runPromise(Effect.never);
 
-/**
- * A root route that reads the flags as `__root.tsx` does, over two pages that
- * show them, opened on the first.
- */
 const renderRouter = async (
   queryClient: QueryClient,
   queryFn: () => Promise<string>

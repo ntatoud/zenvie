@@ -5,7 +5,6 @@ import { inFrench, renderRoutes } from "#/lib/test-utils.tsx";
 import { PublicLayout } from "#/modules/auth/public-layout.tsx";
 import { PreferencesProvider } from "#/modules/preferences/preferences-provider.tsx";
 
-/** A page with no app around it (Sign-in, Sign-up, an Invite link). */
 const renderPublicPage = async () =>
   await renderRoutes({
     "/": () => (

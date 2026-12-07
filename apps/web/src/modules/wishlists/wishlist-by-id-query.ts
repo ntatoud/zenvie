@@ -5,10 +5,7 @@ import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
 import { api } from "#/lib/api.ts";
 
-const findWishlist = (
-  wishlists: readonly ListedWishlist[],
-  id: string
-): Wishlist | null => {
+const findWishlist = (wishlists: readonly ListedWishlist[], id: string) => {
   const found = wishlists.find((each) => each.id === id);
 
   return found === undefined

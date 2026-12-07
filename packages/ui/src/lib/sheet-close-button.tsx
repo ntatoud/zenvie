@@ -1,11 +1,10 @@
 import { RiCloseLine } from "@remixicon/react";
 import { DrawerClose } from "@ui-sdk/react/drawer";
-import type { ReactElement } from "react";
 
 import { m } from "@zenvie/i18n/messages";
 import { Button } from "@zenvie/ui/button";
 
-export function SheetCloseButton(): ReactElement {
+export function SheetCloseButton() {
   return (
     <DrawerClose
       render={

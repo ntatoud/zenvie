@@ -14,7 +14,6 @@ interface Options {
   readonly helpers?: string;
 }
 
-// The schema in `meta` has checked the shape already.
 const isOptions = (value: unknown): value is Options =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -23,23 +22,17 @@ const EXPORTED_NAME =
 
 const exportsCache = new Map<string, ReadonlySet<string>>();
 
-// `helpers` is a path from the repo root; the root is the nearest folder above
-// the linted file that holds it, whatever the cwd.
-const findUp = (from: string, path: string): string | undefined => {
-  for (let dir = dirname(from); ; dir = dirname(dir)) {
-    const candidate = join(dir, path);
+const findUp = (from: string, path: string) => {
+  let dir = dirname(from);
 
-    if (existsSync(candidate)) {
-      return candidate;
-    }
-
-    if (dirname(dir) === dir) {
-      return undefined;
-    }
+  while (!existsSync(join(dir, path)) && dirname(dir) !== dir) {
+    dir = dirname(dir);
   }
+
+  return existsSync(join(dir, path)) ? join(dir, path) : undefined;
 };
 
-const exportedNames = (file: string): ReadonlySet<string> => {
+const exportedNames = (file: string) => {
   const cached = exportsCache.get(file);
 
   if (cached) {
@@ -57,24 +50,23 @@ const exportedNames = (file: string): ReadonlySet<string> => {
   return names;
 };
 
-const calleeName = (callee: ESTree.Node): string | undefined => {
+const calleeName = (callee: ESTree.Node) => {
   if (callee.type === "Identifier") {
     return callee.name;
   }
 
-  if (
-    callee.type !== "MemberExpression" ||
-    callee.property.type !== "Identifier"
-  ) {
-    return undefined;
-  }
+  const object =
+    callee.type === "MemberExpression" && callee.object.type === "Identifier"
+      ? callee.object.name
+      : "";
 
-  const object = callee.object.type === "Identifier" ? callee.object.name : "";
-
-  return `${object}.${callee.property.name}`;
+  return callee.type === "MemberExpression" &&
+    callee.property.type === "Identifier"
+    ? `${object}.${callee.property.name}`
+    : undefined;
 };
 
-const declaredNames = (statement: ESTree.Node): ESTree.Node[] => {
+const declaredNames = (statement: ESTree.Node) => {
   const declaration =
     statement.type === "ExportNamedDeclaration"
       ? statement.declaration

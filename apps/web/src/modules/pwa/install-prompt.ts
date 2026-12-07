@@ -18,19 +18,8 @@ const CHANGE = "installpromptchange";
 export const CATCH_INSTALL_PROMPT = `addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__installPrompt = e; dispatchEvent(new Event("${CHANGE}")); });
 addEventListener("appinstalled", () => { window.__installPrompt = null; dispatchEvent(new Event("${CHANGE}")); });`;
 
-/** `prompt` opens the browser's dialog (`installApp`); the others point at a menu. */
-type InstallMethod =
-  | "installed"
-  | "prompt"
-  | "ios"
-  | "safari"
-  | "edge"
-  | "chrome"
-  | "manual"
-  | "unknown";
-
 /** Whether the app runs as the installed app, not in a browser tab. */
-export const isStandalone = (): boolean =>
+export const isStandalone = () =>
   globalThis.matchMedia("(display-mode: standalone)").matches ||
   ("standalone" in navigator && navigator.standalone === true);
 
@@ -41,19 +30,18 @@ export interface Browser {
   readonly userAgent: string;
 }
 
-export const currentBrowser = (): Browser => ({
-  maxTouchPoints: navigator.maxTouchPoints,
-  standalone: isStandalone(),
-  userAgent: navigator.userAgent,
-});
+export const currentBrowser = () =>
+  ({
+    maxTouchPoints: navigator.maxTouchPoints,
+    standalone: isStandalone(),
+    userAgent: navigator.userAgent,
+  }) satisfies Browser;
 
-// An iPad says it is a Mac, but a Mac has no touch screen.
-const isIos = ({ maxTouchPoints, userAgent }: Browser): boolean =>
+const isIos = ({ maxTouchPoints, userAgent }: Browser) =>
   /iPad|iPhone|iPod/u.test(userAgent) ||
   (userAgent.includes("Macintosh") && maxTouchPoints > 1);
 
-// Edge and Chrome both say `Chrome/`; Chrome and Safari both say `Safari/`.
-const browserMethod = (browser: Browser): InstallMethod => {
+const browserMethod = (browser: Browser) => {
   const { userAgent } = browser;
 
   if (isIos(browser)) {
@@ -75,7 +63,7 @@ const browserMethod = (browser: Browser): InstallMethod => {
   return "manual";
 };
 
-const installMethod = (browser: Browser): InstallMethod => {
+const installMethod = (browser: Browser) => {
   if (browser.standalone) {
     return "installed";
   }
@@ -95,17 +83,15 @@ const subscribe = (onChange: () => void) => {
   };
 };
 
-export const useInstallMethod = (
-  browser: () => Browser = currentBrowser
-): InstallMethod =>
+export const useInstallMethod = (browser: () => Browser = currentBrowser) =>
   useSyncExternalStore(
     subscribe,
     () => installMethod(browser()),
-    () => "unknown"
+    () => "unknown" as const
   );
 
 /** Opens the browser's install dialog; it can open only once. */
-export const installApp = async (): Promise<void> => {
+export const installApp = async () => {
   const installPrompt = globalThis.__installPrompt ?? null;
 
   if (installPrompt === null) {

@@ -6,7 +6,7 @@ import {
   ScrollAreaViewport,
 } from "@ui-sdk/react/scroll-area";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 function ScrollBar({
   className,
@@ -17,7 +17,7 @@ function ScrollBar({
   className?: string | undefined;
   /** Shows only while the pointer is over the area or it scrolls. */
   autoHide?: boolean;
-}): ReactElement {
+}) {
   return (
     <ScrollAreaScrollbar
       orientation={orientation}
@@ -40,7 +40,7 @@ function ScrollArea({
   ...props
 }: Omit<ComponentProps<typeof ScrollAreaPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <ScrollAreaPrimitive className={cn("relative", className)} {...props}>
       <ScrollAreaViewport className="focus-visible:ring-ring/50 size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:outline-1">

@@ -12,7 +12,6 @@ export const emailTheme: TailwindConfig = {
   theme: {
     extend: {
       colors: LIGHT_COLORS,
-      // Inter where the reader has it; clients load no web font reliably.
       fontFamily: {
         sans: [
           "Inter",

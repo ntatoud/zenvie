@@ -1,4 +1,3 @@
-/** `--snow` and `--candy` of the Christmas theme in light, literal for the image's renderer. */
 // oxlint-disable-next-line shadcn/no-raw-colors
 const SNOW = "#bfd9e8";
 
@@ -9,11 +8,6 @@ const WIDTH = 1200;
 const HEIGHT = 630;
 
 // oxlint-disable no-magic-numbers -- coordinates drawn at random: a name per flake would say nothing
-/**
- * Flakes scattered unevenly, a few big and many small, clear of the logo and
- * the tagline (x 300 to 900, y 160 to 480): `[x, y, radius, opacity]`, drawn
- * at random once, then written down so every render shows the same snow.
- */
 const FLAKES = [
   [865, 68, 3.6, 0.84],
   [41, 369, 3.4, 0.81],

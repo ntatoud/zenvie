@@ -1,5 +1,3 @@
-import type { ReactElement } from "react";
-
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -15,7 +13,7 @@ import { useFieldControl } from "#/use-field-control.ts";
  */
 export function FormSegmentedField({
   options,
-}: Readonly<{ options: readonly FieldOption[] }>): ReactElement {
+}: Readonly<{ options: readonly FieldOption[] }>) {
   const control = useFieldControl();
   const { field, id, invalid, describedBy } = control;
 
@@ -24,7 +22,6 @@ export function FormSegmentedField({
       <SegmentedControl
         id={id}
         value={field.state.value}
-        // `ui-sdk` calls `null` the value of nothing chosen, which a field holds as `""`.
         onValueChange={(value) => {
           control.change(value ?? "");
         }}

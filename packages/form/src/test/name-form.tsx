@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import type { ReactElement } from "react";
+import { constVoid } from "effect/Function";
 
 import { schemaFormOptions } from "#/schema-form-options.ts";
 import { useAppForm } from "#/use-app-form.ts";
@@ -9,9 +9,7 @@ const Name = Schema.Struct({
   name: Schema.String.check(Schema.isNonEmpty({ message: "Name is required" })),
 });
 
-function ignore(): void {
-  // Submits nowhere: the tests that leave out `onSubmit` check the form, not what it sends.
-}
+const ignore = constVoid;
 
 export function NameForm({
   onSubmit = ignore,
@@ -21,13 +19,13 @@ export function NameForm({
   onSubmit?: () => void | Promise<void>;
   size?: "sm" | "md" | "lg";
   labelClassName?: string;
-}>): ReactElement {
+}>) {
   const form = useAppForm({
     ...schemaFormOptions(Name, { name: "" }),
     onSubmit,
   });
 
-  function renderName(field: FieldComponents): ReactElement {
+  function renderName(field: FieldComponents) {
     return (
       <field.Root size={size}>
         <field.Label className={labelClassName}>Name</field.Label>

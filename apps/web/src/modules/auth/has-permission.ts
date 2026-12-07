@@ -9,5 +9,4 @@ import type { Permission } from "@zenvie/contracts/auth/permissions";
 export const hasPermission = (
   user: typeof User.Type,
   permission: typeof Permission.Type | undefined
-): boolean =>
-  permission !== undefined && permissionsOf(user.role).has(permission);
+) => permission !== undefined && permissionsOf(user.role).has(permission);

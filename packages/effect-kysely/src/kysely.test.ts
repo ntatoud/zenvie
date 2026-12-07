@@ -13,7 +13,6 @@ interface Database {
 
 const db = postgres<Database>({ plugins: [new CamelCasePlugin()] });
 
-// Configured as the server's client: snake_case columns, camelCase rows.
 const Postgres = Layer.effectDiscard(
   Effect.gen(function* createNotes() {
     const sql = yield* SqlClient.SqlClient;

@@ -21,7 +21,6 @@ import type { MembershipsLoaded } from "#/modules/circles/memberships-dialog.tsx
 import { useSaveMemberships } from "#/modules/circles/save-memberships.ts";
 import type { NamedFriend } from "#/modules/friends/named-friend.ts";
 
-// No endpoint names a Friend's Circles: they are read from each Circle's Friends.
 const useMemberships = (handle: string) => {
   const circles = useQuery(api.circles.list.queryOptions());
 
@@ -43,15 +42,15 @@ const useMemberships = (handle: string) => {
 
   const state = (() => {
     if (circles.isLoadingError || members.some((q) => q.isLoadingError)) {
-      return UiState.error<unknown, MembershipsLoaded>(circles.error);
+      return UiState.error(circles.error);
     }
 
     if (circles.data === undefined || members.some((q) => q.isPending)) {
-      return UiState.pending<MembershipsLoaded, unknown>();
+      return UiState.pending();
     }
 
     if (circles.data.length === 0) {
-      return UiState.empty<unknown, MembershipsLoaded>();
+      return UiState.empty();
     }
 
     const ticked = circles.data.flatMap((circle, index) =>
@@ -69,7 +68,6 @@ const useMemberships = (handle: string) => {
   return { isFetching, retry, state };
 };
 
-// Mounted only while the dialog is open: each opening reads who is where.
 const FriendCirclesBody = ({
   controller,
   friend,

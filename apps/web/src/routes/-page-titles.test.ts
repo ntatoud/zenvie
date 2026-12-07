@@ -9,10 +9,6 @@ import { getRouter } from "#/router.tsx";
 const router = getRouter();
 const routes: readonly AnyRoute[] = Object.values(router.routesById);
 
-/**
- * A route renders a page when it has a component and no child route; the
- * root renders the 404 page.
- */
 const rendersPage = (route: AnyRoute) => {
   const children: unknown = route.children;
 
@@ -33,7 +29,6 @@ const Head = Schema.Struct({
   ),
 });
 
-/** What a `head` reads, before any data is loaded. */
 const [rootMatch] = router.matchRoutes("/");
 
 const noData = ({ forbidden }: { readonly forbidden: boolean }) => ({
@@ -43,11 +38,7 @@ const noData = ({ forbidden }: { readonly forbidden: boolean }) => ({
   params: {},
 });
 
-/**
- * Runs `run` inside a Start request, as the server runs a `head`: the Open
- * Graph tags read the request's origin.
- */
-const inStartRequest = async <T>(run: () => Promise<T>): Promise<T> => {
+const inStartRequest = async <T>(run: () => Promise<T>) => {
   const outcome = Effect.runSync(Deferred.make<T, unknown>());
 
   await createServerEntry({
@@ -65,14 +56,10 @@ const inStartRequest = async <T>(run: () => Promise<T>): Promise<T> => {
   return await Effect.runPromise(Deferred.await(outcome));
 };
 
-/**
- * The title the `head` of `route` gives, before any data is loaded; for a
- * User who lacks the Permission of an Admin page when `forbidden`.
- */
 const titleOf = async (
   route: AnyRoute,
   { forbidden = false }: { readonly forbidden?: boolean } = {}
-): Promise<string | undefined> => {
+) => {
   const result: unknown = await inStartRequest(
     async () => await route.options.head?.(noData({ forbidden }))
   );
@@ -101,8 +88,6 @@ describe("every route that renders a page", () => {
 });
 
 describe("every Admin page", () => {
-  // The Admin area renders the Forbidden page in place of the page, whose
-  // `head` titles it (`adminPageTitle`).
   it("titles the Forbidden page it gives way to", async () => {
     const adminPages = routes.filter((route) => isAdminPage(String(route.id)));
 

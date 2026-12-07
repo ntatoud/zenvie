@@ -1,7 +1,6 @@
 import { Effect, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import type { ExportedCircle } from "@zenvie/contracts/auth/data-export";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import {
@@ -60,7 +59,7 @@ export const makeCircleExportQueries = Effect.gen(
 
       const membersOf = groupBy(memberRows, toFriendName);
 
-      return circleRows.map(({ id, name }): typeof ExportedCircle.Type => ({
+      return circleRows.map(({ id, name }) => ({
         members: membersOf(id),
         name,
       }));

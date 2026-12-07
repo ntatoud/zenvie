@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 
 import { m } from "@zenvie/i18n/messages";
 
-// On a phone, a larger text and a padded link, so a thumb hits it.
 const linkClassName =
   "hover:text-foreground rounded-md px-2 py-2.5 underline-offset-4 hover:underline sm:p-0";
 

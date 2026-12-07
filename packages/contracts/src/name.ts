@@ -38,7 +38,7 @@ export const nameOf = (maxLength: number, messages: NameMessages) =>
       maxLength,
       validationMessage(messages.tooLong, { max: maxLength })
     ),
-    // Postgres refuses a NUL in `text`: refused here, it answers 400, not 500.
+    // WARNING: Postgres refuses a NUL in text, so refuse it here or the API answers 500, not 400.
     Schema.makeFilter(
       (value: string) => !value.includes("\u0000"),
       validationMessage(messages.forbiddenCharacter)

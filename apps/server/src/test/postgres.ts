@@ -11,15 +11,11 @@ import { SqlClient } from "effect/sql";
 
 import { migrate, nameTransforms } from "#/modules/database/index.ts";
 
-// The test runner's environment, not the server's, so not `Env`: the
-// Postgres server race tests run on. PGlite runs one connection, so two
-// transactions never race there (ADR 0010).
 const SERVER_URL = process.env.RACE_DATABASE_URL ?? "";
 
 /** Whether a Postgres server is set for race tests. */
 export const hasRacePostgres = SERVER_URL !== "";
 
-// Nothing connects until a test runs, so a skipped suite needs no server.
 const BASE_URL = hasRacePostgres ? SERVER_URL : "postgres://localhost/race";
 
 const POLL = "10 millis";
@@ -78,11 +74,6 @@ export const makeRaceDatabase = () => {
     await admin.dispose();
   };
 
-  /**
-   * Locks the row `id` of `table` `for update`, in a transaction of its own,
-   * until the function it returns commits it. A transaction that reaches the
-   * row waits there, holding every lock it took before.
-   */
   const holdRow = async (table: string, id: string) => {
     const locked = Deferred.makeUnsafe<boolean>();
     const released = Deferred.makeUnsafe<boolean>();
@@ -109,7 +100,6 @@ export const makeRaceDatabase = () => {
     };
   };
 
-  /** Waits, up to 5s, until `count` sessions of the database wait on a lock. */
   const untilWaiting = async (count: number) => {
     await conductor.runPromise(
       Effect.gen(function* waiting() {

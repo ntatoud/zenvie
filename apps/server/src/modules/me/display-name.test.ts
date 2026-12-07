@@ -7,7 +7,7 @@ import {
   signUpNext,
   statusOf,
   testApp,
-} from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
 
 const handler = testApp();
 

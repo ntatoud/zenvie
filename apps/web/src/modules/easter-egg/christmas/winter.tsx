@@ -1,16 +1,11 @@
 import { SteadySnow } from "#/modules/easter-egg/christmas/snowfall.tsx";
 
-/** The line of the snow's top, drawn across `viewBox` 0 0 400 40 and stretched to the width. */
 const BANK =
   "M0 18C40 10 80 16 120 14S200 6 250 12 330 16 360 11 390 10 400 12V40H0Z";
 
 const BANK_SHADE =
   "M0 16C40 8 80 14 120 12S200 4 250 10 330 14 360 9 390 8 400 10V40H0Z";
 
-/**
- * A bank of snow along the bottom of what it fills: a pale blue edge behind
- * the white, which shows on the cream page. Decorative.
- */
 const SnowBank = () => (
   <svg
     aria-hidden

@@ -30,7 +30,6 @@ const messages = {
 
 const skeleton = <div aria-hidden="true">skeleton</div>;
 
-/** Answers each read with the next of `answers`, an Error for a failed read; the last repeats. */
 const answering = (
   answers: readonly [
     Error | readonly string[],
@@ -39,7 +38,7 @@ const answering = (
 ) => {
   let read = 0;
 
-  return async (): Promise<readonly string[]> => {
+  return async () => {
     const answer = answers[Math.min(read, answers.length - 1)] ?? answers[0];
     read += 1;
 
@@ -98,8 +97,7 @@ const renderWith = async (queryClient: QueryClient, node: React.ReactNode) =>
     <QueryClientProvider client={queryClient}>{node}</QueryClientProvider>
   );
 
-const pending = async (): Promise<readonly string[]> =>
-  await Effect.runPromise(Effect.never);
+const pending = async () => await Effect.runPromise(Effect.never);
 
 describe(QueryStates, () => {
   it("tells a screen reader it loads, and hides the skeleton from it", async () => {

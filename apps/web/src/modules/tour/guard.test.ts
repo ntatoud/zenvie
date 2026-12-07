@@ -5,8 +5,7 @@ import { ALL_FLAGS_OFF } from "@zenvie/contracts/feature-flags/feature-flag";
 
 import { assertTourOn } from "#/modules/tour/guard.ts";
 
-/** Whether `guard` answered the 404 page. */
-const answersNotFound = (guard: () => void): boolean => {
+const answersNotFound = (guard: () => void) => {
   try {
     guard();
   } catch (error) {

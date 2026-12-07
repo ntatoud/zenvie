@@ -11,12 +11,11 @@ import {
   TEST_APP_URL,
   TEST_PASSWORD,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
 const JsonObject = Schema.Record(Schema.String, Schema.Unknown);
 
-/** The sections as sent, every key kept, to see that no other field slips in. */
 const decodeRawSections = Schema.decodeUnknownSync(
   Schema.Struct({
     friends: Schema.Array(JsonObject),
@@ -27,7 +26,6 @@ const decodeRawSections = Schema.decodeUnknownSync(
 
 const handler = testApp();
 
-/** Sends a call as `user` that must answer `status`. */
 const send = async (
   user: TestUser,
   method: "DELETE" | "GET" | "POST",
@@ -75,9 +73,6 @@ const keysOf = (value: typeof JsonObject.Type) => Object.keys(value).toSorted();
 const millis = DateTime.toEpochMillis;
 
 describe("exporting one's Friends, Invite link, Reservations and Secret Wishes", () => {
-  // Ana is Friends with Bo and Cy, who are Friends too. On Bo's Wishlist she
-  // reserved a Kite, an archived Ball and a deleted Book, and added two Secret
-  // Wishes: a Watch Cy reserved and a Scarf she deleted.
   let ana: TestUser;
   let bo: TestUser;
   let cy: TestUser;

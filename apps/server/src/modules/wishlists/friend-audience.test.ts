@@ -17,8 +17,8 @@ import {
   refusalOf,
   signUpNext,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
 const handler = testApp();
 
@@ -31,7 +31,6 @@ const call = async (
   body?: ApiBody
 ) => await callAs(handler, viewer, method, path, body);
 
-/** The body of a call that must answer `status`. */
 const expectStatus = async (response: Response, status: number) => {
   expect(response.status).toBe(status);
 
@@ -113,13 +112,9 @@ const some = (circleIds: readonly string[], friendIds: readonly string[]) => ({
 
 describe("a Friend sees only the Wishlists in their Audience", () => {
   let owner: Viewer = { cookie: "", email: "", handle: "", id: "" };
-  // In Circles `a` and `b`.
   let twoCircles: Viewer = { cookie: "", email: "", handle: "", id: "" };
-  // In Circle `a` only.
   let oneCircle: Viewer = { cookie: "", email: "", handle: "", id: "" };
-  // Picked by name on `byName`; in no Circle.
   let picked: Viewer = { cookie: "", email: "", handle: "", id: "" };
-  // A Friend in no Circle, picked nowhere.
   let outsider: Viewer = { cookie: "", email: "", handle: "", id: "" };
 
   let lists = {

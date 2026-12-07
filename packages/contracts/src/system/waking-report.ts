@@ -12,10 +12,8 @@ export const WakingOutcome = Schema.Literals([
   "worker-failed",
 ]);
 
-// Long enough for an error's message; a longer one is not a browser's.
 const DETAIL_MAX_LENGTH = 200;
 
-/** The most a waking page waits before it reloads anyway, with some slack. */
 const WAITED_MS_MAX = 60_000;
 
 /**

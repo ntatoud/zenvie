@@ -18,18 +18,15 @@ import {
   statusOf,
   testApp,
   TestDatabase,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
-// One memo map: the handler and `database` share one PGlite database, so a
-// test can age a Notification past its ninety days.
 const memoMap = Layer.makeMemoMapUnsafe();
 
 const handler = testApp(TestDatabase, { memoMap });
 
 const database = ManagedRuntime.make(TestDatabase, { memoMap });
 
-/** A call that must succeed. */
 const call = async (
   user: TestUser,
   method: "DELETE" | "GET" | "POST" | "PUT",
@@ -44,7 +41,6 @@ const call = async (
 
 const signUp = async (name: string) => await signUpNext(handler, name, name);
 
-/** `user`'s Notifications, newest first. */
 const notificationsOf = async (user: TestUser) =>
   await bodyOf(
     Schema.Array(Notification),
@@ -172,7 +168,6 @@ describe("/api/notifications, a new Friend", () => {
 
 const IdOnly = Schema.Struct({ id: Schema.String });
 
-/** A Secret Wish `adder` adds, unreserved unless `reserve`, to `owner`'s Wishlist. */
 const secretWishOf = async (
   adder: TestUser,
   owner: TestUser,
@@ -211,11 +206,6 @@ const reservedOf = async (user: TestUser) => {
   );
 };
 
-/**
- * `owner`'s Wishlist, Friends with `adder` and `reserver`, and a Secret Wish
- * `adder` added to it, left for another Friend to reserve. `adder` has read
- * and deleted the Notifications the setup left them.
- */
 const secretWish = async () => {
   const owner = await signUp("alice");
   const adder = await signUp("bob");

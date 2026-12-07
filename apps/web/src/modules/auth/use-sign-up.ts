@@ -48,7 +48,6 @@ export const useSignUp = ({
   const requestSignUp = useSignUpRequest();
   const stepOneRef = useRef<HTMLDivElement>(null);
   const [credentials, setCredentials] = useState<CredentialsValues>();
-  // The Handle follows the display name until the User edits it themselves.
   const handleEditedRef = useRef(false);
 
   const toStep = async (to: 2 | undefined) => {
@@ -75,7 +74,6 @@ export const useSignUp = ({
     showFieldRefused(credentialsForm, refusal);
     setCredentials(undefined);
     await toStep(undefined);
-    // A frame later, once step 1 shows its error.
     requestAnimationFrame(() => {
       stepOneRef.current?.querySelector<HTMLElement>('[name="email"]')?.focus();
     });
@@ -88,7 +86,6 @@ export const useSignUp = ({
         if (fieldApi.name === "handle") {
           handleEditedRef.current = true;
         } else if (!handleEditedRef.current) {
-          // Untouched and without listeners: not an edit, and no error before the User reaches the Handle.
           formApi.setFieldValue(
             "handle",
             suggestHandle(formApi.getFieldValue("displayName")),

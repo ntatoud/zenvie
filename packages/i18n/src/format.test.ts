@@ -11,10 +11,7 @@ import {
 } from "#/format.ts";
 import { paraglideMiddleware } from "#/paraglide/server.js";
 
-const formattedIn = async (
-  locale: string,
-  format: () => string
-): Promise<string> => {
+const formattedIn = async (locale: string, format: () => string) => {
   let formatted = "";
 
   await paraglideMiddleware(
@@ -35,7 +32,6 @@ const date = new Date(Date.UTC(2026, 10, 30, 15, 4));
 
 describe("the formats of the current Language", () => {
   it("write a price with the separators and the symbol where each Language puts them", async () => {
-    // Intl separates thousands in French with a narrow no-break space, and the symbol with a no-break space.
     await expect(
       formattedIn("en", () => formatPrice(123_450, "EUR"))
     ).resolves.toBe("€1,234.50");
@@ -103,7 +99,6 @@ describe("the formats of the current Language", () => {
   );
 
   it("write a calendar day the same in every time zone", async () => {
-    // A day has no time zone: 1 January stays 1 January west of UTC too.
     await expect(
       formattedIn("en", () => formatDay("2026-01-01"))
     ).resolves.toBe("Jan 1, 2026");

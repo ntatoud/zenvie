@@ -14,7 +14,7 @@ import {
   MenuSubTrigger as MenuSubTriggerPrimitive,
 } from "@ui-sdk/react/menu";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { MenuCheckboxIndicator } from "#/lib/menu-checkbox-indicator.tsx";
 import { MenuEndIndicator } from "#/lib/menu-end-indicator.tsx";
@@ -28,9 +28,7 @@ const itemClassName =
 function MenuContextTrigger({
   className,
   ...props
-}: WithClassName<
-  ComponentProps<typeof MenuContextTriggerPrimitive>
->): ReactElement {
+}: WithClassName<ComponentProps<typeof MenuContextTriggerPrimitive>>) {
   return (
     <MenuContextTriggerPrimitive
       className={cn("select-none", className)}
@@ -42,7 +40,7 @@ function MenuContextTrigger({
 function MenuContent({
   className,
   ...props
-}: WithClassName<ComponentProps<typeof MenuContentPrimitive>>): ReactElement {
+}: WithClassName<ComponentProps<typeof MenuContentPrimitive>>) {
   return (
     <MenuContentPrimitive
       className={cn(popupClassName, className)}
@@ -54,9 +52,7 @@ function MenuContent({
 function MenuGroupLabel({
   className,
   ...props
-}: WithClassName<
-  ComponentProps<typeof MenuGroupLabelPrimitive>
->): ReactElement {
+}: WithClassName<ComponentProps<typeof MenuGroupLabelPrimitive>>) {
   return (
     <MenuGroupLabelPrimitive
       className={cn("text-muted-foreground px-3 py-2.5 text-xs", className)}
@@ -68,7 +64,7 @@ function MenuGroupLabel({
 function MenuItem({
   className,
   ...props
-}: WithClassName<ComponentProps<typeof MenuItemPrimitive>>): ReactElement {
+}: WithClassName<ComponentProps<typeof MenuItemPrimitive>>) {
   return (
     <MenuItemPrimitive
       className={cn(
@@ -85,9 +81,7 @@ function MenuSubTrigger({
   className,
   children,
   ...props
-}: WithClassName<
-  ComponentProps<typeof MenuSubTriggerPrimitive>
->): ReactElement {
+}: WithClassName<ComponentProps<typeof MenuSubTriggerPrimitive>>) {
   return (
     <MenuSubTriggerPrimitive
       className={cn(
@@ -106,9 +100,7 @@ function MenuSubTrigger({
 function MenuSubContent({
   className,
   ...props
-}: WithClassName<
-  ComponentProps<typeof MenuSubContentPrimitive>
->): ReactElement {
+}: WithClassName<ComponentProps<typeof MenuSubContentPrimitive>>) {
   return (
     <MenuSubContentPrimitive
       className={cn(popupClassName, "w-auto min-w-36", className)}
@@ -128,7 +120,7 @@ function MenuCheckboxItem({
    * of one; or none, for an item whose content shows its state (a toggled icon).
    */
   indicator?: "end" | "checkbox" | "none";
-}): ReactElement {
+}) {
   return (
     <MenuCheckboxItemPrimitive
       className={cn(
@@ -151,7 +143,7 @@ function MenuRadioItem({
   className,
   children,
   ...props
-}: WithClassName<ComponentProps<typeof MenuRadioItemPrimitive>>): ReactElement {
+}: WithClassName<ComponentProps<typeof MenuRadioItemPrimitive>>) {
   return (
     <MenuRadioItemPrimitive
       className={cn(
@@ -170,7 +162,7 @@ function MenuRadioItem({
 function MenuSeparator({
   className,
   ...props
-}: WithClassName<ComponentProps<typeof MenuSeparatorPrimitive>>): ReactElement {
+}: WithClassName<ComponentProps<typeof MenuSeparatorPrimitive>>) {
   return (
     <MenuSeparatorPrimitive
       className={cn("bg-border/50 -mx-1.5 my-1.5 h-px", className)}
@@ -182,7 +174,7 @@ function MenuSeparator({
 function MenuShortcut({
   className,
   ...props
-}: WithClassName<ComponentProps<typeof MenuShortcutPrimitive>>): ReactElement {
+}: WithClassName<ComponentProps<typeof MenuShortcutPrimitive>>) {
   return (
     <MenuShortcutPrimitive
       className={cn(

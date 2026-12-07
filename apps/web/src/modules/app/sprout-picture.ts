@@ -1,30 +1,24 @@
 import { Avatar, Style } from "@dicebear/core/lite";
 import sprouts from "@dicebear/styles/sprouts.json";
 
-// The lite entry skips DiceBear's validation: the style and options are ours.
 const style = new Style(sprouts);
 
-// The theme's marks (`--mark-1` to `-4` in `@zenvie/brand/theme.css`) a picture sits on.
 const MARKS = ["mark-1", "mark-2", "mark-3", "mark-4"] as const;
 
 export type Mark = (typeof MARKS)[number];
 
-/** A User's generated picture, drawn on no background, and the mark the page paints behind it. */
 interface SproutPicture {
   readonly mark: Mark;
   readonly src: string;
 }
 
-// The server renders for every User: keep the most recent pictures, not one per id ever seen.
 const MAX_PICTURES = 500;
 const pictures = new Map<string, SproutPicture>();
 
-// A polynomial string hash, kept under a prime so it stays exact: the same mark for the same
-// id on the server and in the browser.
 const HASH_BASE = 31;
 const HASH_MODULUS = 1_000_003;
 
-const markOf = (userId: string): Mark => {
+const markOf = (userId: string) => {
   let hash = 0;
 
   for (const char of userId) {
@@ -40,11 +34,10 @@ const markOf = (userId: string): Mark => {
  * here, never fetched from DiceBear. Its background is left to the page, a CSS variable the
  * picture cannot read, so the mark follows the theme (the Christmas one too).
  */
-export const sproutPicture = (userId: string): SproutPicture => {
+export const sproutPicture = (userId: string) => {
   const known = pictures.get(userId);
 
   if (known !== undefined) {
-    // Moved to the end, so the oldest entry is the least recently used.
     pictures.delete(userId);
     pictures.set(userId, known);
 

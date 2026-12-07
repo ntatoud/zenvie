@@ -39,10 +39,6 @@ export const FriendSecretWish = Schema.Struct({
   isMine: Schema.Boolean,
 });
 
-/**
- * The Owner of a Friend's Wishlist, as a Friend sees them, with the hash of
- * their Profile picture (`null` for none).
- */
 const WishlistOwner = Schema.Struct({
   displayName: Schema.String,
   handle: Schema.String,
@@ -62,10 +58,6 @@ export const FriendWishlistHeader = Schema.Struct({
   sharedWithAllFriends: Schema.Boolean,
 });
 
-/**
- * A Friend's Wishlist with its live, non-archived Wishes, newest first, and
- * apart from them the Secret Wishes Friends added, newest first.
- */
 const OpenWishlist = Schema.Struct({
   ...FriendWishlistHeader.fields,
   secretWishes: Schema.Array(FriendSecretWish),

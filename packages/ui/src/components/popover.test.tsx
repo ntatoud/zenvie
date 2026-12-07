@@ -1,8 +1,6 @@
 import { checkPattern } from "@ui-sdk/core/testing";
-import type { ReactElement } from "react";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import { Button } from "@zenvie/ui/button";
@@ -16,16 +14,16 @@ import {
   PopoverTrigger,
 } from "@zenvie/ui/popover";
 
-function trigger(): Locator {
+function trigger() {
   return page.getByRole("button", { name: "Share" });
 }
 
-function popover(): Locator {
+function popover() {
   return page.getByRole("dialog", { name: "Share the board" });
 }
 
-async function open(): Promise<void> {
-  function header(): ReactElement {
+async function open() {
+  function header() {
     return (
       <PopoverHeader>
         <PopoverTitle>Share the board</PopoverTitle>
@@ -36,7 +34,7 @@ async function open(): Promise<void> {
     );
   }
 
-  function sharedContent(): ReactElement {
+  function sharedContent() {
     return (
       <PopoverContent>
         {header()}
@@ -45,7 +43,7 @@ async function open(): Promise<void> {
     );
   }
 
-  function sharePopover(): ReactElement {
+  function sharePopover() {
     return (
       <Popover>
         <PopoverTrigger render={<Button />}>Share</PopoverTrigger>
@@ -54,7 +52,6 @@ async function open(): Promise<void> {
     );
   }
 
-  // A control after the popover: Tab from its last one moves on to the page, which checkPattern follows.
   await render(
     <>
       {sharePopover()}

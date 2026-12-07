@@ -1,6 +1,5 @@
 import { RiArrowDownSLine, RiCloseLine } from "@remixicon/react";
 import { ComboboxClear, ComboboxTrigger } from "@ui-sdk/react/combobox";
-import type { ReactElement } from "react";
 
 import { m } from "@zenvie/i18n/messages";
 import { InputGroupAddon, InputGroupButton } from "@zenvie/ui/input-group";
@@ -14,7 +13,7 @@ export function ComboboxInputButtons({
   disabled: boolean;
   showClear: boolean;
   showTrigger: boolean;
-}>): ReactElement {
+}>) {
   return (
     <InputGroupAddon align="inline-end">
       {showClear && (

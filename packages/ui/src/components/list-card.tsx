@@ -1,7 +1,6 @@
 import { mergeProps, renderElement } from "@ui-sdk/react/primitive";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { cn } from "cn";
-import type { ReactElement } from "react";
 
 /**
  * The card the app draws its rows in, one under the other with a line between: a list (`ul`) unless `render` gives
@@ -13,7 +12,7 @@ function ListCard({
   ...props
 }: Omit<PartProps<"ul">, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return renderElement(
     "ul",
     mergeProps(

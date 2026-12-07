@@ -49,11 +49,6 @@ const CommentTrigger = ({ comment }: { readonly comment: string | null }) => {
   );
 };
 
-/**
- * My own Reservation's comment, the whole box the trigger of a menu to edit
- * it or cancel the Reservation. Refused because the page is out of date, the
- * Wishlist is read again.
- */
 const MyReservation = ({
   comment,
   ownerName,

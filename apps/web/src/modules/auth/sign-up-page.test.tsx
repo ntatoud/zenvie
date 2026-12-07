@@ -46,7 +46,6 @@ const renderSignUp = async ({
   const rootRoute = createRootRoute();
 
   const signUp = createRoute({
-    // Room above, as PublicLayout's header gives: Back and Dev sign-in float over the title.
     component: () => (
       <div className="pt-16">
         <SignUpPage {...signUp.useSearch()} landing={landing} />
@@ -75,7 +74,6 @@ const renderSignUp = async ({
     routeTree: rootRoute.addChildren([signUp, home, welcome]),
   });
 
-  // Strict, as the app runs in development: it unmounts and mounts again.
   await render(
     <StrictMode>
       <QueryClientProvider client={new QueryClient()}>

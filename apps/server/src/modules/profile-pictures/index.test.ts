@@ -18,26 +18,22 @@ import {
   TEST_APP_URL,
   TEST_PASSWORD,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser } from "#/test/harness.ts";
 
 const handler = testApp();
 
 const bytes = (base64: string) =>
   Uint8Array.from(Buffer.from(base64, "base64"));
 
-/** A 256×256 lossless WebP (`VP8L`). */
 const lossless = bytes(
   "UklGRpQDAABXRUJQVlA4TIcDAAAv/8A/ADkCSVu87Y/of3yjkG0EaP60B/EiDHz0fwIEPu0Mf0gO4DaOpHL+8Ux8mNntu2UAlD8E2Ta9xf1FRyBp44q/+gMS20aOpG3gcqhBuV12V094/3yAABBIgAi6CUEguAmAugsAwf+g7sJ6EItE4C4EcRM3dRcwoLuDuDuaFw7iJgDqJmB44SAkeHIQ5xj46wGhxyEUMUSeHBx8JOaSoPn1HJDTvvCP5CAbNJmXoZkzHbiZGZu+pqXOwfk/8TUm9ka8qijMvQ7lf1OJbg7+ZdGmtVqL0k3mAIX9Q8SOhygNmnj8dDA+mPO0OThwOmO3n+8WSd8QmMsgfVI7XpduLqPvulJNCwPNyLqrQPYi7t+IVWas2b576zO2Ct+JMrvKwG+E+74r6XTdqUn3jbdW/auoaSj5Hypqm4K1N+fbUIbKJHWRr+/qft1hYVIvQHf3WODwStrZpAZRlBEReEmiKJmrPOhRN0dbd44HTZEdmrgDD1FCM4jUTursVhsk5UDT1Y8If9A82Ab77lHuvvvb81YMxlqJEqs/3uwaeJC+a6/QFBagefhXFUXf1mpNRODxSZ0J0zNEPfgu8ZS9NsbAXwIoGYxuJg50N0pjqw/iC0S8XWsFKHjfVQwGmiJZOoz7DuKI1EVGaLKbvgTUStA8iE/qeI89NP+6G9UqikioHXUox1Y/vOo2SRbfKQYDTbF637X5Zivyc931E+rmhqAZou8uVoGmhfPOJ0TqeKdlTrjvu5Fk81as1neN0HcvhdpFUIGI2yV1EXyBplWBiBeum9e6hpvnN2JZaNbSd/2U7x68+8a/kQkxGICKtubtOn3XVi5ih1z23cu3Vg5q2uHjd994B6TufkMZWv+NX2iSF9NxzivITIjUmedJEemTktdV4vGXaQ4Wdd/2++6D0c3Efd9V1ALNjtLRuxw6sSgd9gPBkWbZq5wcjAKg4loSiB6IA90qikKg6YPSyZVK6mIk0CT1slfJDwQX31U2BdANkA4xmBkrklY8sqFIfQhySJQIzdmxF3EPTQFVjoYRUUuZ67P6d0AcZDACkewzUheDsVZi77hvUgg0nWwo212jIYHYFDTFtoDmqwV1JNAUg5mxInnd36vSsIbHTtu7oxhqF4Op/qJmgUgGIxCJ+3SInqzVhem+BZQ9NtgixiioXVzQAjFvQRXWZuxVTOrJT0W9fq2y2EkVDwAA"
 );
 
-/** A 256×255 lossy WebP. */
 const notSquare = bytes(
   "UklGRvAAAABXRUJQVlA4IOQAAACwEQCdASoAAf8APtFosVMoJiSioCgBABoJaW7hdrEDAliAAAJ7APfbJyHvtk5EfEb7zK3c8XJyHvtk5D32ych77c6m8XJyHvtk5D32ych77ZOQ99snIfQvpdrxcnIfQvpdrxcnIe+2TkPfbKBl4uTkPfbJyHvtk5D32ych77ZOQ+hfS7Xi5OQ99snIe+2TkPfbJyHvrAAA/v8VO/8OvIyQH//5Kf95X67tqLQDEwweAzvf1079nJZ05SuGIywWymEDuK0QamLfKettLRME77bLWNpMkYAbvpk4ziAN70ycZxAAAAA="
 );
 
-// An extended WebP (`VP8X`), per RFC 9649: `RIFF`, its size, `WEBP`, the
-// `VP8X` chunk, then a `VP8L` chunk of image data.
 const VP8X_CHUNK_BYTES = 10;
 const FLAGS_BYTES = 4;
 const RIFF_HEADER_BYTES = 8;
@@ -45,14 +41,12 @@ const CHUNK_HEADER_BYTES = 8;
 const IMAGE_AT = 30;
 const SIXTEEN_BITS = 2 ** 16;
 
-/** `value` as the 24 little-endian bits the header holds a dimension in. */
 const uint24 = (value: number) => [
   value % 256,
   Math.floor(value / 256) % 256,
   Math.floor(value / SIXTEEN_BITS),
 ];
 
-/** `value` as 32 little-endian bits. */
 const uint32 = (value: number) => [
   ...uint24(value % 2 ** 24),
   Math.floor(value / 2 ** 24),
@@ -60,11 +54,6 @@ const uint32 = (value: number) => [
 
 const ascii = (text: string) => [...new TextEncoder().encode(text)];
 
-/**
- * An extended WebP (`VP8X`) of `width` by `height`, `length` bytes long, its
- * image data zeros: the server reads its header and its chunks, never decodes
- * it.
- */
 const extended = (width: number, height: number, length = 64) => {
   const webp = new Uint8Array(length);
 
@@ -83,7 +72,6 @@ const extended = (width: number, height: number, length = 64) => {
   return webp;
 };
 
-/** The first `length` bytes of `webp`, its RIFF size kept. */
 const cut = (webp: Uint8Array, length: number) => webp.slice(0, length);
 
 const resized = (webp: Uint8Array, length: number) => {
@@ -102,10 +90,6 @@ const putPicture = async (
 
 const CHUNK = new Uint8Array(64 * 1024);
 
-/**
- * PUTs a body that never ends, of `declared` bytes by its `content-length`
- * or of no declared length: the answer, and how many bytes the server read.
- */
 const putEndless = async (cookie: string, declared?: number) => {
   let read = 0;
   const headers = new Headers(browserHeaders);
@@ -126,7 +110,6 @@ const putEndless = async (cookie: string, declared?: number) => {
     { highWaterMark: 0 }
   );
 
-  // Node needs `duplex` to send a stream, which the DOM types lack.
   const init = { body, duplex: "half", headers, method: "PUT" };
 
   const response = await handler(
@@ -136,14 +119,12 @@ const putEndless = async (cookie: string, declared?: number) => {
   return { read: () => read, response };
 };
 
-/** Sets `user`'s picture to `body`: its hash. */
 const setPicture = async (user: TestUser, body: Uint8Array<ArrayBuffer>) =>
   await setProfilePicture(handler, user, body);
 
 const deletePicture = async (user: TestUser | undefined) =>
   await callAs(handler, user, "DELETE", "/me/picture");
 
-/** The picture at its public URL, read without a Session. */
 const getPicture = async (userId: string, hash: string) =>
   await handler(
     new Request(`${TEST_APP_URL}/api/users/${userId}/picture/${hash}`)

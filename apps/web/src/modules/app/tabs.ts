@@ -51,7 +51,5 @@ type Tab =
   | typeof NOTIFICATIONS_TAB
   | typeof ACCOUNT_TAB;
 
-export const isOnTab = (
-  tab: Pick<Tab, "to" | "under">,
-  pathname: string
-): boolean => pathname === tab.to || pathname.startsWith(`${tab.under}/`);
+export const isOnTab = (tab: Pick<Tab, "to" | "under">, pathname: string) =>
+  pathname === tab.to || pathname.startsWith(`${tab.under}/`);

@@ -2,7 +2,6 @@ import { Effect, Schema } from "effect";
 
 import { RedirectSearch } from "#/modules/auth/redirect.ts";
 
-/** Step 2 of Sign-up; step 1 leaves it out. Any other value is dropped, not an error page. */
 const Step = Schema.Literal(2).pipe(
   Schema.catchDecoding(() => Effect.succeedNone)
 );

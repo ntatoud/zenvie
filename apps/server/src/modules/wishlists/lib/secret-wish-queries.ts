@@ -13,6 +13,7 @@ import {
   SecretWishRow,
   secretWishesWithReservation,
 } from "#/modules/wishlists/lib/friend-wishlist-queries.ts";
+import { deletedNow } from "#/modules/wishlists/lib/owned.ts";
 import {
   Content,
   contentChange,
@@ -34,10 +35,7 @@ const makeSecretWishReadQueries = Effect.gen(
   function* makeSecretWishReadQueries() {
     const execute = yield* executor;
 
-    // Whether `userId` still sees the live Wishlist of the live Secret Wish
-    // `wishId` they added. `locked` takes the row `for update`: a
-    // Reservation's insert, which holds a key share of it, waits for the
-    // transaction, or it for that.
+    // WARNING: `locked` takes the row `for update`, so a Reservation insert (key share) and this check run in turn.
     const addedBy = SqlSchema.findOneOption({
       Request: Schema.Struct({ ...ByCreator.fields, locked: Schema.Boolean }),
       Result: Schema.Struct({ seen: Schema.Boolean }),
@@ -98,13 +96,7 @@ const makeSecretWishWriteQueries = Effect.gen(
 
     const softDelete = SqlSchema.void({
       Request: ByCreator,
-      execute: (byCreator) =>
-        execute(
-          liveAddedBy(byCreator).set({
-            deletedAt: new Date(),
-            updatedAt: new Date(),
-          })
-        ),
+      execute: (byCreator) => execute(liveAddedBy(byCreator).set(deletedNow())),
     });
 
     return {
@@ -118,8 +110,6 @@ const makeSecretWishWriteQueries = Effect.gen(
           Effect.orDie
         ),
       reserve: reservations.reserveNew,
-      // Its creator's own Reservation goes first: no trace of what they
-      // deleted themselves.
       softDelete: (byCreator: typeof ByCreator.Type) =>
         reservations
           .remove(byCreator)

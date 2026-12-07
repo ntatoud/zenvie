@@ -2,7 +2,7 @@
 
 import type { DrawerContentState } from "@ui-sdk/react/drawer";
 import { createContext, use } from "react";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import {
   Dialog,
@@ -35,10 +35,10 @@ function ResponsiveDialog<Payload = unknown>({
   controller: ResponsiveDialogController<Payload>;
   onOpenChange?: (open: boolean) => void;
   children?: ReactNode;
-}): ReactElement {
+}) {
   const asDrawer = useIsMobile();
 
-  const handleOpenChange = (open: boolean): void => {
+  const handleOpenChange = (open: boolean) => {
     onOpenChange?.(open);
   };
 
@@ -81,7 +81,7 @@ function ResponsiveDialogContent<Payload = unknown>({
     | ReactNode
     | ((state: ResponsiveDialogContentState<Payload>) => ReactNode);
   size?: "default" | "tall" | undefined;
-}): ReactElement {
+}) {
   return use(AsDrawer) ? (
     <DrawerContent<Payload> className={className} size={size}>
       {children}
@@ -91,7 +91,7 @@ function ResponsiveDialogContent<Payload = unknown>({
   );
 }
 
-function ResponsiveDialogHeader(props: ComponentProps<"div">): ReactElement {
+function ResponsiveDialogHeader(props: ComponentProps<"div">) {
   return use(AsDrawer) ? (
     <DrawerHeader {...props} />
   ) : (
@@ -99,7 +99,7 @@ function ResponsiveDialogHeader(props: ComponentProps<"div">): ReactElement {
   );
 }
 
-function ResponsiveDialogFooter(props: ComponentProps<"div">): ReactElement {
+function ResponsiveDialogFooter(props: ComponentProps<"div">) {
   return use(AsDrawer) ? (
     <DrawerFooter {...props} />
   ) : (
@@ -107,7 +107,7 @@ function ResponsiveDialogFooter(props: ComponentProps<"div">): ReactElement {
   );
 }
 
-function ResponsiveDialogTitle(props: PartProps): ReactElement {
+function ResponsiveDialogTitle(props: PartProps) {
   return use(AsDrawer) ? (
     <DrawerTitle {...props} />
   ) : (
@@ -115,7 +115,7 @@ function ResponsiveDialogTitle(props: PartProps): ReactElement {
   );
 }
 
-function ResponsiveDialogDescription(props: PartProps): ReactElement {
+function ResponsiveDialogDescription(props: PartProps) {
   return use(AsDrawer) ? (
     <DrawerDescription {...props} />
   ) : (

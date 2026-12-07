@@ -75,8 +75,6 @@ const makeCircles = Effect.gen(function* makeCircles() {
   const friends = yield* Friends;
   const sql = yield* SqlClient.SqlClient;
 
-  // The lock on the Owner holds the limit when two creates race; the
-  // unique key, the name.
   const create = Effect.fn("Circles.create")(function* create(
     ownerId: string,
     name: string

@@ -11,8 +11,8 @@ import {
   signUpUser,
   tagOf,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
 const NO_HANDLE = "nobody_here";
 

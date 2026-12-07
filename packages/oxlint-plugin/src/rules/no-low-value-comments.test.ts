@@ -51,7 +51,6 @@ new RuleTester().run("no-low-value-comments", rule, {
       '// Changing a Handle or a display name.\nexport { Users } from "./users.ts";',
       "Drop the comment on a re-export; a reason belongs on the declaration it points to."
     ),
-    // Consecutive `//` lines count as one comment.
     fails(
       "// one\n// two\n// three\n// four\n// five\nconst a = 1;",
       "Cut this to 4 lines or fewer: keep the constraint, drop the background."
@@ -77,7 +76,6 @@ new RuleTester().run("no-low-value-comments", rule, {
       "/** @param name The display name, never the email. */\nconst greet = (name: string) => name;"
     ),
     passes("/*! @license MIT\n * a\n * b\n * c\n * d\n */\nconst a = 1;"),
-    // Two comments at different indents are not grouped.
     passes(
       "// one\n// two\nconst f = () => {\n  // three\n  // four\n  // five\n  return 1;\n};"
     ),

@@ -15,14 +15,13 @@ import {
   signUpNext,
   statusOf,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
 const handler = testApp();
 
 const signUp = async (name: string) => await signUpNext(handler, name, name);
 
-/** An Owner and two of their Friends, before any Wishlist. */
 const ownerAndFriends = async () => {
   const alice = await signUp("alice");
   const bob = await signUp("bob");
@@ -61,7 +60,6 @@ const unreadCountOf = async (user: TestUser) => {
   return count;
 };
 
-/** A Wishlist of `owner` named `name`; `audience` left out is All Friends. */
 const wishlistOf = async (
   owner: TestUser,
   name: string,
@@ -76,7 +74,6 @@ const wishlistOf = async (
   return id;
 };
 
-/** A call by `user` that must answer `status`. */
 const expectStatus = async (
   status: number,
   user: TestUser,

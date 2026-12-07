@@ -2,10 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { groupByAge } from "#/modules/notifications/notification-groups.ts";
 
-// A Thursday afternoon, in the browser's time zone.
 const now = new Date(2026, 11, 3, 15, 0);
 
-/** A moment on `day` at `hour`, a day of December, or of November past 3. */
 const at = (day: number, hour: number) => ({
   at: new Date(2026, day > 3 ? 10 : 11, day, hour),
 });

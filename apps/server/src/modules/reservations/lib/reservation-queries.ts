@@ -121,7 +121,6 @@ const makeReservationWriteQueries = Effect.gen(
   function* makeReservationWriteQueries() {
     const execute = yield* executor;
 
-    // The primary key settles a race: of two inserts, one writes no row.
     const insert = SqlSchema.findOneOption({
       Request: Written,
       Result: MyReservation,

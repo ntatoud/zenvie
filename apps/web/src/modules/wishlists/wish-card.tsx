@@ -81,8 +81,6 @@ export const WishCard = ({
   readonly currency: string;
   readonly wish: OwnedWish;
 }) => (
-  // The dialogs the items open are the Wishes', outside the menu (ui-sdk:
-  // "Opening from a Menu Item"); each is told the Wish as its payload.
   <li>
     <Menu>
       <WishCardTrigger currency={currency} wish={wish} />

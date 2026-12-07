@@ -1,5 +1,5 @@
 import { RiEyeLine, RiEyeOffLine } from "@remixicon/react";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 import { m } from "@zenvie/i18n/messages";
 import {
@@ -11,7 +11,7 @@ import {
 import { FieldControlError } from "#/field-control-error.tsx";
 import { useFieldControl } from "#/use-field-control.ts";
 
-function visibilityIcon(state: { readonly visible: boolean }): ReactElement {
+function visibilityIcon(state: { readonly visible: boolean }) {
   if (state.visible) {
     return <RiEyeOffLine aria-hidden="true" />;
   }
@@ -22,9 +22,7 @@ function visibilityIcon(state: { readonly visible: boolean }): ReactElement {
 /** The toggle keeps its name, "Show password", and says whether the password shows by being pressed. */
 export function FormPasswordField({
   autoComplete,
-}: Required<
-  Pick<ComponentProps<typeof PasswordInput>, "autoComplete">
->): ReactElement {
+}: Required<Pick<ComponentProps<typeof PasswordInput>, "autoComplete">>) {
   const control = useFieldControl();
   const { field, id, size, invalid, describedBy } = control;
 

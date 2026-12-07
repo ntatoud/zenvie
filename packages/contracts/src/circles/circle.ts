@@ -30,7 +30,6 @@ export class Circle extends Schema.Class<
   name: Schema.String,
 }) {}
 
-// A plain struct, not a class: a client sends it as an object literal.
 export const CircleInput = Schema.Struct({ name: CircleName });
 
 /** The id of a Circle in a path: a UUID, or 400. */

@@ -70,8 +70,6 @@ export const TourPage = ({ redirect }: { readonly redirect: string }) => {
     </div>
   );
 
-  // The scene's and the words' boxes keep one size on every slide and Language,
-  // so nothing around them moves.
   return (
     <div className="flex flex-1 flex-col gap-6 md:grid md:grid-cols-[3fr_2fr] md:items-center md:gap-16">
       <div

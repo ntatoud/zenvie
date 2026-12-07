@@ -11,7 +11,7 @@ import { DEV_SIGN_IN_OFFERED } from "#/modules/auth/dev-sign-in.tsx";
 export const confirmedByPassword = async <A, E>(
   request: Effect.Effect<A, E | typeof WrongPassword.Type>,
   failed: string
-): Promise<A> =>
+) =>
   await Effect.runPromise(
     Effect.catchTag(
       request,

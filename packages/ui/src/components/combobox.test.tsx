@@ -1,9 +1,7 @@
 import { checkPattern } from "@ui-sdk/core/testing";
-import type { ReactElement } from "react";
 import { useState } from "react";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import {
@@ -23,7 +21,7 @@ function Fruit(
     disabled?: boolean;
     options?: readonly string[];
   }>
-): ReactElement {
+) {
   const [value, setValue] = useState<string | null>(null);
 
   const items = (props.options ?? fruits).map((fruit) => (
@@ -47,15 +45,15 @@ function Fruit(
   );
 }
 
-function input(): Locator {
+function input() {
   return page.getByRole("combobox", { name: "Fruit" });
 }
 
-function showOptions(): Locator {
+function showOptions() {
   return page.getByRole("button", { name: "Show options" });
 }
 
-function clear(): Locator {
+function clear() {
   return page.getByRole("button", { name: "Clear" });
 }
 

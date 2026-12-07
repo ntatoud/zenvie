@@ -15,7 +15,6 @@ import { WishlistById } from "#/modules/wishlists/wishlist-by-id.tsx";
 
 const SLOW_MS = 2000;
 
-/** Shorter than `SLOW_MS`: what shows before the server answers came from the cache. */
 const FROM_CACHE = { timeout: 1000 };
 
 const usChristmas = { ...christmas, currency: "USD", wishCount: 0 };
@@ -31,11 +30,6 @@ const bike = {
   url: null,
 };
 
-/**
- * Answers the API as a server holding `wishlists`, each with the one Wish
- * `bike`, would. A DELETE removes the Wishlist;
- * after it, the lists answer slowly, as a cached one would show meanwhile.
- */
 const serve = (wishlists: readonly ListedWishlistJson[]) => {
   let live = wishlists;
 
@@ -61,8 +55,6 @@ const serve = (wishlists: readonly ListedWishlistJson[]) => {
   });
 };
 
-// The page at `/wishlists/<id>`, and `/`, where deleting the Wishlist leads.
-// Queries stay fresh 30 seconds, as in the app (`router.tsx`).
 const renderAt = async (id: string, start = `/wishlists/${id}`) =>
   await renderRoutes(
     { "/": MyWishlistsPage, "/wishlists/$id": () => <WishlistById id={id} /> },
@@ -106,7 +98,6 @@ describe("one Wishlist of mine, by its id", () => {
 
     const router = await renderAt(BIRTHDAY_ID);
 
-    // Opened from a link: no history, so the arrow opens `/`.
     await page.getByRole("link", { name: "Back to my Wishlists" }).click();
 
     await expect.poll(() => router.state.location.pathname).toBe("/");
@@ -115,7 +106,6 @@ describe("one Wishlist of mine, by its id", () => {
   it("returns to /, which no longer lists the Wishlist, once it is deleted", async () => {
     serve([birthday, usChristmas]);
 
-    // `/` read first: its cached list holds the Wishlist deleted.
     const router = await renderAt(BIRTHDAY_ID, "/");
 
     await expect
@@ -129,7 +119,6 @@ describe("one Wishlist of mine, by its id", () => {
 
     await deleteWishlist();
 
-    // Back at `/`, the list drops it before the server answers.
     await expect
       .poll(() => router.state.location.pathname, { timeout: SLOW_MS * 2 })
       .toBe("/");

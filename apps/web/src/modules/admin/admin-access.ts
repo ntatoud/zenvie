@@ -20,7 +20,7 @@ type RouteId = keyof RegisteredRouter["routesById"];
 export const ADMIN_AREA = "/_authenticated/_app/admin" satisfies RouteId;
 
 /** A page under the Admin area; its index only redirects, so it is none. */
-export const isAdminPage = (routeId: string): boolean =>
+export const isAdminPage = (routeId: string) =>
   routeId.startsWith(`${ADMIN_AREA}/`) && routeId !== `${ADMIN_AREA}/`;
 
 export const mayOpenAdminPage = (
@@ -29,7 +29,7 @@ export const mayOpenAdminPage = (
     readonly routeId: string;
     readonly staticData: StaticDataRouteOption;
   }[]
-): boolean => {
+) => {
   const pages = matches.filter(({ routeId }) => isAdminPage(routeId));
   const page = pages.at(-1);
 

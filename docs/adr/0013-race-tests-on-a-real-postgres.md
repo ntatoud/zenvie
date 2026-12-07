@@ -2,7 +2,7 @@
 
 PGlite runs one connection, so two transactions never race in a test. #193 failed three Reviews on races, one new bug each round (a lock-order deadlock in `setAudience` among them), and no test could have caught one (issue #225).
 
-A race test (`*.race.test.ts`, `apps/server/src/modules/wishlists/audience.race.test.ts`) gets a database of its own on the Postgres server at `RACE_DATABASE_URL`, migrated and dropped after the file (`makeRaceDatabase`, `apps/server/src/modules/testing/postgres.ts`). It sends two requests to the endpoints, as the other tests do, and orders them with a third connection: `holdRow` locks a row both need, `untilWaiting(n)` waits until `n` sessions wait on a lock (`pg_stat_activity`), then the row is released. A deadlock (`40P01`) is a `SqlError`, so a defect and a 500, which the test's statuses show.
+A race test (`*.race.test.ts`, `apps/server/src/modules/wishlists/audience.race.test.ts`) gets a database of its own on the Postgres server at `RACE_DATABASE_URL`, migrated and dropped after the file (`makeRaceDatabase`, `apps/server/src/test/postgres.ts`). It sends two requests to the endpoints, as the other tests do, and orders them with a third connection: `holdRow` locks a row both need, `untilWaiting(n)` waits until `n` sessions wait on a lock (`pg_stat_activity`), then the row is released. A deadlock (`40P01`) is a `SqlError`, so a defect and a 500, which the test's statuses show.
 
 Without `RACE_DATABASE_URL` a race test is skipped. Locally it is the Postgres of `compose.yaml` (`vpr services:up`); CI runs the race tests in a job of their own, `Race tests`, with a Postgres service.
 

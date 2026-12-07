@@ -21,7 +21,6 @@ const JUSTIFY = {
   wide: "justify-start",
 } as const;
 
-// As tall as the Christmas snow bank (`winter.tsx`).
 const ABOVE_SNOW_BANK = "pb-14 sm:pb-20";
 
 const FRAME =
@@ -48,7 +47,6 @@ export const PublicLayout = ({
       className={`relative isolate flex min-h-dvh flex-col ${christmas ? ABOVE_SNOW_BANK : ""}`}
     >
       <Backdrop />
-      {/* As wide as the app's top bar from `md`, so the logo stays put on signing in. */}
       <header className="pt-safe-4 md:pt-safe">
         <div className="px-safe-6 mx-auto flex h-14 max-w-3xl items-center justify-between gap-4 md:h-16">
           <Link className="rounded-md" to="/">

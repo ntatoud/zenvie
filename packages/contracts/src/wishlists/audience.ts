@@ -30,15 +30,10 @@ export const Some = Schema.Struct(someFields).check(
   )
 );
 
-// Plain structs, not classes: a client sends them as object literals.
 export const Audience = Schema.Union([AllFriends, OnlyMe, Some]);
 
 export const SetAudience = Schema.Struct({ audience: Audience });
 
-/**
- * A Some as its Owner reads it: also `friendCount`, how many Friends see the
- * Wishlist, each once, though one be named and in a named Circle too.
- */
 const OwnedSome = Schema.Struct({
   ...someFields,
   friendCount: Schema.Int,

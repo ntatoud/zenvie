@@ -9,7 +9,7 @@ import { toast } from "@zenvie/ui/toast";
 export const invalidate = async (
   { client }: Pick<MutationFunctionContext, "client">,
   ...keys: readonly QueryKey[]
-): Promise<void> => {
+) => {
   await Promise.all(
     keys.map(async (queryKey) => {
       await client.invalidateQueries({ queryKey });
@@ -19,27 +19,24 @@ export const invalidate = async (
 
 type AnyMutationOptions = MutationOptions<unknown, unknown, unknown>;
 
-export const invalidateOnSuccess = (
-  ...keys: readonly QueryKey[]
-): Pick<AnyMutationOptions, "onSuccess"> => ({
-  onSuccess: async (_data, _variables, _onMutateResult, context) => {
-    await invalidate(context, ...keys);
-  },
-});
+export const invalidateOnSuccess = (...keys: readonly QueryKey[]) =>
+  ({
+    onSuccess: async (_data, _variables, _onMutateResult, context) => {
+      await invalidate(context, ...keys);
+    },
+  }) satisfies Pick<AnyMutationOptions, "onSuccess">;
 
 /** Mutation options that invalidate the keys once settled: a failure may have changed them too. */
-export const invalidateOnSettled = (
-  ...keys: readonly QueryKey[]
-): Pick<AnyMutationOptions, "onSettled"> => ({
-  onSettled: async (_data, _error, _variables, _onMutateResult, context) => {
-    await invalidate(context, ...keys);
-  },
-});
+export const invalidateOnSettled = (...keys: readonly QueryKey[]) =>
+  ({
+    onSettled: async (_data, _error, _variables, _onMutateResult, context) => {
+      await invalidate(context, ...keys);
+    },
+  }) satisfies Pick<AnyMutationOptions, "onSettled">;
 
-export const toastingFailure = (
-  message: () => string
-): Pick<AnyMutationOptions, "onError"> => ({
-  onError: () => {
-    toast.error(message());
-  },
-});
+export const toastingFailure = (message: () => string) =>
+  ({
+    onError: () => {
+      toast.error(message());
+    },
+  }) satisfies Pick<AnyMutationOptions, "onError">;

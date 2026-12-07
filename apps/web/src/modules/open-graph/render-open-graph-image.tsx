@@ -8,13 +8,9 @@ import { OPEN_GRAPH_IMAGE_SIZE } from "#/modules/open-graph/open-graph-meta.ts";
 
 import appCss from "#/styles.css?inline";
 
-/** The bytes of a font Vite inlined as a `data:` URL. */
-const fontBytes = (dataUrl: string): Buffer =>
+const fontBytes = (dataUrl: string) =>
   Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
 
-// Takumi reads no system font, nor the `@font-face` of the stylesheet, whose
-// files the server does not serve itself: the theme's fonts, under the names
-// its `--font-*` give them, decoded once per process.
 const renderer = new Renderer();
 
 const fontsLoaded = Promise.all([
@@ -29,7 +25,7 @@ export const renderOpenGraphImage = async ({
   christmas,
 }: {
   readonly christmas: boolean;
-}): Promise<Response> => {
+}) => {
   await fontsLoaded;
 
   return new ImageResponse(<OpenGraphImage christmas={christmas} />, {
@@ -38,7 +34,6 @@ export const renderOpenGraphImage = async ({
     format: "png",
     headers: {
       "Cache-Control": "public, max-age=86400",
-      // Netlify's CDN keeps it until the next deploy, which may redraw it.
       "Netlify-CDN-Cache-Control": "public, durable, s-maxage=31536000",
     },
     renderer,

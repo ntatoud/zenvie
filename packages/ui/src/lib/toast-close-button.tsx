@@ -1,10 +1,9 @@
 import { RiCloseLine } from "@remixicon/react";
 import { ToastClose } from "@ui-sdk/react/toast";
-import type { ReactElement } from "react";
 
 import { m } from "@zenvie/i18n/messages";
 
-export function ToastCloseButton(): ReactElement {
+export function ToastCloseButton() {
   return (
     <ToastClose
       aria-label={m.ui_close()}

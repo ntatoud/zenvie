@@ -1,9 +1,9 @@
-export interface WebHandler {
+interface WebHandler {
   readonly handler: (request: Request) => Promise<Response>;
   readonly dispose: () => Promise<void>;
 }
 
-export const lazyWebHandler = (make: () => WebHandler): WebHandler => {
+export const lazyWebHandler = (make: () => WebHandler) => {
   let built: WebHandler | undefined;
 
   return {
@@ -25,5 +25,5 @@ export const lazyWebHandler = (make: () => WebHandler): WebHandler => {
         throw error;
       }
     },
-  };
+  } satisfies WebHandler;
 };

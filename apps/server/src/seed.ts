@@ -14,7 +14,6 @@ import type {
   SeedWishlist,
 } from "#/seed-data.ts";
 
-/** A value the seed just wrote or found: none is a defect. */
 const found = <A>(value: A | undefined, what: string) =>
   value === undefined
     ? Effect.die(new Error(`Seed: no ${what}`))
@@ -26,7 +25,7 @@ const DAY_MS = 86_400_000;
 
 const ISO_DATE_LENGTH = 10;
 
-const inDays = (days: number): string =>
+const inDays = (days: number) =>
   new Date(Date.now() + days * DAY_MS).toISOString().slice(0, ISO_DATE_LENGTH);
 
 const userIds = Effect.gen(function* userIds() {

@@ -32,7 +32,6 @@ const SAM = "0196f0c4-0000-7000-8000-0000000000f2";
 
 const FAMILY_FRIENDS = [ALEX, SAM];
 
-/** An Audience as the server reads it back: a Some counts its Friends once. */
 const readBack = (audience: AudienceJson) =>
   audience.kind === "some"
     ? {
@@ -72,11 +71,6 @@ const friends = [
   },
 ];
 
-/**
- * Answers the API as a server holding one Wishlist, Birthday, of `audience`,
- * one Circle and two Friends would: a create or a PUT of the Audience changes
- * what the list reads back. Returns the requests other than reads.
- */
 const serve = (audience: AudienceJson | null) => {
   let wishlists =
     audience === null

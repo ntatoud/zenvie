@@ -31,11 +31,6 @@ const carol = friendOf(
 
 type Friend = ReturnType<typeof friendOf>;
 
-/**
- * Serves `friends`, and one Circle, Family, holding the Friends of `members`,
- * which an add or a remove changes, unless `failWith` answers it instead.
- * Returns the requests other than reads.
- */
 const serve = ({
   failWith,
   friends = [alice, bob, carol],
@@ -143,7 +138,6 @@ describe("a Circle, opened from the Circles page", () => {
     ]);
     await expect.element(family()).toHaveTextContent("Family2 Friends");
 
-    // Read again on the next opening.
     await openFamily();
     await expect.element(box("Alice")).toBeChecked();
     await expect.element(box("Bob")).toBeChecked();
@@ -206,7 +200,6 @@ describe("a Circle, opened from the Circles page", () => {
 
     await expect
       .element(
-        // Shown under the form, and said by its live region.
         page.getByText("Could not save who is in Family. Try again.").first()
       )
       .toBeVisible();

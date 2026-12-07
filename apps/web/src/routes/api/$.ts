@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { handler } from "@zenvie/server/handler";
 
-// Every /api/* request is served by the Effect app in apps/server.
 export const Route = createFileRoute("/api/$")({
   server: {
     handlers: {

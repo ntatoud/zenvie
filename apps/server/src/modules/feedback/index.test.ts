@@ -11,14 +11,12 @@ import {
   signUpNext,
   statusOf,
   TestDatabase,
-} from "#/modules/testing/index.ts";
-import type { TestUser as User } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser as User } from "#/test/harness.ts";
 
-// The server's clock runs `shift` ahead of the real one, so a test can let
-// the 24 hours of the limit pass.
 let shift = Duration.zero;
 
-const shifted = (real: Clock.Clock): Clock.Clock => {
+const shifted = (real: Clock.Clock) => {
   const millis = () =>
     real.currentTimeMillisUnsafe() + Duration.toMillis(shift);
 
@@ -32,7 +30,7 @@ const shifted = (real: Clock.Clock): Clock.Clock => {
     monotonicTimeNanos: real.monotonicTimeNanos,
     monotonicTimeNanosUnsafe: () => real.monotonicTimeNanosUnsafe(),
     sleep: (duration) => real.sleep(duration),
-  };
+  } satisfies Clock.Clock;
 };
 
 const ShiftedClock = Layer.effect(
@@ -40,7 +38,6 @@ const ShiftedClock = Layer.effect(
   Clock.clockWith((real) => Effect.succeed(shifted(real)))
 );
 
-// What the server logs, each entry its messages.
 const logged: unknown[][] = [];
 
 const CapturedLogs = Logger.layer([
@@ -77,7 +74,6 @@ const decodeIssue = Schema.decodeUnknownSync(
   })
 );
 
-/** The issue the last Feedback would have filed, as the server logged it. */
 const loggedIssue = () =>
   decodeIssue(
     logged.findLast(([message]) => message === "Feedback not filed")?.[1]
@@ -152,7 +148,6 @@ describe("feedback", () => {
       const { retryAt } = decodeLimitReached(await refused.json());
 
       expect(refused.status).toBe(429);
-      // 24 hours after the first of the 30.
       expect(Date.parse(retryAt)).toBeGreaterThanOrEqual(
         before + Duration.toMillis(DAY)
       );

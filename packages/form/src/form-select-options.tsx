@@ -1,12 +1,10 @@
-import type { ReactElement } from "react";
-
 import { SelectContent, SelectItem } from "@zenvie/ui/select";
 
 import type { FieldOption } from "#/field-option.ts";
 
 export function FormSelectOptions({
   options,
-}: Readonly<{ options: readonly FieldOption[] }>): ReactElement {
+}: Readonly<{ options: readonly FieldOption[] }>) {
   return (
     <SelectContent>
       {options.map((option) => (

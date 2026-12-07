@@ -19,7 +19,6 @@ const filled = {
 const decodeIn = (currency: string, values: typeof filled) =>
   Schema.decodeUnknownSync(wishFormSchema(currency))(values);
 
-/** The message of the first issue of a refused form, or `undefined` when it decodes. */
 const refusalIn = (currency: string, values: typeof filled) => {
   const result = Schema.decodeUnknownResult(wishFormSchema(currency))(values);
 

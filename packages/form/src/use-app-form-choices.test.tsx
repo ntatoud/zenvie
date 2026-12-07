@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
-import { ColorForm, OptionalColorForm } from "#/testing/color-form.tsx";
-import { DeliveryForm } from "#/testing/delivery-form.tsx";
-import { ToggleForm } from "#/testing/toggle-form.tsx";
-import { ToppingsForm } from "#/testing/toppings-form.tsx";
+import { ColorForm, OptionalColorForm } from "#/test/color-form.tsx";
+import { DeliveryForm } from "#/test/delivery-form.tsx";
+import { ToggleForm } from "#/test/toggle-form.tsx";
+import { ToppingsForm } from "#/test/toppings-form.tsx";
 
 describe("field.Select", () => {
   it("opens a list as wide as its control, not as the page", async () => {
@@ -19,7 +19,6 @@ describe("field.Select", () => {
     const listbox = page.getByRole("listbox");
     await expect.element(listbox).toBeVisible();
 
-    // Polled: the list grows from 95% of its width as it opens.
     await expect
       .poll(() => listbox.element().getBoundingClientRect().width)
       .toBe(select.element().getBoundingClientRect().width);
@@ -43,7 +42,6 @@ describe("field.Select", () => {
 
     await expect.element(select).toHaveFocus();
     await expect.element(select).toHaveAttribute("aria-invalid", "true");
-    // The error takes the description's place.
     await expect.element(select).toHaveAccessibleDescription("Choose a color");
     expect(submitted).toStrictEqual([]);
 
@@ -106,7 +104,6 @@ describe("field.Combobox", () => {
     const listbox = page.getByRole("listbox");
     await expect.element(listbox).toBeVisible();
 
-    // Polled: the list grows from 95% of its width as it opens.
     await expect
       .poll(() => listbox.element().getBoundingClientRect().width)
       .toBeGreaterThanOrEqual(input.element().getBoundingClientRect().width);

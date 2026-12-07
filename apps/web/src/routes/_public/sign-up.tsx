@@ -25,8 +25,6 @@ export const Route = createFileRoute("/_public/sign-up")({
   validateSearch: Schema.toStandardSchemaV1(SignUpSearch),
   search: { middlewares: [stripRedirectHome] },
   component: SignUpRoute,
-  // Rendered in the browser only: a server-rendered form drops what is typed
-  // before hydration.
   ssr: false,
   head: () => ({ meta: [{ title: pageTitle(m.auth_sign_up_title()) }] }),
 });

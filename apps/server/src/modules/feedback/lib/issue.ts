@@ -45,7 +45,6 @@ const titleOf = (text: string) => {
   return `${(space >= TITLE_MIN_CUT ? cut.slice(0, space) : cut).join("").trimEnd()}${ELLIPSIS}`;
 };
 
-// A zero-width space after `@`: GitHub notifies no one, and it reads the same.
 const withoutMentions = (text: string) => text.replaceAll(/@(?=[\w-])/gu, "@​");
 
 const contextOf = (context: typeof FeedbackContext.Type) =>
@@ -63,7 +62,7 @@ export const feedbackIssue = ({
   context,
   kind,
   text,
-}: typeof FeedbackInput.Type): FeedbackIssue => ({
+}: typeof FeedbackInput.Type) => ({
   body: withoutMentions(`${text}\n\n---\n\n${contextOf(context)}`),
   labels: LABELS[kind],
   title: titleOf(text),

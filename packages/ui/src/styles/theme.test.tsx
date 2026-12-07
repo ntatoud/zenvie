@@ -4,17 +4,16 @@ import { render } from "vitest-browser-react";
 
 type ColorScheme = "light" | "dark";
 
-async function emulateColorScheme(value: ColorScheme): Promise<void> {
+async function emulateColorScheme(value: ColorScheme) {
   await cdp().send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-color-scheme", value }],
   });
 }
 
-// `null` is a page whose root has no `data-color-scheme`, as before the Preferences are read.
 async function setup(
   choice: "system" | ColorScheme | null,
   system: ColorScheme
-): Promise<{ background: () => string; isDarkVariant: () => boolean }> {
+) {
   onTestFinished(async () => {
     delete document.documentElement.dataset["colorScheme"];
     await emulateColorScheme("light");
@@ -38,8 +37,7 @@ async function setup(
   };
 }
 
-/** The Feature flag marks the page until the test ends. */
-function markChristmas(): void {
+function markChristmas() {
   onTestFinished(() => {
     delete document.documentElement.dataset["christmasTheme"];
   });

@@ -30,7 +30,6 @@ const ada: typeof User.Type = {
   role: null,
 };
 
-/** An Admin: her Role grants `users:list`, the Permission of Admin. */
 const grace: typeof User.Type = {
   displayName: "Grace Hopper",
   email: "grace@example.com",
@@ -98,11 +97,6 @@ const renderAt = async (
   return router;
 };
 
-/**
- * Answers the unread count with `unread.count`, which the test changes before
- * the read it expects. Never one value per read: the shared MSW worker answers
- * here a read the test before left in flight. `unread.reads` counts the reads.
- */
 const serveUnreadCount = (count: number) => {
   const unread = { count, reads: 0 };
 

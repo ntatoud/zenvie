@@ -6,14 +6,14 @@ import {
   TabsTab as TabsTabPrimitive,
 } from "@ui-sdk/react/tabs";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 function Tabs<Value extends string = string>({
   className,
   ...props
 }: Omit<ComponentProps<typeof TabsPrimitive<Value>>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <TabsPrimitive<Value>
       className={cn("flex flex-col gap-4", className)}
@@ -22,7 +22,6 @@ function Tabs<Value extends string = string>({
   );
 }
 
-// The indicator is built in, as in the SegmentedControl: every tab list slides one to its selected tab.
 function TabsList({
   className,
   children,
@@ -30,7 +29,7 @@ function TabsList({
 }: Omit<ComponentProps<typeof TabsListPrimitive>, "className" | "children"> & {
   className?: string | undefined;
   children?: ReactNode;
-}): ReactElement {
+}) {
   return (
     <TabsListPrimitive
       className={cn(
@@ -50,7 +49,7 @@ function TabsTab({
   ...props
 }: Omit<ComponentProps<typeof TabsTabPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <TabsTabPrimitive
       className={cn(
@@ -67,7 +66,7 @@ function TabsPanel({
   ...props
 }: Omit<ComponentProps<typeof TabsPanelPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <TabsPanelPrimitive className={cn("outline-none", className)} {...props} />
   );

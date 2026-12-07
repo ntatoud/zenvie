@@ -29,23 +29,21 @@ const stateOf = ({
   archiveReason,
   wishDeleted,
   wishlistDeleted,
-}: ReservedRow): State => {
+}: ReservedRow) => {
   if (wishDeleted) {
-    return { _tag: "WishDeleted" };
+    return { _tag: "WishDeleted" } satisfies State;
   }
 
   if (wishlistDeleted) {
-    return { _tag: "WishlistDeleted" };
+    return { _tag: "WishlistDeleted" } satisfies State;
   }
 
   return archiveReason === null
-    ? { _tag: "Active" }
-    : { _tag: "Archived", reason: archiveReason };
+    ? ({ _tag: "Active" } satisfies State)
+    : ({ _tag: "Archived", reason: archiveReason } satisfies State);
 };
 
-const groupByOwner = (
-  rows: readonly ReservedRow[]
-): (typeof ReservedGroup.Type)[] => {
+const groupByOwner = (rows: readonly ReservedRow[]) => {
   const groups = new Map<string, typeof ReservedGroup.Type>();
 
   for (const row of rows) {
@@ -142,8 +140,7 @@ const reservedWish = (deps: Deps, lookup: Lookup) =>
     )
   );
 
-// The Friendship is held until the insert commits: a removal racing it
-// waits, then deletes the new Reservation along with the others.
+// WARNING: hold the Friendship until the insert commits, so a racing removal deletes the new Reservation too.
 const reserve = Effect.fn("Reservations.reserve")(function* reserve(
   deps: Deps,
   userId: string,
@@ -214,8 +211,6 @@ const cancel = Effect.fn("Reservations.cancel")(function* cancel(
     );
 });
 
-// Only the trace of a deleted Wish or Wishlist is dismissed: a live
-// Reservation is cancelled, and an archived one waits for a restore.
 const dismiss = Effect.fn("Reservations.dismiss")(function* dismiss(
   { queries }: Deps,
   userId: string,

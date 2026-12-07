@@ -73,7 +73,6 @@ export const ProfilePictureDialog = ({
   return (
     <ResponsiveDialog
       controller={controller}
-      // Each image starts with no crop and no failure of the one before.
       onOpenChange={(open) => {
         if (open) {
           setArea(null);

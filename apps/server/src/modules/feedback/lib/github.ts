@@ -17,8 +17,6 @@ const REPOSITORY = "ntatoud/zenvie";
 
 const HTTP_SERVER_ERROR = 500;
 
-// GitHub takes a JWT that expires within 10 minutes; `iat` a minute back
-// absorbs a clock that runs ahead of GitHub's.
 const JWT_BACKDATE_SECONDS = 60;
 
 const JWT_LIFETIME_SECONDS = 540;
@@ -69,14 +67,13 @@ const notFiled =
       Effect.tapError(({ message }) =>
         Effect.logError("Feedback issue not filed", message)
       ),
-      Effect.mapError((failure): IssueNotFiled => ({
+      Effect.mapError((failure) => ({
         mayBeFiled: mayBeFiled(failure),
       }))
     );
 
 const notSent = () => false;
 
-/** GitHub refused the issue: it answered 4xx. A 5xx may follow a filed one. */
 const isRefused = (failure: { readonly message: string }) =>
   failure instanceof HttpClientError.HttpClientError &&
   failure.reason._tag === "StatusCodeError" &&
@@ -142,7 +139,6 @@ export const makeGithubIssues = Effect.fn("makeGithubIssues")(
         notFiled((failure) => !isRefused(failure))
       );
 
-      // GitHub drops the labels it refuses without failing the call.
       const kept = new Set(filed.labels.map(({ name }) => name));
       const dropped = issue.labels.filter((label) => !kept.has(label));
 

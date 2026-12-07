@@ -23,7 +23,7 @@ import {
   statusOf,
   TEST_APP_URL,
   testApp,
-} from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
 
 const flagsWith = (christmas: boolean) => ({
   "christmas-theme": christmas,
@@ -93,7 +93,6 @@ describe("/api/feature-flags, set by an Admin or not", () => {
   });
 });
 
-/** A test-only endpoint of a feature behind the `christmas-theme` flag. */
 class FlaggedApi extends HttpApi.make("flagged").add(
   HttpApiGroup.make("flagged").add(
     HttpApiEndpoint.get("christmas", "/api/test/christmas", {

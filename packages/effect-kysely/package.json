@@ -8,7 +8,7 @@
     "#/*": "./src/*"
   },
   "exports": {
-    "./*": "./src/*.ts"
+    "./kysely": "./src/kysely.ts"
   },
   "scripts": {
     "test": "vp test run",

@@ -11,8 +11,8 @@ import {
   setProfilePicture,
   signUpUser,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser } from "#/test/harness.ts";
 
 const handler = testApp();
 
@@ -43,7 +43,6 @@ const ownerPictureHash = async (viewer: TestUser, friend: TestUser) => {
   return owner.pictureHash;
 };
 
-/** The inviter's picture hash, read without a Session. */
 const inviterPictureHash = async (inviter: TestUser) => {
   const { token } = await bodyOf(
     InviteLink,

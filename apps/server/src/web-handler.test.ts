@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { lazyWebHandler } from "#/web-handler.ts";
-import type { WebHandler } from "#/web-handler.ts";
 
 const request = () => new Request("http://localhost/api/health");
 
-/** Builds that fail while `failures` lasts, then serve 200. */
 const builds = (failures: number) => {
   const made: { disposed: boolean }[] = [];
 
-  const make = (): WebHandler => {
+  const make = () => {
     const build = { disposed: false };
     const fails = made.length < failures;
     made.push(build);

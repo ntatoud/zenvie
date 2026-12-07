@@ -23,7 +23,6 @@ const HASH_LENGTH = 32;
 const hashOf = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex").slice(0, HASH_LENGTH);
 
-/** Refuses what is not a 256×256 WebP of at most 200 KB (ADR 0012). */
 const check = (bytes: Uint8Array) => {
   if (bytes.length > PROFILE_PICTURE_MAX_BYTES) {
     return Effect.fail(PictureTooLarge.make({}));

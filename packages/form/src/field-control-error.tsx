@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import type { ComponentProps } from "react";
 
 import { fieldErrorClassName } from "@zenvie/ui/field";
 
@@ -16,7 +16,7 @@ type Control = Pick<
 /** One message as text, several as a list, in the current Language; the same message twice is said once. */
 export function ErrorMessages({
   errors,
-}: Readonly<{ errors: readonly (Message | undefined)[] }>): ReactNode {
+}: Readonly<{ errors: readonly (Message | undefined)[] }>) {
   const messages = textsOf(errors);
 
   if (messages.length === 1) {
@@ -40,7 +40,7 @@ export function ErrorText({
   className,
   children,
   id,
-}: Pick<ComponentProps<"div">, "className" | "children" | "id">): ReactElement {
+}: Pick<ComponentProps<"div">, "className" | "children" | "id">) {
   return (
     <div id={id} className={cn(fieldErrorClassName, className)}>
       {children}
@@ -48,9 +48,7 @@ export function ErrorText({
   );
 }
 
-export function FieldControlError({
-  control,
-}: Readonly<{ control: Control }>): ReactNode {
+export function FieldControlError({ control }: Readonly<{ control: Control }>) {
   const { errorId, invalid, size, errors } = control;
 
   if (!invalid) {

@@ -3,7 +3,6 @@ import { PgClient, PgMigrator } from "@effect/sql-pg";
 import { Effect, Layer, Redacted, Schema } from "effect";
 import type { Config } from "effect";
 import type { SqlClient } from "effect/sql";
-import type { MigrationError } from "effect/sql/Migrator";
 import type { SqlError } from "effect/sql/SqlError";
 
 import { DatabaseEnv } from "#/env.ts";
@@ -14,7 +13,7 @@ type DatabaseSettings = Config.Success<typeof DatabaseEnv>;
 
 const POSTGRES_PROTOCOLS = new Set(["postgres:", "postgresql:"]);
 
-const withoutPassword = (url: string): string => {
+const withoutPassword = (url: string) => {
   const parsed = URL.parse(url);
 
   if (parsed === null || !POSTGRES_PROTOCOLS.has(parsed.protocol)) {
@@ -36,35 +35,21 @@ export class DatabaseUnreachable extends Schema.TaggedError<
   DatabaseUnreachable,
   { readonly brand: unique symbol }
 >()("DatabaseUnreachable", { cause: Schema.Defect(), url: Schema.String }) {
-  override get message(): string {
+  override get message() {
     return `Cannot connect to Postgres at ${this.url}`;
   }
 }
 
-const refusesConnection = (error: SqlError): boolean =>
+const refusesConnection = (error: SqlError) =>
   error.reason._tag === "ConnectionError" ||
   error.reason._tag === "AuthenticationError";
 
-const postgresAt = ({
-  url,
-  maxConnections,
-}: DatabaseSettings): Layer.Layer<
-  PgClient.PgClient | SqlClient.SqlClient,
-  SqlError
-> => PgClient.layer({ ...nameTransforms, maxConnections, url });
+const postgresAt = ({ url, maxConnections }: DatabaseSettings) =>
+  PgClient.layer({ ...nameTransforms, maxConnections, url });
 
 const Migrations = PgMigrator.layer({ loader: migrations });
 
-/**
- * A Postgres client on `config`, built once the pending migrations ran; a
- * connection refused fails with `DatabaseUnreachable`.
- */
-const migratedDatabaseAt = (
-  config: DatabaseSettings
-): Layer.Layer<
-  PgClient.PgClient | SqlClient.SqlClient,
-  MigrationError | SqlError | DatabaseUnreachable
-> =>
+const migratedDatabaseAt = (config: DatabaseSettings) =>
   Migrations.pipe(
     Layer.provideMerge(postgresAt(config)),
     Layer.catchTag("SqlError", (cause) =>

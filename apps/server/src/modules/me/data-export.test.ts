@@ -14,14 +14,13 @@ import {
   statusOf,
   TEST_PASSWORD,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser } from "#/test/harness.ts";
 
 const decodeExport = Schema.decodeUnknownSync(Schema.toCodecJson(DataExport));
 
 const JsonObject = Schema.Record(Schema.String, Schema.Unknown);
 
-/** The export as sent, every key kept, to see that no other field slips in. */
 const decodeRawExport = Schema.decodeUnknownSync(
   Schema.Struct({
     sessions: Schema.Array(JsonObject),
@@ -53,7 +52,6 @@ const meStatus = async (cookie: string) =>
   await statusOf(callAs(handler, { cookie }, "GET", "/me"));
 
 describe("exporting one's data", () => {
-  // Ivy signed up, then signed in a second time elsewhere: two Sessions.
   let ivy: TestUser;
   let otherSession = "";
   let response: Response;

@@ -68,8 +68,6 @@ const makeUserReadQueries = Effect.gen(function* makeUserReadQueries() {
     execute: (id) => execute(enabledWithId(id).select(userColumns)),
   });
 
-  // Read on every request behind `Authenticated`, so a change of Role takes
-  // effect on the User's next request (ADR 0003).
   const signedInUser = SqlSchema.findOneOption({
     Request: Schema.String,
     Result: SignedInUserRow,
@@ -89,7 +87,6 @@ const makeUserReadQueries = Effect.gen(function* makeUserReadQueries() {
 const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
   const execute = yield* executor;
 
-  // Postgres makes User ids; Sign-up asks for one before it registers.
   const newUserId = SqlSchema.findOne({
     Request: Schema.Void,
     Result: Schema.Struct({ id: Schema.String }),

@@ -42,7 +42,7 @@ const settleDownload = async (
   downloading: Promise<void>,
   stillShown: () => boolean,
   refuse: Refuse
-): Promise<void> => {
+) => {
   try {
     await downloading;
   } catch (error) {
@@ -66,12 +66,10 @@ const useDownloadBeforeDeleting = () => {
   const opening = useRef(0);
 
   return {
-    /** Drops what the download under way would show: its dialog is gone. */
     forget: () => {
       opening.current += 1;
     },
     isPending,
-    /** Settles once the download under way, if any, has, whatever its end. */
     settled: async () => {
       await Promise.allSettled([underWay.current]);
     },
@@ -90,7 +88,6 @@ const useDownloadBeforeDeleting = () => {
 
 type DownloadBeforeDeleting = ReturnType<typeof useDownloadBeforeDeleting>;
 
-// Once deleted, every Session is gone: the User leaves as after a Sign-out.
 const useDeleteMeForm = (downloads: DownloadBeforeDeleting) => {
   const switchUser = useSwitchUser();
   const deleteMe = useMutation(api.me.delete.mutationOptions());
@@ -149,8 +146,6 @@ const LostList = ({ handle }: { readonly handle: string }) => (
   </ul>
 );
 
-// Neon keeps the production database's history this long (its history
-// window): a deleted User's rows leave backups once it has passed.
 const BACKUPS_URL =
   "https://neon.com/docs/postgres/backup-restore/history-window";
 
@@ -213,9 +208,7 @@ export const DeleteMeSetting = ({ handle }: { readonly handle: string }) => {
                 fields={{ password: "password" }}
                 form={form}
               />
-              {/* After the password: its link would take the dialog's first focus. */}
               <BackupsNotice />
-              {/* Stacked at every width: side by side, the French labels overflow the dialog. */}
               <form.DialogFooter className="sm:flex-col-reverse">
                 <DownloadMyDataButton downloads={downloads} form={form} />
                 <form.SubmitButton variant="destructive">

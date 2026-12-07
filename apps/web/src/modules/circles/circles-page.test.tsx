@@ -13,16 +13,13 @@ interface WireCircle {
   readonly name: string;
 }
 
-const circleOf = (
-  name: string,
-  friendCount: number,
-  id: string
-): WireCircle => ({
-  createdAt: "2026-12-01T10:00:00.000Z",
-  friendCount,
-  id,
-  name,
-});
+const circleOf = (name: string, friendCount: number, id: string) =>
+  ({
+    createdAt: "2026-12-01T10:00:00.000Z",
+    friendCount,
+    id,
+    name,
+  }) satisfies WireCircle;
 
 const FAMILY_ID = "0196f0c4-0000-7000-8000-00000000fa01";
 
@@ -34,11 +31,6 @@ const decodeInput = Schema.decodeUnknownSync(
   Schema.UndefinedOr(Schema.Struct({ name: Schema.String }))
 );
 
-/**
- * Serves `/api/circles` from `circles`, which a create, a rename and a delete
- * change as the server would, unless `refusal` answers them instead; reads
- * fail when `loadFails`. Returns the requests other than reads.
- */
 const serve = ({
   circles: initial,
   loadFails = false,
@@ -148,7 +140,6 @@ describe("the Circles page, its list", () => {
       .element(page.getByText(/so you can share a Wishlist with them alone/u))
       .toBeVisible();
 
-    // The empty state's own button, below the header's.
     await page.getByRole("button", { name: "New Circle" }).last().click();
     await nameField().fill("Family");
     await dialog().getByRole("button", { name: "Create" }).click();

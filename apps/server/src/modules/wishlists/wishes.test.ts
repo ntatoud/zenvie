@@ -19,8 +19,8 @@ import {
   statusOf,
   tagOf,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
 const handler = testApp();
 
@@ -61,7 +61,6 @@ const book = {
   url: null,
 } satisfies ApiBody;
 
-// A new User and their Wishlist.
 const owner = async () => {
   const user = await signUpNext(handler, "owner");
   const wishlist = await createWishlist(handler, user);
@@ -155,8 +154,6 @@ describe("/api/wishlists/:id/wishes, reading Wishes", () => {
 });
 
 describe("/api/wishlists/:id/wishes, editing a Wish", () => {
-  // Postgres stamps rows with the clock; only the Date is faked, so the test
-  // moves it instead of waiting for a later millisecond.
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
   });
@@ -215,7 +212,6 @@ describe("/api/wishes/:id, edits that change nothing", () => {
     const { user, wishlistId } = await owner();
     const added = await addOne(user, wishlistId, bike);
 
-    // Trimmed, the title and link are what they were.
     const edited = await editOne(user, added.id, {
       ...bike,
       title: ` ${bike.title} `,

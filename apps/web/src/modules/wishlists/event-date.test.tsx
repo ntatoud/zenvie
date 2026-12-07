@@ -9,16 +9,10 @@ import { WishlistById } from "#/modules/wishlists/wishlist-by-id.tsx";
 
 const decodeSetEventDate = Schema.decodeUnknownSync(SetEventDate);
 
-// The server's today; the tests use dates far from it on both sides.
 const TODAY = "2026-12-02";
 
 const ID = "0196f0c4-0000-7000-8000-00000000000a";
 
-/**
- * Answers the API as a server holding one Wishlist, of `eventDate`, would: a
- * PUT of its event date changes it, and the list reads it back. Returns the
- * requests other than reads.
- */
 const serve = (eventDate: string | null) => {
   let current = eventDate;
 

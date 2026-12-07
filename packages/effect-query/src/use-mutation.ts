@@ -29,7 +29,7 @@ export const useMutation = <
   TOnMutateResult = unknown,
 >(
   options: UseMutationOptions<TData, TError, TVariables, TOnMutateResult>
-): EffectMutationResult<TData, TError, TVariables, TOnMutateResult> => {
+) => {
   const {
     mutate: _mutate,
     mutateAsync,

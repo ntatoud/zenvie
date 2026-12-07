@@ -39,10 +39,6 @@ const book: SecretWishJson = {
   title: "A book",
 };
 
-/**
- * Serves a Wishlist of Alice with no Wish of hers and `secretWishes`, and
- * answers every other request with `answer`. Returns those requests.
- */
 const serveSecretWishes = (
   secretWishes: readonly SecretWishJson[],
   answer: Answer
@@ -242,7 +238,6 @@ describe("changing a Secret Wish I added", () => {
 const menuOf = (title: string) =>
   card(title).getByRole("button", { name: "Your Secret Wish" });
 
-// A press during a popup's exit animation lands on what fades out.
 const allClosed = async () => {
   await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
   await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();

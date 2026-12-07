@@ -36,7 +36,6 @@ describe("the snow of the Christmas theme", () => {
   it("loads, then draws its canvases and its bank, while the flag is on", async () => {
     const snowy = await renderWinter(true);
 
-    // The steady snow behind the page, the falls in front of it, and the bank.
     await expect
       .poll(() => snowy.element().querySelectorAll("canvas").length)
       .toBe(2);

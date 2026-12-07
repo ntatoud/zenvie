@@ -11,10 +11,6 @@ import { withStep } from "#/modules/auth/sign-up-search.ts";
 import { SwitchPageLink } from "#/modules/auth/switch-page-link.tsx";
 import { useSignUp } from "#/modules/auth/use-sign-up.ts";
 
-// Both steps, each with its own title, share one grid cell, the one not shown
-// invisible: the column keeps the height of the taller, so the centred title
-// stays put between steps. And it stays mounted: a field that unmounts drops its errors, so the
-// email refused on step 2 would not show once back on step 1.
 const stepClass = (shown: boolean) =>
   `col-start-1 row-start-1 flex flex-col gap-6 ${shown ? "" : "invisible"}`;
 
@@ -68,7 +64,6 @@ export const SignUpPage = ({
           <PublicPageHeader
             description={m.auth_sign_up_profile_description()}
             start={
-              // Step 2 follows step 1 in this tab: it goes back.
               <BackButton
                 from="/sign-up"
                 label={m.common_back()}

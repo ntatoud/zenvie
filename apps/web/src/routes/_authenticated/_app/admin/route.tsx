@@ -6,7 +6,6 @@ import { answerForbidden } from "#/modules/auth/answer-forbidden.ts";
 import { ForbiddenPage } from "#/modules/auth/forbidden-page.tsx";
 
 interface AdminAreaContext {
-  /** The User lacks the Permission of the page: it renders as Forbidden. */
   readonly forbidden: boolean;
 }
 
@@ -31,15 +30,17 @@ const Layout = () => {
  * on the server render (ADR 0003).
  */
 export const Route = createFileRoute("/_authenticated/_app/admin")({
-  // Typed: `matches` holds this route, whose context it returns.
-  beforeLoad: ({ context, matches }): AdminAreaContext => {
-    const forbidden = !mayOpenAdminPage(context.currentUser, matches);
+  beforeLoad: ({ context, matches }) => {
+    // WARNING: keep `area` typed: `matches` holds this route, so an inferred return type is circular.
+    const area: AdminAreaContext = {
+      forbidden: !mayOpenAdminPage(context.currentUser, matches),
+    };
 
-    if (forbidden) {
+    if (area.forbidden) {
       answerForbidden();
     }
 
-    return { forbidden };
+    return area;
   },
   component: Layout,
 });

@@ -19,14 +19,11 @@ import { ProfilePictureDialog } from "#/modules/account/profile-picture-dialog.t
 import { RemovePictureDialog } from "#/modules/account/remove-picture-dialog.tsx";
 import { UserMark } from "#/modules/app/user-mark.tsx";
 
-// iOS hands over a HEIC photo as a JPEG, so these three cover every device.
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-// What a phone's photo weighs at most before its crop; the upload is ~15 KB.
 const MAX_PICKED_BYTES = 5_242_880;
 
-/** Why the picked file is refused, or `null` to crop it. */
-const refusalOf = (file: File): string | null => {
+const refusalOf = (file: File) => {
   if (!ACCEPTED_TYPES.includes(file.type)) {
     return m.account_picture_unsupported();
   }
@@ -119,11 +116,9 @@ export const ProfilePictureSetting = ({
         <input
           accept={ACCEPTED_TYPES.join(",")}
           aria-label={m.account_picture_file_label()}
-          // Change opens it: it is no control of its own.
           hidden
           onChange={(event) => {
             const [file] = event.currentTarget.files ?? [];
-            // The same file, picked again, is a change too.
             event.currentTarget.value = "";
 
             if (file !== undefined) {

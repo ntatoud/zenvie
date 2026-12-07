@@ -10,11 +10,6 @@ import { renderAccountPage } from "#/modules/account/testing/render-account-page
 
 const decodeFeedback = Schema.decodeUnknownSync(FeedbackInput);
 
-/**
- * Answers the Feedback endpoint as the server would, with `answer` for an
- * issue filed or a refusal. Without `answer`, it answers as a local run does:
- * no issue filed. Returns the requests the page sent to it.
- */
 const serveFeedback = (answer?: Answer) =>
   stubApi(() => answer ?? { body: { issueUrl: null }, status: 200 });
 
@@ -76,7 +71,6 @@ describe("sending feedback from the Account page", () => {
     expect(feedback.map(({ kind, text }) => ({ kind, text }))).toStrictEqual([
       { kind: "idea", text: "A dark mode for the share page." },
     ]);
-    // The test browser is a desktop Chromium, in a tab.
     const contexts = feedback.map(({ context }) => context);
     expect(contexts[0]?.browser).toMatch(/^Chrome \d+$/u);
     expect(contexts[0]?.os).toMatch(/^(?:macOS|Linux|Windows)$/u);
@@ -192,7 +186,6 @@ describe("sending feedback from the Account page", () => {
 
     await sendFeedback("Other", "Just saying hello to the team.");
 
-    // The visible error, ahead of the form's screen-reader <output>, which says it a frame later.
     await expect
       .element(
         dialog().getByText("Could not send your feedback. Try again.").first()

@@ -26,11 +26,7 @@ import type { NamedFriend } from "#/modules/friends/named-friend.ts";
 
 const isFriendNotFound = Schema.is(FriendNotFound);
 
-/**
- * The caller's own Reservations that removing the Friend cancels: none, one
- * or a count. Theirs on the caller's Wishes are never counted.
- */
-const mineOf = (reservations: number, name: string): readonly string[] => {
+const mineOf = (reservations: number, name: string) => {
   if (reservations === 0) {
     return [];
   }
@@ -51,12 +47,10 @@ const useRemoveFriend = (
     controller.close();
     toast.success(m.friends_removed({ name }));
     await onRemoved?.();
-    // Their Wishlists are out of reach: the list, and every one opened.
     client.removeQueries({ queryKey: friendWishlistsQuery(handle).queryKey });
     client.removeQueries({
       queryKey: api.wishlists.openFriendWishlist.key(),
     });
-    // The Friends, and the Circles: the server took them out of every one.
     await invalidate({ client }, api.friends.list.key(), api.circles.key());
   };
 
@@ -98,7 +92,6 @@ const CancelledReservations = ({
   </ul>
 );
 
-// Mounted only while the dialog is open: the count is read on each opening.
 const RemoveFriendBody = ({
   controller,
   friend,
@@ -112,7 +105,6 @@ const RemoveFriendBody = ({
 
   const removal = useQuery(
     api.friends.removal.queryOptions({
-      // Dropped once the dialog closes: a reopening never shows an old count.
       gcTime: 0,
       input: { params: { handle } },
     })
@@ -120,8 +112,6 @@ const RemoveFriendBody = ({
 
   const remove = useRemoveFriend(controller, friend, onRemoved);
 
-  // One line per kind of Reservation cancelled. A count that failed to load
-  // still leaves a true, vaguer line.
   const cancelled = matchQuery(removal, {
     Error: () => [m.friends_remove_warning()],
     Pending: () => [m.friends_remove_loading()],
@@ -133,8 +123,6 @@ const RemoveFriendBody = ({
 
   return (
     <>
-      {/* Left-aligned at every width, like the list below it, and wrapped
-          plainly: a balanced line breaks early and leaves the dialog half empty. */}
       <AlertDialogHeader className="place-items-start text-left">
         <AlertDialogTitle>{m.friends_remove_title({ name })}</AlertDialogTitle>
         <AlertDialogDescription className="text-wrap md:text-wrap">

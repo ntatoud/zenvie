@@ -26,7 +26,6 @@ import { DeleteDialog } from "#/modules/wishlists/delete-dialog.tsx";
 import { EventDateDialog } from "#/modules/wishlists/event-date-dialog.tsx";
 import { RenameDialog } from "#/modules/wishlists/rename-dialog.tsx";
 
-// From the edge of the 36px icon button to its 16px dots: the menu ends level with the dots, not the padding.
 const DOTS_INSET = 10;
 
 export const WishlistMenu = ({ wishlist }: { readonly wishlist: Wishlist }) => {
@@ -43,8 +42,6 @@ export const WishlistMenu = ({ wishlist }: { readonly wishlist: Wishlist }) => {
           render={
             <button
               aria-label={m.wishlists_menu()}
-              // On a phone the menu ends the header row: its dots, not the button's padding, line up with the
-              // page's edge, and so does the menu. From `md`, Add a Wish comes after it.
               className={buttonVariants({
                 className: "-mr-2.5 md:mr-0",
                 size: "icon",

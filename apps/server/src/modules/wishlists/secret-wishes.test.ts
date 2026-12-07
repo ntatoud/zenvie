@@ -18,8 +18,8 @@ import {
   signUpNext,
   TEST_PASSWORD,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
 const handler = testApp();
 
@@ -30,7 +30,6 @@ const call = async (
   body?: ApiBody
 ) => await callAs(handler, user, method, path, body);
 
-/** The body of a call that must answer `status`: JSON, or `null` for a 204. */
 const expectStatus = async (response: Response, status: number) => {
   expect(response.status).toBe(status);
 
@@ -75,7 +74,6 @@ const addSecret = async (
     body
   );
 
-/** A Secret Wish `friend` adds to `owner`'s Wishlist, reserved unless `reserve` is false. */
 const secretOf = async (
   friend: TestUser,
   owner: TestUser,
@@ -106,7 +104,6 @@ const secretsSeenBy = async (viewer: TestUser, owner: TestUser, id: string) => {
   return secretWishes;
 };
 
-/** `user` reserves `wishId` with no comment. */
 const reserveAs = async (user: TestUser, wishId: string) => {
   await expectStatus(
     await call(user, "POST", `/wishes/${wishId}/reservation`, {
@@ -143,10 +140,6 @@ const reservedStateOf = async (user: TestUser, wishId: string) => {
   return reservation?.state._tag;
 };
 
-/**
- * Three new Users: an Owner, `host`, and two of their Friends, `creator` and
- * `other`, who are not Friends.
- */
 const hostAndTwoFriends = async () => {
   const [host, creator, other] = [await join(), await join(), await join()];
 
@@ -158,11 +151,6 @@ const hostAndTwoFriends = async () => {
 
 type Trio = Awaited<ReturnType<typeof hostAndTwoFriends>>;
 
-/**
- * A new trio, and on `host`'s new Wishlist `id` two Secret Wishes of
- * `creator`: `creatorReserved`, reserved by `creator`, and `otherReserved`,
- * reserved by `other`.
- */
 const trioWithReservedSecrets = async () => {
   const trio = await hostAndTwoFriends();
   const { creator, host, other } = trio;

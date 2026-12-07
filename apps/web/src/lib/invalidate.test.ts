@@ -8,7 +8,6 @@ const CIRCLES = ["circles"];
 const FRIENDS = ["friends"];
 const WISHES = ["wishes"];
 
-/** A client holding Circles, Friends and Wishes, none of them stale yet. */
 const clientWithData = () => {
   const client = new QueryClient({
     defaultOptions: { mutations: { retry: false } },

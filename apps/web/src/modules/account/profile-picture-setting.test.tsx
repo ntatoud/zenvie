@@ -12,7 +12,6 @@ const NEW_HASH = "5f2b9c0e1d3a4b6c7d8e9f0a1b2c3d4e";
 
 const pictured = { ...ada, pictureHash: "0a1b2c3d4e5f60718293a4b5c6d7e8f9" };
 
-// The WebP encoder fetches its WebAssembly where the canvas encodes none.
 const servePicture = (status = 200) =>
   stubApi(
     ({ method }) => {
@@ -141,7 +140,6 @@ describe("the Account page, its Profile picture", () => {
     context.fillStyle = "#7c3aed";
     context.fillRect(0, 0, 256, 256);
 
-    // Safari's canvas answers a PNG when asked for a WebP.
     const png = await canvas.convertToBlob({ type: "image/png" });
     const bytes = await webpBytesOf(png, context);
 
@@ -199,7 +197,6 @@ describe("the Account page, its Profile picture", () => {
     await pickAndCrop(await photo(300, 300));
     await save().click();
 
-    // The visible error, ahead of the form's screen-reader <output>.
     await expect
       .element(
         dialog()

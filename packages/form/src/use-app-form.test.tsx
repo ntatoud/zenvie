@@ -10,14 +10,14 @@ import { validationMessage } from "@zenvie/contracts/validation-message";
 import { FieldRefusedError } from "#/field-refused.ts";
 import { schemaFormOptions } from "#/schema-form-options.ts";
 import { SubmitFailedError } from "#/submit-failed.ts";
-import { AccountForm } from "#/testing/account-form.tsx";
-import { DateForm } from "#/testing/date-form.tsx";
-import { NameForm } from "#/testing/name-form.tsx";
-import { PasswordsForm } from "#/testing/passwords-form.tsx";
+import { AccountForm } from "#/test/account-form.tsx";
+import { DateForm } from "#/test/date-form.tsx";
+import { NameForm } from "#/test/name-form.tsx";
+import { PasswordsForm } from "#/test/passwords-form.tsx";
 import { useAppForm } from "#/use-app-form.ts";
 import type { FieldComponents } from "#/use-app-form.ts";
 
-function height(element: Element): number {
+function height(element: Element) {
   return element.getBoundingClientRect().height;
 }
 
@@ -26,12 +26,11 @@ type ValueSchema = Schema.Codec<
   { readonly value: string }
 >;
 
-const Required = (message: string): ValueSchema =>
+const Required = (message: string) =>
   Schema.Struct({
     value: Schema.String.check(Schema.isNonEmpty({ message })),
   });
 
-// A callback that keeps the arguments of its calls and settles `called` on the first.
 function recorder<Args extends unknown[] = []>() {
   const first = Promise.withResolvers<Args>();
   const calls: Args[] = [];
@@ -46,8 +45,8 @@ function recorder<Args extends unknown[] = []>() {
   };
 }
 
-function rejecting(failure: Error): () => Promise<void> {
-  async function submit(): Promise<void> {
+function rejecting(failure: Error) {
+  async function submit() {
     await Promise.resolve();
     throw failure;
   }
@@ -55,9 +54,7 @@ function rejecting(failure: Error): () => Promise<void> {
   return submit;
 }
 
-function ignore(): void {
-  // Submits nowhere: the tests that leave out `onSubmit` check the form, not what it sends.
-}
+function ignore() {}
 
 function ValueForm({
   schema,
@@ -69,7 +66,7 @@ function ValueForm({
   onSubmit?: () => void | Promise<void>;
   inDialogFooter?: boolean;
   children: (field: FieldComponents) => ReactElement;
-}>): ReactElement {
+}>) {
   const form = useAppForm({
     ...schemaFormOptions(schema, { value: "" }),
     onSubmit,
@@ -91,7 +88,7 @@ function ValueForm({
   );
 }
 
-function renderDescribedName(field: FieldComponents): ReactElement {
+function renderDescribedName(field: FieldComponents) {
   return (
     <field.Root>
       <field.Label>Name</field.Label>
@@ -101,7 +98,7 @@ function renderDescribedName(field: FieldComponents): ReactElement {
   );
 }
 
-function DescribedForm(): ReactElement {
+function DescribedForm() {
   return (
     <ValueForm schema={Required("Name is required")}>
       {renderDescribedName}
@@ -111,7 +108,7 @@ function DescribedForm(): ReactElement {
 
 const Search = Schema.Struct({ query: Schema.String });
 
-function SearchForm(): ReactElement {
+function SearchForm() {
   const form = useAppForm(schemaFormOptions(Search, { query: "" }));
 
   return (
@@ -121,7 +118,7 @@ function SearchForm(): ReactElement {
   );
 }
 
-function HandleForm(): ReactElement {
+function HandleForm() {
   const form = useAppForm(schemaFormOptions(Search, { query: "" }));
 
   return (
@@ -136,7 +133,7 @@ function HandleForm(): ReactElement {
   );
 }
 
-function renderNewPassword(field: FieldComponents): ReactElement {
+function renderNewPassword(field: FieldComponents) {
   return (
     <field.Root>
       <field.Label>Password</field.Label>
@@ -145,7 +142,7 @@ function renderNewPassword(field: FieldComponents): ReactElement {
   );
 }
 
-function PasswordForm(): ReactElement {
+function PasswordForm() {
   return (
     <ValueForm schema={Required("Password is required")}>
       {renderNewPassword}
@@ -153,11 +150,11 @@ function PasswordForm(): ReactElement {
   );
 }
 
-function passwordInput(): Locator {
+function passwordInput() {
   return page.getByLabelText("Password", { exact: true });
 }
 
-function announcements(): string[] {
+function announcements() {
   const region = page.getByRole("status").element();
   const texts: string[] = [];
   new MutationObserver(() => {
@@ -171,7 +168,7 @@ function announcements(): string[] {
   return texts;
 }
 
-function shown(text: string): Element[] {
+function shown(text: string) {
   return page
     .getByText(text)
     .elements()
@@ -265,7 +262,6 @@ describe("field.Text", () => {
     await expect
       .element(nameInput)
       .toHaveAccessibleDescription("Name is required");
-    // The focused input says its error; an alert would say it twice.
     expect(page.getByRole("alert").elements()).toStrictEqual([]);
 
     await userEvent.keyboard("Ada");
@@ -322,7 +318,7 @@ const Note: ValueSchema = Schema.Struct({
   ),
 });
 
-function renderNote(field: FieldComponents): ReactElement {
+function renderNote(field: FieldComponents) {
   return (
     <field.Root>
       <field.Label>Note</field.Label>
@@ -331,7 +327,7 @@ function renderNote(field: FieldComponents): ReactElement {
   );
 }
 
-function NoteForm(): ReactElement {
+function NoteForm() {
   return <ValueForm schema={Note}>{renderNote}</ValueForm>;
 }
 
@@ -358,7 +354,6 @@ describe("field.Textarea", () => {
   });
 });
 
-// A check of a contract names its message by a key, with the values it shows; the form words it.
 const ShortName: ValueSchema = Schema.Struct({
   value: Schema.String.check(
     Schema.isMaxLength(
@@ -368,7 +363,7 @@ const ShortName: ValueSchema = Schema.Struct({
   ),
 });
 
-function renderName(field: FieldComponents): ReactElement {
+function renderName(field: FieldComponents) {
   return (
     <field.Root>
       <field.Label>Name</field.Label>
@@ -377,7 +372,7 @@ function renderName(field: FieldComponents): ReactElement {
   );
 }
 
-function ShortNameForm(): ReactElement {
+function ShortNameForm() {
   return <ValueForm schema={ShortName}>{renderName}</ValueForm>;
 }
 
@@ -492,7 +487,7 @@ describe("form.SubmitButton", () => {
 
     let submissions = 0;
 
-    const onSubmit = async (): Promise<void> => {
+    const onSubmit = async () => {
       submissions += 1;
       await response.promise;
     };
@@ -505,7 +500,6 @@ describe("form.SubmitButton", () => {
     await userEvent.tab();
     await userEvent.keyboard("{Enter}");
 
-    // A disabled button would lose the focus to the page; this one says it is unavailable and keeps it.
     await expect.element(save).toHaveAttribute("aria-disabled", "true");
     await expect.element(save).toHaveFocus();
     await expect.element(save).toHaveStyle({ opacity: "0.5" });
@@ -563,7 +557,6 @@ describe("form.Root, its submit and focus", () => {
     await input.click();
     await userEvent.keyboard("{Enter}");
 
-    // The focus has nowhere to move, so the live region says what the field's description would.
     await expect
       .element(page.getByRole("status"))
       .toHaveTextContent("Name is required");
@@ -583,7 +576,6 @@ describe("form.Root, its submit and focus", () => {
     await expect
       .element(page.getByRole("textbox", { name: "Name" }))
       .toHaveFocus();
-    // The field describes itself on focus: saying it again would repeat it.
     await expect.element(page.getByRole("status")).toHaveTextContent("");
   });
 });
@@ -614,7 +606,7 @@ describe("form.Root, a submit that failed", () => {
 
 function PlacedErrorsForm({
   onSubmit,
-}: Readonly<{ onSubmit: () => Promise<void> }>): ReactElement {
+}: Readonly<{ onSubmit: () => Promise<void> }>) {
   return (
     <ValueForm
       schema={Required("Name is required")}
@@ -657,12 +649,12 @@ describe("form.DialogFooter, a dialog's footer", () => {
   });
 });
 
-const emailTaken = (): (() => Promise<void>) =>
+const emailTaken = () =>
   rejecting(new FieldRefusedError("email", "This email is already used."));
 
 async function fillRefusedAccount(
   props: Readonly<{ onChange?: () => void }> = {}
-): Promise<Locator> {
+) {
   await render(<AccountForm {...props} onSubmit={emailTaken()} />);
   const email = page.getByRole("textbox", { name: "Email" });
 
@@ -672,7 +664,7 @@ async function fillRefusedAccount(
   return email;
 }
 
-async function expectRefusalClearedByEdit(email: Locator): Promise<void> {
+async function expectRefusalClearedByEdit(email: Locator) {
   await expect.element(email).toHaveAttribute("aria-invalid", "true");
   await expect
     .element(email)
@@ -771,7 +763,6 @@ describe("form.Root, an issue of the form itself", () => {
       .toEqual(["Passwords must match", "", "Passwords must match"]);
 
     expect(shown("Passwords must match")).toHaveLength(1);
-    // Not an alert: it comes and goes while the user types the confirmation.
     expect(page.getByRole("alert").elements()).toStrictEqual([]);
     expect(submitted.calls).toStrictEqual([]);
   });
@@ -779,7 +770,6 @@ describe("form.Root, an issue of the form itself", () => {
   it("does not say an error again when the form is reset to the values it was about", async () => {
     expect.hasAssertions();
 
-    // The default values are invalid, and a reset brings back those very values.
     await render(<PasswordsForm password="secret" />);
     const password = page.getByRole("textbox", { name: "Password" });
     const said = announcements();
@@ -844,10 +834,9 @@ describe("form.Root, a bug in onSubmit", () => {
   it("reports any other error thrown by onSubmit", async () => {
     expect.hasAssertions();
 
-    // `reportError` dispatches an `error` event on the window; the capture listener takes it before the runner's.
     const reported = Promise.withResolvers<unknown>();
 
-    const listener = (event: ErrorEvent): void => {
+    const listener = (event: ErrorEvent) => {
       event.stopImmediatePropagation();
       event.preventDefault();
       reported.resolve(event.error);
@@ -868,8 +857,7 @@ describe("form.Root, a bug in onSubmit", () => {
 });
 
 describe("field.Date", () => {
-  const dueDate = (): Locator =>
-    page.getByRole("textbox", { name: "Due date" });
+  const dueDate = () => page.getByRole("textbox", { name: "Due date" });
 
   it("submits the day picked in its calendar as YYYY-MM-DD", async () => {
     expect.hasAssertions();
@@ -908,7 +896,6 @@ describe("field.Date", () => {
     await render(<DateForm initial="2026-10-16" onSubmit={due.record} />);
 
     await dueDate().fill("32/13/2026");
-    // Leaving the field shows why, before the submit.
     await userEvent.tab();
     await expect
       .element(dueDate())
@@ -919,7 +906,6 @@ describe("field.Date", () => {
     expect(due.calls).toStrictEqual([]);
 
     await dueDate().fill("10/20/2026");
-    // An edit drops the error, so the Save button stays where the pointer finds it.
     await expect.element(dueDate()).not.toHaveAccessibleDescription();
     await page.getByRole("button", { name: "Save" }).click();
 

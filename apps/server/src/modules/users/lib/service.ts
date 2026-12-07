@@ -27,8 +27,6 @@ const makeUsers = Effect.gen(function* makeUsers() {
   };
 });
 
-// A SqlError, or a row that does not decode, is a defect: the endpoint
-// declares no error for it, so it answers 500.
 export class Users extends Context.Service<Users>()(
   "@zenvie/server/users/Users",
   {

@@ -25,11 +25,6 @@ const newToken = Effect.sync(() =>
   )
 );
 
-/**
- * The pair of Users in the order `friendships` requires: the smaller id
- * first. Canonical uuids are lowercase hex at fixed positions: they sort as
- * strings the way Postgres sorts them.
- */
 const pairOf = (userId: string, otherId: string) =>
   userId < otherId
     ? { firstUserId: userId, secondUserId: otherId }
@@ -37,8 +32,6 @@ const pairOf = (userId: string, otherId: string) =>
 
 type Queries = Effect.Success<typeof makeFriendsQueries>;
 
-// A token of another shape is answered before the query: Postgres
-// refuses some bytes (NUL) outright, which would be a 500.
 const inviterWithToken = (queries: Queries, token: string) =>
   (INVITE_TOKEN_PATTERN.test(token)
     ? queries.inviterWithToken(token)
@@ -96,8 +89,6 @@ const accept = Effect.fn("Friends.accept")(function* accept(
   return AcceptedInvite.make({ inviterHandle: inviter.handle });
 });
 
-// Handles are stored lowercase. Any other shape is no User, answered
-// before the query: Postgres refuses some bytes (NUL) outright.
 const friend = Effect.fn("Friends.friend")(function* friend(
   queries: Queries,
   userId: string,

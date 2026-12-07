@@ -15,8 +15,8 @@ import {
   statusOf,
   tagOf,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser } from "#/test/harness.ts";
 
 const handler = testApp();
 
@@ -26,7 +26,7 @@ const get = async (path: string, user?: TestUser) =>
 const post = async (path: string, user?: TestUser) =>
   await callAs(handler, user, "POST", path);
 
-const signUp = async (displayName: string): Promise<TestUser> =>
+const signUp = async (displayName: string) =>
   await signUpUser(handler, displayName.toLowerCase(), displayName);
 
 const inviteTokenOf = async (user: TestUser) => {

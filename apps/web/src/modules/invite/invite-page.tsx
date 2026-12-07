@@ -16,10 +16,6 @@ import { PublicLayout } from "#/modules/auth/public-layout.tsx";
 
 const isInviteNotFound = Schema.is(InviteNotFound);
 
-/**
- * Accepts the invite, then opens the inviter's Wishlist in its place: back on
- * the invite, now accepted, would only redirect there again.
- */
 const AcceptButton = ({ token }: { readonly token: string }) => {
   const navigate = useNavigate();
   const router = useRouter();
@@ -28,7 +24,6 @@ const AcceptButton = ({ token }: { readonly token: string }) => {
     api.friends.accept.mutationOptions({
       onError: async (error) => {
         if (isInviteNotFound(error)) {
-          // Regenerated away meanwhile: the loader answers the dead-link page.
           await router.invalidate();
 
           return;
@@ -67,10 +62,6 @@ const AcceptButton = ({ token }: { readonly token: string }) => {
   );
 };
 
-/**
- * Sign in or Sign up, then back here: nothing is accepted on the way. They
- * replace the invite, which Sign-in brings back, so it stays in history once.
- */
 const SignInOrUp = ({ token }: { readonly token: string }) => {
   const search = { redirect: `/invite/${token}` };
 

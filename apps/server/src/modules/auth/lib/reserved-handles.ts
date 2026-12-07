@@ -12,5 +12,5 @@ const RESERVED_HANDLES: ReadonlySet<string> = new Set([
   "circles",
 ]);
 
-export const isReservedHandle = (handle: string): boolean =>
+export const isReservedHandle = (handle: string) =>
   RESERVED_HANDLES.has(handle);

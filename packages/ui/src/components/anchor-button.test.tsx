@@ -11,7 +11,7 @@ describe("the AnchorButton", () => {
 
     let clicks = 0;
 
-    const onClick = (event: React.MouseEvent): void => {
+    const onClick = (event: React.MouseEvent) => {
       clicks += 1;
       event.preventDefault();
     };
@@ -33,7 +33,7 @@ describe("the AnchorButton", () => {
 
     let clicks = 0;
 
-    const onClick = (): void => {
+    const onClick = () => {
       clicks += 1;
     };
 
@@ -50,7 +50,6 @@ describe("the AnchorButton", () => {
     expect(getComputedStyle(element).opacity).toBe("0.5");
     expect(getComputedStyle(element).pointerEvents).toBe("none");
 
-    // Pointer events are off: a click from script still reaches it.
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     element.dispatchEvent(click);
     expect(click.defaultPrevented).toBeTruthy();

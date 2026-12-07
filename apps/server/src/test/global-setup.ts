@@ -8,14 +8,8 @@ import type { TestProject } from "vite-plus/test/node";
 
 import { seedDevUsers } from "#/modules/auth/index.ts";
 import { migrate, nameTransforms } from "#/modules/database/index.ts";
-import type { Templates } from "#/modules/testing/templates.ts";
+import type { Templates } from "#/test/templates.ts";
 
-/**
- * Builds, once per run, the databases every suite starts from: one empty, one
- * with every migration applied, one seeded on top. Each is a PGlite data directory saved
- * to a file; a suite loads a copy of it (`TestDatabase`), which skips
- * `initdb`, the migrations and, seeded, the dev Users' Argon2id hashes.
- */
 const dumpTemplates = Effect.fnUntraced(
   function* templates(directory: string) {
     const client = yield* PgliteClient.PgliteClient;

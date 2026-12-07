@@ -23,10 +23,9 @@ import {
   signUpNext,
   TEST_APP_URL,
   TestDatabase,
-} from "#/modules/testing/index.ts";
-import type { TestUser as User } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser as User } from "#/test/harness.ts";
 
-// A bundle built for production, as Netlify bakes it, before `env.ts` loads.
 vi.hoisted(() => {
   globalThis.__NETLIFY_CONTEXT__ = "production";
 });
@@ -59,23 +58,20 @@ interface GithubCall {
 
 const calls: GithubCall[] = [];
 
-/**
- * How GitHub answers an issue: files it, keeping only some labels, fails, or
- * files it and loses the answer (`answerLost`).
- */
 interface GithubBehaviour {
   answerLost: boolean;
   issueStatus: number;
   keptLabels: (labels: readonly string[]) => readonly string[];
 }
 
-const filesEverything = (): GithubBehaviour => ({
-  answerLost: false,
-  issueStatus: 201,
-  keptLabels: (labels) => labels,
-});
+const filesEverything = () =>
+  ({
+    answerLost: false,
+    issueStatus: 201,
+    keptLabels: (labels) => labels,
+  }) satisfies GithubBehaviour;
 
-let github = filesEverything();
+let github: GithubBehaviour = filesEverything();
 
 const IssueRequest = Schema.Struct({
   body: Schema.String,
@@ -139,7 +135,6 @@ const githubServer = setupServer(
   )
 );
 
-// What the server logs, each entry its messages.
 const logged: unknown[][] = [];
 
 const CapturedLogs = Logger.layer([
@@ -162,7 +157,6 @@ const decodeJwt = Schema.decodeUnknownSync(
   Schema.Struct({ exp: Schema.Int, iat: Schema.Int, iss: Schema.String })
 );
 
-/** The claims of `jwt`, once its RS256 signature checks out with the App's public key. */
 const verifiedClaims = (jwt: string) => {
   const [header = "", claims = "", signature = ""] = jwt.split(".");
 
@@ -224,7 +218,6 @@ describe("filing Feedback in production", () => {
 
     expect(claims.iss).toBe("1234");
     expect(claims.iat).toBeLessThanOrEqual(before);
-    // GitHub refuses a JWT that lives over 10 minutes.
     expect(claims.exp - claims.iat).toBeLessThanOrEqual(600);
   });
 
@@ -267,7 +260,6 @@ describe("filing Feedback in production", () => {
 
     github.issueStatus = 201;
 
-    // The failed send left room for one more.
     await expect(sendFeedbackTimes(handler, user, 2)).resolves.toStrictEqual([
       200, 429,
     ]);
@@ -286,7 +278,6 @@ describe("filing Feedback in production", () => {
 
     github.answerLost = false;
 
-    // A retry could file the issue twice: the lost send took the last room.
     await expect(send(user)).resolves.toHaveProperty("status", 429);
   });
 

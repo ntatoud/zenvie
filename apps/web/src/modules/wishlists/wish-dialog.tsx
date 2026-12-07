@@ -10,10 +10,7 @@ import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import { api } from "#/lib/api.ts";
 import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import { WishFormDialog } from "#/modules/wishlists/wish-form-dialog.tsx";
-import type {
-  WishFormSetup,
-  WishSubmission,
-} from "#/modules/wishlists/wish-form-dialog.tsx";
+import type { WishSubmission } from "#/modules/wishlists/wish-form-dialog.tsx";
 import { WISH_KEYS } from "#/modules/wishlists/wishlist-mutations.ts";
 
 const useWishMutation = (wishlist: Wishlist) => {
@@ -25,7 +22,7 @@ const useWishMutation = (wishlist: Wishlist) => {
     api.wishlists.editWish.mutationOptions(invalidateOnSuccess(...WISH_KEYS))
   );
 
-  return (wish: OwnedWish | null): WishFormSetup => {
+  return (wish: OwnedWish | null) => {
     if (wish === null) {
       return {
         offerGiving: false,

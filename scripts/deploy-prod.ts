@@ -1,9 +1,3 @@
-/**
- * The "Deploy prod" T3 Code script, run alone as a copy, so it stays one file:
- * tags origin/main vX.Y.Z, then fires the "manual-prod" build hook. The tag
- * goes first, so a failed build burns its number. Only a human ships: it
- * refuses a missing terminal or an agent's shell, and waits for the typed tag.
- */
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,28 +12,21 @@ const FIRST = "0.1.0";
 
 const VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u;
 
-/** `feat:`, `feat(scope):`, `feat!:`. */
 const FEAT = /^feat(?:\([^)]*\))?!?:/u;
 
-/** A commit as one line: short hash, then subject. */
 const COMMIT_LINE = "--format=%h %s";
 
 const DEPLOYS = "https://app.netlify.com/projects/zenvie/deploys";
 
-/** Set in the shell of a coding agent: Claude Code, Codex. */
 const AGENT_ENV = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_THREAD_ID"];
 
 const INTERRUPTED = 130;
 
-/* Release notes: Claude rewrites the feat and fix commits for the people who use Zenvie, the publisher edits the draft. */
-
 const REPO = "ntatoud/zenvie";
 
-/** `feat(scope)!: subject (#12) (#34)`: the type, then the subject without its PR numbers. */
 const USER_FACING =
   /^(?:feat|fix)(?:\([^)]*\))?!?:\s*(?<subject>.+?)(?:\s*\(#\d+\))*$/u;
 
-/** A commit body past it says little more to a user: PR evidence, screenshots, test runs. */
 const BODY_LIMIT = 1500;
 
 const CLAUDE_TIMEOUT = 180_000;
@@ -66,8 +53,7 @@ interface Commit {
   readonly body: string;
 }
 
-/** The feat and fix commits of `range`, the only ones a user may notice. */
-const userFacingCommits = (range: string): readonly Commit[] =>
+const userFacingCommits = (range: string) =>
   execFileSync("git", ["log", "--format=%s%x1f%b%x1e", range], {
     encoding: "utf-8",
   })
@@ -81,11 +67,7 @@ const userFacingCommits = (range: string): readonly Commit[] =>
     })
     .filter(({ subject }) => USER_FACING.test(subject));
 
-/** Claude's draft, or undefined when the `claude` CLI is missing or fails. */
-const claudeDraft = (
-  commits: readonly Commit[],
-  head: string
-): string | undefined => {
+const claudeDraft = (commits: readonly Commit[], head: string) => {
   const catalogs = ["en", "fr"]
     .map((locale) =>
       git("show", `${head}:packages/i18n/messages/${locale}.json`)
@@ -111,9 +93,8 @@ const claudeDraft = (
   return draft === "" ? undefined : draft;
 };
 
-/** Without Claude: the commit subjects, sorted into New and Fixed. */
-const subjectsDraft = (commits: readonly Commit[]): string => {
-  const section = (heading: string, type: string): string[] => {
+const subjectsDraft = (commits: readonly Commit[]) => {
+  const section = (heading: string, type: string) => {
     const items = commits.flatMap(({ subject }) => {
       const text = USER_FACING.exec(subject)?.groups?.subject;
 
@@ -130,8 +111,7 @@ const subjectsDraft = (commits: readonly Commit[]): string => {
   );
 };
 
-/** The draft notes of the commits in `range`; undefined `range` is the first release. */
-const draft = (range: string | undefined): string => {
+const draft = (range: string | undefined) => {
   if (range === undefined) {
     return FIRST_RELEASE;
   }
@@ -149,8 +129,7 @@ const draft = (range: string | undefined): string => {
   return claudeDraft(commits, head) ?? subjectsDraft(commits);
 };
 
-/** Opens `file` in git's editor; spawnSync blocks, so the editor has the terminal alone. */
-const edit = (file: string): void => {
+const edit = (file: string) => {
   const editor = execFileSync("git", ["var", "GIT_EDITOR"], {
     encoding: "utf-8",
   }).trim();
@@ -160,14 +139,7 @@ const edit = (file: string): void => {
   });
 };
 
-/**
- * Drafts the notes of `tag` from the commits in `range`, opens them in the
- * editor, and returns the file they are saved in, or undefined once emptied.
- */
-const writeReleaseNotes = (
-  tag: string,
-  range: string | undefined
-): string | undefined => {
+const writeReleaseNotes = (tag: string, range: string | undefined) => {
   const file = path.join(tmpdir(), `zenvie-${tag}-notes.md`);
   writeFileSync(file, `${draft(range)}\n`);
   console.log(
@@ -178,25 +150,19 @@ const writeReleaseNotes = (
 
   if (notes === "") {
     console.log("No release notes: none will be published.");
-
-    return undefined;
+  } else {
+    console.log(`\n${notes}\n`);
   }
 
-  console.log(`\n${notes}\n`);
-
-  return file;
+  return notes === "" ? undefined : file;
 };
 
-const hasRelease = (tag: string): boolean =>
+const hasRelease = (tag: string) =>
   spawnSync("gh", ["release", "view", tag, "--repo", REPO], {
     stdio: "ignore",
   }).status === 0;
 
-/**
- * Publishes the notes in `file`, if any, as the GitHub Release of `tag`,
- * already on origin. A failure only warns: production is already building.
- */
-const publishReleaseNotes = (tag: string, file: string | undefined): void => {
+const publishReleaseNotes = (tag: string, file: string | undefined) => {
   if (file === undefined) {
     return;
   }
@@ -223,36 +189,35 @@ const publishReleaseNotes = (tag: string, file: string | undefined): void => {
   );
 };
 
-/** Ends the run with its message and exit code 1. */
 class StopError extends Error {
   override readonly name = "StopError";
 }
 
-const run = (command: string, args: readonly string[]): string =>
+const run = (command: string, args: readonly string[]) =>
   execFileSync(command, args, {
     encoding: "utf-8",
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
 
-const git = (...args: readonly string[]): string => run("git", args);
+const git = (...args: readonly string[]) => run("git", args);
 
-const gitOrUndefined = (...args: readonly string[]): string | undefined => {
-  try {
-    return git(...args);
-  } catch {
-    return undefined;
-  }
+const gitOrUndefined = (...args: readonly string[]) => {
+  const result = spawnSync("git", args, {
+    encoding: "utf-8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+
+  return result.status === 0 ? result.stdout.trim() : undefined;
 };
 
-/** Whether the git command exits 0. */
-const gitSucceeds = (...args: readonly string[]): boolean =>
+const gitSucceeds = (...args: readonly string[]) =>
   gitOrUndefined(...args) !== undefined;
 
 const input = createInterface({ input: process.stdin });
 
 const lines = input[Symbol.asyncIterator]();
 
-const ask = async (prompt: string): Promise<string> => {
+const ask = async (prompt: string) => {
   process.stdout.write(prompt);
   const line = await lines.next();
 
@@ -263,8 +228,7 @@ const ask = async (prompt: string): Promise<string> => {
   return line.value.trim();
 };
 
-/** Stops unless a human runs the script: a terminal on both ends, no agent's shell. */
-const ensureHuman = (): void => {
+const ensureHuman = () => {
   const agent = AGENT_ENV.find((name) => process.env[name] !== undefined);
 
   if (agent !== undefined) {
@@ -280,8 +244,7 @@ const ensureHuman = (): void => {
   }
 };
 
-/** The last gate: the publisher types the tag itself, so no default answer ships. */
-const confirmShip = async (tag: string): Promise<void> => {
+const confirmShip = async (tag: string) => {
   const typed = await ask(`Type ${tag} to ship it to production: `);
 
   if (typed !== tag) {
@@ -307,8 +270,7 @@ const isBuildHook = (value: unknown): value is BuildHook =>
   typeof value.title === "string" &&
   typeof value.url === "string";
 
-/** Stops before anything ships when gh could not publish the release notes after it. */
-const ensureGh = (): void => {
+const ensureGh = () => {
   if (spawnSync("gh", ["auth", "status"], { stdio: "ignore" }).status !== 0) {
     throw new StopError(
       "The gh CLI publishes the release notes: install it and run gh auth login."
@@ -316,7 +278,7 @@ const ensureGh = (): void => {
   }
 };
 
-const hookUrl = (): string => {
+const hookUrl = () => {
   const missing = new StopError(
     `No "${HOOK}" build hook on the zenvie site (or netlify CLI not logged in).`
   );
@@ -343,8 +305,7 @@ const hookUrl = (): string => {
   return hook.url;
 };
 
-/** The latest vX.Y.Z tag on `head`; `v1.2.3-rc1` and the like do not count. */
-const lastTag = (head: string): string | undefined =>
+const lastTag = (head: string) =>
   gitOrUndefined(
     "describe",
     "--tags",
@@ -356,8 +317,7 @@ const lastTag = (head: string): string | undefined =>
     head
   );
 
-/** A feat since `last` gives a minor, anything else a patch; never a major. */
-const bump = (last: string, subjects: readonly string[]): string => {
+const bump = (last: string, subjects: readonly string[]) => {
   const [major = 0, minor = 0, patch = 0] = last
     .slice(1)
     .split(".")
@@ -368,8 +328,7 @@ const bump = (last: string, subjects: readonly string[]): string => {
     : `${major}.${minor}.${patch + 1}`;
 };
 
-/** The hook builds the branch's tip, not a commit: stop when main moved since the fetch, or the build would ship a commit its tag does not point at. */
-const ensureMainUnmoved = (head: string): void => {
+const ensureMainUnmoved = (head: string) => {
   const [tip] = git("ls-remote", "origin", "refs/heads/main").split("\t");
 
   if (tip !== head) {
@@ -377,7 +336,7 @@ const ensureMainUnmoved = (head: string): void => {
   }
 };
 
-const fireBuildHook = async (hook: string, tag: string): Promise<void> => {
+const fireBuildHook = async (hook: string, tag: string) => {
   const response = await fetch(`${hook}?trigger_title=deploy+${tag}`, {
     body: "{}",
     method: "POST",
@@ -392,26 +351,16 @@ const fireBuildHook = async (hook: string, tag: string): Promise<void> => {
   console.log(`Production build of ${tag} started: ${DEPLOYS}`);
 };
 
-/** The notes of a tag left without them by a failed run, from the tag before it. */
-const missingNotes = (tag: string): string | undefined => {
-  if (hasRelease(tag)) {
-    return undefined;
-  }
-
+const releaseRange = (tag: string) => {
   const previous = lastTag(`${tag}^`);
 
-  return writeReleaseNotes(
-    tag,
-    previous === undefined ? undefined : `${previous}..${tag}`
-  );
+  return previous === undefined ? undefined : `${previous}..${tag}`;
 };
 
-/** A failed hook call or build leaves the tag up with nothing shipped: build it again. */
-const rebuild = async (
-  hook: string,
-  head: string,
-  last: string
-): Promise<void> => {
+const missingNotes = (tag: string) =>
+  hasRelease(tag) ? undefined : writeReleaseNotes(tag, releaseRange(tag));
+
+const rebuild = async (hook: string, head: string, last: string) => {
   console.log(`origin/main is already ${last}: nothing new to tag.`);
 
   if (!gitSucceeds("ls-remote", "--exit-code", "origin", `refs/tags/${last}`)) {
@@ -427,8 +376,7 @@ const rebuild = async (
   publishReleaseNotes(last, notes);
 };
 
-/** Prints what ships since `last`, and suggests its version. */
-const showAndSuggest = (head: string, last: string | undefined): string => {
+const showAndSuggest = (head: string, last: string | undefined) => {
   if (last === undefined) {
     console.log("No version tag yet.");
 
@@ -446,7 +394,7 @@ const showAndSuggest = (head: string, last: string | undefined): string => {
   return bump(last, git("log", "--format=%s", `${last}..${head}`).split("\n"));
 };
 
-const chosenTag = async (head: string, suggested: string): Promise<string> => {
+const chosenTag = async (head: string, suggested: string) => {
   console.log(
     "Enter takes the suggested version; type another to override it, Ctrl-C to cancel."
   );
@@ -471,8 +419,7 @@ const chosenTag = async (head: string, suggested: string): Promise<string> => {
   return tag;
 };
 
-/** A tag left local would become the next run's last version: it is dropped unless the push lands. */
-const pushTag = (tag: string, head: string): void => {
+const pushTag = (tag: string, head: string) => {
   const drop = () => gitSucceeds("tag", "-d", tag);
 
   const interrupted = () => {
@@ -497,7 +444,7 @@ const pushTag = (tag: string, head: string): void => {
   );
 };
 
-const deploy = async (): Promise<void> => {
+const deploy = async () => {
   ensureHuman();
   ensureGh();
   const hook = hookUrl();

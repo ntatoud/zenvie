@@ -11,10 +11,9 @@ import {
   signUpUser,
   statusOf,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
-/** A Wish id no Wish has. */
 const UNKNOWN_WISH = "0190a4c4-0000-7000-8000-000000000000";
 
 const wish = (title: string, fields: Partial<ApiBody> = {}) => ({
@@ -76,7 +75,6 @@ const setUp = async () => {
   alice = await signUp("Alice");
   bob = await signUp("Bob");
   carol = await signUp("Carol");
-  // Dave is nobody's Friend.
   dave = await signUp("Dave");
   await befriendUsers(handler, alice, bob);
   await befriendUsers(handler, carol, alice);
@@ -339,7 +337,6 @@ describe("/api/wishes/:id/reservation, the Owner's writes", () => {
     const socks = await newWishId(alice.cookie, wishlistId, "Socks");
     await reserve(bob, socks, "Secret");
 
-    /** The body of the Owner's write, which must succeed. */
     const write = async (method: string, path: string, body?: ApiBody) => {
       const response = await handler(request(method, path, alice.cookie, body));
 

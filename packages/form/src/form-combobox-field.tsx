@@ -1,5 +1,3 @@
-import type { ReactElement } from "react";
-
 import { m } from "@zenvie/i18n/messages";
 import { Combobox, ComboboxInput } from "@zenvie/ui/combobox";
 
@@ -8,8 +6,7 @@ import type { FieldOption } from "#/field-option.ts";
 import { FormComboboxOptions } from "#/form-combobox-options.tsx";
 import { useFieldControl } from "#/use-field-control.ts";
 
-// `ui-sdk` calls `null` the value of nothing chosen, which the field holds as `""`.
-function selectedOf(value: string): string | null {
+function selectedOf(value: string) {
   if (value === "") {
     return null;
   }
@@ -27,7 +24,7 @@ export function FormComboboxField({
   placeholder?: string;
   empty?: string;
   clearable?: boolean;
-}>): ReactElement {
+}>) {
   const control = useFieldControl();
   const { field, id, size, invalid, describedBy } = control;
 
@@ -36,7 +33,6 @@ export function FormComboboxField({
   return (
     <>
       <Combobox
-        // The list is closed until opened: the input still shows the label of the value.
         itemToLabel={(value) => labels.get(value) ?? value}
         value={selectedOf(field.state.value)}
         onValueChange={(value) => {

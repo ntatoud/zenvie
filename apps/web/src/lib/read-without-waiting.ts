@@ -13,7 +13,7 @@ export const readWithoutWaiting = async <T, Key extends QueryKey>(
   queryClient: QueryClient,
   options: QueryExecuteOptions<T, Error, T, T, Key>,
   fallback: T
-): Promise<T> => {
+) => {
   const read = queryClient.query(options);
 
   if (!import.meta.env.SSR) {

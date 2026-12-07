@@ -14,9 +14,6 @@ import { SystemApi } from "#/system/api.ts";
 import { UsersApi } from "#/users/api.ts";
 import { WishlistsApi } from "#/wishlists/api.ts";
 
-// The contract of the whole API: the server implements it, clients derive a
-// typed HttpApiClient from it. It imports only `effect` and yielded's
-// browser-safe contracts, never server code.
 export class Api extends HttpApi.make("wishlist")
   .add(SystemApi)
   .add(WishlistsApi)
@@ -30,9 +27,6 @@ export class Api extends HttpApi.make("wishlist")
   .add(FeedbackApi)
   .add(NotificationsApi)
   .prefix("/api")
-  // After the prefix: yielded checks its routes against the contract, whose
-  // basePath already holds `/api`. Named `session`, as it only holds Session
-  // actions (Sign-in, Session reads, Sign-out): `auth` is our group (Sign-up).
   .add(
     httpGroup(AuthApi, { name: SESSION_GROUP }).annotateMerge(
       OpenApi.annotations({

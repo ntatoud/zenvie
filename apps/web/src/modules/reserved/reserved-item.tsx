@@ -69,7 +69,6 @@ const WishlistName = ({ name }: { readonly name: string }) => (
   </p>
 );
 
-/** The Owner's note, my comment, and whether the Wish changed since. */
 const Details = ({ reservation }: { readonly reservation: Reservation }) => (
   <>
     {reservation.note !== null && (
@@ -174,7 +173,6 @@ const DeletedItem = ({
     <li className="bg-muted/40 text-muted-foreground flex items-center gap-3 p-3">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="text-sm break-words">{reason}</p>
-        {/* The reason of a deleted Wishlist already names it. */}
         {reservation.state._tag === "WishlistDeleted" ? (
           <p className="text-xs break-words">{reservation.title}</p>
         ) : (

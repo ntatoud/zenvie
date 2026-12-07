@@ -10,7 +10,7 @@ import {
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { labelClassName } from "@zenvie/ui/label";
 import { Separator } from "@zenvie/ui/separator";
@@ -20,7 +20,7 @@ function FieldSet({
   ...props
 }: Omit<ComponentProps<typeof FieldSetPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <FieldSetPrimitive
       className={cn(
@@ -39,7 +39,7 @@ function FieldLegend({
 }: Omit<ComponentProps<typeof FieldLegendPrimitive>, "className"> & {
   className?: string | undefined;
   variant?: "legend" | "label";
-}): ReactElement {
+}) {
   return (
     <FieldLegendPrimitive
       data-variant={variant}
@@ -57,7 +57,7 @@ function FieldGroup({
   ...props
 }: Omit<ComponentProps<typeof FieldGroupPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <FieldGroupPrimitive
       className={cn(
@@ -81,7 +81,6 @@ const fieldVariants = cva(
           "flex-row items-center has-[>[data-slot=field-content]]:items-start *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
         responsive:
           "flex-col @md/field-group:flex-row @md/field-group:items-center @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto @md/field-group:[&>:not([popover])]:w-auto [&>:not([popover],.sr-only)]:w-full @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
-        // A popup (`[popover]`) renders in place, in the Field: stretched, it would be as wide as the window.
         vertical: "flex-col [&>:not([popover],.sr-only)]:w-full",
       },
     },
@@ -95,7 +94,7 @@ function Field({
 }: Omit<ComponentProps<typeof FieldPrimitive>, "className"> &
   VariantProps<typeof fieldVariants> & {
     className?: string | undefined;
-  }): ReactElement {
+  }) {
   return (
     <FieldPrimitive
       data-orientation={orientation}
@@ -105,10 +104,7 @@ function Field({
   );
 }
 
-function FieldContent({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function FieldContent({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="field-content"
@@ -126,7 +122,7 @@ function FieldLabel({
   ...props
 }: Omit<ComponentProps<typeof FieldLabelPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <FieldLabelPrimitive
       className={cn(
@@ -140,10 +136,7 @@ function FieldLabel({
   );
 }
 
-function FieldTitle({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function FieldTitle({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="field-label"
@@ -161,7 +154,7 @@ function FieldDescription({
   ...props
 }: Omit<ComponentProps<typeof FieldDescriptionPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <FieldDescriptionPrimitive
       className={cn(
@@ -181,7 +174,7 @@ function FieldSeparator({
   ...props
 }: ComponentProps<"div"> & {
   children?: ReactNode;
-}): ReactElement {
+}) {
   const hasContent = Boolean(children);
 
   return (
@@ -214,7 +207,7 @@ function FieldError({
   ...props
 }: Omit<ComponentProps<typeof FieldErrorPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <FieldErrorPrimitive
       className={cn(fieldErrorClassName, className)}

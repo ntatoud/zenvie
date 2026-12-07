@@ -4,9 +4,8 @@ import {
   SegmentedControlItem as SegmentedControlItemPrimitive,
 } from "@ui-sdk/react/segmented-control";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
-// The indicator is built in, not a part to compose: every control of the app slides one to its checked item.
 function SegmentedControl<Value extends string = string>({
   className,
   children,
@@ -17,7 +16,7 @@ function SegmentedControl<Value extends string = string>({
 > & {
   className?: string | undefined;
   children?: ReactNode;
-}): ReactElement {
+}) {
   return (
     <SegmentedControlPrimitive<Value>
       className={cn(
@@ -37,7 +36,7 @@ function SegmentedControlItem({
   ...props
 }: Omit<ComponentProps<typeof SegmentedControlItemPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <SegmentedControlItemPrimitive
       className={cn(

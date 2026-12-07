@@ -1,10 +1,7 @@
 import { Schema } from "effect";
 
 import { validationMessage } from "@zenvie/contracts/validation-message";
-import type {
-  Audience,
-  OwnedAudience,
-} from "@zenvie/contracts/wishlists/audience";
+import type { OwnedAudience } from "@zenvie/contracts/wishlists/audience";
 import { AudienceKind } from "@zenvie/contracts/wishlists/audience";
 
 export const AudienceDraft = Schema.Struct({
@@ -33,7 +30,7 @@ export const ALL_FRIENDS_DRAFT: AudienceValues = {
   kind: "all-friends",
 };
 
-export const draftOf = (audience: typeof OwnedAudience.Type): AudienceValues =>
+export const draftOf = (audience: typeof OwnedAudience.Type) =>
   audience.kind === "some"
     ? {
         circleIds: audience.circleIds,
@@ -42,9 +39,5 @@ export const draftOf = (audience: typeof OwnedAudience.Type): AudienceValues =>
       }
     : { ...ALL_FRIENDS_DRAFT, ...audience };
 
-export const audienceOf = ({
-  circleIds,
-  friendIds,
-  kind,
-}: AudienceValues): typeof Audience.Type =>
+export const audienceOf = ({ circleIds, friendIds, kind }: AudienceValues) =>
   kind === "some" ? { circleIds, friendIds, kind } : { kind };

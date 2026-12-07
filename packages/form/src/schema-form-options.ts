@@ -13,7 +13,6 @@ interface SchemaFormOptions<Values, Decoded> {
   };
 }
 
-// The annotations of a check that names its message (`validationMessage` of `@zenvie/contracts`).
 const MessageAnnotations = Schema.Struct({
   message: Schema.String,
   messageParams: Schema.optional(
@@ -31,11 +30,10 @@ const messageAnnotationsOf = Schema.decodeUnknownOption(MessageAnnotations);
 export function schemaFormOptions<Values, Decoded>(
   schema: Schema.Codec<Decoded, Values>,
   defaultValues: Values
-): SchemaFormOptions<Values, Decoded> {
-  // A standard schema issue has only a message and a path: the params of each message, by message, are kept aside.
+) {
   const paramsByMessage = new Map<string, MessageParams>();
 
-  const checkHook = (issue: SchemaIssue.Filter): string | undefined =>
+  const checkHook = (issue: SchemaIssue.Filter) =>
     Option.getOrUndefined(
       Option.map(
         messageAnnotationsOf(issue.filter.annotations),
@@ -55,7 +53,7 @@ export function schemaFormOptions<Values, Decoded>(
     ReturnType<StandardSchemaV1<Values, Decoded>["~standard"]["validate"]>
   >;
 
-  const withParams = (result: Result): Result =>
+  const withParams = (result: Result) =>
     result.issues === undefined
       ? result
       : {

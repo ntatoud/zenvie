@@ -16,7 +16,7 @@ const inProcessFetch: typeof globalThis.fetch = async (input, init) =>
  */
 export const callApiInProcess = async <A, E>(
   call: (api: HttpApiClient.ForApi<typeof Api>) => Effect.Effect<A, E>
-): Promise<A> => {
+) => {
   const request = getRequest();
   const cookie = request.headers.get("cookie") ?? "";
 

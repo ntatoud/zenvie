@@ -13,12 +13,12 @@ import {
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 function SelectValue({
   className,
   ...props
-}: WithClassName<ComponentProps<typeof SelectValuePrimitive>>): ReactElement {
+}: WithClassName<ComponentProps<typeof SelectValuePrimitive>>) {
   return (
     <SelectValuePrimitive
       className={cn(
@@ -30,7 +30,6 @@ function SelectValue({
   );
 }
 
-// The heights of the Input sizes, so a select lines up with the inputs of a form.
 const selectTriggerVariants = cva("", {
   defaultVariants: { size: "md" },
   variants: {
@@ -52,7 +51,7 @@ function SelectTrigger({
 > & {
   children?: ReactNode;
   size?: NonNullable<VariantProps<typeof selectTriggerVariants>["size"]>;
-}): ReactElement {
+}) {
   return (
     <SelectTriggerPrimitive
       data-size={size}
@@ -75,7 +74,7 @@ function SelectTrigger({
 function SelectContent({
   className,
   ...props
-}: WithClassName<ComponentProps<typeof SelectContentPrimitive>>): ReactElement {
+}: WithClassName<ComponentProps<typeof SelectContentPrimitive>>) {
   return (
     <SelectContentPrimitive
       className={cn(
@@ -90,9 +89,7 @@ function SelectContent({
 function SelectGroupLabel({
   className,
   ...props
-}: WithClassName<
-  ComponentProps<typeof SelectGroupLabelPrimitive>
->): ReactElement {
+}: WithClassName<ComponentProps<typeof SelectGroupLabelPrimitive>>) {
   return (
     <SelectGroupLabelPrimitive
       className={cn("text-muted-foreground px-3 py-2.5 text-xs", className)}
@@ -109,7 +106,7 @@ function SelectItem<Value = string>({
   Omit<ComponentProps<typeof SelectItemPrimitive<Value>>, "children">
 > & {
   children?: ReactNode;
-}): ReactElement {
+}) {
   return (
     <SelectItemPrimitive
       className={cn(
@@ -129,9 +126,7 @@ function SelectItem<Value = string>({
 function SelectSeparator({
   className,
   ...props
-}: WithClassName<
-  ComponentProps<typeof SelectSeparatorPrimitive>
->): ReactElement {
+}: WithClassName<ComponentProps<typeof SelectSeparatorPrimitive>>) {
   return (
     <SelectSeparatorPrimitive
       className={cn(

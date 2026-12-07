@@ -3,8 +3,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { readWithoutWaiting } from "#/lib/read-without-waiting.ts";
 
-// Node runs this file as the server: `import.meta.env.SSR` is true. The
-// browser's side is in `read-without-waiting.test.tsx`.
 const readOnServer = async (queryFn: () => Promise<string>) =>
   await readWithoutWaiting(
     new QueryClient({ defaultOptions: { queries: { retry: false } } }),

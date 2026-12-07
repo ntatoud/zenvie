@@ -10,7 +10,6 @@ interface CandyCaneColors {
   readonly stripe: string;
 }
 
-// Literal: the Open Graph renderer draws an SVG without the page's CSS.
 // oxlint-disable-next-line shadcn/no-raw-colors
 export const LIGHT_CANDY_CANE_COLORS: CandyCaneColors = {
   candy: "#fffdf8",
@@ -48,7 +47,6 @@ export const CandyCane = ({
           <rect fill={colors.stripe} height="6" width="2.6" />
         </pattern>
         <filter height="140%" id={shadow} width="200%" x="-50%" y="-20%">
-          {/* A shadow reads as darkness on any background: not a color of the theme. */}
           <feDropShadow
             dx="0.8"
             dy="1.4"

@@ -16,8 +16,6 @@ export const SystemHandlers = HttpApiBuilder.group(
 
         return HealthStatus.make({ status: "ok", uptimeMs: now - startedAt });
       }),
-      // The only trace of a cold start a User waited through, and of a waking
-      // page whose service worker failed it: the worker runs in the browser.
       wakingReport: Effect.fn("SystemHandlers.wakingReport")(
         function* wakingReport({ payload }) {
           const log =

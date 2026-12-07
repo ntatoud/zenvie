@@ -28,12 +28,6 @@ const teapot = friendWish({
   title: "A teapot",
 });
 
-/**
- * Serves the Wishlist from `wishlists`, the next one after each request that
- * changes something (the last one stays), and answers those requests with
- * `answer`. Returns them. Counting reads instead would count a read the test
- * before left in flight, which the shared MSW worker answers here.
- */
 const serve = (
   wishlists: readonly (readonly FriendWishJson[])[],
   answer: Answer

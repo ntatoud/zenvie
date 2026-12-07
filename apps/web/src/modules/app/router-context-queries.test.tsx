@@ -4,11 +4,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { currentUserQueryOptions } from "#/modules/auth/current-user.ts";
 import { featureFlagsQueryOptions } from "#/modules/feature-flags/feature-flags.ts";
 
-// An hour away, as a phone holds an installed app in the background.
 const AN_HOUR = 60 * 60 * 1000;
 
-// The root route's `beforeLoad` reads them on every navigation, and no
-// component observes them: dropped, the next navigation would wait on a read.
 describe("the queries read into the router context", () => {
   it("keep the current User with no component observing it", async () => {
     vi.useFakeTimers();

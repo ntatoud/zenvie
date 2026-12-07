@@ -31,7 +31,7 @@ TanStack Start (React 19, Tailwind v4). It also serves `apps/server`: every `/ap
 
 ## Forms
 
-Build a form with `useAppForm` and `schemaFormOptions` from `@zenvie/form`; `packages/form/src/testing/*-form.tsx` are working examples, `src/modules/auth/sign-in-form.tsx` a real one.
+Build a form with `useAppForm` and `schemaFormOptions` from `@zenvie/form`; `packages/form/src/test/*-form.tsx` are working examples, `src/modules/auth/sign-in-form.tsx` a real one.
 
 - A check names its message with `validationMessage` of `@zenvie/contracts/validation-message`, a catalog key, never a sentence; a new key goes in `ValidationMessages` and in `packages/i18n/src/resolve-message.ts`.
 - Validation does not transform the values: decode them in `onSubmit` with the schema given to `schemaFormOptions`.

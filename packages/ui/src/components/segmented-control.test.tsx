@@ -1,5 +1,4 @@
 import { checkPattern } from "@ui-sdk/core/testing";
-import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
@@ -10,9 +9,7 @@ import {
 } from "@zenvie/ui/segmented-control";
 import { slot } from "@zenvie/ui/testing/dom";
 
-function ignore(): void {
-  // Nothing listens: the tests that leave out `onValueChange` check the control, not what it reports.
-}
+function ignore() {}
 
 function Views({
   onValueChange = ignore,
@@ -20,7 +17,7 @@ function Views({
 }: Readonly<{
   onValueChange?: () => void;
   dir?: "ltr" | "rtl";
-}>): ReactElement {
+}>) {
   return (
     <div dir={dir}>
       <SegmentedControl

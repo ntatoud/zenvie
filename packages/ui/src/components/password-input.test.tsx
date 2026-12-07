@@ -1,9 +1,7 @@
 import { RiEyeLine } from "@remixicon/react";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
-import type { RenderResult } from "vitest-browser-react";
 
 import {
   PasswordInput,
@@ -11,7 +9,7 @@ import {
   PasswordInputToggle,
 } from "@zenvie/ui/password-input";
 
-async function setup(): Promise<RenderResult> {
+async function setup() {
   return await render(
     <PasswordInput>
       <PasswordInputControl aria-label="Password" />
@@ -22,11 +20,11 @@ async function setup(): Promise<RenderResult> {
   );
 }
 
-function input(): Locator {
+function input() {
   return page.getByLabelText("Password", { exact: true });
 }
 
-function toggle(): Locator {
+function toggle() {
   return page.getByRole("button", { name: "Show password" });
 }
 

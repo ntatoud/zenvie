@@ -21,10 +21,6 @@ import type { WishlistChanges } from "#/modules/wishlists/lib/queries.ts";
 
 const found = Effect.fromOption(() => WishlistNotFound.make({}));
 
-/**
- * The ids a Some names in `key`, each once, or none for another kind. A UUID
- * may come in either letter case; Postgres compares them without it.
- */
 const distinctIds = (
   audience: typeof Audience.Type,
   key: "circleIds" | "friendIds"
@@ -52,10 +48,7 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
     changes: typeof WishlistChanges.Type
   ) => queries.update({ id, ownerId }, changes).pipe(Effect.flatMap(found));
 
-  // The kind, and the Circles and Friends a Some names, each the Owner's
-  // and locked `for share`, or none for another kind. Taken before any
-  // Wishlist's lock: a Circle's delete or a Friendship's end locks them
-  // first, then the Wishlist, from the trigger (ADR 0010).
+  // WARNING: lock the Audience's Circles and Friends before the Wishlist, the order a delete takes (ADR 0010).
   const lockMembers = Effect.fn("Wishlists.lockMembers")(function* lockMembers(
     ownerId: string,
     audience: typeof Audience.Type
@@ -114,8 +107,6 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
     }
   );
 
-  // Up to WISHLIST_LIMIT live Wishlists per User; a deleted one does not
-  // count. The Owner's lock makes two racing creates count in turn.
   const create = Effect.fn("Wishlists.create")(function* create(
     ownerId: string,
     { audience, ...input }: typeof NewWishlist.Type
@@ -133,7 +124,6 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
 
     const inserted = yield* queries.insert({ ...input, ownerId });
 
-    // The Wishlist was just inserted: not finding it is a defect.
     const created =
       members === undefined
         ? inserted
@@ -153,8 +143,7 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
   ) {
     const members = yield* lockMembers(ownerId, audience);
 
-    // The rows the change clears, before the Wishlist: the order a
-    // delete of one of them takes, then its trigger (ADR 0010).
+    // WARNING: clear the Audience rows before the Wishlist's own, the order a delete takes (ADR 0010).
     yield* audiences.lockRows(id);
 
     if (!(yield* queries.lockOwned({ id, ownerId }))) {

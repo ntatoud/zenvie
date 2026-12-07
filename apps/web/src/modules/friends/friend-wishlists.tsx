@@ -29,7 +29,6 @@ const SKELETON_ROWS = [0, 1, 2] as const;
 
 type Data = typeof FriendWishlistList.Type;
 
-// Whether hidden ones exist stays unsaid: an Audience must not leak.
 const NoWishlists = ({ name }: { readonly name: string }) => (
   <EmptyState
     description={m.friends_wishlists_empty_description({ name })}

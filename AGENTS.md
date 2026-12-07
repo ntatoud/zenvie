@@ -36,8 +36,8 @@ An `AGENTS.md` holds what an agent would get wrong from reading the code alone: 
 - Keep out anything that drifts with each feature: lists of modules, components, routes, endpoints, exports or fields, step-by-step accounts of how a feature works, and PR summaries. The code records them.
 - A feature PR changes an `AGENTS.md` only when it adds or changes a convention. Rewrite the rule in place, and delete what it replaces; never append an account of the new feature.
 - Point to an example in the code (`src/modules/wishlists`) instead of describing it.
-- A reason that spans files goes in an ADR (`docs/adr/`); a local one in a short comment next to the code.
-- Default to no comment. Write one only for a constraint, external quirk or invariant the code can't show, in 4 lines or fewer. Never a doc comment that names what the declaration below is ("The queries of the users table."), nor one on a re-export: `zenvie/no-low-value-comments` refuses a short comment with no reason in it (no "because", "never", "only", clause after a colon...).
+- A reason that spans files goes in an ADR (`docs/adr/`); a local one in the PR, or in the code itself: a name, a constant, a small helper.
+- No prose comments: `landmines/no-comments` allows only functional directives (`oxlint-disable-next-line <rule> -- <reason>`, `@ts-expect-error`), TSDoc on an exported symbol that says more than its name, and one line `// WARNING: ...` for a footgun that breaks silently (`// SAFETY: ...` on a type assertion).
 
 ## Taste
 

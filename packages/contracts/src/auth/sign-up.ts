@@ -8,13 +8,10 @@ export const DISPLAY_NAME_MAX_LENGTH = 50;
 
 export const PASSWORD_MIN_LENGTH = 12;
 
-// yielded's Email takes 320, but its password screening refuses an account
-// name over 256 characters: the email is that account name.
+// WARNING: yielded's password screening refuses an account name over 256 characters, and the email is that name.
 const EMAIL_MAX_LENGTH = 256;
 
-// yielded's own rule: ASCII addresses with a dotted domain. It refuses
-// anything else after our check, which answers 500, so the contract refuses it
-// first, with a 400.
+// WARNING: yielded answers 500 to an address it refuses (non-ASCII, or no dotted domain), so the contract refuses it first with a 400.
 const isYieldedEmail = Schema.is(YieldedEmail);
 
 export const Email = Schema.String.pipe(
@@ -36,8 +33,7 @@ export const Email = Schema.String.pipe(
   )
 );
 
-/** Counted in characters (code points), as yielded counts: "😀" is one. */
-const characterCount = (value: string): number => {
+const characterCount = (value: string) => {
   let count = 0;
 
   for (const _character of value) {
@@ -64,12 +60,9 @@ export const PASSWORD_MAX_LENGTH = 1024;
 
 const PASSWORD_MAX_BYTES = 4096;
 
-// yielded's own test: with the `u` flag, a surrogate pair is one character
-// and only a lone surrogate matches the class.
 const NO_LONE_SURROGATE = /^[^\uD800-\uDFFF]*$/u;
 
-const byteCount = (value: string): number =>
-  new TextEncoder().encode(value).byteLength;
+const byteCount = (value: string) => new TextEncoder().encode(value).byteLength;
 
 /**
  * yielded's new-password rules (`Password.defaultPasswordPolicy`), checked
@@ -100,7 +93,6 @@ export const Password = Schema.String.check(
   )
 );
 
-// A plain struct, not a class: a client sends it as an object literal.
 export const SignUpInput = Schema.Struct({
   displayName: DisplayName,
   email: Email,

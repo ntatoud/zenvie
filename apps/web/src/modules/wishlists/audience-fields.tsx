@@ -12,7 +12,6 @@ import { circleOption } from "#/modules/circles/circle-option.ts";
 import { friendOption } from "#/modules/friends/friend-option.tsx";
 import { ALL_FRIENDS_DRAFT } from "#/modules/wishlists/audience-draft.ts";
 
-// Called at render time: the Language is per request on the server.
 const kindOptions = () => [
   { label: m.wishlists_audience_all_friends(), value: "all-friends" },
   { label: m.wishlists_audience_only_me(), value: "only-me" },
@@ -34,15 +33,15 @@ const useChoices = () => {
 
   const state = (() => {
     if (circles.isLoadingError || friends.isLoadingError) {
-      return UiState.error<unknown, Choices>(circles.error ?? friends.error);
+      return UiState.error(circles.error ?? friends.error);
     }
 
     if (circles.data === undefined || friends.data === undefined) {
-      return UiState.pending<Choices, unknown>();
+      return UiState.pending();
     }
 
     if (circles.data.length + friends.data.length === 0) {
-      return UiState.empty<unknown, Choices>();
+      return UiState.empty();
     }
 
     return UiState.success<Choices, unknown>({
@@ -54,7 +53,6 @@ const useChoices = () => {
   return { isFetching: circles.isFetching || friends.isFetching, retry, state };
 };
 
-// Mounted only while Some is chosen: All Friends and Only me read nothing.
 const SomeChoices = ({
   children,
 }: {

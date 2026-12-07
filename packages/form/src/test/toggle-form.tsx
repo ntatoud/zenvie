@@ -1,5 +1,4 @@
 import { Schema } from "effect";
-import type { ReactElement } from "react";
 
 import { schemaFormOptions } from "#/schema-form-options.ts";
 import { useAppForm } from "#/use-app-form.ts";
@@ -7,7 +6,7 @@ import type { FieldComponents } from "#/use-app-form.ts";
 
 const Newsletter = Schema.Struct({ newsletter: Schema.Boolean });
 
-function renderNewsletter(field: FieldComponents): ReactElement {
+function renderNewsletter(field: FieldComponents) {
   return (
     <field.Root>
       <field.Label>Newsletter</field.Label>
@@ -23,7 +22,7 @@ export function ToggleForm({
 }: Readonly<{
   initial: boolean;
   onChange: (newsletter: boolean) => void;
-}>): ReactElement {
+}>) {
   const form = useAppForm({
     ...schemaFormOptions(Newsletter, { newsletter: initial }),
     listeners: {

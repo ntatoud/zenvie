@@ -22,18 +22,10 @@ interface UiStateDefinition extends Data.TaggedEnum.WithGenerics<2> {
 const tagged = Data.taggedEnum<UiStateDefinition>();
 
 const UiState = {
-  empty: <Failure, Loaded = never>(
-    refreshError: Option.Option<Failure> = Option.none()
-  ): Data.TaggedEnum.Value<UiState<Loaded, Failure>, "Empty"> =>
+  empty: <Failure>(refreshError: Option.Option<Failure> = Option.none()) =>
     tagged.Empty({ refreshError }),
-  error: <Failure, Loaded = never>(
-    error: Failure
-  ): Data.TaggedEnum.Value<UiState<Loaded, Failure>, "Error"> =>
-    tagged.Error({ error }),
-  idle: <Loaded = never, Failure = never>(): Data.TaggedEnum.Value<
-    UiState<Loaded, Failure>,
-    "Idle"
-  > => tagged.Idle(),
+  error: <Failure>(error: Failure) => tagged.Error({ error }),
+  idle: () => tagged.Idle(),
   /**
    * Takes one case per state the type of `state` can hold, no more, no less: a state left
    * without a case does not compile, and neither does a case for a state that cannot happen.
@@ -41,29 +33,24 @@ const UiState = {
   match: <State extends AnyUiState, Cases extends UiStateCases<State>>(
     state: State,
     cases: Cases & NoExtraCases<State, Cases>
-  ): ReturnType<Cases[State["_tag"]]> => {
-    // SAFETY: `Cases` has exactly one case per tag of `State`, each taking the
-    // state of its tag, so the case of `state._tag` takes `state`.
+  ) => {
+    // SAFETY: `Cases` has one case per tag of `State`, so the case of `state._tag` takes `state`.
     const handle = cases[state._tag as State["_tag"]] as (
       state: State
     ) => ReturnType<Cases[State["_tag"]]>;
 
     return handle(state);
   },
-  pending: <Loaded = never, Failure = never>(): Data.TaggedEnum.Value<
-    UiState<Loaded, Failure>,
-    "Pending"
-  > => tagged.Pending(),
+  pending: () => tagged.Pending(),
   success: <Loaded, Failure = never>(
     data: Loaded,
     refreshError: Option.Option<Failure> = Option.none()
-  ): Data.TaggedEnum.Value<UiState<Loaded, Failure>, "Success"> =>
-    tagged.Success({ data, refreshError }),
+  ) => tagged.Success({ data, refreshError }),
 };
 
 const fromQuery = <Loaded, Failure>(
   result: QueryObserverResult<Loaded, Failure>
-): QueryUiState<Loaded, Failure> => {
+) => {
   if (result.isPending) {
     return UiState.pending();
   }
@@ -110,12 +97,11 @@ export const matchQuery = <
 >(
   result: QueryObserverResult<Loaded, Failure>,
   cases: Cases & NoExtraCases<QueryUiState<Loaded, Failure>, Cases>
-): ReturnType<Cases[QueryUiState<Loaded, Failure>["_tag"]]> =>
-  UiState.match(fromQuery(result), cases);
+) => UiState.match(fromQuery(result), cases);
 
 const fromListQuery = <Item, Failure>(
   result: QueryObserverResult<readonly Item[], Failure>
-): ListQueryUiState<Item, Failure> =>
+) =>
   UiState.match(fromQuery(result), {
     Error: ({ error }) => UiState.error(error),
     Pending: () => UiState.pending(),
@@ -133,7 +119,6 @@ export const matchListQuery = <
 >(
   result: QueryObserverResult<readonly Item[], Failure>,
   cases: Cases & NoExtraCases<ListQueryUiState<Item, Failure>, Cases>
-): ReturnType<Cases[ListQueryUiState<Item, Failure>["_tag"]]> =>
-  UiState.match(fromListQuery(result), cases);
+) => UiState.match(fromListQuery(result), cases);
 
 export { UiState };

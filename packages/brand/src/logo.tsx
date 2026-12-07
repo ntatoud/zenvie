@@ -1,5 +1,4 @@
 import { useId } from "react";
-import type { ReactElement } from "react";
 
 interface GiftColors {
   readonly box: string;
@@ -33,13 +32,9 @@ export const GiftMark = ({
   readonly className?: string | undefined;
   /** Fills that replace the theme's: see `LIGHT_GIFT_COLORS`. */
   readonly colors?: GiftColors | undefined;
-}): ReactElement => {
+}) => {
   const zId = useId();
 
-  // The viewBox starts 3.6 units higher than the drawing and holds all of it,
-  // so a renderer that clips an SVG to its box (the Open Graph image's) keeps
-  // it whole. Moved 0.1em down, the box sits below the baseline and the
-  // letters stand a little higher.
   return (
     <svg
       className={`relative top-[0.1em] ${className ?? ""}`}
@@ -50,7 +45,6 @@ export const GiftMark = ({
     >
       <defs>
         <mask height="64" id={zId} maskUnits="userSpaceOnUse" width="64">
-          {/* A mask reads luminance, not a color of the theme: white keeps the box, black cuts the Z. */}
           {/* oxlint-disable-next-line shadcn/no-raw-colors */}
           <rect fill="white" height="26" rx="4" width="32" x="16" y="24" />
           <path
@@ -63,7 +57,6 @@ export const GiftMark = ({
           />
         </mask>
       </defs>
-      {/* `currentColor` for a renderer that draws the SVG without the page's CSS; the class wins in a browser. */}
       <rect
         className={colors ? undefined : "fill-logo-box"}
         fill={colors?.box ?? "currentColor"}
@@ -101,14 +94,13 @@ export const Logo = ({
   readonly className?: string | undefined;
   /** Fills for the gift that replace the theme's: see `LIGHT_GIFT_COLORS`. */
   readonly giftColors?: GiftColors | undefined;
-}): ReactElement => (
+}) => (
   <span
     aria-label={label}
     className={`font-logo inline-flex items-baseline gap-px font-extrabold tracking-tight ${className ?? ""}`}
     role="img"
   >
     <GiftMark colors={giftColors} />
-    {/* The rest of the brand's name, drawn as letters: not a message. */}
     <span aria-hidden>envie</span>
   </span>
 );

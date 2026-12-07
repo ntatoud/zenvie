@@ -18,7 +18,7 @@ export const assertSignedIn: (
 };
 
 /** The `beforeLoad` rule of `_public`: a signed-in User goes to `/`. */
-export const refuseSignedIn = (user: MaybeUser): void => {
+export const refuseSignedIn = (user: MaybeUser) => {
   if (user !== null) {
     redirect({ throw: true, to: "/" });
   }

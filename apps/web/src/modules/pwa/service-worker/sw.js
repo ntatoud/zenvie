@@ -1,13 +1,12 @@
-// Served as written at /sw.js (`src/routes/sw[.]js.ts`). It never caches a page
-// or an /api response, which hold a User's data: a slow page is held in memory
-// only, for the reload of the waking page that stands in for it.
+// WARNING: never cache a page or an /api response, they hold a User's data.
 
-if (!(self instanceof ServiceWorkerGlobalScope)) {
+let worker = ServiceWorkerGlobalScope.prototype;
+
+if (self instanceof ServiceWorkerGlobalScope) {
+  worker = self;
+} else {
   throw new TypeError("sw.js runs as a service worker only.");
 }
-
-/** @type {ServiceWorkerGlobalScope} */
-const worker = self;
 
 const VERSION = "1";
 const ASSETS_CACHE = `zenvie-assets-${VERSION}`;
@@ -15,10 +14,8 @@ const OFFLINE_CACHE = `wishlist-offline-${VERSION}`;
 const OFFLINE_URL = "/offline";
 const WAKING_URL = "/waking";
 
-// A navigation slower than this shows the waking page (a cold start).
 const WAKING_AFTER_MS = 1500;
 
-// The waking page's messages (`waking-document.ts`).
 const WAIT_PAGE_MESSAGE = "wait-page";
 const PAGE_READY_MESSAGE = "page-ready";
 
@@ -26,11 +23,11 @@ const WAKING_REPORTS_URL = "/api/waking-reports";
 
 const DETAIL_MAX_LENGTH = 200;
 
-// A held page is dropped once served, or after this long.
 const HELD_FOR_MS = 30_000;
 
-/** @type {Map<string, Promise<Response>>} The slow pages, by URL. */
-const heldPages = new Map();
+const heldPages = new Map([["", Promise.resolve(Response.error())]]);
+
+heldPages.clear();
 
 const MAX_ASSETS = 200;
 
@@ -60,31 +57,7 @@ worker.addEventListener("activate", (event) => {
   );
 });
 
-/** @param {Promise<unknown>} preload The lib types `preloadResponse` as `Promise<any>`. */
-const preloadedPage = async (preload) => {
-  const response = await preload;
-
-  return response instanceof Response ? response : undefined;
-};
-
-/** @param {FetchEvent} event The navigation. */
-const fromNetwork = async (event) => {
-  try {
-    const preloaded = await preloadedPage(event.preloadResponse);
-
-    return preloaded ?? (await fetch(event.request));
-  } catch {
-    const offline = await caches.match(OFFLINE_URL, {
-      cacheName: OFFLINE_CACHE,
-    });
-
-    return offline ?? Response.error();
-  }
-};
-
-/** @param {number} ms How long to wait. */
-const after = async (ms) => {
-  /** @type {PromiseWithResolvers<undefined>} */
+const after = async (ms = 0) => {
   const { promise, resolve } = Promise.withResolvers();
   setTimeout(() => {
     resolve(undefined);
@@ -93,87 +66,8 @@ const after = async (ms) => {
   await promise;
 };
 
-/**
- * Refetches the waking page once a page has answered, so it follows the
- * Feature flags and the Language.
- *
- * @param {Promise<Response>} page The page that answers first.
- */
-const refreshWaking = async (page) => {
-  const response = await page;
-
-  if (!response.ok) {
-    return;
-  }
-
-  try {
-    const cache = await caches.open(OFFLINE_CACHE);
-    await cache.add(new Request(WAKING_URL, { cache: "reload" }));
-  } catch {
-    // Offline or failing: the cached waking page stays.
-  }
-};
-
-/**
- * The page, or the waking page when it is slow. Not for a frame, nor for
- * `/api`, whose navigations download a file.
- *
- * @param {FetchEvent} event The navigation.
- */
-const navigate = async (event) => {
-  const { url } = event.request;
-  const held = heldPages.get(url);
-
-  if (held !== undefined) {
-    heldPages.delete(url);
-
-    return await held;
-  }
-
-  const page = fromNetwork(event);
-
-  if (
-    event.request.destination !== "document" ||
-    new URL(url).pathname.startsWith("/api/")
-  ) {
-    return await page;
-  }
-
-  event.waitUntil(refreshWaking(page));
-
-  const answered = await Promise.race([page, after(WAKING_AFTER_MS)]);
-
-  const waking =
-    answered === undefined
-      ? await caches.match(WAKING_URL, { cacheName: OFFLINE_CACHE })
-      : undefined;
-
-  if (waking === undefined) {
-    return answered ?? (await page);
-  }
-
-  heldPages.set(url, page);
-  event.waitUntil(
-    (async () => {
-      await page;
-      await after(HELD_FOR_MS);
-
-      if (heldPages.get(url) === page) {
-        heldPages.delete(url);
-      }
-    })()
-  );
-
-  return waking;
-};
-
-/**
- * Reports a throw to the server, whose logs are the only place it shows.
- *
- * @param {unknown} error What was thrown.
- */
-const reportFailure = async (error) => {
-  const detail = String(error).slice(0, DETAIL_MAX_LENGTH);
+const reportFailure = async (error = "") => {
+  const detail = error.slice(0, DETAIL_MAX_LENGTH);
 
   try {
     await fetch(WAKING_REPORTS_URL, {
@@ -181,59 +75,13 @@ const reportFailure = async (error) => {
       headers: { "content-type": "application/json" },
       method: "POST",
     });
+
+    return true;
   } catch {
-    // Offline: nothing reaches the server.
+    return false;
   }
 };
 
-/**
- * `navigate`, or the page as is when it throws: a bug here never stands
- * between a User and the page.
- *
- * @param {FetchEvent} event The navigation.
- */
-const navigateOrPassThrough = async (event) => {
-  try {
-    return await navigate(event);
-  } catch (error) {
-    event.waitUntil(reportFailure(error));
-
-    return await fetch(event.request);
-  }
-};
-
-/** @param {Cache} cache Keys keep insertion order: the oldest go first. */
-const trimAssets = async (cache) => {
-  const keys = await cache.keys();
-  await Promise.all(
-    keys.slice(0, -MAX_ASSETS).map(async (key) => await cache.delete(key))
-  );
-};
-
-/** @param {FetchEvent} event A file's name holds its hash: the cache comes first. */
-const asset = async (event) => {
-  const cache = await caches.open(ASSETS_CACHE);
-  const cached = await cache.match(event.request);
-
-  if (cached !== undefined) {
-    return cached;
-  }
-
-  const response = await fetch(event.request);
-
-  if (response.ok) {
-    event.waitUntil(
-      (async () => {
-        await cache.put(event.request, response.clone());
-        await trimAssets(cache);
-      })()
-    );
-  }
-
-  return response;
-};
-
-// The waking page hears when the page it stands in for has answered.
 worker.addEventListener("message", (event) => {
   const { source } = event;
 
@@ -257,9 +105,125 @@ worker.addEventListener("fetch", (event) => {
     return;
   }
 
+  const fromNetwork = async () => {
+    try {
+      const preloaded = await event.preloadResponse.then((response) =>
+        response instanceof Response ? response : undefined
+      );
+
+      return preloaded ?? (await fetch(event.request));
+    } catch {
+      const offline = await caches.match(OFFLINE_URL, {
+        cacheName: OFFLINE_CACHE,
+      });
+
+      return offline ?? Response.error();
+    }
+  };
+
+  const refreshWaking = async (page = fromNetwork()) => {
+    const response = await page;
+
+    if (!response.ok) {
+      return false;
+    }
+
+    try {
+      const cache = await caches.open(OFFLINE_CACHE);
+      await cache.add(new Request(WAKING_URL, { cache: "reload" }));
+
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const navigate = async () => {
+    const held = heldPages.get(request.url);
+
+    if (held !== undefined) {
+      heldPages.delete(request.url);
+
+      return await held;
+    }
+
+    const page = fromNetwork();
+
+    if (
+      request.destination !== "document" ||
+      url.pathname.startsWith("/api/")
+    ) {
+      return await page;
+    }
+
+    event.waitUntil(refreshWaking(page));
+
+    const answered = await Promise.race([page, after(WAKING_AFTER_MS)]);
+
+    const waking =
+      answered === undefined
+        ? await caches.match(WAKING_URL, { cacheName: OFFLINE_CACHE })
+        : undefined;
+
+    if (waking === undefined) {
+      return answered ?? (await page);
+    }
+
+    heldPages.set(request.url, page);
+    event.waitUntil(
+      (async () => {
+        await page;
+        await after(HELD_FOR_MS);
+
+        if (heldPages.get(request.url) === page) {
+          heldPages.delete(request.url);
+        }
+      })()
+    );
+
+    return waking;
+  };
+
+  const navigateOrPassThrough = async () => {
+    try {
+      return await navigate();
+    } catch (error) {
+      event.waitUntil(reportFailure(String(error)));
+
+      return await fetch(request);
+    }
+  };
+
+  const asset = async () => {
+    const cache = await caches.open(ASSETS_CACHE);
+    const cached = await cache.match(request);
+
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    const response = await fetch(request);
+
+    if (response.ok) {
+      event.waitUntil(
+        (async () => {
+          await cache.put(request, response.clone());
+          const keys = await cache.keys();
+          await Promise.all(
+            keys
+              .slice(0, -MAX_ASSETS)
+              .map(async (key) => await cache.delete(key))
+          );
+        })()
+      );
+    }
+
+    return response;
+  };
+
   if (request.mode === "navigate") {
-    event.respondWith(navigateOrPassThrough(event));
+    event.respondWith(navigateOrPassThrough());
   } else if (url.pathname.startsWith("/assets/")) {
-    event.respondWith(asset(event));
+    event.respondWith(asset());
   }
 });

@@ -10,7 +10,6 @@ export const OPEN_GRAPH_IMAGE_SIZE = { height: 630, width: 1200 } as const;
 
 const OG_LOCALES = { en: "en_US", fr: "fr_FR" } as const;
 
-/** The origin the request came on: a link preview needs absolute URLs. */
 const requestOrigin = createIsomorphicFn()
   .server(() => new URL(getRequest().url).origin)
   .client(() => globalThis.location.origin);
@@ -35,7 +34,6 @@ export const openGraphMeta = ({
     { content: m.common_app_name(), property: "og:site_name" },
     { content: m.common_app_name(), property: "og:title" },
     { content: description, property: "og:description" },
-    // Facebook draws the preview from this URL: it keeps the Language.
     {
       content: withLinkLanguage(new URL("/", origin), locale).href,
       property: "og:url",
