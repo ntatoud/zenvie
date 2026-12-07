@@ -11,7 +11,7 @@ const LINK_LANGUAGE_PARAM = cookieName;
  * draws its preview reads the page without the `language` cookie, and would
  * otherwise get it in English.
  */
-export const withLinkLanguage = (url: URL, locale: string): URL => {
+export const withLinkLanguage = (url: URL, locale: string) => {
   const shared = new URL(url);
 
   shared.searchParams.set(LINK_LANGUAGE_PARAM, locale);
@@ -19,7 +19,7 @@ export const withLinkLanguage = (url: URL, locale: string): URL => {
   return shared;
 };
 
-const hasLanguageCookie = (request: Request): boolean =>
+const hasLanguageCookie = (request: Request) =>
   request.headers
     .get("cookie")
     ?.split(";")
@@ -39,10 +39,9 @@ export const defineLinkLanguageStrategy = () => {
           undefined),
   });
   defineCustomClientStrategy("custom-link", {
-    // Paraglide also asks it on the server, outside a request.
     getLocale: () => globalThis.document?.documentElement.lang || undefined,
     setLocale: () => {
-      // Nothing to keep: the Language Preference writes the cookie, which comes first.
+      // WARNING: keep it empty, the Language Preference writes the cookie, which comes first.
     },
   });
 };

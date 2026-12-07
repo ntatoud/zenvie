@@ -31,7 +31,6 @@ const MESSAGES = {
   refreshFailed: m.admin_feature_flags_refresh_failed,
 } satisfies QueryMessages;
 
-/** What an Admin reads of each flag; a new flag fails to compile without. */
 const FLAG_TEXTS = {
   "christmas-theme": {
     description: m.admin_feature_flags_christmas_theme_description,
@@ -46,7 +45,6 @@ const FLAG_TEXTS = {
   { readonly description: () => string; readonly label: () => string }
 >;
 
-/** The sections of the page, one per kind of flag, in this order. */
 const SECTIONS = [
   {
     description: m.admin_feature_flags_release_description,
@@ -78,8 +76,6 @@ const useSetFeatureFlag = () => {
           data
         );
         client.setQueryData(featureFlagsQueryOptions.queryKey, data);
-        // The router context holds the flags the app reads: a tab shows or
-        // hides at once for the Admin, as it will at others' next navigation.
         await router.invalidate();
       },
     })
@@ -171,7 +167,6 @@ const Flags = ({
 }) => {
   const set = useSetFeatureFlag();
 
-  // A kind without any flag yet shows no section.
   const sections = SECTIONS.flatMap((section) => {
     const flags = FEATURE_FLAGS.filter(
       (flag) => featureFlagKind(flag) === section.kind

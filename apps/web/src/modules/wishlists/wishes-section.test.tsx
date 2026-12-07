@@ -1,13 +1,11 @@
 import { Schema } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import { renderRoutes, serveImage, stubApi } from "#/lib/test-utils.tsx";
 import { OwnedWishlist } from "#/modules/wishlists/owned-wishlist.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const wishlist = Schema.decodeUnknownSync(Wishlist)({
   audience: { kind: "all-friends" },
@@ -67,11 +65,6 @@ const archivedBook: ArchivedWishJson = {
   archivedAt: "2026-11-29T12:00:00.000Z",
 };
 
-/**
- * Answers the API as a server holding `wishes` and the archived Wishes of
- * `history` would. A POST answers a Wish of its own: the tests read what was
- * sent. Returns the requests other than reads.
- */
 const serve = (
   wishes: readonly WishJson[],
   history: readonly ArchivedWishJson[] = []
@@ -110,6 +103,7 @@ describe("the Wishes of My Wishlist, listed", () => {
 
   it("shows each Wish as a card: image, title, price, link domain and note", async () => {
     serve([bike, book]);
+    serveImage(bike.imageUrl ?? "");
 
     await renderSection();
 
@@ -117,7 +111,6 @@ describe("the Wishes of My Wishlist, listed", () => {
     await expect
       .element(card)
       .toHaveTextContent("A bikeThe blue one€249.99example.com");
-    // The image is decorative: the card's title names the Wish.
     expect(card.element().querySelector("img")?.getAttribute("src")).toBe(
       bike.imageUrl
     );
@@ -127,7 +120,6 @@ describe("the Wishes of My Wishlist, listed", () => {
         .element()
         .querySelector("img")
     ).toBeNull();
-    // Newest first, as the API lists them.
     expect(
       page
         .getByRole("button", { name: /^A b/u })
@@ -240,7 +232,6 @@ describe("a Wish, edited and deleted", () => {
   });
 });
 
-// A press during a popup's exit animation lands on what fades out.
 const allClosed = async () => {
   await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
   await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
@@ -433,7 +424,6 @@ describe("a Wish, restored and archived", () => {
 
     const dialog = page.getByRole("dialog", { name: "Archive A bike" });
     await expect.element(dialog).toBeVisible();
-    // The reasons, in order; the dialog's Close button has no text.
     expect(
       dialog
         .getByRole("button")

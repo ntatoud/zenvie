@@ -1,19 +1,15 @@
-import type { ReactElement } from "react";
 import { useState } from "react";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import { getLocale, overwriteGetLocale } from "@zenvie/i18n/runtime";
 import { DatePicker } from "@zenvie/ui/date-picker";
 import { elementOf } from "@zenvie/ui/testing/dom";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 const englishLocale = getLocale;
 
-function inFrench(): void {
+function inFrench() {
   overwriteGetLocale(() => "fr");
   onTestFinished(() => {
     overwriteGetLocale(englishLocale);
@@ -28,7 +24,7 @@ function DueDate(
     invalid?: boolean;
     onValueChange?: OnValueChange;
   }>
-): ReactElement {
+) {
   const [value, setValue] = useState<string | null>(props.initial ?? null);
 
   return (
@@ -44,19 +40,19 @@ function DueDate(
   );
 }
 
-function input(): Locator {
+function input() {
   return page.getByRole("textbox", { name: "Due date" });
 }
 
-function trigger(name = "Choose a date"): Locator {
+function trigger(name = "Choose a date") {
   return page.getByRole("button", { name });
 }
 
-function calendar(): Locator {
+function calendar() {
   return page.getByRole("dialog");
 }
 
-function day(name: string): Locator {
+function day(name: string) {
   return calendar().getByRole("gridcell", { name });
 }
 

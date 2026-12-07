@@ -2,7 +2,6 @@ import { Schema, SchemaTransformation } from "effect";
 
 import { validationMessage } from "#/validation-message.ts";
 
-// yielded's own bound on the email it signs in with.
 const LOGIN_MAX_LENGTH = 320;
 
 /**

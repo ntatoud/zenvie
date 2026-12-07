@@ -10,7 +10,6 @@ import type {
 import { makeProcedure } from "#/procedure.ts";
 import type { Procedure, ProcedureKey } from "#/procedure.ts";
 
-/** `Groups` is only a type constraint; at runtime every group carries its top-level flag. */
 interface RuntimeGroup extends HttpApiGroup.Constraint {
   readonly topLevel: boolean;
 }
@@ -38,22 +37,15 @@ const isCall = (value: unknown): value is RuntimeCall =>
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- a type guard
   typeof value === "function";
 
-const missingEndpoint =
-  (path: readonly string[]): RuntimeCall =>
-  () =>
-    Effect.die(`The client has no endpoint "${path.join(".")}".`);
+const missingEndpoint = (path: readonly string[]) => () =>
+  Effect.die(`The client has no endpoint "${path.join(".")}".`);
 
-/**
- * The client nests its methods like the groups and endpoints of the API:
- * exactly like the path. Walked dynamically, since the path is only known at
- * runtime.
- */
 const endpointOf = (
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- typed by the API, walked by a runtime path
   client: unknown,
   path: readonly string[],
   name: string
-): RuntimeCall => {
+) => {
   let owner: unknown = client;
 
   for (const key of [...path.slice(0, -1), name]) {
@@ -144,7 +136,7 @@ export const makeHttpApiProcedures = <
     >;
     readonly runtime: ManagedRuntime.ManagedRuntime<Requirements, ER>;
   }
-): HttpApiProcedures<Groups, ER> => {
+) => {
   const root: ProcedureNode = {};
 
   // SAFETY: every group of an HttpApi carries its `topLevel` flag at runtime.
@@ -155,7 +147,7 @@ export const makeHttpApiProcedures = <
     if (!group.topLevel) {
       const path = [group.identifier];
       groupPath = path;
-      node = { key: (): ProcedureKey => [path] };
+      node = { key: () => [path] satisfies ProcedureKey };
       root[group.identifier] = node;
     }
 
@@ -180,8 +172,7 @@ export const makeHttpApiProcedures = <
     }
   }
 
-  // SAFETY: `root` holds one node per group and one procedure per endpoint,
-  // keyed like `HttpApiProcedures`, which only types what the loop built.
+  // SAFETY: `root` holds one node per group and one procedure per endpoint, keyed like `HttpApiProcedures`.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see SAFETY
   return root as HttpApiProcedures<Groups, ER>;
 };

@@ -1,8 +1,5 @@
 import type { ReactNode } from "react";
 
-// Above the title, out of the flow, so the title sits where it does without
-// them; from `sm`, where PublicLayout frames the column as a card
-// (`sm:p-8`), above the card, with a gap.
 const CORNER = "absolute bottom-full mb-2 flex sm:mb-10";
 
 /**

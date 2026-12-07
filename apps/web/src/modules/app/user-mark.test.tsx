@@ -4,9 +4,7 @@ import { render } from "vitest-browser-react";
 
 import { UserMark } from "#/modules/app/user-mark.tsx";
 
-const picturesOf = async (
-  ...userIds: readonly string[]
-): Promise<readonly string[]> => {
+const picturesOf = async (...userIds: readonly string[]) => {
   const marks = userIds.map((userId, index) => ({
     testId: `mark-${index}`,
     userId,
@@ -36,7 +34,7 @@ const picturesOf = async (
   );
 };
 
-const svgOf = (src: string): string =>
+const svgOf = (src: string) =>
   decodeURIComponent(src.slice(src.indexOf(",") + 1));
 
 describe(UserMark, () => {
@@ -76,7 +74,6 @@ describe(UserMark, () => {
       .map((byte) => byte.toString(16).padStart(2, "0"))
       .join("");
 
-    // The value `sprout-picture.test.ts` checks on Node.
     expect(sha256).toBe(
       "7fb59884e5f66d0ae748859601393496d371cf7d0c092725c9c019dfea123d6b"
     );
@@ -100,7 +97,6 @@ describe(UserMark, () => {
   });
 
   it("keeps the generated picture when the Profile picture fails to load", async () => {
-    // The test server has no picture: the request fails.
     await render(
       <>
         <UserMark data-testid="without" pictureHash={null} userId="user-1" />
@@ -124,7 +120,6 @@ describe(UserMark, () => {
 
     expect(svg).toMatch(/^<svg/u);
     expect(svg).not.toMatch(/<animate|@keyframes|animation/u);
-    // Its licence names URLs as text; every reference points inside the SVG.
     expect(svg).toMatch(/href="#/u);
     expect(svg).not.toMatch(/(?:href|src)="(?!#)|url\((?!#)|@import/u);
   });
@@ -133,7 +128,7 @@ describe(UserMark, () => {
     const [src = ""] = await picturesOf("user-1");
     const picture = document.querySelector(`img[src="${src}"]`);
 
-    const background = (): string =>
+    const background = () =>
       picture === null ? "" : getComputedStyle(picture).backgroundColor;
 
     const usual = background();

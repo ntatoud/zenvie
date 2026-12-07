@@ -1,7 +1,6 @@
 "use client";
 
 import { Toast, ToastRegion } from "@ui-sdk/react/toast";
-import type { ReactElement } from "react";
 
 import { ToastCloseButton } from "#/lib/toast-close-button.tsx";
 import { ToastIcon } from "#/lib/toast-icon.tsx";
@@ -13,7 +12,7 @@ import { ToastText } from "#/lib/toast-text.tsx";
  * Its `action` shows under its text, as a link that opens in a new tab when it has an `href`.
  * The stack follows the variables ui-sdk sets on the region and each toast (`--toast-index`, `--toast-height`...).
  */
-function Toaster(): ReactElement {
+function Toaster() {
   return (
     <ToastRegion
       side="top"

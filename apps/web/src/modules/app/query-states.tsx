@@ -34,7 +34,6 @@ interface QueryProps<Fetched, Failure, Loaded, Key extends QueryKey> {
   readonly skeleton: ReactNode;
 }
 
-/** The cases every query shares: a retry on Error, a skeleton on Pending. */
 const loadingCases = <Loaded, Failure>({
   messages,
   query,

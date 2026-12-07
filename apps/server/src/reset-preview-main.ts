@@ -17,9 +17,6 @@ const previewBranchUrl = PreviewBuildEnv.pipe(
   )
 );
 
-// Run by the Deploy Preview build (apps/web/netlify.toml): migrates the
-// preview's database branch, then swaps its copy of production for the seed,
-// the first time (ADR 0006).
 const program = Effect.gen(function* resetPreview() {
   const url = yield* previewBranchUrl;
 

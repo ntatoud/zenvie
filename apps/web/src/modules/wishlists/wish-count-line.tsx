@@ -2,7 +2,7 @@ import { RiGiftLine } from "@remixicon/react";
 
 import { m } from "@zenvie/i18n/messages";
 
-const wishCount = (count: number): string => {
+const wishCount = (count: number) => {
   if (count === 0) {
     return m.wishlists_wish_count_none();
   }

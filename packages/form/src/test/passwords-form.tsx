@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import type { ReactElement } from "react";
+import { constVoid } from "effect/Function";
 
 import { schemaFormOptions } from "#/schema-form-options.ts";
 import { useAppForm } from "#/use-app-form.ts";
@@ -14,7 +14,7 @@ const Passwords = Schema.Struct({
   })
 );
 
-function renderPassword(field: FieldComponents): ReactElement {
+function renderPassword(field: FieldComponents) {
   return (
     <field.Root>
       <field.Label>Password</field.Label>
@@ -23,7 +23,7 @@ function renderPassword(field: FieldComponents): ReactElement {
   );
 }
 
-function renderConfirmation(field: FieldComponents): ReactElement {
+function renderConfirmation(field: FieldComponents) {
   return (
     <field.Root>
       <field.Label>Confirmation</field.Label>
@@ -32,9 +32,7 @@ function renderConfirmation(field: FieldComponents): ReactElement {
   );
 }
 
-function ignore(): void {
-  // Submits nowhere: the tests that leave out `onSubmit` check the form, not what it sends.
-}
+const ignore = constVoid;
 
 /** Its schema has an issue of the form itself, not of one field: the two passwords differ. */
 export function PasswordsForm({
@@ -43,7 +41,7 @@ export function PasswordsForm({
 }: Readonly<{
   onSubmit?: () => void | Promise<void>;
   password?: string;
-}>): ReactElement {
+}>) {
   const form = useAppForm({
     ...schemaFormOptions(Passwords, { confirmation: "", password }),
     onSubmit,

@@ -6,14 +6,12 @@ import { SqlClient } from "effect/sql";
 
 import { DEV_USERS } from "@zenvie/contracts/auth/dev-sign-in";
 
-import { SeededDatabase, TestDatabase } from "#/modules/testing/index.ts";
+import { SeededDatabase, TestDatabase } from "#/test/harness.ts";
 
-// One file per migration, in the database module.
 const migrationCount = readdirSync(
-  new URL("../database/lib/migrations", import.meta.url)
+  new URL("../modules/database/lib/migrations", import.meta.url)
 ).length;
 
-/** What a test may find in the database: its Users, Feature flags and migrations. */
 const contents = Effect.gen(function* contents() {
   const sql = yield* SqlClient.SqlClient;
 

@@ -1,2 +1,2 @@
-export const linkDomain = (url: string): string =>
+export const linkDomain = (url: string) =>
   new URL(url).hostname.replace(/^www\./u, "");

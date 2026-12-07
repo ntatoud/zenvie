@@ -17,18 +17,15 @@ export const FeatureFlag = Schema.Literals(FEATURE_FLAGS);
 export const FeatureFlagKind = Schema.Literals(["release", "operational"]);
 
 export const FEATURE_FLAG_KINDS = {
-  // The app dressed for Christmas: its colors, its icon and its title bar.
   "christmas-theme": "operational",
-  // The Tour offered at `/welcome` right after Sign-up.
   tour: "release",
 } as const satisfies Record<
   typeof FeatureFlag.Type,
   typeof FeatureFlagKind.Type
 >;
 
-export const featureFlagKind = (
-  flag: typeof FeatureFlag.Type
-): typeof FeatureFlagKind.Type => FEATURE_FLAG_KINDS[flag];
+export const featureFlagKind = (flag: typeof FeatureFlag.Type) =>
+  FEATURE_FLAG_KINDS[flag];
 
 export const FeatureFlagStates = Schema.Record(FeatureFlag, Schema.Boolean);
 

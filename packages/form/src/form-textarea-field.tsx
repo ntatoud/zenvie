@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 import { Textarea } from "@zenvie/ui/textarea";
 
@@ -12,7 +12,7 @@ export function FormTextareaField({
 }: Pick<
   ComponentProps<typeof Textarea>,
   "disabled" | "placeholder" | "aria-label"
->): ReactElement {
+>) {
   const control = useFieldControl();
   const { field, id, invalid, describedBy } = control;
 

@@ -12,11 +12,10 @@ import type {
 export const prefetchInBrowser = <T, E, Key extends QueryKey>(
   queryClient: QueryClient,
   options: QueryExecuteOptions<T, E, T, T, Key>
-): void => {
+) => {
   if (import.meta.env.SSR) {
     return;
   }
 
-  // A failed read shows on the page, which reads it again.
-  queryClient.query(options).catch(() => null);
+  queryClient.query(options).catch(reportError);
 };

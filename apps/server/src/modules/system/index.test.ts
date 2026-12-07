@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { WakingReport } from "@zenvie/contracts/system/waking-report";
 
-import { testApp } from "#/modules/testing/index.ts";
+import { testApp } from "#/test/harness.ts";
 
 describe("/api", () => {
   const handler = testApp();

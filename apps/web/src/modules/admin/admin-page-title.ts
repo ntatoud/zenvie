@@ -10,7 +10,7 @@ import { pageTitle } from "#/modules/app/page-title.ts";
 export const adminPageTitle = (
   { forbidden }: { readonly forbidden: boolean },
   title: string
-): string =>
+) =>
   forbidden
     ? pageTitle(m.auth_forbidden_title())
     : pageTitle(title, m.app_admin());

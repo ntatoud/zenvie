@@ -16,8 +16,6 @@ import {
 import { Field, FieldLabel } from "@zenvie/ui/field";
 import { Input } from "@zenvie/ui/input";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 const drawer = () => page.getByRole("dialog", { name: "Share" });
 
 describe("the Drawer, its card", () => {
@@ -95,7 +93,6 @@ describe("the Drawer, on a short screen", () => {
 
       expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
 
-      // What the drawer sets on its viewport while a 200px keyboard is up.
       const viewport = document.querySelector<HTMLElement>(
         "[data-slot=drawer-viewport]"
       );
@@ -136,7 +133,6 @@ describe("the Drawer, its focused field", () => {
     const body = drawerPart("body");
 
     body.scrollTop = body.scrollHeight;
-    // As a tap on iOS does: ui-sdk focuses without the browser's scroll, then reveals the field itself.
     page
       .getByRole("textbox", { name: "Field 2" })
       .element()
@@ -165,7 +161,7 @@ const LongForm = () => (
   </div>
 );
 
-const drawerPart = (slot: "body" | "card"): HTMLElement => {
+const drawerPart = (slot: "body" | "card") => {
   const part = drawer()
     .element()
     .querySelector<HTMLElement>(`[data-slot=drawer-${slot}]`);

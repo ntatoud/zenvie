@@ -11,7 +11,6 @@ type Reason = Extract<
   { readonly _tag: "Archived" }
 >["reason"];
 
-// One entry per reason: a new reason fails the type check here until it has its words.
 const archived: Readonly<
   Record<Reason, (inputs: { readonly name: string }) => string>
 > = {
@@ -23,7 +22,7 @@ const archived: Readonly<
 export const whyNotActive = (
   { state, title, wishlistName }: typeof ReservedWish.Type,
   { displayName: name }: Owner
-): string | null => {
+) => {
   switch (state._tag) {
     case "Active": {
       return null;

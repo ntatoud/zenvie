@@ -2,7 +2,7 @@
 
 import { Separator as SeparatorPrimitive } from "@ui-sdk/react/separator";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 function Separator({
   className,
@@ -10,7 +10,7 @@ function Separator({
   ...props
 }: Omit<ComponentProps<typeof SeparatorPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <SeparatorPrimitive
       orientation={orientation}

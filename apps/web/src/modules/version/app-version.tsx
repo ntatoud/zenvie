@@ -1,7 +1,5 @@
 declare global {
-  /** Baked in by the build (`deployVersion`, vite.config.ts); undefined under Vitest. */
   var __APP_VERSION__: string | undefined;
-  /** The commit's full SHA; empty without git. */
   var __APP_COMMIT__: string | undefined;
 }
 

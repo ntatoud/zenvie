@@ -58,7 +58,10 @@ export const validationMessage = <Key extends ValidationKey>(
   ...[params]: ValidationMessages[Key] extends undefined
     ? []
     : [params: ValidationMessages[Key]]
-): Schema.Annotations.Filter & ValidationAnnotations<Key> =>
-  params === undefined
+) =>
+  (params === undefined
     ? { message: key }
-    : { message: key, messageParams: params };
+    : {
+        message: key,
+        messageParams: params,
+      }) satisfies Schema.Annotations.Filter & ValidationAnnotations<Key>;

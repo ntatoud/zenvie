@@ -1,10 +1,8 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { calls, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { ReservedPage } from "#/modules/reserved/reserved-page.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const ALICE = {
   displayName: "Alice",
@@ -63,11 +61,6 @@ interface Group {
   readonly reservations: readonly Reservation[];
 }
 
-/**
- * Serves Reserved from `reads`, one read after another (the last one stays),
- * and answers every other request with `status`. Reads fail when `loadFails`.
- * Returns the requests other than reads.
- */
 const serve = (
   reads: readonly (readonly Group[])[],
   status: number,
@@ -77,6 +70,8 @@ const serve = (
 
   return stubApi(({ method }) => {
     if (method !== "GET") {
+      count += 1;
+
       return { status };
     }
 
@@ -85,7 +80,6 @@ const serve = (
     }
 
     const groups = reads[Math.min(count, reads.length - 1)] ?? [];
-    count += 1;
 
     return { body: groups, status: 200 };
   });

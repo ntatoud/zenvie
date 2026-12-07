@@ -1,7 +1,8 @@
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { stubApi } from "#/lib/test-utils.tsx";
+import { webpBytesOf } from "#/modules/account/crop-to-webp.ts";
 import {
   ada,
   renderAccountPage,
@@ -11,7 +12,6 @@ const NEW_HASH = "5f2b9c0e1d3a4b6c7d8e9f0a1b2c3d4e";
 
 const pictured = { ...ada, pictureHash: "0a1b2c3d4e5f60718293a4b5c6d7e8f9" };
 
-// The WebP encoder fetches its WebAssembly where the canvas encodes none.
 const servePicture = (status = 200) =>
   stubApi(
     ({ method }) => {
@@ -129,26 +129,19 @@ describe("the Account page, its Profile picture", () => {
     });
   });
 
-  it("still sends a 256×256 WebP where the canvas encodes PNG only, as Safari's", async () => {
-    const sent = servePicture();
-    const picked = await photo(640, 480);
-    // Safari's canvas answers a PNG when asked for a WebP.
-    vi.spyOn(OffscreenCanvas.prototype, "convertToBlob").mockResolvedValue(
-      new Blob([new Uint8Array(1)], { type: "image/png" })
-    );
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
-    await renderAccountPage();
+  it("still gives a 256×256 WebP where the canvas encodes PNG only, as Safari's", async () => {
+    const canvas = new OffscreenCanvas(256, 256);
+    const context = canvas.getContext("2d");
 
-    await pickAndCrop(picked);
-    await save().click();
+    if (context === null) {
+      throw new Error("No 2D context");
+    }
 
-    await expect.element(dialog()).not.toBeInTheDocument();
+    context.fillStyle = "#7c3aed";
+    context.fillRect(0, 0, 256, 256);
 
-    const [upload] = sent;
-
-    const bytes = new Uint8Array(await blobOf(upload).arrayBuffer());
+    const png = await canvas.convertToBlob({ type: "image/png" });
+    const bytes = await webpBytesOf(png, context);
 
     const bitmap = await createImageBitmap(
       new Blob([bytes], { type: "image/webp" })
@@ -204,7 +197,6 @@ describe("the Account page, its Profile picture", () => {
     await pickAndCrop(await photo(300, 300));
     await save().click();
 
-    // The visible error, ahead of the form's screen-reader <output>.
     await expect
       .element(
         dialog()

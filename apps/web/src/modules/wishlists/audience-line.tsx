@@ -1,21 +1,15 @@
 import { RiGroupLine, RiLockLine, RiUserFollowLine } from "@remixicon/react";
-import type { RemixiconComponentType } from "@remixicon/react";
 import { cn } from "cn";
 
 import type { OwnedAudience } from "@zenvie/contracts/wishlists/audience";
 import { m } from "@zenvie/i18n/messages";
 
-const someSummary = (friendCount: number): string =>
+const someSummary = (friendCount: number) =>
   friendCount === 1
     ? m.wishlists_audience_some_one()
     : m.wishlists_audience_some_many({ count: friendCount });
 
-interface Line {
-  readonly Icon: RemixiconComponentType;
-  readonly text: string;
-}
-
-const lineOf = (audience: typeof OwnedAudience.Type): Line => {
+const lineOf = (audience: typeof OwnedAudience.Type) => {
   if (audience.kind === "all-friends") {
     return { Icon: RiGroupLine, text: m.wishlists_audience_all_friends() };
   }

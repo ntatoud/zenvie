@@ -5,8 +5,6 @@ import { EmailNotSent } from "#/modules/emails/lib/email.ts";
 import type { Email } from "#/modules/emails/lib/email.ts";
 import { makeSmtpSend } from "#/modules/emails/lib/smtp.ts";
 
-// Long enough for an SMTP server to accept a message, short enough that a
-// stuck one barely delays the answer to the request that sends it.
 const SEND_TIMEOUT = Duration.fromInputUnsafe("5 seconds");
 
 const makeEmails = Effect.gen(function* makeEmails() {

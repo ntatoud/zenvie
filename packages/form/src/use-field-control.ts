@@ -7,14 +7,10 @@ import { toMessage } from "#/messages.ts";
 import type { Message } from "#/messages.ts";
 import type { Size } from "#/size.ts";
 
-function describedByOf(ids: readonly (string | false)[]): string | undefined {
+function describedByOf(ids: readonly (string | false)[]) {
   const shown = ids.filter((id) => id !== false);
 
-  if (shown.length === 0) {
-    return undefined;
-  }
-
-  return shown.join(" ");
+  return shown.length === 0 ? undefined : shown.join(" ");
 }
 
 interface FieldControl<Value> {
@@ -33,7 +29,7 @@ interface FieldControl<Value> {
  * (its own id and `md` on its own), and its errors, shown once the field is touched; a submit touches every field.
  * `describedBy` names its `field.Description`, or its errors while they show, which take the description's place.
  */
-export function useFieldControl<Value = string>(): FieldControl<Value> {
+export function useFieldControl<Value = string>() {
   const field = useFieldContext<Value>();
   const meta = useSelector(field.store, (state) => state.meta);
   const ownId = useId();
@@ -43,8 +39,7 @@ export function useFieldControl<Value = string>(): FieldControl<Value> {
   const errorId = `${id}-error`;
   const invalid = meta.isTouched && !meta.isValid;
 
-  // The refusal `form.Root` set holds until the user edits the field.
-  function change(value: Value): void {
+  function change(value: Value) {
     if (field.state.meta.errorMap.onServer !== undefined) {
       field.setErrorMap({ onServer: undefined });
     }
@@ -64,5 +59,5 @@ export function useFieldControl<Value = string>(): FieldControl<Value> {
     id,
     invalid,
     size,
-  };
+  } satisfies FieldControl<Value>;
 }

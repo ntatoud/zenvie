@@ -38,11 +38,8 @@ const AccountRoute = () => {
  * them from the query cache, as the app's does, so a change to them shows once
  * the routes run again.
  */
-export const renderAccountPage = async (
-  user: typeof User.Type = ada
-): Promise<void> => {
+export const renderAccountPage = async (user: typeof User.Type = ada) => {
   onTestFinished(async () => {
-    // Other tests run in English and the System scheme, the Preferences without a cookie.
     await cookieStore.delete(cookieName);
     await cookieStore.delete("color-scheme");
   });

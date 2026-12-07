@@ -52,11 +52,6 @@ const holdsReservation = (eb: NotificationsTable) =>
     reserverIdOf(eb.ref("notifications.subjectId"))
   );
 
-/**
- * Whether the User can still see what it is about (ADR 0016): a new Friend,
- * a shared Wishlist, a Secret Wish reserved or a changed Wish while it holds.
- * A loss points at Reserved and stays; an unknown kind is never visible.
- */
 const isVisible = (eb: NotificationsTable) =>
   eb.or([
     eb.and([
@@ -147,8 +142,6 @@ export const makeNotificationsQueries = Effect.gen(
         ),
     });
 
-    // One statement, whether the row is read or not: a markRead racing it
-    // waits on the row's lock, so the Wish keeps one row.
     const revive = SqlSchema.findAll({
       Request: NewNotification,
       Result: Schema.Struct({ id: Schema.String }),
@@ -173,9 +166,7 @@ export const makeNotificationsQueries = Effect.gen(
           )
         : upsert(notification);
 
-    // Locks the User's rows, so a revive under way commits first, and the
-    // delete after it, a statement of its own, judges them from a fresh
-    // snapshot. A delete waiting on a row rechecks it from its old one.
+    // WARNING: the lock lets a revive under way commit first; the delete then judges the rows from a fresh snapshot.
     const lockAll = SqlSchema.void({
       Request: Schema.String,
       execute: (userId) =>

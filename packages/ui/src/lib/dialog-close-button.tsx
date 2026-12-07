@@ -1,11 +1,10 @@
 import { RiCloseLine } from "@remixicon/react";
 import { DialogClose } from "@ui-sdk/react/dialog";
-import type { ReactElement } from "react";
 
 import { m } from "@zenvie/i18n/messages";
 import { Button } from "@zenvie/ui/button";
 
-export function DialogCloseButton(): ReactElement {
+export function DialogCloseButton() {
   return (
     <DialogClose
       render={

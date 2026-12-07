@@ -9,8 +9,6 @@ import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { m } from "@zenvie/i18n/messages";
 
-// Sample data of the Tour's scenes, decoded through the API's schemas and built at render time (messages follow the Language).
-
 export const SAMPLE_CURRENCY = "EUR";
 
 const CREATED_AT = new Date("2026-01-01T00:00:00Z");
@@ -52,15 +50,15 @@ const teapot = () =>
 const boots = () => wish(IDS.boots, m.tour_sample_wish_boots(), PRICES.boots);
 const novel = () => wish(IDS.novel, m.tour_sample_wish_novel(), PRICES.novel);
 
-export const sampleOwnedWishes = (): readonly OwnedWish[] =>
+export const sampleOwnedWishes = () =>
   [teapot(), boots(), novel()].map((sample) =>
     Schema.decodeUnknownSync(OwnedWish)(sample)
   );
 
-export const sampleOwnedBoots = (): OwnedWish =>
+export const sampleOwnedBoots = () =>
   Schema.decodeUnknownSync(OwnedWish)(boots());
 
-export const sampleReservedBoots = (): FriendWish =>
+export const sampleReservedBoots = () =>
   Schema.decodeUnknownSync(FriendWish)({
     ...boots(),
     reservation: {
@@ -71,26 +69,25 @@ export const sampleReservedBoots = (): FriendWish =>
     },
   });
 
-export const sampleSecretWishes =
-  (): readonly (typeof FriendSecretWish.Type)[] => [
-    Schema.decodeUnknownSync(FriendSecretWish)({
-      ...wish(IDS.camera, m.tour_sample_wish_camera(), null),
-      addedBy: { displayName: "", id: "" },
-      isMine: true,
-      reservation: null,
-    }),
-    Schema.decodeUnknownSync(FriendSecretWish)({
-      ...wish(IDS.vinyl, m.tour_sample_wish_vinyl(), PRICES.vinyl),
-      addedBy: { displayName: m.tour_sample_friend_lea(), id: IDS.lea },
+export const sampleSecretWishes = () => [
+  Schema.decodeUnknownSync(FriendSecretWish)({
+    ...wish(IDS.camera, m.tour_sample_wish_camera(), null),
+    addedBy: { displayName: "", id: "" },
+    isMine: true,
+    reservation: null,
+  }),
+  Schema.decodeUnknownSync(FriendSecretWish)({
+    ...wish(IDS.vinyl, m.tour_sample_wish_vinyl(), PRICES.vinyl),
+    addedBy: { displayName: m.tour_sample_friend_lea(), id: IDS.lea },
+    isMine: false,
+    reservation: {
+      comment: null,
       isMine: false,
-      reservation: {
-        comment: null,
-        isMine: false,
-        reserver: { displayName: m.tour_sample_friend_ines(), id: IDS.ines },
-        updatedSinceReserved: false,
-      },
-    }),
-  ];
+      reserver: { displayName: m.tour_sample_friend_ines(), id: IDS.ines },
+      updatedSinceReserved: false,
+    },
+  }),
+];
 
 export const sampleSecretWishTarget = () => ({
   currency: SAMPLE_CURRENCY,
@@ -99,7 +96,7 @@ export const sampleSecretWishTarget = () => ({
   wishlistId: IDS.tomsWishlist,
 });
 
-export const sampleWishlist = (): ListedWishlist =>
+export const sampleWishlist = () =>
   Schema.decodeUnknownSync(ListedWishlist)({
     audience: {
       circleIds: [IDS.wishlist],
@@ -125,7 +122,7 @@ const friend = (id: string, displayName: string, handle: string) =>
     pictureHash: null,
   });
 
-export const sampleFriends = (): readonly Friend[] => [
+export const sampleFriends = () => [
   friend(IDS.lea, m.tour_sample_friend_lea(), "lea"),
   friend(IDS.tom, m.tour_sample_friend_tom(), "tom"),
   friend(IDS.ines, m.tour_sample_friend_ines(), "ines"),

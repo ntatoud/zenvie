@@ -4,11 +4,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { sproutPicture } from "#/modules/app/sprout-picture.ts";
 
-/**
- * SHA-256 of the picture of "user-1", from DiceBear 11.1.0 run apart from the app. The browser
- * test of `UserMark` checks the same value: the server and the browser draw the same picture.
- * A DiceBear upgrade redraws every User and changes it, on purpose.
- */
 const USER_1_PICTURE_SHA256 =
   "7fb59884e5f66d0ae748859601393496d371cf7d0c092725c9c019dfea123d6b";
 

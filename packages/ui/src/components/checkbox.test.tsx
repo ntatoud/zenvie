@@ -5,8 +5,6 @@ import { render } from "vitest-browser-react";
 
 import { Checkbox } from "@zenvie/ui/checkbox";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 describe("the Checkbox", () => {
   it("follows the checkbox pattern", async () => {
     expect.hasAssertions();

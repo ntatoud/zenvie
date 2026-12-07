@@ -1,11 +1,9 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { calls, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { CirclesList } from "#/modules/circles/circles-list.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const FAMILY = "0196f0c4-0000-7000-8000-00000000fa01";
 
@@ -33,11 +31,6 @@ const carol = friendOf(
 
 type Friend = ReturnType<typeof friendOf>;
 
-/**
- * Serves `friends`, and one Circle, Family, holding the Friends of `members`,
- * which an add or a remove changes, unless `failWith` answers it instead.
- * Returns the requests other than reads.
- */
 const serve = ({
   failWith,
   friends = [alice, bob, carol],
@@ -145,7 +138,6 @@ describe("a Circle, opened from the Circles page", () => {
     ]);
     await expect.element(family()).toHaveTextContent("Family2 Friends");
 
-    // Read again on the next opening.
     await openFamily();
     await expect.element(box("Alice")).toBeChecked();
     await expect.element(box("Bob")).toBeChecked();
@@ -208,7 +200,6 @@ describe("a Circle, opened from the Circles page", () => {
 
     await expect
       .element(
-        // Shown under the form, and said by its live region.
         page.getByText("Could not save who is in Family. Try again.").first()
       )
       .toBeVisible();

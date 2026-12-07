@@ -12,8 +12,8 @@ import {
   signUpUser,
   TEST_PASSWORD,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
 const decodeOwnSections = Schema.decodeUnknownSync(
   Schema.Struct({ circles: Schema.Unknown, wishlists: Schema.Unknown })
@@ -21,7 +21,6 @@ const decodeOwnSections = Schema.decodeUnknownSync(
 
 const handler = testApp();
 
-/** `user`'s call, which must answer `status`. */
 const call = async (
   user: TestUser,
   method: "DELETE" | "POST" | "PUT",
@@ -51,9 +50,6 @@ const decodeExport = Schema.decodeUnknownSync(Schema.toCodecJson(DataExport));
 const millis = (value: DateTime.Utc) => DateTime.toEpochMillis(value);
 
 describe("exporting one's Wishlists and Circles", () => {
-  // Nia keeps a Birthday list for her Family Circle and Lou, a Private list
-  // for herself, and deleted a Wedding list. Kai, her Friend, reserved one of
-  // her Wishes and added a Secret Wish to her Birthday list.
   let nia: TestUser;
   let kai: TestUser;
   let lou: TestUser;

@@ -17,8 +17,6 @@ import { stripRedirectHome } from "#/modules/auth/redirect.ts";
 import { SignUpPage } from "#/modules/auth/sign-up-page.tsx";
 import { SignUpSearch } from "#/modules/auth/sign-up-search.ts";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 type Answer = "created" | "emailAlreadyUsed" | "handleAlreadyUsed";
 
 const answers = {
@@ -48,7 +46,6 @@ const renderSignUp = async ({
   const rootRoute = createRootRoute();
 
   const signUp = createRoute({
-    // Room above, as PublicLayout's header gives: Back and Dev sign-in float over the title.
     component: () => (
       <div className="pt-16">
         <SignUpPage {...signUp.useSearch()} landing={landing} />
@@ -77,7 +74,6 @@ const renderSignUp = async ({
     routeTree: rootRoute.addChildren([signUp, home, welcome]),
   });
 
-  // Strict, as the app runs in development: it unmounts and mounts again.
   await render(
     <StrictMode>
       <QueryClientProvider client={new QueryClient()}>

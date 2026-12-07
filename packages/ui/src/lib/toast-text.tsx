@@ -1,12 +1,10 @@
 import { ToastAction, ToastDescription, ToastTitle } from "@ui-sdk/react/toast";
-import type { ReactElement } from "react";
 
-// A link leaves the app for another site: it opens in a new tab, and the app stays where it was.
 const newTab = { rel: "noreferrer", target: "_blank" } as const;
 
 export function ToastText({
   actionHref,
-}: Readonly<{ actionHref: string | undefined }>): ReactElement {
+}: Readonly<{ actionHref: string | undefined }>) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <ToastTitle className="font-semibold" />

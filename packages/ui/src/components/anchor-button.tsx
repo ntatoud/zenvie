@@ -1,25 +1,14 @@
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import type {
-  ComponentProps,
-  MouseEvent,
-  MouseEventHandler,
-  ReactElement,
-} from "react";
+import type { ComponentProps, MouseEvent, MouseEventHandler } from "react";
 
 import { buttonVariants } from "@zenvie/ui/button";
 
-/**
- * A plain `<a>` with the look of a button, for a link that knows no router: its `href` and `onClick` come from
- * elsewhere, such as a store of `DataTable`. For a link of the app's routes, use `ButtonLink`. It stays an `<a>`, so
- * assistive tech announces a link. A disabled one has no `href` and does nothing on a click, and keeps the role of a
- * link through `role`.
- */
 function linkProps(
   disabled: boolean,
   href: string | undefined,
   onClick: MouseEventHandler<HTMLAnchorElement> | undefined
-): ComponentProps<"a"> {
+) {
   if (!disabled) {
     return { href, onClick };
   }
@@ -43,7 +32,7 @@ export function AnchorButton({
   children,
   ...props
 }: ComponentProps<"a"> &
-  VariantProps<typeof buttonVariants> & { disabled?: boolean }): ReactElement {
+  VariantProps<typeof buttonVariants> & { disabled?: boolean }) {
   return (
     <a
       data-slot="button"

@@ -29,48 +29,46 @@ export const BOB = {
 } as const;
 
 /** A Wish of Alice's, titled "A lamp" and not reserved, unless `overrides` say otherwise. */
-export const friendWish = (
-  overrides: Partial<FriendWishJson> = {}
-): FriendWishJson => ({
-  contentUpdatedAt: new Date("2026-11-30T10:00:00.000Z"),
-  createdAt: new Date("2026-11-30T10:00:00.000Z"),
-  id: "0196f0c4-0000-7000-8000-000000000b01",
-  imageUrl: null,
-  note: null,
-  price: null,
-  reservation: null,
-  title: "A lamp",
-  url: null,
-  ...overrides,
-});
+export const friendWish = (overrides: Partial<FriendWishJson> = {}) =>
+  ({
+    contentUpdatedAt: new Date("2026-11-30T10:00:00.000Z"),
+    createdAt: new Date("2026-11-30T10:00:00.000Z"),
+    id: "0196f0c4-0000-7000-8000-000000000b01",
+    imageUrl: null,
+    note: null,
+    price: null,
+    reservation: null,
+    title: "A lamp",
+    url: null,
+    ...overrides,
+  }) satisfies FriendWishJson;
 
 /** Bob's Reservation, unless `overrides` say otherwise. */
-export const reservation = (
-  overrides: Partial<ReservationJson> = {}
-): ReservationJson => ({
-  comment: null,
-  isMine: false,
-  reserver: BOB,
-  updatedSinceReserved: false,
-  ...overrides,
-});
+export const reservation = (overrides: Partial<ReservationJson> = {}) =>
+  ({
+    comment: null,
+    isMine: false,
+    reserver: BOB,
+    updatedSinceReserved: false,
+    ...overrides,
+  }) satisfies ReservationJson;
 
-export const myReservation = (
-  overrides: Partial<ReservationJson> = {}
-): ReservationJson => reservation({ isMine: true, reserver: ME, ...overrides });
+export const myReservation = (overrides: Partial<ReservationJson> = {}) =>
+  reservation({ isMine: true, reserver: ME, ...overrides });
 
 /** Alice's Wishlist "Birthday", shared with all her Friends, unless `overrides` say otherwise. */
 export const friendWishlist = (
   overrides: Partial<FriendWishlistJson["wishlist"]> = {}
-): FriendWishlistJson => ({
-  owner: ALICE,
-  wishlist: {
-    currency: "EUR",
-    id: WISHLIST_ID,
-    name: "Birthday",
-    secretWishes: [],
-    sharedWithAllFriends: true,
-    wishes: [],
-    ...overrides,
-  },
-});
+) =>
+  ({
+    owner: ALICE,
+    wishlist: {
+      currency: "EUR",
+      id: WISHLIST_ID,
+      name: "Birthday",
+      secretWishes: [],
+      sharedWithAllFriends: true,
+      wishes: [],
+      ...overrides,
+    },
+  }) satisfies FriendWishlistJson;

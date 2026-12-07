@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 import { Input } from "@zenvie/ui/input";
 import {
@@ -31,7 +31,7 @@ export function FormTextField({
   | "type"
   | "inputMode"
   | "aria-label"
-> & { readonly prefix?: string }): ReactElement {
+> & { readonly prefix?: string }) {
   const control = useFieldControl();
   const { field, id, size, invalid, describedBy } = control;
 

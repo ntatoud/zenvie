@@ -4,7 +4,6 @@ import { page } from "vite-plus/test/browser";
 import { renderRoutes } from "#/lib/test-utils.tsx";
 import { BackButton } from "#/modules/app/back-button.tsx";
 
-// Pages of the app, for typed links: Reserved, where the User comes from; Friends, above Circles, which holds the button.
 const renderAt = async (at: string) =>
   await renderRoutes(
     {

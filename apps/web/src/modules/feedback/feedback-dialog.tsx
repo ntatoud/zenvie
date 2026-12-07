@@ -21,7 +21,6 @@ import { toast } from "@zenvie/ui/toast";
 import { api } from "#/lib/api.ts";
 import { feedbackContext } from "#/modules/feedback/feedback-context.ts";
 
-/** What the User writes; the context is read when they send it. */
 const FeedbackForm = Schema.Struct({ kind: FeedbackKind, text: FeedbackText });
 
 const decodeFeedbackForm = Schema.decodeSync(FeedbackForm);
@@ -44,7 +43,6 @@ const kinds = () => [
 ];
 
 const useFeedbackForm = (controller: ResponsiveDialogController) => {
-  // The pattern of the page under the dialog, as `/wishlists/$id`.
   const route = useRouterState({
     select: (state) => state.matches.at(-1)?.fullPath ?? "/",
   });
@@ -65,7 +63,6 @@ const useFeedbackForm = (controller: ResponsiveDialogController) => {
           .pipe(
             Effect.catchTags(
               {
-                // Past the limit, it says when the User can send again.
                 FeedbackLimitReached: (cause) =>
                   failSubmit(
                     m.feedback_limit_reached({
@@ -101,7 +98,6 @@ export const FeedbackDialog = ({
   return (
     <ResponsiveDialog
       controller={controller}
-      // Mounted while closed: each open starts from an empty Feedback.
       onOpenChange={(open) => {
         if (open) {
           form.reset(emptyFeedback);

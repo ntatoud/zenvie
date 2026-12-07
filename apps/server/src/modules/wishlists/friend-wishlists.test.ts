@@ -11,8 +11,8 @@ import {
   tagOf,
   testApp,
   TestDatabase,
-} from "#/modules/testing/index.ts";
-import type { TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser } from "#/test/harness.ts";
 
 const decodeList = Schema.decodeUnknownSync(
   Schema.toCodecJson(FriendWishlistList)
@@ -31,17 +31,12 @@ const dayFromToday = (days: number) =>
     .toISOString()
     .slice(0, "YYYY-MM-DD".length);
 
-// One database shared by the app and `insertWishlist`, through one MemoMap.
 const memoMap = Layer.makeMemoMapUnsafe();
 
 const database = ManagedRuntime.make(TestDatabase, { memoMap });
 
 const handler = testApp(TestDatabase, { memoMap });
 
-/**
- * Inserts a live Wishlist of `ownerId` straight into the database: a row lets
- * the test choose `created_at`, which the API sets itself.
- */
 const insertWishlist = async (
   ownerId: string,
   {
@@ -120,7 +115,6 @@ const setUp = async () => {
     createdAt: string
   ) => await insertWishlist(alice.id, { createdAt, eventDate, name });
 
-  // Inserted out of order, so an order by insertion would fail.
   wishlists = {
     deleted: await insertWishlist(alice.id, {
       createdAt: "2026-01-07T00:00:00Z",
@@ -232,7 +226,6 @@ describe("/api/friends/:handle/wishlists/:id", () => {
     await database.dispose();
   });
 
-  // Who may read, and a deleted Wishlist, are pinned in friend-wishlist.test.ts.
   it("answers the same 404 for an unknown Wishlist and for another Owner's", async () => {
     const carolWishlist = await insertWishlist(carol.id, {
       createdAt: "2026-01-01T00:00:00Z",

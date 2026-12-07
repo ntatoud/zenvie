@@ -7,12 +7,16 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
+import { Deferred, Effect } from "effect";
+import { http, passthrough } from "msw";
 import type { ReactNode } from "react";
-import { onTestFinished, vi } from "vite-plus/test";
+import { onTestFinished } from "vite-plus/test";
 import { render } from "vitest-browser-react";
 
 import { getLocale, overwriteGetLocale } from "@zenvie/i18n/runtime";
 import { Toaster } from "@zenvie/ui/toast";
+
+import { worker } from "#/lib/test-worker.ts";
 
 /** What the API sends when it refuses or fails. */
 export type ErrorBody =
@@ -28,9 +32,8 @@ export interface Answer {
 }
 
 /** A request the page sent: its JSON body is left out when it had none. */
-interface SentRequest {
+export interface SentRequest {
   body?: unknown;
-  // Set, with the body as a Blob, for a body that is neither JSON nor text.
   contentType?: string;
   readonly method: string;
   readonly path: string;
@@ -41,33 +44,84 @@ const respond = ({ body, status }: Answer) =>
     ? new Response(null, { status })
     : Response.json(body, { status });
 
+interface Waiter {
+  readonly arrived: Deferred.Deferred<undefined>;
+  readonly count: number;
+}
+
+const waiters = new WeakMap<readonly SentRequest[], Waiter[]>();
+
 /**
- * Stubs `fetch` for the test: `route` answers each request, but a path that
- * `passThrough` accepts goes to the `fetch` stubbed before. Returns the
- * requests other than reads (GET), in the order they came.
+ * The requests of `sent` once `count` are in: the page may show an outcome
+ * before the request that caused it reached the stub.
+ */
+export const requestsSent = async (
+  sent: readonly SentRequest[],
+  count: number
+) => {
+  if (sent.length < count) {
+    const arrived = Effect.runSync(Deferred.make<undefined>());
+
+    waiters.set(sent, [...(waiters.get(sent) ?? []), { arrived, count }]);
+    await Effect.runPromise(Deferred.await(arrived));
+  }
+
+  return sent;
+};
+
+const releaseWaiters = (sent: readonly SentRequest[]) => {
+  const all = waiters.get(sent) ?? [];
+
+  waiters.set(
+    sent,
+    all.filter(({ count }) => sent.length < count)
+  );
+
+  for (const { arrived } of all.filter(({ count }) => sent.length >= count)) {
+    Effect.runSync(Deferred.succeed(arrived, undefined));
+  }
+};
+
+/** A one-pixel PNG, as the image at `url`: a page's image no real server hosts. */
+export const serveImage = (url: string) => {
+  const png = Uint8Array.from(
+    atob(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+    ),
+    (char) => char.codePointAt(0) ?? 0
+  );
+
+  worker.use(
+    http.get(
+      url,
+      () => new Response(png, { headers: { "content-type": "image/png" } })
+    )
+  );
+};
+
+/**
+ * Answers the API for the test through MSW: `route` answers each request, but a
+ * path that `passThrough` accepts goes to the network. Returns the requests
+ * other than reads (GET), in the order they came; `reads` also gets the GETs.
  */
 export const stubApi = (
   route: (request: SentRequest) => Answer | Promise<Answer>,
   {
     passThrough = () => false,
-  }: { readonly passThrough?: (path: string) => boolean } = {}
+    reads,
+  }: {
+    readonly passThrough?: (path: string) => boolean;
+    readonly reads?: SentRequest[];
+  } = {}
 ) => {
   const sent: SentRequest[] = [];
-  const before = globalThis.fetch;
 
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
-  });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      await Promise.resolve();
-
-      const incoming = new Request(input, init);
+  worker.use(
+    http.all("*/api/*", async ({ request: incoming }) => {
       const path = new URL(incoming.url).pathname;
 
       if (passThrough(path)) {
-        return await before(input, init);
+        return passthrough();
       }
 
       const request: SentRequest = { method: incoming.method, path };
@@ -84,8 +138,11 @@ export const stubApi = (
         }
       }
 
-      if (request.method !== "GET") {
+      if (request.method === "GET") {
+        reads?.push(request);
+      } else {
         sent.push(request);
+        releaseWaiters(sent);
       }
 
       const answer = await route(request);
@@ -94,6 +151,9 @@ export const stubApi = (
       return respond(answer);
     })
   );
+  onTestFinished(() => {
+    worker.resetHandlers();
+  });
 
   return sent;
 };

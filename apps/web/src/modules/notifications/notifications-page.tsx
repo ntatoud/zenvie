@@ -113,11 +113,6 @@ const NotificationList = ({
   );
 };
 
-/**
- * Mark all read, and Delete all read, each greyed out with nothing to do: two
- * labelled buttons from `sm`; on a phone, where they would crowd the title,
- * the items of a menu.
- */
 const Actions = () => {
   const { data = [] } = useQuery(listOptions);
   const { markAllRead, removeRead } = useNotificationActions();

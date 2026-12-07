@@ -1,8 +1,6 @@
 import { checkPattern } from "@ui-sdk/core/testing";
-import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import { Button } from "@zenvie/ui/button";
@@ -17,13 +15,11 @@ import {
   useDialogController,
 } from "@zenvie/ui/dialog";
 
-vi.setConfig({ testTimeout: 15_000 });
-
-function trigger(): Locator {
+function trigger() {
   return page.getByRole("button", { name: "Edit profile" });
 }
 
-function dialog(): Locator {
+function dialog() {
   return page.getByRole("dialog", { name: "Profile" });
 }
 
@@ -33,7 +29,7 @@ async function open({
 }: Readonly<{
   showCloseButton?: boolean;
   footerClose?: boolean;
-}> = {}): Promise<void> {
+}> = {}) {
   const header = (
     <DialogHeader>
       <DialogTitle>Profile</DialogTitle>
@@ -103,8 +99,7 @@ describe("the Dialog", () => {
   });
 });
 
-/** A dialog with no trigger of its own, opened by its controller from another control, as a menu item does. */
-function OpenedByController(): ReactElement {
+function OpenedByController() {
   const profile = useDialogController();
 
   return (

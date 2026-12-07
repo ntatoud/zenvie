@@ -1,9 +1,6 @@
 import { RuleTester } from "vite-plus/lint/plugins-dev";
-import { describe, it } from "vite-plus/test";
 
 import { noLowValueComments as rule } from "#/rules/no-low-value-comments.ts";
-
-const ConfiguredRuleTester = Object.assign(RuleTester, { describe, it });
 
 const filename = "/repo/apps/server/src/notes.ts";
 
@@ -15,7 +12,7 @@ const fails = (code: string, message: string) => ({
 
 const passes = (code: string) => ({ code, filename });
 
-new ConfiguredRuleTester().run("no-low-value-comments", rule, {
+new RuleTester().run("no-low-value-comments", rule, {
   invalid: [
     fails(
       "// ---- Helpers ----\nconst a = 1;",
@@ -54,7 +51,6 @@ new ConfiguredRuleTester().run("no-low-value-comments", rule, {
       '// Changing a Handle or a display name.\nexport { Users } from "./users.ts";',
       "Drop the comment on a re-export; a reason belongs on the declaration it points to."
     ),
-    // Consecutive `//` lines count as one comment.
     fails(
       "// one\n// two\n// three\n// four\n// five\nconst a = 1;",
       "Cut this to 4 lines or fewer: keep the constraint, drop the background."
@@ -80,7 +76,6 @@ new ConfiguredRuleTester().run("no-low-value-comments", rule, {
       "/** @param name The display name, never the email. */\nconst greet = (name: string) => name;"
     ),
     passes("/*! @license MIT\n * a\n * b\n * c\n * d\n */\nconst a = 1;"),
-    // Two comments at different indents are not grouped.
     passes(
       "// one\n// two\nconst f = () => {\n  // three\n  // four\n  // five\n  return 1;\n};"
     ),

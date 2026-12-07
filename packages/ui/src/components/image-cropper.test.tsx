@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import { cookieName } from "@zenvie/i18n/runtime";
@@ -8,11 +7,8 @@ import { ImageCropper } from "@zenvie/ui/image-cropper";
 import type { ImageCropArea } from "@zenvie/ui/image-cropper";
 import { elementOf, slot } from "@zenvie/ui/testing/dom";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 type OnAreaChange = (area: ImageCropArea) => void;
 
-// 400 by 200 pixels: a square frame shows 200 by 200 of it at most.
 const photo = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#888"/></svg>'
 )}`;
@@ -20,7 +16,7 @@ const photo = `data:image/svg+xml,${encodeURIComponent(
 async function setup(
   onAreaChange: OnAreaChange = vi.fn<OnAreaChange>(),
   dir: "ltr" | "rtl" = "ltr"
-): Promise<void> {
+) {
   await render(
     <div className="w-75" dir={dir}>
       <ImageCropper
@@ -36,15 +32,15 @@ async function setup(
     .not.toHaveAttribute("aria-busy");
 }
 
-function cropArea(): Locator {
+function cropArea() {
   return page.getByRole("slider", { name: "Crop area" });
 }
 
-function zoom(): Locator {
+function zoom() {
   return page.getByRole("slider", { name: "Zoom" });
 }
 
-function wholeHeightAt(x: number): ImageCropArea {
+function wholeHeightAt(x: number) {
   return { height: 200, width: 200, x, y: 0 };
 }
 
@@ -54,12 +50,12 @@ function gesture(
   pointerType: "mouse" | "touch",
   from: readonly Point[],
   to: readonly Point[]
-): void {
+) {
   const frame = slot("image-cropper-viewport");
   const box = frame.getBoundingClientRect();
   const middle = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 
-  const send = (type: string, pointerId: number, point: Point): void => {
+  const send = (type: string, pointerId: number, point: Point) => {
     frame.dispatchEvent(
       new PointerEvent(type, {
         bubbles: true,
@@ -91,19 +87,17 @@ describe("the ImageCropper", () => {
   it("reports the largest square in the middle once the image loads, in the image's pixels", async () => {
     expect.hasAssertions();
 
-    const onAreaChange = vi.fn<OnAreaChange>();
+    const reported = Promise.withResolvers<ImageCropArea>();
     await render(
       <ImageCropper
         aria-label="Profile picture"
         src={photo}
         alt="Your photo"
-        onAreaChange={onAreaChange}
+        onAreaChange={reported.resolve}
       />
     );
 
-    await expect
-      .poll(() => onAreaChange.mock.lastCall?.[0])
-      .toStrictEqual(wholeHeightAt(100));
+    await expect(reported.promise).resolves.toStrictEqual(wholeHeightAt(100));
     await expect
       .element(page.getByRole("group", { name: "Profile picture" }))
       .toBeVisible();
@@ -203,7 +197,6 @@ describe("the ImageCropper", () => {
       const onAreaChange = vi.fn<OnAreaChange>();
       await setup(onAreaChange);
 
-      // The frame is 300 pixels wide over 200 of the image's: 30 to the right shows 20 more on the left.
       gesture(pointerType, [{ x: 0, y: 0 }], [{ x: 30, y: 0 }]);
 
       expect(onAreaChange).toHaveBeenLastCalledWith(wholeHeightAt(80));

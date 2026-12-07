@@ -1,6 +1,6 @@
 import { useSelector } from "@tanstack/react-form";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 import { Button } from "@zenvie/ui/button";
 
@@ -23,14 +23,13 @@ export function FormSubmitButton({
 }: { size?: Size } & Pick<
   ComponentProps<typeof Button>,
   "children" | "className" | "form" | "variant"
->): ReactElement {
+>) {
   const form = useFormContext();
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
 
   return (
     <Button
       form={formId}
-      // The button's own disabled style needs the `disabled` attribute, which would drop the focus.
       className={cn(
         "aria-disabled:pointer-events-none aria-disabled:opacity-50",
         className

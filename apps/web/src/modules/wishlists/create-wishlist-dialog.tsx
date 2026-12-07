@@ -61,7 +61,6 @@ const useCreateWishlistForm = () => {
   const create = useMutation(
     api.wishlists.create.mutationOptions({
       onSuccess: async (_data, _variables, _onMutateResult, context) => {
-        // A new Wishlist is a little celebration: it snows in the Christmas theme.
         letItSnow();
         await invalidate(context, api.wishlists.list.key());
       },
@@ -99,7 +98,6 @@ export const CreateWishlistDialog = ({
   return (
     <ResponsiveDialog
       controller={controller}
-      // Mounted while closed: each open starts from an empty form.
       onOpenChange={(open) => {
         if (open) {
           form.reset(emptyWishlist);

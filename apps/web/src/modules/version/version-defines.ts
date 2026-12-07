@@ -5,7 +5,6 @@ import { deployVersion } from "#/modules/version/deploy-version.ts";
 const git = (...args: string[]) =>
   execFileSync("git", args, { encoding: "utf-8", stdio: "pipe" }).trim();
 
-// Netlify may build from a clone cached before the tag was pushed: fetch them first. Without git, no tags.
 const listReleaseTags = (...args: string[]) => {
   try {
     return git("tag", "--list", "v*", ...args)
@@ -28,7 +27,6 @@ const releaseTags = ({ onNetlify }: { readonly onNetlify: boolean }) => {
     }
   }
 
-  // Only the tags the commit contains, or all of them when a shallow clone reaches none.
   const reachable = listReleaseTags("--merged", "HEAD");
 
   return reachable.length > 0 ? reachable : listReleaseTags();

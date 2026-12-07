@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 
 import { assert, describe, it } from "@effect/vitest";
-import { ConfigProvider, Duration, Effect, Layer } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 
 import {
@@ -9,14 +9,12 @@ import {
   migrate,
   MigratedDatabase,
 } from "#/modules/database/index.ts";
-import { EmptyDatabase } from "#/modules/testing/index.ts";
+import { EmptyDatabase } from "#/test/harness.ts";
 
-// One file per migration, named `<id>-<name>.ts`.
 const migrationIds = readdirSync(new URL("lib/migrations", import.meta.url))
   .map((file) => Number(file.slice(0, file.indexOf("-"))))
   .toSorted((a, b) => a - b);
 
-// No server listens on port 1: the connection is refused at once.
 const unreachableUrl = "postgres://zenvie:s3cret@127.0.0.1:1/zenvie";
 
 const migratesOnce = Effect.gen(function* migratesOnce() {
@@ -115,26 +113,15 @@ const failsUnreachable = Effect.gen(function* failsUnreachable() {
   assert.notInclude(error.message, "s3cret");
 });
 
-const TIMEOUT = Duration.toMillis(Duration.seconds(30));
-
 describe("database", () => {
   it.effect(
     "migrate creates the tables, and running it again changes nothing",
-    () => migratesOnce,
-    TIMEOUT
+    () => migratesOnce
   );
 
-  it.effect(
-    "a User's role is null or admin, nothing else",
-    () => checksRole,
-    TIMEOUT
-  );
+  it.effect("a User's role is null or admin, nothing else", () => checksRole);
 
-  it.effect(
-    "a User's Handle is unique and lowercase",
-    () => checksHandle,
-    TIMEOUT
-  );
+  it.effect("a User's Handle is unique and lowercase", () => checksHandle);
 
   it.effect(
     "fails with DatabaseUnreachable, the password masked, when Postgres refuses",

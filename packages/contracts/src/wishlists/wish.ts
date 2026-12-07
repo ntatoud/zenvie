@@ -12,7 +12,6 @@ export const PRICE_MAX = 99_999_999;
 
 const trimmed = Schema.String.pipe(Schema.decode(SchemaTransformation.trim()));
 
-// Postgres refuses a NUL in `text`: refused here, it answers 400, not 500.
 const withoutNul = Schema.makeFilter(
   (value: string) => !value.includes("\u0000"),
   validationMessage("validation_wish_forbidden_character")
@@ -42,7 +41,7 @@ export const WishNote = trimmed.check(
   withoutNul
 );
 
-const isWebUrl = (value: string): boolean => {
+const isWebUrl = (value: string) => {
   if (!URL.canParse(value)) {
     return false;
   }

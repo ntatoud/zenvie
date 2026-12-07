@@ -4,7 +4,7 @@ import { PgliteClient } from "@effect/sql-pglite";
 import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import type { SqlClient } from "effect/sql";
-import { afterAll, inject } from "vite-plus/test";
+import { afterAll, beforeAll, inject } from "vite-plus/test";
 
 import { DEV_USER_PASSWORD } from "@zenvie/contracts/auth/dev-sign-in";
 import { Circle } from "@zenvie/contracts/circles/circle";
@@ -22,20 +22,11 @@ import { AppLayer } from "#/app.ts";
 import { nameTransforms } from "#/modules/database/index.ts";
 import { EmailNotSent, Emails } from "#/modules/emails/index.ts";
 import type { Email } from "#/modules/emails/index.ts";
-import type { Templates } from "#/modules/testing/templates.ts";
+import type { Templates } from "#/test/templates.ts";
 import { lazyWebHandler } from "#/web-handler.ts";
 
-// Race tests: a database of their own on a real Postgres.
-export {
-  hasRacePostgres,
-  makeRaceDatabase,
-} from "#/modules/testing/postgres.ts";
+export { hasRacePostgres, makeRaceDatabase } from "#/test/postgres.ts";
 
-/**
- * Loads a copy of the PGlite data directory `global-setup.ts` saved once for
- * the run, so no suite pays for `initdb`, the migrations or the dev Users'
- * password hashes, and none sees another's rows.
- */
 const fromTemplate = (template: keyof Templates) =>
   Layer.unwrap(
     Effect.promise(
@@ -61,7 +52,6 @@ export const SeededDatabase = fromTemplate("seeded");
 
 export const TEST_APP_URL = "http://localhost:3000";
 
-/** The server `Env` of the tests: the app on loopback HTTP. */
 const TestEnv = ConfigProvider.layer(
   ConfigProvider.fromEnvRecord({ APP_URL: TEST_APP_URL })
 );
@@ -80,7 +70,6 @@ export const recordedEmails = () => {
   return { layer, sent };
 };
 
-/** `Emails` for a test that reads none of them: each one is dropped. */
 const TestEmails = recordedEmails().layer;
 
 export const FailingEmails = Layer.succeed(Emails, {
@@ -90,8 +79,8 @@ export const FailingEmails = Layer.succeed(Emails, {
 
 /**
  * The app as the host builds it (`src/handler.ts`) on `database`, disposed
- * after the file's tests: its request handler. Lazy, so the database boots on
- * the first request, not when the describe block is collected.
+ * after the file's tests: its request handler. Lazy, so the database boots in
+ * the file's first hook, not when the describe block is collected.
  */
 export const testApp = <E = never>(
   database: Layer.Layer<SqlClient.SqlClient, E> = TestDatabase,
@@ -116,6 +105,10 @@ export const testApp = <E = never>(
     )
   );
 
+  beforeAll(async () => {
+    await handler(new Request(`${TEST_APP_URL}/api/health`));
+    await handler(signInRequest({ email: "warm-up@zenvie.dev" }));
+  });
   afterAll(dispose);
 
   return handler;
@@ -148,7 +141,7 @@ export const apiRequest = (
   path: string,
   cookie?: string,
   body?: ApiBody
-): Request => {
+) => {
   const headers = new Headers(browserHeaders);
 
   if (cookie !== undefined) {
@@ -172,7 +165,7 @@ export const signUpRequest = (body: {
   readonly displayName: string;
   readonly handle?: string;
   readonly password: string;
-}): Request => {
+}) => {
   handles += 1;
 
   return new Request(`${TEST_APP_URL}/api/auth/sign-up`, {
@@ -182,7 +175,7 @@ export const signUpRequest = (body: {
   });
 };
 
-export const cookiesOf = (response: Response): string =>
+export const cookiesOf = (response: Response) =>
   response.headers
     .getSetCookie()
     .map((cookie) => cookie.split(";")[0])
@@ -192,7 +185,7 @@ export const cookiesOf = (response: Response): string =>
 export const signInRequest = (body: {
   readonly email: string;
   readonly password?: string;
-}): Request =>
+}) =>
   new Request(`${TEST_APP_URL}/api/auth/signIn`, {
     body: JSON.stringify({
       payload: {
@@ -240,7 +233,7 @@ export const signUpUser = async (
   handler: Handler,
   handle: string,
   displayName = handle
-): Promise<TestUser> => {
+) => {
   const email = `${handle}@example.com`;
 
   const response = await answered(
@@ -288,7 +281,7 @@ const decodePictureHash = Schema.decodeUnknownSync(ProfilePictureHash);
 export const profilePictureRequest = (
   cookie: string | undefined,
   body: Uint8Array<ArrayBuffer>
-): Request => {
+) => {
   const headers = new Headers(browserHeaders);
   headers.set("content-type", "image/webp");
 
@@ -308,7 +301,7 @@ export const setProfilePicture = async (
   handler: Handler,
   user: Pick<TestUser, "cookie">,
   body: Uint8Array<ArrayBuffer> = PROFILE_PICTURE
-): Promise<string> => {
+) => {
   const response = await answered(
     handler,
     profilePictureRequest(user.cookie, body),
@@ -344,7 +337,6 @@ export const sendFeedbackTimes = async (
     return [];
   }
 
-  // One after the other: each send counts toward the limit before the next.
   const { status } = await handler(
     apiRequest("POST", "/feedback", user.cookie, feedbackBody())
   );
@@ -445,7 +437,7 @@ export const bodyOf = async <
   schema: S,
   response: Response | Promise<Response>,
   status = HTTP_OK
-): Promise<S["Type"]> => {
+) => {
   const answer = await response;
 
   if (answer.status !== status) {

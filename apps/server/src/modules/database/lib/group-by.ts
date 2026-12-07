@@ -12,7 +12,7 @@ export const groupBy = <Row extends { readonly groupId: string }, Value>(
     groups.set(row.groupId, [...(groups.get(row.groupId) ?? []), pick(row)]);
   }
 
-  return (groupId: string): readonly Value[] => groups.get(groupId) ?? [];
+  return (groupId: string) => groups.get(groupId) ?? [];
 };
 
 export const FriendNameRow = Schema.Struct({

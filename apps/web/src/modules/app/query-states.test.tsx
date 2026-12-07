@@ -4,7 +4,7 @@ import {
   queryOptions,
 } from "@tanstack/react-query";
 import { Effect } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
@@ -30,7 +30,6 @@ const messages = {
 
 const skeleton = <div aria-hidden="true">skeleton</div>;
 
-/** Answers each read with the next of `answers`, an Error for a failed read; the last repeats. */
 const answering = (
   answers: readonly [
     Error | readonly string[],
@@ -39,7 +38,7 @@ const answering = (
 ) => {
   let read = 0;
 
-  return async (): Promise<readonly string[]> => {
+  return async () => {
     const answer = answers[Math.min(read, answers.length - 1)] ?? answers[0];
     read += 1;
 
@@ -98,8 +97,7 @@ const renderWith = async (queryClient: QueryClient, node: React.ReactNode) =>
     <QueryClientProvider client={queryClient}>{node}</QueryClientProvider>
   );
 
-const pending = async (): Promise<readonly string[]> =>
-  await Effect.runPromise(Effect.never);
+const pending = async () => await Effect.runPromise(Effect.never);
 
 describe(QueryStates, () => {
   it("tells a screen reader it loads, and hides the skeleton from it", async () => {
@@ -113,21 +111,24 @@ describe(QueryStates, () => {
       .toHaveAttribute("aria-hidden", "true");
   });
 
-  it(
-    "says the app is waking up once a load is slow, not before",
-    {
-      timeout: SLOW_LOADING_AFTER_MS + 5000,
-    },
-    async () => {
-      await renderWith(client(), <OneQuery read={pending} />);
-      const waking = page.getByText(/Zenvie is waking up/u);
+  it("says the app is waking up once a load is slow, not before", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
 
-      await expect.element(waking).not.toBeInTheDocument();
-      await expect
-        .element(waking, { timeout: SLOW_LOADING_AFTER_MS + 3000 })
-        .toBeVisible();
-    }
-  );
+    await renderWith(client(), <OneQuery read={pending} />);
+    const waking = page.getByText(/Zenvie is waking up/u);
+
+    await expect.element(waking).not.toBeInTheDocument();
+
+    await vi.advanceTimersByTimeAsync(SLOW_LOADING_AFTER_MS - 1);
+    await expect.element(waking).not.toBeInTheDocument();
+
+    await vi.advanceTimersByTimeAsync(1);
+    vi.useRealTimers();
+    await expect.element(waking).toBeVisible();
+  });
 
   it("shows the data once loaded", async () => {
     await renderWith(client(), <OneQuery read={answering([["Apple"]])} />);

@@ -16,11 +16,14 @@ import {
   makeLockUser,
 } from "#/modules/database/index.ts";
 import { inV1Order, isPast } from "#/modules/wishlists/lib/order.ts";
+import {
+  OwnedBy,
+  deletedNow,
+  makeSoftDelete,
+} from "#/modules/wishlists/lib/owned.ts";
 
 type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;
 
-// The driver reads a `date` as a Date at local midnight, which another time
-// zone shifts by a day: Postgres prints it as text instead.
 export const eventDateColumn = sql<
   string | null
 >`to_char(event_date, 'YYYY-MM-DD')`.as("eventDate");
@@ -68,8 +71,6 @@ export const WishlistChanges = Schema.Struct({
 
 const OwnerOn = Schema.Struct({ ownerId: Schema.String, today: Schema.String });
 
-const OwnedBy = Schema.Struct({ id: Schema.String, ownerId: Schema.String });
-
 const liveOwned = ({ id, ownerId }: typeof OwnedBy.Type) =>
   db
     .updateTable("wishlists")
@@ -77,7 +78,6 @@ const liveOwned = ({ id, ownerId }: typeof OwnedBy.Type) =>
     .where("ownerId", "=", ownerId)
     .where("deletedAt", "is", null);
 
-/** The queries that read `wishlists` and lock their Owner. */
 const makeWishlistReadQueries = Effect.gen(function* makeWishlistReadQueries() {
   const execute = yield* executor;
 
@@ -99,7 +99,6 @@ const makeWishlistReadQueries = Effect.gen(function* makeWishlistReadQueries() {
   };
 });
 
-/** The queries that write `wishlists`, and lock one for a write. */
 const makeWishlistWriteQueries = Effect.gen(
   function* makeWishlistWriteQueries() {
     const execute = yield* executor;
@@ -125,7 +124,7 @@ const makeWishlistWriteQueries = Effect.gen(
         ),
     });
 
-    // `for update`: two changes of one Wishlist's Audience run in turn.
+    // WARNING: `for update`, so two changes of one Wishlist's Audience run in turn.
     const lockOwned = SqlSchema.findOneOption({
       Request: OwnedBy,
       Result: Schema.Struct({ id: Schema.String }),
@@ -135,24 +134,13 @@ const makeWishlistWriteQueries = Effect.gen(
         ),
     });
 
-    const softDelete = SqlSchema.findOneOption({
-      Request: OwnedBy,
-      Result: Schema.Struct({ id: Schema.String }),
-      execute: ({ id, ownerId }) =>
-        execute(
-          liveOwned({ id, ownerId })
-            .set({ deletedAt: new Date(), updatedAt: new Date() })
-            .returning("id")
-        ),
-    });
-
     return {
       insert: (values: typeof NewRow.Type) => insert(values).pipe(Effect.orDie),
-      /** Locks the caller's live Wishlist `id`: whether it is one. */
       lockOwned: (owned: typeof OwnedBy.Type) =>
         lockOwned(owned).pipe(Effect.map(Option.isSome), Effect.orDie),
-      softDelete: (owned: typeof OwnedBy.Type) =>
-        softDelete(owned).pipe(Effect.orDie),
+      softDelete: makeSoftDelete((owned) =>
+        execute(liveOwned(owned).set(deletedNow()).returning("id"))
+      ),
       update: (
         owned: typeof OwnedBy.Type,
         changes: typeof WishlistChanges.Type

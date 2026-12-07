@@ -61,8 +61,6 @@ const useReservationMutations = (controller: ResponsiveDialogController) => {
     )
   );
 
-  // Refused because the page is out of date: the dialog closes, a toast says
-  // why, and the Wishlist is read again.
   const settleStale = (refusal: StaleRefusal) =>
     Effect.promise(async () => {
       controller.close();

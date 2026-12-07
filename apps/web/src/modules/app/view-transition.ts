@@ -6,13 +6,11 @@ import {
   PAGE_TABS,
 } from "#/modules/app/tabs.ts";
 
-type NavigationMove = "close" | "fade" | "next" | "open" | "previous";
-
 const TABS = [...PAGE_TABS, NOTIFICATIONS_TAB, ACCOUNT_TAB];
 
 const TAB_PATHS: readonly string[] = TABS.map((tab) => tab.to);
 
-const pagesUnder = (pathname: string): string =>
+const pagesUnder = (pathname: string) =>
   TABS.find((tab) => tab.to === pathname)?.under ?? pathname;
 
 const isUnder = (pathname: string, parent: string) => {
@@ -21,34 +19,33 @@ const isUnder = (pathname: string, parent: string) => {
   return prefix !== "/" && pathname.startsWith(`${prefix}/`);
 };
 
-/** `undefined` when the page stays (only its search or hash changed) or nothing was on screen. */
-export const navigationMove = (
-  from: Pick<ParsedLocation, "pathname"> | undefined,
-  to: Pick<ParsedLocation, "pathname">
-): NavigationMove | undefined => {
-  if (from === undefined || from.pathname === to.pathname) {
-    return undefined;
-  }
-
-  const fromTab = TAB_PATHS.indexOf(from.pathname);
-  const toTab = TAB_PATHS.indexOf(to.pathname);
+const moveBetween = (from: string, to: string) => {
+  const fromTab = TAB_PATHS.indexOf(from);
+  const toTab = TAB_PATHS.indexOf(to);
 
   if (fromTab !== -1 && toTab !== -1) {
     return toTab > fromTab ? "next" : "previous";
   }
 
-  if (isUnder(to.pathname, from.pathname)) {
+  if (isUnder(to, from)) {
     return "open";
   }
 
-  if (isUnder(from.pathname, to.pathname)) {
+  if (isUnder(from, to)) {
     return "close";
   }
 
   return "fade";
 };
 
-/** A swipe back already slid the page: a second animation would play twice. */
+export const navigationMove = (
+  from: Pick<ParsedLocation, "pathname"> | undefined,
+  to: Pick<ParsedLocation, "pathname">
+) =>
+  from === undefined || from.pathname === to.pathname
+    ? undefined
+    : moveBetween(from.pathname, to.pathname);
+
 let browserAnimated = false;
 
 if (typeof window !== "undefined" && "navigation" in window) {
@@ -68,7 +65,7 @@ export const viewTransition = {
   }: {
     readonly fromLocation?: ParsedLocation;
     readonly toLocation: ParsedLocation;
-  }): [NavigationMove] | false => {
+  }) => {
     const move = browserAnimated
       ? undefined
       : navigationMove(fromLocation, toLocation);

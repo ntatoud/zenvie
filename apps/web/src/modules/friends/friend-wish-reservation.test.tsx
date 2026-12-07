@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
-import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import { renderRoutes, requestsSent, stubApi } from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendWishlist } from "#/modules/friends/friend-wishlist.tsx";
 import {
@@ -13,8 +13,6 @@ import {
   WISHLIST_ID,
 } from "#/modules/friends/test-utils.tsx";
 import type { FriendWishJson } from "#/modules/friends/test-utils.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const lamp = friendWish();
 
@@ -30,24 +28,20 @@ const teapot = friendWish({
   title: "A teapot",
 });
 
-/**
- * Serves the Wishlist from `wishlists`, one read after another (the last one
- * stays), and answers every other request with `answer`. Returns the requests
- * other than reads.
- */
 const serve = (
   wishlists: readonly (readonly FriendWishJson[])[],
   answer: Answer
 ) => {
-  let reads = 0;
+  let changes = 0;
 
   return stubApi(({ method }) => {
     if (method !== "GET") {
+      changes += 1;
+
       return answer;
     }
 
-    const wishes = wishlists[Math.min(reads, wishlists.length - 1)] ?? [];
-    reads += 1;
+    const wishes = wishlists[Math.min(changes, wishlists.length - 1)] ?? [];
 
     return { body: friendWishlist({ wishes }), status: 200 };
   });
@@ -205,7 +199,9 @@ describe("reserving a Wish of a Friend's Wishlist", () => {
       .click();
 
     await expect.element(page.getByText("Reserved.")).toBeVisible();
-    expect(sent[0]?.body).toStrictEqual({ comment: null });
+    const [request] = await requestsSent(sent, 1);
+
+    expect(request?.body).toStrictEqual({ comment: null });
   });
 });
 

@@ -6,11 +6,8 @@ import type { Notification } from "@zenvie/contracts/notifications/notification"
 import { calls, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { NotificationsPage } from "#/modules/notifications/notifications-page.tsx";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 type NotificationJson = typeof Notification.Encoded;
 
-/** 12 hex digits made of `handle`, for the uuids the API sends. */
 const hexOf = (handle: string) =>
   [...new TextEncoder().encode(handle)]
     .map((byte) => byte.toString(16))
@@ -20,30 +17,26 @@ const hexOf = (handle: string) =>
 
 const HOUR = 3_600_000;
 
-/**
- * A Notification that the User is now Friends with `handle`, unread and a
- * minute old unless told.
- */
 const newFriend = (
   handle: string,
   {
     read = false,
     hoursAgo = 1 / 60,
   }: { readonly read?: boolean; readonly hoursAgo?: number } = {}
-): NotificationJson => ({
-  friend: {
-    displayName: handle,
-    handle,
-    id: `0196f0c4-0000-7000-8000-${hexOf(handle)}`,
-    pictureHash: null,
-  },
-  id: `0196f0c4-0000-7000-9000-${hexOf(handle)}`,
-  kind: "new-friend",
-  read,
-  updatedAt: new Date(Date.now() - hoursAgo * HOUR),
-});
+) =>
+  ({
+    friend: {
+      displayName: handle,
+      handle,
+      id: `0196f0c4-0000-7000-8000-${hexOf(handle)}`,
+      pictureHash: null,
+    },
+    id: `0196f0c4-0000-7000-9000-${hexOf(handle)}`,
+    kind: "new-friend",
+    read,
+    updatedAt: new Date(Date.now() - hoursAgo * HOUR),
+  }) satisfies NotificationJson;
 
-/** The fields every Notification has: unread, a minute old. */
 const unread = (id: number) => ({
   id: `0196f0c4-0000-7000-a000-${String(id).padStart(12, "0")}`,
   read: false,
@@ -52,36 +45,34 @@ const unread = (id: number) => ({
 
 const WISHLIST_ID = "0196f0c4-0000-7000-b000-000000000001";
 
-const sharedWishlist = (handle: string, name: string): NotificationJson => ({
-  ...unread(9),
-  kind: "shared-wishlist",
-  owner: {
-    displayName: handle,
-    handle,
-    id: `0196f0c4-0000-7000-8000-${hexOf(handle)}`,
-    pictureHash: null,
-  },
-  wishlist: { id: WISHLIST_ID, name },
-});
+const sharedWishlist = (handle: string, name: string) =>
+  ({
+    ...unread(9),
+    kind: "shared-wishlist",
+    owner: {
+      displayName: handle,
+      handle,
+      id: `0196f0c4-0000-7000-8000-${hexOf(handle)}`,
+      pictureHash: null,
+    },
+    wishlist: { id: WISHLIST_ID, name },
+  }) satisfies NotificationJson;
 
-const secretWishReserved = (reserver: string): NotificationJson => ({
-  ...unread(10),
-  kind: "secret-wish-reserved",
-  owner: { handle: "alice" },
-  reserver: {
-    displayName: reserver,
-    handle: reserver,
-    id: `0196f0c4-0000-7000-8000-${hexOf(reserver)}`,
-    pictureHash: null,
-  },
-  wish: { title: "Concert tickets" },
-  wishlistId: WISHLIST_ID,
-});
+const secretWishReserved = (reserver: string) =>
+  ({
+    ...unread(10),
+    kind: "secret-wish-reserved",
+    owner: { handle: "alice" },
+    reserver: {
+      displayName: reserver,
+      handle: reserver,
+      id: `0196f0c4-0000-7000-8000-${hexOf(reserver)}`,
+      pictureHash: null,
+    },
+    wish: { title: "Concert tickets" },
+    wishlistId: WISHLIST_ID,
+  }) satisfies NotificationJson;
 
-/**
- * Serves the list from `notifications` and answers every other request with
- * `status`, 204 unless told. Returns the requests other than reads.
- */
 const serve = (notifications: readonly NotificationJson[], status = 204) =>
   stubApi(({ method }) =>
     method === "GET" ? { body: notifications, status: 200 } : { status }
@@ -90,7 +81,6 @@ const serve = (notifications: readonly NotificationJson[], status = 204) =>
 const PHONE = { height: 800, width: 390 };
 const DESKTOP = { height: 800, width: 1280 };
 
-/** The page at `/notifications`, from a desktop width unless told. */
 const renderPage = async ({ width, height } = DESKTOP) => {
   await page.viewport(width, height);
 

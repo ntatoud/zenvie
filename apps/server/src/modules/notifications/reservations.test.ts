@@ -15,15 +15,14 @@ import {
   signUpNext,
   TEST_PASSWORD,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
 const handler = testApp();
 
 const signUp = async (name: string) =>
   await signUpNext(handler, name.toLowerCase(), name);
 
-/** A call that must answer `status`. */
 const send = async (
   status: number,
   user: TestUser,
@@ -37,7 +36,6 @@ const send = async (
   return response;
 };
 
-/** `user`'s Notifications, newest first, without their id and time. */
 const notificationsOf = async (user: TestUser) => {
   const notifications = await bodyOf(
     Schema.Array(Notification),
@@ -90,10 +88,6 @@ const edit = async (owner: TestUser, wishId: string, changes: ApiBody) =>
     ...changes,
   });
 
-/**
- * Alice owns a Wishlist with the Wish "Lego", which her Friend Bob reserved;
- * Carol is her Friend too, and reserved nothing. Both read that it was shared.
- */
 const reservedWish = async () => {
   const alice = await signUp("Alice");
   const bob = await signUp("Bob");
@@ -109,7 +103,6 @@ const reservedWish = async () => {
   return { alice, bob, carol, wishId, wishlistId };
 };
 
-/** `user`'s Notifications but those about a new Friend or a shared Wishlist. */
 const reservationNotificationsOf = async (user: TestUser) => {
   const notifications = await notificationsOf(user);
 
@@ -253,7 +246,6 @@ describe("/api/notifications, Reservation Notifications", () => {
         wishlistName: "Birthday",
       };
 
-      // Bob was told of the Wish deleted before.
       await expect(reservationNotificationsOf(bob)).resolves.toStrictEqual([
         deleted,
         {
@@ -299,7 +291,6 @@ describe("/api/notifications, Reservation Notifications", () => {
           read: false,
         },
       ]);
-      // The change to Lego hides with its Reservation.
       await expect(heldBy(bob)).resolves.toStrictEqual([[]]);
     });
 

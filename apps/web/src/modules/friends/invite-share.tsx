@@ -56,7 +56,7 @@ const MESSAGES = {
   loading: m.friends_invite_loading,
 } satisfies QueryMessages;
 
-const inviteUrl = (token: string): string =>
+const inviteUrl = (token: string) =>
   withLinkLanguage(
     new URL(`/invite/${token}`, globalThis.location.origin),
     getLocale()
@@ -171,7 +171,6 @@ const LinkRow = ({
 
   return (
     <div className="bg-muted flex items-center gap-1 rounded-full p-1">
-      {/* The whole link copies it, not only its icon. */}
       <Button
         aria-label={m.friends_invite_copy()}
         className="min-w-0 flex-1 justify-between rounded-full pl-2 font-normal"
@@ -223,7 +222,7 @@ const isAbort = Schema.is(
   Schema.Struct({ name: Schema.Literal("AbortError") })
 );
 
-const canShareNatively = (): boolean =>
+const canShareNatively = () =>
   typeof navigator !== "undefined" && "share" in navigator;
 
 const tileClassName =
@@ -239,7 +238,6 @@ const shareNatively = async (text: string) => {
   try {
     await navigator.share({ text });
   } catch (error) {
-    // The User closed the share sheet: nothing to tell.
     if (!isAbort(error)) {
       toast.error(m.friends_invite_share_failed());
     }
@@ -256,7 +254,6 @@ const ShareTargets = ({
     className="flex flex-col gap-3"
   >
     <h3 className="text-sm font-medium">{m.friends_invite_send_with()}</h3>
-    {/* One row: on a phone it scrolls sideways, from one edge of the card to the other. */}
     <div className="-mx-6 flex snap-x scroll-px-6 scrollbar-none gap-2 overflow-x-auto px-6">
       {shareTargets.map((target) => (
         <a
@@ -324,7 +321,6 @@ const InviteLinkSkeleton = () => (
   </>
 );
 
-// The regenerate confirmation lives outside the drawer, which closes when it opens.
 export const InviteShare = ({
   variant = "outline",
 }: {
@@ -358,7 +354,6 @@ export const InviteShare = ({
               {m.friends_invite_description()}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
-          {/* `min-w-0`: in the dialog's grid, the full link would widen the column past the dialog. */}
           <div className="flex min-w-0 flex-col gap-6">
             <QueryStates
               messages={MESSAGES}

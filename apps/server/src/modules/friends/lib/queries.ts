@@ -60,8 +60,6 @@ const makeInviteQueries = Effect.gen(function* makeInviteQueries() {
         ),
     });
 
-  // `token` is kept only while the User has none: a race of two first reads
-  // ends on one token.
   const keepOrSetToken = setToken(
     (token) => sql<string>`coalesce(invite_token, ${token})`
   );
@@ -115,8 +113,7 @@ const makeFriendReadQueries = Effect.gen(function* makeFriendReadQueries() {
       execute(friendsQuery(userId).where("users.handle", "=", handle)),
   });
 
-  // `for share`: a removal of the Friendship waits until the transaction
-  // that read it ends.
+  // WARNING: `for share`, so a removal of the Friendship waits for this transaction.
   const heldFriendship = SqlSchema.findOneOption({
     Request: Pair,
     Result: Schema.Struct({ firstUserId: Schema.String }),
@@ -206,9 +203,7 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
       ),
   });
 
-  // Both ways: each Friend out of every Audience of the other's Wishlists,
-  // deleted ones included. A trigger turns a Some left naming nobody into
-  // Only me (ADR 0010).
+  // WARNING: a trigger turns an Audience left naming nobody into Only me (ADR 0010).
   const deleteAudiencesBetween = SqlSchema.void({
     Request: Pair,
     execute: ({ firstUserId, secondUserId }) =>
@@ -232,8 +227,7 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
       ),
   });
 
-  // Soft, so another Friend's Reservation keeps its trace. The trigger
-  // `wishes_delete_orphaned_secret` does the same on a creator's delete (ADR 0011).
+  // WARNING: soft, as the trigger `wishes_delete_orphaned_secret` does on a creator's delete (ADR 0011).
   const deleteSecretWishesBetween = SqlSchema.void({
     Request: Pair,
     execute: ({ firstUserId, secondUserId }) => {

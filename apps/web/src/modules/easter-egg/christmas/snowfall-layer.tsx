@@ -2,7 +2,6 @@ import { lazy, Suspense } from "react";
 
 import { useChristmasTheme } from "#/modules/easter-egg/christmas/use-christmas-theme.ts";
 
-// Its own chunk, fetched only once the Christmas theme is on.
 const SnowfallCanvas = lazy(async () => {
   const { SnowfallCanvas: canvas } =
     await import("#/modules/easter-egg/christmas/snowfall.tsx");

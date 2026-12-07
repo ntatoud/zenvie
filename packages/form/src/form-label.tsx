@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 import { FieldLabel } from "@zenvie/ui/field";
 
@@ -9,10 +9,7 @@ import { textSize } from "#/size.ts";
 export function FormLabel({
   className,
   children,
-}: Pick<
-  ComponentProps<typeof FieldLabel>,
-  "children" | "className"
->): ReactElement {
+}: Pick<ComponentProps<typeof FieldLabel>, "children" | "className">) {
   const layout = useRequiredFieldLayout("field.Label");
 
   return (

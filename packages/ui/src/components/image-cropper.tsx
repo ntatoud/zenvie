@@ -9,7 +9,7 @@ import {
   ImageCropperZoom,
 } from "@ui-sdk/react/image-cropper";
 import { cn } from "cn";
-import type { CSSProperties, ReactElement } from "react";
+import type { CSSProperties } from "react";
 
 import { m } from "@zenvie/i18n/messages";
 
@@ -40,7 +40,7 @@ function ImageCropper({
   onAreaChange?: (area: ImageCropArea) => void;
   className?: string;
   "aria-label": string;
-}): ReactElement {
+}) {
   const frame: CSSProperties & Record<`--${string}`, number> = {
     "--frame-aspect-ratio": aspectRatio,
   };
@@ -54,7 +54,6 @@ function ImageCropper({
       maxZoom={maxZoom}
       disabled={disabled}
       onCropChange={({ x, y, width, height }, details) => {
-        // ui-sdk turns the image on R; a turned crop counts in the turned image's pixels, not the source's.
         if (details.reason === "rotate-key") {
           details.cancel();
 

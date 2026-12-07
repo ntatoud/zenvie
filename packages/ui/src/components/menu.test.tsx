@@ -1,9 +1,7 @@
 import { checkPattern } from "@ui-sdk/core/testing";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
-import type { RenderResult } from "vitest-browser-react";
 
 import { Button } from "@zenvie/ui/button";
 import {
@@ -21,11 +19,7 @@ import {
   MenuTrigger,
 } from "@zenvie/ui/menu";
 
-vi.setConfig({ testTimeout: 15_000 });
-
-async function setup(
-  onRename: () => void = vi.fn<() => void>()
-): Promise<RenderResult> {
+async function setup(onRename: () => void = vi.fn<() => void>()) {
   const renameItem = (
     <MenuItem onSelect={onRename}>
       Rename
@@ -68,11 +62,11 @@ async function setup(
   );
 }
 
-function trigger(): Locator {
+function trigger() {
   return page.getByRole("button", { name: "Actions" });
 }
 
-function menu(): Locator {
+function menu() {
   return page.getByRole("menu", { name: "Actions" });
 }
 

@@ -20,14 +20,14 @@ export const SignInForm = ({ redirect }: { readonly redirect: string }) => {
     ...schemaFormOptions(SignInInput, emptySignIn),
     onSubmit: async ({ value }) => {
       await Effect.runPromise(
-        signIn.mutate({ payload: decodeSignIn(value) }).pipe(
-          Effect.catchTags(
-            // One message for every refusal, so the page never says whether
-            // a User exists.
-            { SignInRefused: failSubmit(m.auth_sign_in_refused()) },
-            failSubmit(m.auth_sign_in_failed())
+        signIn
+          .mutate({ payload: decodeSignIn(value) })
+          .pipe(
+            Effect.catchTags(
+              { SignInRefused: failSubmit(m.auth_sign_in_refused()) },
+              failSubmit(m.auth_sign_in_failed())
+            )
           )
-        )
       );
       await switchUser(redirect);
     },

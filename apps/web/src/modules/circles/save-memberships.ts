@@ -40,10 +40,6 @@ export const useSaveMemberships = (
         )
       );
 
-  /**
-   * Adds the values ticked since `before` and takes out those unticked, all at
-   * once, so only the ones of `wanted` hold. Rejects with the first failure.
-   */
   return (before: readonly string[], wanted: readonly string[]) => {
     const was = new Set(before);
     const want = new Set(wanted);

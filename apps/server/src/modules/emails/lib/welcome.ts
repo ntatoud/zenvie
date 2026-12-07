@@ -3,7 +3,6 @@ import { Effect } from "effect";
 import type { Locale } from "@zenvie/i18n/runtime";
 
 import { EmailNotSent } from "#/modules/emails/lib/email.ts";
-import type { Email } from "#/modules/emails/lib/email.ts";
 
 interface WelcomeRecipient {
   readonly email: string;
@@ -15,7 +14,7 @@ export const welcomeEmail = (
   user: WelcomeRecipient,
   appUrl: URL,
   language: Locale
-): Effect.Effect<Email, EmailNotSent> =>
+) =>
   Effect.tryPromise({
     catch: (cause) => new EmailNotSent({ cause }),
     try: async () => {

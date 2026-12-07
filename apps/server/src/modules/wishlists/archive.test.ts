@@ -1,7 +1,12 @@
-import { setTimeout as sleep } from "node:timers/promises";
-
 import { Schema } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 
 import { ArchivedWish } from "@zenvie/contracts/wishlists/archived-wish";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
@@ -14,8 +19,8 @@ import {
   signUpNext,
   tagOf,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody } from "#/test/harness.ts";
 
 const Fields = Schema.Record(Schema.String, Schema.Unknown);
 
@@ -48,7 +53,6 @@ const book = {
 
 const handler = testApp();
 
-// A new User and their Wishlist.
 const owner = async () => {
   const user = await signUpNext(handler, "archiver");
   const wishlist = await createWishlist(handler, user);
@@ -148,6 +152,14 @@ describe("/api/wishes/:id/archive, an archived Wish", () => {
 });
 
 describe("/api/wishlists/:id/history, listing", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("lists History most recently archived first", async () => {
     const { session, wishlistId } = await owner();
 
@@ -161,9 +173,8 @@ describe("/api/wishlists/:id/history, listing", () => {
       title: "Second",
     });
 
-    // Archived in the other order than added: History follows the archiving.
     await handler(archive(session, second.id, { reason: "Received" }));
-    await sleep(5);
+    vi.setSystemTime(Date.now() + 1000);
     await handler(archive(session, first.id, { reason: "AlreadyHave" }));
 
     const listed = await historyOf(session, wishlistId);

@@ -15,40 +15,35 @@ export const serve = (...answers: readonly Answer[]) => {
   });
 };
 
-interface Download {
-  readonly fileName: string;
-  readonly file: Blob;
-}
+export const watchDownloads = () => {
+  const createObjectURL = vi.spyOn(URL, "createObjectURL");
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click");
 
-/** The files the page hands the browser to save, which it does not save. */
-export const catchDownloads = () => {
-  const downloads: Download[] = [];
-  const files = new Map<string, Blob>();
-  const createObjectURL = URL.createObjectURL.bind(URL);
-
-  vi.spyOn(URL, "createObjectURL").mockImplementation((file) => {
-    const url = createObjectURL(file);
-
-    if (file instanceof Blob) {
-      files.set(url, file);
-    }
-
-    return url;
+  onTestFinished(() => {
+    createObjectURL.mockRestore();
+    click.mockRestore();
   });
-  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
-    function click(this: HTMLAnchorElement) {
-      const file = files.get(this.href);
 
-      if (file !== undefined) {
-        downloads.push({ file, fileName: this.download });
+  return () => {
+    const files = new Map<string, Blob>();
+
+    for (const [index, [file]] of createObjectURL.mock.calls.entries()) {
+      const result = createObjectURL.mock.results[index];
+
+      if (file instanceof Blob && result?.type === "return") {
+        files.set(result.value, file);
       }
     }
-  );
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-  });
 
-  return downloads;
+    return click.mock.contexts.flatMap((link) => {
+      const file =
+        link instanceof HTMLAnchorElement ? files.get(link.href) : undefined;
+
+      return link instanceof HTMLAnchorElement && file !== undefined
+        ? [{ file, fileName: link.download }]
+        : [];
+    });
+  };
 };
 
 export const ADA_EXPORT = {

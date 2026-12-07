@@ -1,5 +1,4 @@
 import { Schema } from "effect";
-import type { ReactElement } from "react";
 
 import { schemaFormOptions } from "#/schema-form-options.ts";
 import { useAppForm } from "#/use-app-form.ts";
@@ -14,7 +13,7 @@ const deliveries = [
   { label: "Shipping", value: "shipping" },
 ];
 
-function renderDelivery(field: FieldComponents): ReactElement {
+function renderDelivery(field: FieldComponents) {
   return (
     <field.Root>
       <field.Label>Delivery</field.Label>
@@ -28,7 +27,7 @@ export function DeliveryForm({
   onSubmit,
 }: Readonly<{
   onSubmit: (delivery: string) => void;
-}>): ReactElement {
+}>) {
   const form = useAppForm({
     ...schemaFormOptions(Delivery, { delivery: "pickup" }),
     onSubmit: ({ value }) => {

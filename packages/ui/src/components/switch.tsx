@@ -1,6 +1,6 @@
 import { Switch as SwitchPrimitive, SwitchThumb } from "@ui-sdk/react/switch";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 function Switch({
   className,
@@ -9,7 +9,7 @@ function Switch({
 }: Omit<ComponentProps<typeof SwitchPrimitive>, "className" | "children"> & {
   className?: string | undefined;
   size?: "sm" | "default";
-}): ReactElement {
+}) {
   return (
     <SwitchPrimitive
       data-size={size}

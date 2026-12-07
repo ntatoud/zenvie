@@ -13,8 +13,8 @@ import {
   statusOf,
   tagOf,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { TestUser as User } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser as User } from "#/test/harness.ts";
 
 const NOBODY: User = { cookie: "", email: "", handle: "", id: "" };
 

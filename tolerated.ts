@@ -3,12 +3,9 @@
  * `vpr tolerated`. Fix a finding before you list it; a new entry needs its
  * reason in the suppression and a reviewer's eye. Only a human raises `LIMIT`.
  */
-export const LIMIT = 28;
+export const LIMIT = 27;
 
 export const TOLERATED = {
-  "apps/server/src/modules/wishlists/lib/wish-queries.ts": {
-    "fallow/code-duplication": 1,
-  },
   "apps/web/src/modules/easter-egg/christmas/candy-cane.tsx": {
     "shadcn/no-raw-colors": 3,
   },

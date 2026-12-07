@@ -13,8 +13,8 @@ import {
   signUpUser,
   statusOf,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { TestUser as User } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser as User } from "#/test/harness.ts";
 
 const handler = testApp();
 
@@ -24,7 +24,7 @@ const ok = async (user: User, method: string, path: string, status = 200) => {
   );
 };
 
-const signUp = async (displayName: string): Promise<User> =>
+const signUp = async (displayName: string) =>
   await signUpUser(handler, displayName.toLowerCase(), displayName);
 
 const wishOf = async (owner: User, wishlistId: string, title: string) => {
@@ -68,22 +68,18 @@ let bob: User;
 let carol: User;
 let dave: User;
 
-// Bob's Wishes that Alice reserved: one live, one he archives, one he deletes.
 let bike = "";
 let book = "";
 let lamp = "";
 
-// Alice's Wish that Bob reserved.
 let mug = "";
 
-// Bob's Wish that Carol, his other Friend, reserved.
 let kite = "";
 
 const setUp = async () => {
   alice = await signUp("Alice");
   bob = await signUp("Bob");
   carol = await signUp("Carol");
-  // Dave is nobody's Friend.
   dave = await signUp("Dave");
   await befriendUsers(handler, alice, bob);
   await befriendUsers(handler, bob, carol);

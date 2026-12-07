@@ -38,7 +38,6 @@ const useHandleForm = (
         change.mutate({ payload: decodeChangeHandle(value) }).pipe(
           Effect.catchTags(
             {
-              // A reserved Handle answers as a taken one.
               HandleAlreadyUsed: (cause) =>
                 Effect.fail(
                   new FieldRefusedError(

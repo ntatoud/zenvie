@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "@effect/tsgo": "catalog:",
+    "@interfere/landmines": "catalog:",
     "@neon/config": "catalog:",
     "@shadcn/lint": "catalog:",
     "@zenvie/oxlint-plugin": "workspace:*",

@@ -31,7 +31,6 @@ export const FeedbackText = Schema.String.pipe(
   )
 );
 
-// Each value of the context is short: a longer one is no browser's.
 const CONTEXT_VALUE_MAX_LENGTH = 200;
 
 const ContextValue = Schema.String.check(

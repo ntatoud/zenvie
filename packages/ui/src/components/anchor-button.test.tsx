@@ -1,19 +1,20 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import { AnchorButton } from "@zenvie/ui/anchor-button";
 import { elementOf } from "@zenvie/ui/testing/dom";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 describe("the AnchorButton", () => {
   it("is a link to its href, which runs its onClick", async () => {
     expect.hasAssertions();
 
-    const onClick = vi.fn<(event: React.MouseEvent) => void>((event) => {
+    let clicks = 0;
+
+    const onClick = (event: React.MouseEvent) => {
+      clicks += 1;
       event.preventDefault();
-    });
+    };
 
     await render(
       <AnchorButton href="/next" onClick={onClick}>
@@ -24,13 +25,18 @@ describe("the AnchorButton", () => {
     const link = page.getByRole("link", { name: "Next" });
     await expect.element(link).toHaveAttribute("href", "/next");
     await link.click();
-    expect(onClick).toHaveBeenCalledOnce();
+    expect(clicks).toBe(1);
   });
 
   it("once disabled, has no href, says so, looks it, and does nothing on a click", async () => {
     expect.hasAssertions();
 
-    const onClick = vi.fn<() => void>();
+    let clicks = 0;
+
+    const onClick = () => {
+      clicks += 1;
+    };
+
     await render(
       <AnchorButton href="/next" onClick={onClick} disabled>
         Next
@@ -44,10 +50,9 @@ describe("the AnchorButton", () => {
     expect(getComputedStyle(element).opacity).toBe("0.5");
     expect(getComputedStyle(element).pointerEvents).toBe("none");
 
-    // Pointer events are off: a click from script still reaches it.
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     element.dispatchEvent(click);
     expect(click.defaultPrevented).toBeTruthy();
-    expect(onClick).not.toHaveBeenCalled();
+    expect(clicks).toBe(0);
   });
 });

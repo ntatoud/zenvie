@@ -6,7 +6,7 @@ type Flags = typeof FeatureFlagStates.Type;
  * Where a Sign-up lands: the Tour, which then goes on to `redirect`, while the
  * tour flag is on; `redirect` itself otherwise.
  */
-export const landingAfterSignUp = (redirect: string, flags: Flags): string => {
+export const landingAfterSignUp = (redirect: string, flags: Flags) => {
   if (!flags.tour) {
     return redirect;
   }

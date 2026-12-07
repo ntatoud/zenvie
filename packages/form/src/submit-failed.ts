@@ -19,5 +19,5 @@ export class SubmitFailedError<Cause = unknown> extends Error {
  */
 export const failSubmit =
   (message: string) =>
-  <Cause>(cause: Cause): Effect.Effect<never, SubmitFailedError<Cause>> =>
+  <Cause>(cause: Cause) =>
     Effect.fail(new SubmitFailedError(message, { cause }));

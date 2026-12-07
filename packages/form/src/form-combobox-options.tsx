@@ -1,5 +1,3 @@
-import type { ReactElement } from "react";
-
 import {
   ComboboxContent,
   ComboboxEmpty,
@@ -12,7 +10,7 @@ import type { FieldOption } from "#/field-option.ts";
 export function FormComboboxOptions({
   options,
   empty,
-}: Readonly<{ options: readonly FieldOption[]; empty: string }>): ReactElement {
+}: Readonly<{ options: readonly FieldOption[]; empty: string }>) {
   return (
     <ComboboxContent>
       <ComboboxEmpty>{empty}</ComboboxEmpty>

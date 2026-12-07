@@ -1,10 +1,7 @@
 import { checkPattern } from "@ui-sdk/core/testing";
-import type { ReactElement } from "react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { Mock } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import {
@@ -22,12 +19,10 @@ import {
 } from "@zenvie/ui/alert-dialog";
 import { Button } from "@zenvie/ui/button";
 
-vi.setConfig({ testTimeout: 15_000 });
-
-function DeleteUser(props: Readonly<{ onDelete: () => void }>): ReactElement {
+function DeleteUser(props: Readonly<{ onDelete: () => void }>) {
   const [open, setOpen] = useState(false);
 
-  function header(): ReactElement {
+  function header() {
     return (
       <AlertDialogHeader>
         <AlertDialogTitle>Delete Ada?</AlertDialogTitle>
@@ -38,7 +33,7 @@ function DeleteUser(props: Readonly<{ onDelete: () => void }>): ReactElement {
     );
   }
 
-  function footer(): ReactElement {
+  function footer() {
     return (
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -67,15 +62,15 @@ function DeleteUser(props: Readonly<{ onDelete: () => void }>): ReactElement {
   );
 }
 
-function trigger(): Locator {
+function trigger() {
   return page.getByRole("button", { name: "Delete user" });
 }
 
-function dialog(): Locator {
+function dialog() {
   return page.getByRole("alertdialog", { name: "Delete Ada?" });
 }
 
-async function openDialog(): Promise<Mock<() => void>> {
+async function openDialog() {
   const onDelete = vi.fn<() => void>();
   await render(<DeleteUser onDelete={onDelete} />);
   await trigger().click();
@@ -135,7 +130,7 @@ describe("the AlertDialog", () => {
 
 function DeleteUsers(
   props: Readonly<{ onAnswer: (name: string, yes: boolean) => void }>
-): ReactElement {
+) {
   const confirm = useConfirm<string>();
 
   return (
@@ -175,7 +170,14 @@ describe("the AlertDialog of a confirm", () => {
   it("asks about its payload, answers yes on its confirm and no on Cancel, and gives the focus back", async () => {
     expect.hasAssertions();
 
-    const onAnswer = vi.fn<(name: string, yes: boolean) => void>();
+    const answers: [string, boolean][] = [];
+    let answered = Promise.withResolvers<null>();
+
+    const onAnswer = (name: string, yes: boolean) => {
+      answers.push([name, yes]);
+      answered.resolve(null);
+    };
+
     await render(<DeleteUsers onAnswer={onAnswer} />);
 
     await page.getByRole("button", { name: "Delete Grace" }).click();
@@ -183,9 +185,9 @@ describe("the AlertDialog of a confirm", () => {
       .getByRole("alertdialog", { name: "Delete Grace?" })
       .getByRole("button", { name: "Delete" })
       .click();
-    await vi.waitFor(() => {
-      expect(onAnswer).toHaveBeenLastCalledWith("Grace", true);
-    });
+    await answered.promise;
+    expect(answers.at(-1)).toStrictEqual(["Grace", true]);
+    answered = Promise.withResolvers<null>();
     await expect
       .element(page.getByRole("button", { name: "Delete Grace" }))
       .toHaveFocus();
@@ -196,8 +198,7 @@ describe("the AlertDialog of a confirm", () => {
       .getByRole("alertdialog", { name: "Delete Ada?" })
       .getByRole("button", { name: "Cancel" })
       .click();
-    await vi.waitFor(() => {
-      expect(onAnswer).toHaveBeenLastCalledWith("Ada", false);
-    });
+    await answered.promise;
+    expect(answers.at(-1)).toStrictEqual(["Ada", false]);
   });
 });

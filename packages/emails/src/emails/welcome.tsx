@@ -67,7 +67,6 @@ const WelcomeEmail = ({
   );
 };
 
-// The preview server renders the default export with these props.
 WelcomeEmail.PreviewProps = {
   appUrl: "https://zenvie.netlify.app/",
   displayName: "Alice Martin",

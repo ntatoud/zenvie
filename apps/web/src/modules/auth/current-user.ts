@@ -8,7 +8,7 @@ import type { User } from "@zenvie/contracts/auth/current-user";
 import { callApiInProcess } from "#/lib/in-process-api.ts";
 
 const getCurrentUser = createServerFn({ method: "GET" }).handler(
-  async (): Promise<typeof User.Type | null> =>
+  async () =>
     await callApiInProcess((api) =>
       api.me
         .get()
@@ -30,24 +30,22 @@ export const currentUserQueryOptions = queryOptions({
  * After a Sign-in, Sign-up or Sign-out: drops every query, the current User
  * included, then replaces the page with `href`, which reads the new one.
  */
-export const useSwitchUser = (): ((href: string) => Promise<void>) => {
+export const useSwitchUser = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  return async (href) => {
+  return async (href: string) => {
     queryClient.removeQueries();
     await navigate({ href, replace: true });
   };
 };
 
 /** After a change to the signed-in User: caches `user`, then runs the routes again. */
-export const useUpdateCurrentUser = (): ((
-  user: typeof User.Type
-) => Promise<void>) => {
+export const useUpdateCurrentUser = () => {
   const queryClient = useQueryClient();
   const router = useRouter();
 
-  return async (user) => {
+  return async (user: typeof User.Type) => {
     queryClient.setQueryData(currentUserQueryOptions.queryKey, user);
     await router.invalidate();
   };

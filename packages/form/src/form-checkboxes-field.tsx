@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { Checkbox, CheckboxGroup } from "@zenvie/ui/checkbox";
 
@@ -22,7 +22,7 @@ interface CheckboxOption extends FieldOption {
  */
 export function FormCheckboxesField({
   options,
-}: Readonly<{ options: readonly CheckboxOption[] }>): ReactElement {
+}: Readonly<{ options: readonly CheckboxOption[] }>) {
   const control = useFieldControl<readonly string[]>();
   const { field, id, invalid, describedBy } = control;
 
@@ -63,7 +63,6 @@ export function FormCheckboxesField({
                   </span>
                 )}
               </span>
-              {/* Named by its label alone: the description describes it. */}
               <Checkbox
                 aria-labelledby={labelId}
                 aria-describedby={

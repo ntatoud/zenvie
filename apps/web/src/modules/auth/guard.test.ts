@@ -1,5 +1,4 @@
 import { isRedirect } from "@tanstack/react-router";
-import type { redirect } from "@tanstack/react-router";
 import { describe, expect, it } from "vite-plus/test";
 
 import { assertSignedIn, refuseSignedIn } from "#/modules/auth/guard.ts";
@@ -13,11 +12,11 @@ const ada = {
   role: null,
 };
 
-const redirectOf = (
-  guard: () => void
-): ReturnType<typeof redirect> | undefined => {
+const redirectOf = (guard: () => void) => {
   try {
     guard();
+
+    return null;
   } catch (error) {
     if (isRedirect(error)) {
       return error;
@@ -25,8 +24,6 @@ const redirectOf = (
 
     throw error;
   }
-
-  return undefined;
 };
 
 describe("an _authenticated route", () => {
@@ -35,7 +32,7 @@ describe("an _authenticated route", () => {
       redirectOf(() => {
         assertSignedIn(ada, "/lists/42?tab=items");
       })
-    ).toBeUndefined();
+    ).toBeNull();
   });
 
   it("sends a visitor to /sign-in, back to the page they opened", () => {
@@ -56,7 +53,7 @@ describe("a _public route", () => {
       redirectOf(() => {
         refuseSignedIn(null);
       })
-    ).toBeUndefined();
+    ).toBeNull();
   });
 
   it("sends a signed-in User to /", () => {

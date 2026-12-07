@@ -1,5 +1,4 @@
 import { Schema } from "effect";
-import type { ReactElement } from "react";
 
 import { schemaFormOptions } from "#/schema-form-options.ts";
 import { useAppForm } from "#/use-app-form.ts";
@@ -7,7 +6,7 @@ import type { FieldComponents } from "#/use-app-form.ts";
 
 const Due = Schema.Struct({ due: Schema.String });
 
-function renderDue(field: FieldComponents): ReactElement {
+function renderDue(field: FieldComponents) {
   return (
     <field.Root>
       <field.Label>Due date</field.Label>
@@ -23,7 +22,7 @@ export function DateForm({
 }: Readonly<{
   initial?: string;
   onSubmit: (due: string) => void;
-}>): ReactElement {
+}>) {
   const form = useAppForm({
     ...schemaFormOptions(Due, { due: initial }),
     onSubmit: ({ value }) => {

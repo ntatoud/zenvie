@@ -13,10 +13,9 @@ import {
   reservationSeenBy,
   signUpUser,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
-/** A Wish id no Wish has. */
 const UNKNOWN_WISH = "0190a4c4-0000-7000-8000-000000000000";
 
 const wish = (title: string, fields: Partial<ApiBody> = {}) => ({
@@ -53,7 +52,6 @@ const newWishId = async (
   return id;
 };
 
-/** Sends the Owner's write, which must succeed. */
 const write = async (
   owner: TestUser,
   method: string,
@@ -147,7 +145,6 @@ describe("/api/reservations", () => {
       { displayName: "Gus", handle: "gus", id: gus.id },
       { displayName: "Hana", handle: "hana", id: hana.id },
     ]);
-    // Newest first within a group.
     expect(groups[0]?.reservations.map(({ wishId }) => wishId)).toStrictEqual([
       pen,
       book,
@@ -188,7 +185,6 @@ describe("/api/reservations, whose Reservations show", () => {
     const bike = await newWishId(alice, wishlistId, "A bike");
     await reserve(bob, bike, null);
 
-    // Writing the same content changes nothing; neither do archive and restore.
     await write(alice, "PUT", `/wishes/${bike}`, wish("A bike"));
     await write(alice, "POST", `/wishes/${bike}/archive`, {
       reason: "Received",
@@ -216,7 +212,6 @@ describe("/api/reservations, whose Reservations show", () => {
       isMine: true,
       updatedSinceReserved: true,
     });
-    // Another Friend's view of my Reservation never carries the flag.
     await expect(
       reservationSeenBy(handler, carol, alice.handle, bike)
     ).resolves.toMatchObject({
@@ -268,7 +263,6 @@ describe("/api/reservations, an archived Wish", () => {
     const kept = await newWishId(jon, list, "Kept");
     const live = await newWishId(jon, list, "Live");
 
-    // One after the other: the newest Reservation comes first in its state.
     await reserve(ivy, gone, null);
     await reserve(ivy, kept, null);
     await reserve(ivy, live, null);

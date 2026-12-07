@@ -59,7 +59,6 @@ export const AuthenticatedLive = Layer.effect(
         return yield* Effect.fail(SignedOut.make({}));
       }
 
-      // Gone or disabled since the Session began: as good as signed out.
       const user = yield* queries.signedInUser(session.subjectId);
 
       if (Option.isNone(user)) {

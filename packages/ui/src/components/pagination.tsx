@@ -4,15 +4,12 @@ import {
   RiMoreLine,
 } from "@remixicon/react";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 import { m } from "@zenvie/i18n/messages";
 import { Button } from "@zenvie/ui/button";
 
-function Pagination({
-  className,
-  ...props
-}: ComponentProps<"nav">): ReactElement {
+function Pagination({ className, ...props }: ComponentProps<"nav">) {
   return (
     <nav
       role="navigation"
@@ -24,10 +21,7 @@ function Pagination({
   );
 }
 
-function PaginationContent({
-  className,
-  ...props
-}: ComponentProps<"ul">): ReactElement {
+function PaginationContent({ className, ...props }: ComponentProps<"ul">) {
   return (
     <ul
       data-slot="pagination-content"
@@ -37,7 +31,7 @@ function PaginationContent({
   );
 }
 
-function PaginationItem({ ...props }: ComponentProps<"li">): ReactElement {
+function PaginationItem({ ...props }: ComponentProps<"li">) {
   return <li data-slot="pagination-item" {...props} />;
 }
 
@@ -46,12 +40,12 @@ interface CurrentLink {
   readonly "aria-current"?: "page";
 }
 
-function currentLink(isActive: boolean | undefined): CurrentLink {
+function currentLink(isActive: boolean | undefined) {
   if (isActive === true) {
-    return { "aria-current": "page", variant: "outline" };
+    return { "aria-current": "page", variant: "outline" } satisfies CurrentLink;
   }
 
-  return { variant: "ghost" };
+  return { variant: "ghost" } satisfies CurrentLink;
 }
 
 function PaginationLink({
@@ -59,7 +53,7 @@ function PaginationLink({
   isActive,
   size = "icon",
   ...props
-}: PaginationLinkProps): ReactElement {
+}: PaginationLinkProps) {
   const { variant, ...current } = currentLink(isActive);
 
   return (
@@ -83,7 +77,7 @@ function PaginationPrevious({
   className,
   text = m.ui_previous(),
   ...props
-}: ComponentProps<typeof PaginationLink> & { text?: string }): ReactElement {
+}: ComponentProps<typeof PaginationLink> & { text?: string }) {
   return (
     <PaginationLink
       aria-label={m.ui_previous_page()}
@@ -101,7 +95,7 @@ function PaginationNext({
   className,
   text = m.ui_next(),
   ...props
-}: ComponentProps<typeof PaginationLink> & { text?: string }): ReactElement {
+}: ComponentProps<typeof PaginationLink> & { text?: string }) {
   return (
     <PaginationLink
       aria-label={m.ui_next_page()}
@@ -115,10 +109,7 @@ function PaginationNext({
   );
 }
 
-function PaginationEllipsis({
-  className,
-  ...props
-}: ComponentProps<"span">): ReactElement {
+function PaginationEllipsis({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
       aria-hidden

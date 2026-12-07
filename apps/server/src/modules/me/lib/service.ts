@@ -17,10 +17,6 @@ interface DeleteDeps {
   readonly sql: SqlClient.SqlClient;
 }
 
-// Before the delete takes their Reservations, each Friend holding one on the
-// User's Wishlists learns the User left, once, by the display name the User
-// had: their Handle is free again. Sign-out runs last, on the Session of the
-// request, already gone with the User: it clears the cookie.
 const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
   { accounts, notifications, queries, sql }: DeleteDeps,
   user: Pick<typeof User.Type, "displayName" | "email" | "id">,

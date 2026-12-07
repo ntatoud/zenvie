@@ -14,14 +14,13 @@ import {
   statusOf,
   TEST_PASSWORD,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser } from "#/test/harness.ts";
 
 const decodeExport = Schema.decodeUnknownSync(Schema.toCodecJson(DataExport));
 
 const JsonObject = Schema.Record(Schema.String, Schema.Unknown);
 
-/** The export as sent, every key kept, to see that no other field slips in. */
 const decodeRawExport = Schema.decodeUnknownSync(
   Schema.Struct({
     sessions: Schema.Array(JsonObject),
@@ -53,11 +52,12 @@ const meStatus = async (cookie: string) =>
   await statusOf(callAs(handler, { cookie }, "GET", "/me"));
 
 describe("exporting one's data", () => {
-  // Ivy signed up, then signed in a second time elsewhere: two Sessions.
   let ivy: TestUser;
   let otherSession = "";
   let response: Response;
   let body: unknown;
+  let exportRequestedAt = 0;
+  let exportAnsweredAt = 0;
 
   beforeAll(async () => {
     ivy = await signUpUser(handler, "ivy", "Ivy Rose");
@@ -66,7 +66,9 @@ describe("exporting one's data", () => {
         signInRequest({ email: ivy.email, password: TEST_PASSWORD })
       )
     );
+    exportRequestedAt = Date.now();
     response = await exportData(ivy, TEST_PASSWORD);
+    exportAnsweredAt = Date.now();
     body = await response.json();
   });
 
@@ -84,10 +86,10 @@ describe("exporting one's data", () => {
     expect(body).toMatchObject({ format: "zenvie-data-export", version: 1 });
 
     const { exportedAt } = decodeExport(body);
-    const age = Date.now() - DateTime.toEpochMillis(exportedAt);
+    const made = DateTime.toEpochMillis(exportedAt);
 
-    expect(age).toBeGreaterThanOrEqual(0);
-    expect(age).toBeLessThan(60_000);
+    expect(made).toBeGreaterThanOrEqual(exportRequestedAt);
+    expect(made).toBeLessThanOrEqual(exportAnsweredAt);
   });
 
   it("holds the User's details", () => {

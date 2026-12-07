@@ -20,7 +20,6 @@ const SLIDE_TITLES = [
   "Secret Wishes",
 ] as const;
 
-/** Where the Tour goes on to: an Invite link, with a search to keep. */
 const INVITE = "/invite/abc?from=tour";
 
 const renderTour = async () => {
@@ -45,7 +44,6 @@ const renderTour = async () => {
 
   await render(
     <StrictMode>
-      {/* The scenes are the app's own cards, which hold their mutations. */}
       <QueryClientProvider client={new QueryClient()}>
         <RouterProvider router={router} />
       </QueryClientProvider>
@@ -71,7 +69,6 @@ const expectSlide = async (index: number) => {
     .toBeVisible();
 };
 
-/** A slide before the last: Next, and no Done. */
 const expectSlideBeforeLast = async (index: number) => {
   await expectSlide(index);
   await expect

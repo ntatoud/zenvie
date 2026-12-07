@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import type { ReactElement } from "react";
+import { constVoid } from "effect/Function";
 
 import { schemaFormOptions } from "#/schema-form-options.ts";
 import { useAppForm } from "#/use-app-form.ts";
@@ -14,7 +14,7 @@ const Account = Schema.Struct({
   ),
 });
 
-function renderEmail(field: FieldComponents): ReactElement {
+function renderEmail(field: FieldComponents) {
   return (
     <field.Root>
       <field.Label>Email</field.Label>
@@ -23,7 +23,7 @@ function renderEmail(field: FieldComponents): ReactElement {
   );
 }
 
-function renderPassword(field: FieldComponents): ReactElement {
+function renderPassword(field: FieldComponents) {
   return (
     <field.Root>
       <field.Label>Password</field.Label>
@@ -32,10 +32,7 @@ function renderPassword(field: FieldComponents): ReactElement {
   );
 }
 
-/** Two fields, so a submit from one can be refused on the other, as Sign-up refuses an email already used. */
-function ignore(): void {
-  // Listens to nothing: the tests that leave out `onChange` check the form, not its listeners.
-}
+const ignore = constVoid;
 
 export function AccountForm({
   onChange = ignore,
@@ -43,7 +40,7 @@ export function AccountForm({
 }: Readonly<{
   onChange?: () => void;
   onSubmit: () => Promise<void>;
-}>): ReactElement {
+}>) {
   const form = useAppForm({
     ...schemaFormOptions(Account, { email: "", password: "" }),
     listeners: { onChange },

@@ -7,10 +7,7 @@ import type {
 import { Cause, Exit, Option } from "effect";
 import type { Effect } from "effect";
 
-/** Rejects with the typed failure, so TanStack Query exposes it as `error`. */
-const unwrap = <Success, Failure>(
-  exit: Exit.Exit<Success, Failure>
-): Success => {
+const unwrap = <Success, Failure>(exit: Exit.Exit<Success, Failure>) => {
   if (Exit.isSuccess(exit)) {
     return exit.value;
   }
@@ -22,15 +19,16 @@ const unwrap = <Success, Failure>(
 const makeKey = (
   path: readonly string[],
   { type, input }: ProcedureKeyOptions = {}
-): ProcedureKey => {
-  if (type === undefined && input === undefined) {
-    return [path];
-  }
+) => {
+  const key: ProcedureKey =
+    type === undefined && input === undefined
+      ? [path]
+      : [
+          path,
+          { ...(type && { type }), ...(input !== undefined && { input }) },
+        ];
 
-  return [
-    path,
-    { ...(type && { type }), ...(input !== undefined && { input }) },
-  ];
+  return key;
 };
 
 type QueryOptionsOf<Success, Failure> = QueryOverrides<Success, Failure> & {
@@ -87,23 +85,19 @@ export const makeProcedure = <Input, Success, Failure, Requirements, ER>(
   path: readonly string[],
   effect: (input: Input) => Effect.Effect<Success, Failure, Requirements>,
   run: Run<Requirements, ER>
-): Procedure<Input, Success, Failure | ER> => {
-  // Written against the widest argument: the conditional tuple of `Procedure` does not resolve
-  // while `Input` is generic.
+) => {
   const queryOptions = (
     options?: QueryOverrides<Success, Failure | ER> & { readonly input?: Input }
-  ): QueryOptionsOf<Success, Failure | ER> => {
+  ) => {
     const { input, ...overrides } = options ?? {};
 
     return {
       ...overrides,
-      // A cancelled query interrupts the Effect, which aborts the request.
       queryFn: async ({ signal }: { readonly signal: AbortSignal }) =>
         // SAFETY: `Procedure` requires `input` unless `Input` admits undefined.
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see SAFETY
         await run(effect(input as Input), { signal }).then(unwrap),
-      // SAFETY: the query function resolves with `Success` and rejects with
-      // `Failure | ER`, which is what the tag claims.
+      // SAFETY: the query function resolves with `Success` and rejects with `Failure | ER`, as the tag claims.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see SAFETY
       queryKey: makeKey(path, { input, type: "query" }) as QueryKeyOf<
         Success,
@@ -120,7 +114,7 @@ export const makeProcedure = <Input, Success, Failure, Requirements, ER>(
       mutationKey: makeKey(path, { type: "mutation" }),
     }),
     queryOptions,
-  };
+  } satisfies Procedure<Input, Success, Failure | ER>;
 };
 
 interface ProcedureKeyOptions {

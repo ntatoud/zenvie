@@ -9,9 +9,7 @@ type BackAnchorProps = Omit<
   ComponentProps<"a">,
   "aria-label" | "children" | "className"
 > & {
-  /** The page `to` opens, for a screen reader; going back, it is named Back. */
   readonly label: string;
-  /** Shows `label` next to the arrow; it stays `label` going back, or it would flash. */
   readonly withText?: boolean;
 };
 

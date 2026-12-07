@@ -12,9 +12,6 @@ class ApiClient extends Context.Service<
   ApiClient,
   HttpApiClient.ForApi<typeof Api>
 >()("@zenvie/web/ApiClient") {
-  // No base URL: the browser resolves the contract's /api paths on the page's
-  // origin, where the web app serves the API. Every request carries yielded's
-  // CSRF header, which its auth checks on mutations.
   static readonly layer = Layer.effect(
     ApiClient,
     HttpApiClient.make(Api, {

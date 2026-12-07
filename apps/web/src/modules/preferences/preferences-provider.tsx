@@ -24,22 +24,21 @@ export const PreferencesProvider = ({
   readonly children: ReactNode;
   readonly cookie?: string | null;
 }) => {
-  // Never set again, so no setter: ui-sdk's way to keep a request's Preferences its own.
-  // oxlint-disable-next-line react/hook-use-state -- see above
+  // oxlint-disable-next-line react/hook-use-state -- never set again, so no setter: ui-sdk's way to keep a request's Preferences its own
   const [preferences] = useState(() => createAppPreferences(cookie));
   const { value: language } = usePreference(preferences.language);
 
+  // WARNING: the key remounts the app on a new Language, messages are read at render time and the Compiler memoizes them.
   return (
     <PreferencesContext value={preferences}>
       <Preferences preferences={Object.values(preferences)}>
-        {/* A new Language mounts the app again: messages are read at render time and the Compiler memoizes them. */}
         <Fragment key={language}>{children}</Fragment>
       </Preferences>
     </PreferencesContext>
   );
 };
 
-export const usePreferences = (): AppPreferences => {
+export const usePreferences = () => {
   const preferences = use(PreferencesContext);
 
   if (preferences === null) {

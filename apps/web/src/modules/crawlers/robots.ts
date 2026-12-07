@@ -1,9 +1,3 @@
-/**
- * The app is private: a search engine or an AI crawler has nothing to index.
- * Link preview bots stay allowed, so a Wishlist shared in a chat still shows
- * its card (`src/modules/open-graph/`); the `X-Robots-Tag` keeps what they
- * fetch out of any index.
- */
 const LINK_PREVIEW_BOTS = [
   "Discordbot",
   "facebookexternalhit",

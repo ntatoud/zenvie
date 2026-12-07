@@ -14,11 +14,6 @@ import {
 } from "#/modules/easter-egg/christmas/candy-cane.tsx";
 import { StillSnow } from "#/modules/easter-egg/christmas/still-snow.tsx";
 
-/**
- * Where each gift floats, how big and how it leans: the recipe of `Backdrop`
- * (`src/modules/app/backdrop.tsx`), sized for 1200×630 and kept clear of the
- * logo and the tagline.
- */
 const GIFTS = [
   "top-1/10 left-1/12 text-8xl -rotate-12",
   "top-1/12 left-1/3 text-5xl rotate-6",
@@ -30,7 +25,6 @@ const GIFTS = [
   "bottom-1/8 right-1/20 text-8xl -rotate-6",
 ] as const;
 
-/** The gifts where the candy canes of the Christmas image stand: it leaves them out. */
 const UNDER_CANES = new Set<string>([GIFTS[3], GIFTS[4]]);
 
 /**
@@ -70,7 +64,6 @@ export const OpenGraphImage = ({
             className="absolute bottom-10 left-36 h-48 w-28 -scale-x-100 -rotate-12"
             colors={LIGHT_CANDY_CANE_COLORS}
           />
-          {/* After the canes: the one at the bottom stands in the snow. */}
           <StillSnow className="absolute inset-0" />
         </>
       ) : null}

@@ -1,5 +1,3 @@
-import type { ReactElement } from "react";
-
 import { m } from "@zenvie/i18n/messages";
 import { DatePicker } from "@zenvie/ui/date-picker";
 
@@ -9,7 +7,7 @@ import { useFieldControl } from "#/use-field-control.ts";
 /** A calendar day, held as `YYYY-MM-DD`, or `""` for none: the shape a text field of a date had. */
 export function FormDateField({
   "aria-label": ariaLabel,
-}: Readonly<{ "aria-label"?: string }>): ReactElement {
+}: Readonly<{ "aria-label"?: string }>) {
   const control = useFieldControl();
   const { field, id, size, invalid, describedBy } = control;
 
@@ -26,14 +24,12 @@ export function FormDateField({
         onValueChange={(value) => {
           control.change(value ?? "");
         }}
-        // Text that is not a date keeps the value as it was: refuse the field until an edit, as the server would.
         onInvalidChange={(notADate) => {
           field.setErrorMap({
             onServer: notADate ? m.form_date_invalid() : undefined,
           });
         }}
         onBlur={field.handleBlur}
-        // The calendar takes the focus from the input: the field is touched when it closes.
         onOpenChange={(open) => {
           if (!open) {
             field.handleBlur();

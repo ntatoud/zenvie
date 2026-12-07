@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
-import type { ErrorBody } from "#/lib/test-utils.tsx";
+import type { ErrorBody, SentRequest } from "#/lib/test-utils.tsx";
 import { FriendWishlist } from "#/modules/friends/friend-wishlist.tsx";
 import {
   ALICE,
@@ -13,8 +13,6 @@ import {
   WISHLIST_ID,
 } from "#/modules/friends/test-utils.tsx";
 import type { FriendWishlistJson } from "#/modules/friends/test-utils.tsx";
-
-vi.setConfig({ testTimeout: 15_000 });
 
 const headphones = friendWish({
   note: "Black, over-ear",
@@ -35,8 +33,11 @@ const novel = friendWish({
   title: "A novel",
 });
 
-const serve = (body: FriendWishlistJson | ErrorBody, status = 200) =>
-  stubApi(() => ({ body, status }));
+const serve = (
+  body: FriendWishlistJson | ErrorBody,
+  status = 200,
+  reads?: SentRequest[]
+) => stubApi(() => ({ body, status }), { reads });
 
 const renderWishlist = async (wishlistId = WISHLIST_ID) =>
   await renderRoutes({
@@ -88,8 +89,6 @@ describe("a Friend's Wishlist, its Wishes", () => {
     const available = page.getByRole("region", { name: "Still available" });
     const reserved = page.getByRole("region", { name: "Already reserved" });
 
-    // Each card in full: title, note, price, link; then who reserved it, and
-    // what the caller may do with it.
     await expect
       .element(available.getByRole("article", { name: "Headphones" }))
       .toHaveTextContent("HeadphonesBlack, over-ear€249.99example.comReserve");
@@ -152,7 +151,8 @@ describe("a Friend's Wishlist, when there is nothing to show", () => {
   });
 
   it("shows the not-found state for a FriendNotFound 404, the server's one answer to every Wishlist out of reach", async () => {
-    serve({ _tag: "FriendNotFound" }, 404);
+    const reads: SentRequest[] = [];
+    serve({ _tag: "FriendNotFound" }, 404, reads);
 
     await renderWishlist();
 
@@ -163,17 +163,17 @@ describe("a Friend's Wishlist, when there is nothing to show", () => {
     await expect
       .element(page.getByRole("link", { name: "Back to Friends" }))
       .toHaveAttribute("href", "/friends");
-    // A 404 is not tried again.
-    expect(fetch).toHaveBeenCalledOnce();
+    expect(reads).toHaveLength(1);
   });
 
   it("tells the same when the Wishlist id in the URL is malformed, without asking the API", async () => {
-    serve(friendWishlist());
+    const reads: SentRequest[] = [];
+    serve(friendWishlist(), 200, reads);
 
     await renderWishlist("abc");
 
     await expect.element(page.getByText("No Friend here")).toBeVisible();
-    expect(fetch).not.toHaveBeenCalled();
+    expect(reads).toHaveLength(0);
   });
 
   it("offers to try again when the load fails", async () => {

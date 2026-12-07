@@ -7,9 +7,7 @@ const SEPARATOR = " | ";
  * to it, then the app. `pageTitle("Users", "Admin")` is "Users | Admin |
  * Wishlist". A blank segment, such as a name not read yet, is left out.
  */
-export const pageTitle = (
-  ...segments: readonly (string | undefined)[]
-): string =>
+export const pageTitle = (...segments: readonly (string | undefined)[]) =>
   [...segments, m.common_app_name()]
     .filter((segment) => segment !== undefined && segment.trim() !== "")
     .join(SEPARATOR);
@@ -23,9 +21,7 @@ interface HeadMatch {
  * The title the router puts in the tab for `matches`: the deepest one a
  * route's `head` returns.
  */
-export const headTitle = (
-  matches: readonly HeadMatch[]
-): string | undefined => {
+export const headTitle = (matches: readonly HeadMatch[]) => {
   let title: string | undefined;
 
   for (const meta of matches.flatMap((match) => match.meta ?? [])) {

@@ -64,7 +64,7 @@ const useWishForm = ({
   });
 };
 
-export interface WishFormSetup {
+interface WishFormSetup {
   readonly offerGiving: boolean;
   readonly onSubmit: (
     submission: WishSubmission
@@ -199,7 +199,6 @@ export const WishFormDialog = <Wish extends WishContent>({
 }) => (
   <ResponsiveDialog controller={controller}>
     <ResponsiveDialogContent<Wish | null>>
-      {/* The content mounts on each open: the form starts from the Wish as it is now. */}
       {({ payload = null }) => (
         <WishForm
           close={() => {

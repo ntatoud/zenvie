@@ -40,7 +40,6 @@ export const PageHeader = ({
         </div>
       </div>
       {action === undefined ? null : (
-        // As tall as the title's first line, so an action of any height up to it centres on that line.
         <div className="flex h-9 shrink-0 items-center gap-2">{action}</div>
       )}
     </div>

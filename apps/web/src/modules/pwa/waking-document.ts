@@ -6,13 +6,11 @@ import {
   CHRISTMAS_BACKGROUND_COLOR,
 } from "#/modules/pwa/web-app-manifest.ts";
 
-// Messages shared with `service-worker/sw.js`.
 const WAIT_PAGE_MESSAGE = "wait-page";
 const PAGE_READY_MESSAGE = "page-ready";
 
 const WAKING_REPORTS_URL = "/api/waking-reports";
 
-// The colors of `public/icons/icon.svg` and `icon-christmas.svg`.
 const ICON_COLORS = {
   christmas: { background: "#c2152f", bow: "#0a7e3a", box: "#f9f5ec" },
   default: { background: "#213bdb", bow: "#f3ba25", box: "#fbfaf6" },
@@ -26,7 +24,7 @@ export const wakingDocument = ({
   christmas,
 }: {
   readonly christmas: boolean;
-}): string => {
+}) => {
   const background = christmas ? CHRISTMAS_BACKGROUND_COLOR : BACKGROUND_COLOR;
   const icon = christmas ? ICON_COLORS.christmas : ICON_COLORS.default;
 

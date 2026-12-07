@@ -1,11 +1,9 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import type { QueryObserverResult } from "@tanstack/react-query";
 import { Array as Arr, Option } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { matchListQuery, matchQuery, UiState } from "#/ui-state.ts";
-
-vi.setConfig({ testTimeout: 5000 });
 
 type Loaded = Exclude<
   UiState<string, Readonly<Error>>,
@@ -14,7 +12,7 @@ type Loaded = Exclude<
 
 const offline = new Error("offline");
 
-const describeState = (state: UiState<string, Readonly<Error>>): string =>
+const describeState = (state: UiState<string, Readonly<Error>>) =>
   UiState.match(state, {
     Empty: () => "empty",
     Error: ({ error }) => `failed: ${error.message}`,
@@ -29,11 +27,9 @@ const describeState = (state: UiState<string, Readonly<Error>>): string =>
 
 const queryKey = ["value"];
 
-const failingQuery = async <Value>(): Promise<Value> =>
-  await Promise.reject(offline);
+const failingQuery = async () => await Promise.reject(offline);
 
-/** The result of a real observer, since the library gives no other way to build every state of it. */
-const observed = <Value>(client: QueryClient): QueryObserverResult<Value> =>
+const observed = <Value>(client: QueryClient) =>
   new QueryObserver<Value>(client, {
     enabled: false,
     queryFn: failingQuery,
@@ -41,42 +37,37 @@ const observed = <Value>(client: QueryClient): QueryObserverResult<Value> =>
     retry: false,
   }).getCurrentResult();
 
-const failToFetch = async (client: QueryClient): Promise<void> => {
+const failToFetch = async (client: QueryClient) => {
   await client
     .query({ queryFn: failingQuery, queryKey, retry: false })
     .catch(() => null);
 };
 
-const pendingResult = <Value = string>(): QueryObserverResult<Value> =>
-  observed(new QueryClient());
+const pendingResult = <Value = string>() => observed<Value>(new QueryClient());
 
-const loadedResult = <Value>(data: Value): QueryObserverResult<Value> => {
+const loadedResult = <Value>(data: Value) => {
   const client = new QueryClient();
   client.setQueryData(queryKey, data);
 
-  return observed(client);
+  return observed<Value>(client);
 };
 
-const loadingErrorResult = async <Value = string>(): Promise<
-  QueryObserverResult<Value>
-> => {
+const loadingErrorResult = async <Value = string>() => {
   const client = new QueryClient();
   await failToFetch(client);
 
-  return observed(client);
+  return observed<Value>(client);
 };
 
-const refetchErrorResult = async <Value>(
-  data: Value
-): Promise<QueryObserverResult<Value>> => {
+const refetchErrorResult = async <Value>(data: Value) => {
   const client = new QueryClient();
   client.setQueryData(queryKey, data);
   await failToFetch(client);
 
-  return observed(client);
+  return observed<Value>(client);
 };
 
-const describeQuery = (query: QueryObserverResult<string>): string =>
+const describeQuery = (query: QueryObserverResult<string>) =>
   matchQuery(query, {
     Error: ({ error }) => `failed: ${error.message}`,
     Pending: () => "loading",
@@ -87,18 +78,18 @@ const describeQuery = (query: QueryObserverResult<string>): string =>
       }),
   });
 
-const describeLoaded = (state: Loaded): string =>
+const describeLoaded = (state: Loaded) =>
   UiState.match(state, {
     Empty: () => "empty",
     Error: () => "failed",
-    // @ts-expect-error: this state is never Idle.
+    // @ts-expect-error this state is never Idle.
     Idle: () => "idle",
     Pending: () => "loading",
     Success: () => "loaded",
   });
 
-const describeWithoutIdle = (state: UiState<string, Readonly<Error>>): string =>
-  // @ts-expect-error: the Idle case is missing.
+const describeWithoutIdle = (state: UiState<string, Readonly<Error>>) =>
+  // @ts-expect-error the Idle case is missing.
   UiState.match(state, {
     Empty: () => "empty",
     Error: () => "failed",
@@ -159,7 +150,7 @@ describe("matchQuery()", () => {
   it("requires a case for every state, and none for Idle", () => {
     expect.hasAssertions();
 
-    // @ts-expect-error: the Error case is missing.
+    // @ts-expect-error the Error case is missing.
     const withoutError = matchQuery(loadedResult("todos"), {
       Pending: () => "loading",
       Success: () => "loaded",
@@ -167,7 +158,7 @@ describe("matchQuery()", () => {
 
     const withIdle = matchQuery(loadedResult("todos"), {
       Error: () => "failed",
-      // @ts-expect-error: a query is never Idle.
+      // @ts-expect-error a query is never Idle.
       Idle: () => "idle",
       Pending: () => "loading",
       Success: () => "loaded",
@@ -177,7 +168,7 @@ describe("matchQuery()", () => {
   });
 });
 
-const describeList = (query: QueryObserverResult<readonly string[]>): string =>
+const describeList = (query: QueryObserverResult<readonly string[]>) =>
   matchListQuery(query, {
     Empty: ({ refreshError }) =>
       Option.match(refreshError, {
@@ -227,7 +218,7 @@ describe("matchListQuery()", () => {
 
     const todos = loadedResult<readonly string[]>(["todo"]);
 
-    // @ts-expect-error: the Empty case is missing.
+    // @ts-expect-error the Empty case is missing.
     const withoutEmpty = matchListQuery(todos, {
       Error: () => "failed",
       Pending: () => "loading",

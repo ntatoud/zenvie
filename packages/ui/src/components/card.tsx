@@ -1,11 +1,11 @@
 import { cn } from "cn";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 function Card({
   className,
   size = "default",
   ...props
-}: ComponentProps<"div"> & { size?: "default" | "sm" }): ReactElement {
+}: ComponentProps<"div"> & { size?: "default" | "sm" }) {
   return (
     <div
       data-slot="card"
@@ -19,10 +19,7 @@ function Card({
   );
 }
 
-function CardHeader({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function CardHeader({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="card-header"
@@ -35,10 +32,7 @@ function CardHeader({
   );
 }
 
-function CardTitle({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function CardTitle({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="card-title"
@@ -48,10 +42,7 @@ function CardTitle({
   );
 }
 
-function CardDescription({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function CardDescription({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="card-description"
@@ -61,10 +52,7 @@ function CardDescription({
   );
 }
 
-function CardAction({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function CardAction({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="card-action"
@@ -77,10 +65,7 @@ function CardAction({
   );
 }
 
-function CardContent({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function CardContent({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="card-content"
@@ -90,10 +75,7 @@ function CardContent({
   );
 }
 
-function CardFooter({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function CardFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="card-footer"

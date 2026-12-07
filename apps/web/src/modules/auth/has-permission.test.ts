@@ -4,14 +4,15 @@ import type { User } from "@zenvie/contracts/auth/current-user";
 
 import { hasPermission } from "#/modules/auth/has-permission.ts";
 
-const userWith = (role: (typeof User.Type)["role"]): typeof User.Type => ({
-  displayName: "Ada",
-  email: "ada@zenvie.dev",
-  handle: "ada",
-  id: "0196f0c4-0000-7000-8000-000000000001",
-  pictureHash: null,
-  role,
-});
+const userWith = (role: (typeof User.Type)["role"]) =>
+  ({
+    displayName: "Ada",
+    email: "ada@zenvie.dev",
+    handle: "ada",
+    id: "0196f0c4-0000-7000-8000-000000000001",
+    pictureHash: null,
+    role,
+  }) satisfies typeof User.Type;
 
 describe("checking a Permission", () => {
   it("grants users:list to an Admin", () => {

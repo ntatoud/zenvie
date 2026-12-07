@@ -13,8 +13,8 @@ import {
   statusOf,
   tagOf,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { TestUser as User } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser as User } from "#/test/harness.ts";
 
 const handler = testApp();
 
@@ -41,7 +41,6 @@ const namesOf = async (owner: User) => {
   return circles.map(({ name }) => name);
 };
 
-/** The statuses of two requests sent together, in ascending order. */
 const NOBODY: User = { cookie: "", email: "", handle: "", id: "" };
 
 const UNKNOWN_ID = "0190a0a0-0000-7000-8000-000000000000";
@@ -139,7 +138,6 @@ describe("/api/circles", () => {
     beforeAll(async () => {
       owner = await signUp();
 
-      // Each create locks the Owner, so they run one after the other.
       await Promise.all(
         Array.from(
           { length: 19 },

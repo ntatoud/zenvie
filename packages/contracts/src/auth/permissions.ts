@@ -56,9 +56,7 @@ export const Permission = Schema.Literals([
  * Role. The server checks them on every endpoint; the web app derives the same
  * set to guard pages.
  */
-export const permissionsOf = (
-  role: typeof Role.Type | null
-): ReadonlySet<typeof Permission.Type> =>
+export const permissionsOf = (role: typeof Role.Type | null) =>
   new Set<typeof Permission.Type>([
     ...DEFAULT_PERMISSIONS,
     ...(role === null ? [] : ROLE_PERMISSIONS[role]),

@@ -1,6 +1,6 @@
 import { PgliteClient } from "@effect/sql-pglite";
 import { assert, it } from "@effect/vitest";
-import { Duration, Effect, Layer, String } from "effect";
+import { Effect, Layer, String } from "effect";
 import { SqlClient } from "effect/sql";
 import { CamelCasePlugin } from "kysely";
 import { describe, expect, expectTypeOf } from "vite-plus/test";
@@ -13,7 +13,6 @@ interface Database {
 
 const db = postgres<Database>({ plugins: [new CamelCasePlugin()] });
 
-// Configured as the server's client: snake_case columns, camelCase rows.
 const Postgres = Layer.effectDiscard(
   Effect.gen(function* createNotes() {
     const sql = yield* SqlClient.SqlClient;
@@ -101,36 +100,29 @@ const namesConstraint = Effect.gen(function* namesConstraint() {
   );
 });
 
-// PGlite is Postgres compiled to WebAssembly: it takes a few seconds to start.
-it.layer(Postgres, { timeout: Duration.seconds(30) })(
-  "executor",
-  (database) => {
-    database.effect(
-      "runs the query on the SqlClient, camelCase on both sides",
-      () => runsOnSqlClient
-    );
+it.layer(Postgres)("executor", (database) => {
+  database.effect(
+    "runs the query on the SqlClient, camelCase on both sides",
+    () => runsOnSqlClient
+  );
 
-    database.effect(
-      "binds a value as a parameter, never as SQL",
-      () => bindsParameter
-    );
+  database.effect(
+    "binds a value as a parameter, never as SQL",
+    () => bindsParameter
+  );
 
-    database.effect(
-      "joins the transaction of its fiber",
-      () => joinsTransaction
-    );
+  database.effect("joins the transaction of its fiber", () => joinsTransaction);
 
-    database.effect(
-      "types a write without returning as returning no rows",
-      () => typesWriteWithoutReturning
-    );
+  database.effect(
+    "types a write without returning as returning no rows",
+    () => typesWriteWithoutReturning
+  );
 
-    database.effect(
-      "fails with the SqlError of the client",
-      () => namesConstraint
-    );
-  }
-);
+  database.effect(
+    "fails with the SqlError of the client",
+    () => namesConstraint
+  );
+});
 
 describe("postgres()", () => {
   it("refuses Kysely's own execute, which would return no rows", async () => {

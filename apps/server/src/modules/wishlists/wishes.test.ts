@@ -1,7 +1,12 @@
-import { setTimeout as sleep } from "node:timers/promises";
-
 import { Schema } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 
@@ -14,8 +19,8 @@ import {
   statusOf,
   tagOf,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
 const handler = testApp();
 
@@ -56,7 +61,6 @@ const book = {
   url: null,
 } satisfies ApiBody;
 
-// A new User and their Wishlist.
 const owner = async () => {
   const user = await signUpNext(handler, "owner");
   const wishlist = await createWishlist(handler, user);
@@ -150,11 +154,18 @@ describe("/api/wishlists/:id/wishes, reading Wishes", () => {
 });
 
 describe("/api/wishlists/:id/wishes, editing a Wish", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("edits a Wish, which moves its contentUpdatedAt", async () => {
     const { user, wishlistId } = await owner();
     const added = await addOne(user, wishlistId, bike);
-    // The timestamps keep milliseconds: the edit comes at least one later.
-    await sleep(5);
+    vi.setSystemTime(Date.now() + 1000);
 
     const edited = await editOne(user, added.id, {
       ...bike,
@@ -171,7 +182,7 @@ describe("/api/wishlists/:id/wishes, editing a Wish", () => {
   it("moves contentUpdatedAt when only the image changes", async () => {
     const { user, wishlistId } = await owner();
     const added = await addOne(user, wishlistId, bike);
-    await sleep(5);
+    vi.setSystemTime(Date.now() + 1000);
 
     const edited = await editOne(user, added.id, {
       ...bike,
@@ -201,7 +212,6 @@ describe("/api/wishes/:id, edits that change nothing", () => {
     const { user, wishlistId } = await owner();
     const added = await addOne(user, wishlistId, bike);
 
-    // Trimmed, the title and link are what they were.
     const edited = await editOne(user, added.id, {
       ...bike,
       title: ` ${bike.title} `,

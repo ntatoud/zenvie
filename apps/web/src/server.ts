@@ -19,7 +19,6 @@ export default createServerEntry({
       async () => await handler.fetch(request, options)
     );
 
-    // A copy: the headers of a Response from `fetch` or `Response.redirect` are immutable.
     const tagged = new Response(response.body, response);
     tagged.headers.set("X-Robots-Tag", X_ROBOTS_TAG);
 

@@ -13,21 +13,11 @@ import type {
 } from "@ui-sdk/react/drawer";
 import { cn } from "cn";
 import { useState } from "react";
-import type {
-  ComponentProps,
-  FocusEvent,
-  ReactElement,
-  ReactNode,
-} from "react";
+import type { ComponentProps, FocusEvent, ReactNode } from "react";
 
-/** Room left above a field and its label when the drawer brings it into view, as ui-sdk leaves around the control. */
 const revealMargin = 16;
 
-/**
- * Scrolls the label of a newly focused field into view. ui-sdk then reveals only the control, and finds it already
- * in view; it runs after this, as a listener on the content while this one captures.
- */
-function revealLabel(event: FocusEvent<HTMLDivElement>): void {
+function revealLabel(event: FocusEvent<HTMLDivElement>) {
   const body = event.currentTarget;
 
   const field =
@@ -67,14 +57,11 @@ function DrawerContent<Payload = unknown>({
   className?: string | undefined;
   children?: ReactNode | ((state: DrawerContentState<Payload>) => ReactNode);
   size?: "default" | "tall" | undefined;
-}): ReactElement {
+}) {
+  // WARNING: on touch ui-sdk places the content in a viewport 120px taller than the screen, so a margin there moves nothing and 100% reaches under the bottom edge.
   return (
     <>
       <DrawerBackdropPrimitive className="fixed inset-0 size-full bg-black/30 supports-backdrop-filter:backdrop-blur-sm" />
-      {/* On a touch screen ui-sdk places the content with `position: absolute` in a viewport 120px taller than the
-          screen: a margin there moves nothing and `100%` reaches under the bottom edge. So the content is a clear
-          frame whose padding keeps the card off the bottom edge (the home indicator of an iPhone, or the on-screen
-          keyboard), and its height follows the part of the screen you can see. */}
       <DrawerContentPrimitive<Payload>
         className={cn(
           "flex w-full flex-col px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] outline-none in-data-keyboard:max-h-[calc(var(--visual-viewport-height)-0.75rem)] in-data-keyboard:pb-3",
@@ -82,7 +69,6 @@ function DrawerContent<Payload = unknown>({
             ? "max-h-[calc(var(--visual-viewport-height,100dvh)-4rem)]"
             : "max-h-[calc(var(--visual-viewport-height,100dvh)-6rem)]"
         )}
-        // ui-sdk has resolved a function child with the state by the time it calls `render`.
         render={({ children: resolved, ...frame }) => (
           <div {...frame}>
             <div
@@ -96,7 +82,6 @@ function DrawerContent<Payload = unknown>({
                 aria-hidden
                 className="bg-input mx-auto h-1.5 w-12 shrink-0 rounded-full"
               />
-              {/* Scrolls, so that the drawer can bring a focused field into view. */}
               <div
                 data-slot="drawer-body"
                 className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pt-3 pb-6"
@@ -115,10 +100,7 @@ function DrawerContent<Payload = unknown>({
   );
 }
 
-function DrawerHeader({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function DrawerHeader({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="drawer-header"
@@ -129,10 +111,7 @@ function DrawerHeader({
 }
 
 /** Stacks its buttons, the last on top, like `DialogFooter` on a phone: one footer serves both. */
-function DrawerFooter({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function DrawerFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="drawer-footer"
@@ -147,7 +126,7 @@ function DrawerTitle({
   ...props
 }: Omit<ComponentProps<typeof DrawerTitlePrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <DrawerTitlePrimitive
       className={cn(
@@ -164,7 +143,7 @@ function DrawerDescription({
   ...props
 }: Omit<ComponentProps<typeof DrawerDescriptionPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <DrawerDescriptionPrimitive
       className={cn("text-muted-foreground text-sm", className)}
@@ -182,7 +161,7 @@ export {
 };
 
 /** The controller of a drawer its component creates once; `open({ payload })` tells the content what it opened for. */
-function useDrawerController<Payload = unknown>(): DrawerController<Payload> {
+function useDrawerController<Payload = unknown>() {
   return useState(() => createDrawerController<Payload>())[0];
 }
 

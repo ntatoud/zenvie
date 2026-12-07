@@ -1,13 +1,10 @@
 import { RuleTester } from "vite-plus/lint/plugins-dev";
-import { describe, it } from "vite-plus/test";
 
 import { inferredServices as rule } from "#/rules/inferred-services.ts";
 
-const ConfiguredRuleTester = Object.assign(RuleTester, { describe, it });
-
 const filename = "/repo/apps/server/src/modules/notes/lib/service.ts";
 
-new ConfiguredRuleTester().run("inferred-services", rule, {
+new RuleTester().run("inferred-services", rule, {
   invalid: [
     {
       code: `class Notes extends Context.Service<Notes, { readonly list: () => Effect.Effect<void> }>()("Notes") {}`,

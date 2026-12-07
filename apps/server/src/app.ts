@@ -42,9 +42,6 @@ const ApiRoutes = HttpApiBuilder.layer(Api, {
 
 const DocsRoute = HttpApiScalar.layerCdn(Api, { path: "/api/docs" });
 
-// Needs a SqlClient and `Emails`: `handler.ts` provides Postgres and the real
-// `Emails`, the tests PGlite and a fake that records emails. Reads `Env`
-// (APP_URL).
 export const AppLayer = Layer.mergeAll(ApiRoutes, DocsRoute).pipe(
   Layer.provide(HttpServer.layerServices)
 );

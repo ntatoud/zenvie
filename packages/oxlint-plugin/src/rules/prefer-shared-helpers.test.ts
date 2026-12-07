@@ -1,11 +1,7 @@
 import { RuleTester } from "vite-plus/lint/plugins-dev";
-import { describe, it } from "vite-plus/test";
 
 import { preferSharedHelpers as rule } from "#/rules/prefer-shared-helpers.ts";
 
-const ConfiguredRuleTester = Object.assign(RuleTester, { describe, it });
-
-// This rule's own file stands in for a helper module: it exports `preferSharedHelpers`.
 const helpers = "src/rules/prefer-shared-helpers.ts";
 const filename = `${import.meta.dirname.replaceAll("\\", "/")}/notes.test.ts`;
 
@@ -28,7 +24,7 @@ const fails = (code: string, message: string) => ({
 
 const passes = (code: string) => ({ code, filename, options });
 
-new ConfiguredRuleTester().run("prefer-shared-helpers", rule, {
+new RuleTester().run("prefer-shared-helpers", rule, {
   invalid: [
     fails(
       "const h = HttpRouter.toWebHandler(AppLayer);",
@@ -50,7 +46,6 @@ new ConfiguredRuleTester().run("prefer-shared-helpers", rule, {
   valid: [
     passes(`vi.stubGlobal("navigator", stub);`),
     passes("const handler = testApp();"),
-    // Inside a function, the name is a local, not a copy of the helper.
     passes(
       "const f = () => { const preferSharedHelpers = 1; return preferSharedHelpers; };"
     ),

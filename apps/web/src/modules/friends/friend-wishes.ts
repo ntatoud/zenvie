@@ -33,7 +33,6 @@ const MAX_RETRIES = 3;
 export const friendWishlistsQuery = (handle: string) =>
   api.wishlists.friendWishlists.queryOptions({
     input: { params: { handle } },
-    // A 404 stays a 404: only a failed request is worth another try.
     retry: (failures, error) =>
       !isFriendNotFound(error) && failures < MAX_RETRIES,
   });
@@ -48,7 +47,6 @@ export const friendWishlistQuery = (handle: string, wishlistId: string) =>
   api.wishlists.openFriendWishlist.queryOptions({
     enabled: isWishlistId(wishlistId),
     input: { params: { handle, id: wishlistId } },
-    // A 404 stays a 404: only a failed request is worth another try.
     retry: (failures, error) =>
       !isFriendNotFound(error) && failures < MAX_RETRIES,
   });
@@ -81,11 +79,6 @@ export const RESERVATION_KEYS = [
   api.wishlists.reserved.key(),
 ] as const;
 
-/**
- * A Reservation refused because the page is out of date: someone reserved
- * the Wish first, or it left the Wishlist. The page then reads the Wishlist
- * again, with a toast saying why.
- */
 const StaleRefusalSchema = Schema.Union([
   WishAlreadyReserved,
   WishArchived,
@@ -97,7 +90,7 @@ export const isStaleRefusal = Schema.is(StaleRefusalSchema);
 
 export type StaleRefusal = typeof StaleRefusalSchema.Type;
 
-const staleRefusalMessage = ({ _tag: tag }: StaleRefusal): string =>
+const staleRefusalMessage = ({ _tag: tag }: StaleRefusal) =>
   tag === "WishAlreadyReserved"
     ? m.friends_wish_already_reserved_toast()
     : m.friends_wish_gone_toast();
@@ -109,7 +102,7 @@ const staleRefusalMessage = ({ _tag: tag }: StaleRefusal): string =>
 export const settleStaleRefusal = async (
   refusal: StaleRefusal,
   context: Pick<MutationFunctionContext, "client">
-): Promise<void> => {
+) => {
   toast.error(staleRefusalMessage(refusal));
   await invalidate(context, ...RESERVATION_KEYS);
 };

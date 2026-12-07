@@ -2,14 +2,12 @@ import { InputGroup as InputGroupPrimitive } from "@ui-sdk/react/input";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 import { Button } from "@zenvie/ui/button";
 import { Input, inputVariants } from "@zenvie/ui/input";
 import { Textarea } from "@zenvie/ui/textarea";
 
-// The heights of the Input and Button sizes, so a group lines up with them.
-// The group sets `data-size`: its input, addons, texts, and buttons size themselves from it.
 const inputGroupVariants = cva("", {
   defaultVariants: { size: "md" },
   variants: {
@@ -28,7 +26,7 @@ function InputGroup({
 }: Omit<ComponentProps<typeof InputGroupPrimitive>, "className"> & {
   className?: string | undefined;
   size?: NonNullable<VariantProps<typeof inputGroupVariants>["size"]>;
-}): ReactElement {
+}) {
   return (
     <InputGroupPrimitive
       data-size={size}
@@ -66,8 +64,7 @@ function InputGroupAddon({
   className,
   align = "inline-start",
   ...props
-}: ComponentProps<"fieldset"> &
-  VariantProps<typeof inputGroupAddonVariants>): ReactElement {
+}: ComponentProps<"fieldset"> & VariantProps<typeof inputGroupAddonVariants>) {
   return (
     <fieldset
       data-slot="input-group-addon"
@@ -98,7 +95,6 @@ const inputGroupButtonVariants = cva(
         "icon-xs":
           "size-6 rounded-xl p-0 group-data-[size=lg]/input-group:size-7 has-[>svg]:p-0",
         sm: "",
-        // One step taller in a large group, so the button keeps its margin to the border.
         xs: "h-6 gap-1 rounded-xl px-1.5 group-data-[size=lg]/input-group:h-7 [&>svg:not([class*='size-'])]:size-3.5",
       },
     },
@@ -114,7 +110,7 @@ function InputGroupButton({
 }: Omit<ComponentProps<typeof Button>, "size" | "type"> &
   VariantProps<typeof inputGroupButtonVariants> & {
     type?: "button" | "submit" | "reset";
-  }): ReactElement {
+  }) {
   return (
     <Button
       type={type}
@@ -126,10 +122,7 @@ function InputGroupButton({
   );
 }
 
-function InputGroupText({
-  className,
-  ...props
-}: ComponentProps<"span">): ReactElement {
+function InputGroupText({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
       className={cn(
@@ -150,14 +143,14 @@ const inputGroupInputClassName = cn(inputVariants(), controlClassName);
 function InputGroupInput({
   className,
   ...props
-}: Omit<ComponentProps<typeof Input>, "size">): ReactElement {
+}: Omit<ComponentProps<typeof Input>, "size">) {
   return <Input className={cn(controlClassName, className)} {...props} />;
 }
 
 function InputGroupTextarea({
   className,
   ...props
-}: ComponentProps<typeof Textarea>): ReactElement {
+}: ComponentProps<typeof Textarea>) {
   return (
     <Textarea
       className={cn(

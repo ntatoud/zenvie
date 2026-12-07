@@ -12,7 +12,6 @@ import { render } from "vitest-browser-react";
 
 import { usePageTitle } from "#/modules/app/use-page-title.ts";
 
-/** The route's own title; a Language switch changes it. */
 let friendsLabel = "Friends";
 
 const FriendPage = () => {
@@ -21,7 +20,6 @@ const FriendPage = () => {
   return <h1>Alice</h1>;
 };
 
-/** The `head` of both routes: the same title. */
 const head = () => ({ meta: [{ title: `${friendsLabel} | Zenvie` }] });
 
 const renderAt = async (path: string) => {
@@ -88,7 +86,6 @@ describe(usePageTitle, () => {
       .poll(() => document.title)
       .toBe("Alice's Wishlist | Friends | Zenvie");
 
-    // A Language switch: every `head` runs again with new words.
     friendsLabel = "Ami·es";
     await router.invalidate();
 

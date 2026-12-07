@@ -1,9 +1,3 @@
-/**
- * `vpr tolerated`: every suppression in the code must match `tolerated.ts`,
- * per file and rule, both ways, and their total must equal its `LIMIT`.
- * `@ts-expect-error` counts only outside tests, where it asserts a type error.
- * Only comments count: a directive quoted in a string is no suppression.
- */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
@@ -21,14 +15,12 @@ const SOURCE = /\.(?:[cm]?[jt]sx?)$/u;
 
 const TEST = /\.test\.tsx?$/u;
 
-/** A kind of suppression: its pattern, and the rules one match turns off. */
 interface Marker {
   readonly pattern: RegExp;
   readonly rules: (match: RegExpExecArray, file: string) => readonly string[];
 }
 
-/** `a, b -- why` → `["a", "b"]`; none listed turns every rule off: `*`. */
-const listedRules = (listed: string): readonly string[] => {
+const listedRules = (listed: string) => {
   const [before = ""] = listed.split(/\s--\s|\*\//u);
 
   const rules = before
@@ -45,7 +37,6 @@ const MARKERS: readonly Marker[] = [
     rules: (match) => listedRules(match.groups?.rules ?? ""),
   },
   {
-    // `-end` closes a `-start`: only the opening counts.
     pattern: /fallow-ignore(?:-next-line|-start|-file)?\s+(?<kind>[\w-]+)/gu,
     rules: (match) => [`fallow/${match.groups?.kind ?? ""}`],
   },
@@ -67,7 +58,7 @@ const MARKERS: readonly Marker[] = [
   },
 ];
 
-const tally = (rules: readonly string[]): ReadonlyMap<string, number> => {
+const tally = (rules: readonly string[]) => {
   const counts = new Map<string, number>();
 
   for (const rule of rules) {
@@ -77,7 +68,7 @@ const tally = (rules: readonly string[]): ReadonlyMap<string, number> => {
   return counts;
 };
 
-const rulesIn = (file: string): readonly string[] => {
+const rulesIn = (file: string) => {
   const { comments } = parseSync(file, readFileSync(file, "utf-8"));
   const text = comments.map((comment) => comment.value).join("\n");
 
@@ -86,8 +77,7 @@ const rulesIn = (file: string): readonly string[] => {
   );
 };
 
-const codeCounts = (): Counts => {
-  // A generated file's tool writes its suppressions; no one reviews them.
+const codeCounts = () => {
   const files = execFileSync("git", ["ls-files"], { encoding: "utf-8" })
     .split("\n")
     .filter(
@@ -111,11 +101,7 @@ const listedCounts: Counts = new Map(
 const countIn = (counts: ReadonlyMap<string, number>, rule: string) =>
   counts.get(rule) ?? 0;
 
-const ruleProblems = (
-  where: string,
-  inCode: number,
-  allowed: number
-): readonly string[] => {
+const ruleProblems = (where: string, inCode: number, allowed: number) => {
   if (inCode > allowed) {
     return [
       `${where}: ${inCode} in the code, ${allowed} tolerated. Fix it, or list it in ${LEDGER} for review.`,
@@ -131,7 +117,7 @@ const fileProblems = (
   file: string,
   found: ReadonlyMap<string, number>,
   listed: ReadonlyMap<string, number>
-): readonly string[] =>
+) =>
   [...new Set([...found.keys(), ...listed.keys()])]
     .toSorted()
     .flatMap((rule) =>
@@ -142,7 +128,7 @@ const fileProblems = (
       )
     );
 
-const limitProblems = (total: number): readonly string[] => {
+const limitProblems = (total: number) => {
   if (total > LIMIT) {
     return [
       `${total} suppressions, over the LIMIT of ${LIMIT} in ${LEDGER}. Fix one; only a human raises the LIMIT.`,

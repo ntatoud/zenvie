@@ -34,12 +34,9 @@ export const Currency = Schema.String.check(
   )
 );
 
-// Four digits of year from 0001, a month and a day: Postgres has no year 0.
 const CALENDAR_DATE = /^(?!0000)\d{4}-\d{2}-\d{2}$/u;
 
-// The regex lets `2026-02-30` through; a day past the month's end rolls the
-// Date over to another day, so it no longer prints as `value`.
-const isCalendarDate = (value: string): boolean => {
+const isCalendarDate = (value: string) => {
   if (!CALENDAR_DATE.test(value)) {
     return false;
   }
@@ -66,7 +63,7 @@ export const EventDate = Schema.String.check(
  * past. Today is the date in UTC. The server's queries apply the same rule in
  * SQL (`isPast` in `apps/server/src/modules/wishlists/lib/order.ts`).
  */
-export const isPastOn = (eventDate: string | null, today: string): boolean =>
+export const isPastOn = (eventDate: string | null, today: string) =>
   eventDate !== null && eventDate < today;
 
 export class Wishlist extends Schema.Class<
@@ -82,7 +79,6 @@ export class Wishlist extends Schema.Class<
   name: Schema.String,
 }) {}
 
-// Plain structs, not classes: a client sends them as object literals.
 export const NewWishlist = Schema.Struct({
   /** Left out: All Friends. */
   audience: Schema.optionalKey(Audience),

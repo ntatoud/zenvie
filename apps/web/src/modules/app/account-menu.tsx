@@ -23,7 +23,6 @@ import { useSignOut } from "#/modules/auth/use-sign-out.ts";
 import { WithRole } from "#/modules/auth/with-role.tsx";
 import { FeedbackDialog } from "#/modules/feedback/feedback-dialog.tsx";
 
-// The 40px button's edge to its 32px avatar.
 const AVATAR_INSET = 4;
 
 export const AccountMenu = ({ user }: { readonly user: typeof User.Type }) => {
@@ -75,7 +74,6 @@ export const AccountMenu = ({ user }: { readonly user: typeof User.Type }) => {
           </MenuItem>
         </MenuContent>
       </Menu>
-      {/* Outside the menu, which unmounts its items once it closes. */}
       <FeedbackDialog controller={feedback} />
     </>
   );

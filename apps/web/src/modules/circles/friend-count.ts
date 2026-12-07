@@ -1,6 +1,6 @@
 import { m } from "@zenvie/i18n/messages";
 
-export const friendCount = (count: number): string => {
+export const friendCount = (count: number) => {
   if (count === 0) {
     return m.circles_friend_count_none();
   }

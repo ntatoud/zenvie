@@ -6,7 +6,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@zenvie/ui/avatar";
 import type { Mark } from "#/modules/app/sprout-picture.ts";
 import { sproutPicture } from "#/modules/app/sprout-picture.ts";
 
-// Whole class names, so Tailwind finds them.
 const MARK_BACKGROUNDS: Record<Mark, string> = {
   "mark-1": "bg-(--mark-1)",
   "mark-2": "bg-(--mark-2)",

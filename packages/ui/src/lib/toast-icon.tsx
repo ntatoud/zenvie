@@ -5,10 +5,9 @@ import {
   RiInformationLine,
   RiLoader4Line,
 } from "@remixicon/react";
-import type { ReactElement } from "react";
 
 /** The icon of the toast's type, read from the `data-type` of the `Toast` (the `group`) around it; a plain `toast()` shows none. */
-export function ToastIcon(): ReactElement {
+export function ToastIcon() {
   const icon = "mt-px hidden size-5 shrink-0";
 
   return (

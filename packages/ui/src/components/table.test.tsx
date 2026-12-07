@@ -1,17 +1,14 @@
-import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import { Table, TableBody, TableCell, TableRow } from "@zenvie/ui/table";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 describe("the TableCell", () => {
   it("wraps its text, and mutes it, on demand", async () => {
     expect.hasAssertions();
 
-    function cells(): ReactElement {
+    function cells() {
       return (
         <TableRow>
           <TableCell>Plain</TableCell>
@@ -31,7 +28,7 @@ describe("the TableCell", () => {
     const plain = page.getByRole("cell", { name: "Plain" });
     await expect.element(plain).toBeVisible();
 
-    function style(name: string): CSSStyleDeclaration {
+    function style(name: string) {
       return getComputedStyle(page.getByRole("cell", { name }).element());
     }
 

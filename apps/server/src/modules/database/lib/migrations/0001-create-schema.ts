@@ -9,7 +9,6 @@ const { schema } = postgres();
 
 type Table<C extends string> = CreateTableBuilder<string, C>;
 
-/** A User id in yielded's tables: it references `users`. */
 const subjectId = <C extends string>(table: Table<C>) =>
   table.addColumn("subject_id", "uuid", (column) =>
     column.notNull().references("users.id").onDelete("cascade")
@@ -30,10 +29,6 @@ const flag =
   <C extends string>(table: Table<C>) =>
     table.addColumn(name, "boolean", (column) => column.notNull());
 
-/**
- * `invite_token` stays in plain text: its User must see and copy it.
- * `picture_hash` turns into the Profile picture's URL on every read (ADR 0012).
- */
 const createUsers = Effect.gen(function* createUsers() {
   const execute = yield* executor;
 
@@ -64,8 +59,6 @@ const createUsers = Effect.gen(function* createUsers() {
       .addPrimaryKeyConstraint("users_pkey", ["id"])
       .addUniqueConstraint("users_email_key", ["email"])
       .addUniqueConstraint("users_handle_key", ["handle"])
-      // `HANDLE_PATTERN` of the contract: stored lowercase, so the unique key
-      // holds whatever the letter case.
       .addCheckConstraint(
         "users_handle_format",
         sql`handle ~ '^[a-z][a-z0-9_]{2,19}$'`
@@ -73,11 +66,6 @@ const createUsers = Effect.gen(function* createUsers() {
   );
 });
 
-/**
- * yielded's tables under the prefix `auth_`, laid out as
- * `AuthPersistence.managed` names them (`modules/auth`): its columns, unique
- * keys and indexes. Its instants are epoch milliseconds, in `bigint`s.
- */
 const createAuth = Effect.gen(function* createAuth() {
   const execute = yield* executor;
 
@@ -163,7 +151,6 @@ const createAuth = Effect.gen(function* createAuth() {
       .columns(["subject_id", "security_revision", "session_id"])
   );
 
-  // A pending step of a sign-in; its subject is not always a User yet.
   yield* execute(
     schema
       .createTable("auth_pending")
@@ -188,8 +175,6 @@ const createAuth = Effect.gen(function* createAuth() {
       .columns(["module_id", "expires_at", "digest"])
   );
 
-  // Password reset proofs: created because yielded's registration needs a
-  // reset configured, unused while no reset action is offered.
   yield* execute(
     schema
       .createTable("auth_proofs")
@@ -215,11 +200,6 @@ const createAuth = Effect.gen(function* createAuth() {
   );
 });
 
-/**
- * No unique key on `owner_id`: the create service holds the per-User limit.
- * Deleting is soft so a Reservation can leave its reserver a trace.
- * `event_date` is information only: nothing archives or hides by it.
- */
 const createWishlists = Effect.gen(function* createWishlists() {
   const execute = yield* executor;
 
@@ -261,7 +241,6 @@ const createWishlists = Effect.gen(function* createWishlists() {
   );
 });
 
-/** `friendships` holds each pair of Friends once: the smaller User id first. */
 const createFriendships = Effect.gen(function* createFriendships() {
   const execute = yield* executor;
 
@@ -287,7 +266,6 @@ const createFriendships = Effect.gen(function* createFriendships() {
       )
   );
 
-  // The primary key serves lookups by the first id; this one, by the second.
   yield* execute(
     schema
       .createIndex("friendships_second_user_idx")
@@ -296,11 +274,6 @@ const createFriendships = Effect.gen(function* createFriendships() {
   );
 });
 
-/**
- * `price` is in minor units. `content_updated_at` moves only on a visible edit,
- * to tell a reserver the Wish changed. A Secret Wish is a row with
- * `added_by_id` set; every Owner query leaves it out.
- */
 const createWishes = Effect.gen(function* createWishes() {
   const execute = yield* executor;
 
@@ -343,7 +316,6 @@ const createWishes = Effect.gen(function* createWishes() {
       .columns(["wishlist_id"])
   );
 
-  // A creator's Secret Wishes, for a Friendship's end and a User's delete.
   yield* execute(
     schema
       .createIndex("wishes_added_by_idx")
@@ -353,12 +325,6 @@ const createWishes = Effect.gen(function* createWishes() {
   );
 });
 
-/**
- * `reservations`, at most one per Wish: `wish_id` is the primary key, so of
- * two Users reserving one Wish at once the database lets one through. Deleting
- * a Wish is soft and keeps its Reservation, for the reserver to dismiss; a
- * hard delete of the row still takes it along.
- */
 const createReservations = Effect.gen(function* createReservations() {
   const execute = yield* executor;
 
@@ -381,7 +347,6 @@ const createReservations = Effect.gen(function* createReservations() {
       .addPrimaryKeyConstraint("reservations_pkey", ["wish_id"])
   );
 
-  // The Wishes a User reserved, for the Reserved page.
   yield* execute(
     schema
       .createIndex("reservations_user_idx")
@@ -390,11 +355,6 @@ const createReservations = Effect.gen(function* createReservations() {
   );
 });
 
-/**
- * `feature_flags`, one row per Feature flag an Admin has turned on or off. A
- * flag without a row is off; a row whose name no flag has any more is ignored
- * (ADR 0008).
- */
 const createFeatureFlags = Effect.gen(function* createFeatureFlags() {
   const execute = yield* executor;
 
@@ -409,12 +369,6 @@ const createFeatureFlags = Effect.gen(function* createFeatureFlags() {
   );
 });
 
-/**
- * `circles`, the named sets of Friends of an Owner, and `circle_members`, who
- * is in each. A unique key on the Owner and the lowercased name refuses a
- * name another of the Owner's Circles holds in any letter case, even when two
- * requests race. Deleting a Circle deletes its members' rows.
- */
 const createCircles = Effect.gen(function* createCircles() {
   const execute = yield* executor;
 
@@ -437,7 +391,6 @@ const createCircles = Effect.gen(function* createCircles() {
       .addPrimaryKeyConstraint("circles_pkey", ["id"])
   );
 
-  // Also serves the lookups of an Owner's Circles.
   yield* execute(
     schema
       .createIndex("circles_owner_name_key")
@@ -464,7 +417,6 @@ const createCircles = Effect.gen(function* createCircles() {
       ])
   );
 
-  // The primary key serves lookups by Circle; this one, by Friend.
   yield* execute(
     schema
       .createIndex("circle_members_friend_idx")
@@ -473,11 +425,6 @@ const createCircles = Effect.gen(function* createCircles() {
   );
 });
 
-/**
- * A trigger turns a `some` left empty into `only-me`, never wider, whatever
- * path deleted the row. Deferred to the commit, so replacing the rows in one
- * transaction sees no fallback (ADR 0010).
- */
 const createAudience = Effect.gen(function* createAudience() {
   const execute = yield* executor;
   const client = yield* SqlClient.SqlClient;
@@ -497,7 +444,6 @@ const createAudience = Effect.gen(function* createAudience() {
       ])
   );
 
-  // The primary key serves lookups by Wishlist; this one, a Circle's delete.
   yield* execute(
     schema
       .createIndex("wishlist_audience_circles_circle_idx")
@@ -520,7 +466,6 @@ const createAudience = Effect.gen(function* createAudience() {
       ])
   );
 
-  // The primary key serves lookups by Wishlist; this one, a Friendship ending.
   yield* execute(
     schema
       .createIndex("wishlist_audience_friends_friend_idx")
@@ -562,18 +507,11 @@ const createAudience = Effect.gen(function* createAudience() {
   }
 });
 
-/**
- * Soft-deletes a Secret Wish whose creator was deleted, so another Friend's
- * Reservation keeps its trace, and drops its note: the deleted User's own
- * words (ADR 0011).
- */
 const createOrphanedSecretWishTrigger = Effect.gen(
   function* createOrphanedSecretWishTrigger() {
     const client = yield* SqlClient.SqlClient;
 
-    // The same soft delete as a Wish's own (`wishlists/lib/wish-queries.ts`)
-    // and a Friendship's end (`friends/lib/queries.ts`): a change to what
-    // "deleted" sets changes all three.
+    // WARNING: the soft delete of wish-queries.ts and friends/lib/queries.ts too: change all three.
     yield* client.unsafe(`
       CREATE FUNCTION delete_orphaned_secret_wish() RETURNS trigger
       LANGUAGE plpgsql AS $$
@@ -601,11 +539,6 @@ const createOrphanedSecretWishTrigger = Effect.gen(
   }
 );
 
-/**
- * `user_pictures`, the bytes of a User's Profile picture, one row per User,
- * deleted with them. The bytes stay out of `users`, which every Session reads
- * (ADR 0012).
- */
 const createUserPictures = Effect.gen(function* createUserPictures() {
   const execute = yield* executor;
 

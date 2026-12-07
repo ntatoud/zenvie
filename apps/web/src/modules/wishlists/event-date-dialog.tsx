@@ -22,7 +22,6 @@ import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import { api } from "#/lib/api.ts";
 import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 
-// A blank field clears the date, as the Remove button does.
 const EventDateForm = Schema.Struct({ eventDate: optionalText(EventDate) });
 
 const decode = Schema.decodeSync(EventDateForm);
@@ -68,7 +67,6 @@ export const EventDateDialog = ({
 
   const clear = async () => {
     form.setFieldValue("eventDate", "");
-    // The refusal of text that is not a date (`field.Date`) holds until an edit, which this is.
     form.setFieldMeta("eventDate", (meta) => ({
       ...meta,
       errorMap: { ...meta.errorMap, onServer: undefined },

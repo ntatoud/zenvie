@@ -12,14 +12,11 @@ import { CATCH_INSTALL_PROMPT } from "#/modules/pwa/install-prompt.ts";
 import { RootDocument } from "#/modules/root/root-document.tsx";
 import type { RouterContext } from "#/router.tsx";
 
-// Not a `?url` import: Start links it in every head, and Tailwind skips `?url` in the bundled dev server.
 import "#/styles.css";
 
-// Not in development: the worker would serve Vite's modules from its cache.
 const REGISTER_SERVICE_WORKER = `navigator.serviceWorker?.register("/sw.js", { updateViaCache: "none" });`;
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  // Flags never hold a navigation back in the browser; the server waits, and turns all off on failure (ADR 0008).
   beforeLoad: async ({ context }) => {
     const [currentUser, featureFlags] = await Promise.all([
       context.queryClient.query({
@@ -42,7 +39,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         href: "/manifest.webmanifest",
         rel: "manifest",
       },
-      // No flags when `beforeLoad` failed, as in `RootDocument`.
       {
         href: match.context.featureFlags?.["christmas-theme"]
           ? "/icons/icon-christmas.svg"

@@ -1,12 +1,5 @@
 import { Option } from "effect";
 
-interface Size {
-  readonly width: number;
-  readonly height: number;
-}
-
-// The layout of a WebP's first bytes (RFC 9649): `RIFF`, its size, `WEBP`,
-// then the first chunk's FourCC, its size and its data.
 const FOURCC_BYTES = 4;
 const RIFF_AT = 0;
 const RIFF_SIZE_AT = 4;
@@ -41,7 +34,7 @@ const fourcc = (bytes: Uint8Array, offset: number) =>
     bytes.subarray(offset, offset + FOURCC_BYTES)
   );
 
-const vp8Size = (bytes: Uint8Array, view: DataView): Option.Option<Size> =>
+const vp8Size = (bytes: Uint8Array, view: DataView) =>
   Buffer.from(bytes.subarray(VP8_START_CODE_AT, VP8_START_CODE_END)).toString(
     "hex"
   ) === VP8_START_CODE
@@ -51,7 +44,7 @@ const vp8Size = (bytes: Uint8Array, view: DataView): Option.Option<Size> =>
       })
     : Option.none();
 
-const vp8lSize = (bytes: Uint8Array, view: DataView): Option.Option<Size> => {
+const vp8lSize = (bytes: Uint8Array, view: DataView) => {
   if (bytes[DATA_AT] !== VP8L_SIGNATURE) {
     return Option.none();
   }
@@ -64,7 +57,7 @@ const vp8lSize = (bytes: Uint8Array, view: DataView): Option.Option<Size> => {
   });
 };
 
-const vp8xSize = (_bytes: Uint8Array, view: DataView): Option.Option<Size> =>
+const vp8xSize = (_bytes: Uint8Array, view: DataView) =>
   Option.some({
     height: uint24(view, VP8X_HEIGHT_AT) + 1,
     width: uint24(view, VP8X_WIDTH_AT) + 1,
@@ -98,7 +91,7 @@ const sizeOfChunk = new Map([
  * The canvas size of a WebP, read from its header, or none when `bytes` is
  * not a WebP by its first bytes, or not a whole one by its chunks.
  */
-export const webpSize = (bytes: Uint8Array): Option.Option<Size> => {
+export const webpSize = (bytes: Uint8Array) => {
   if (
     bytes.length < HEADER_BYTES ||
     fourcc(bytes, RIFF_AT) !== "RIFF" ||

@@ -13,7 +13,6 @@ import {
   minorUnitsPerMajor,
 } from "@zenvie/i18n/format";
 
-// Spaces are dropped, so "1 234,50" reads as written in French.
 const withoutSpaces = SchemaTransformation.transform<string, string>({
   decode: (text) => text.replaceAll(/\s/gu, ""),
   encode: (text) => text,
@@ -82,10 +81,7 @@ export interface WishContent {
   readonly url: string | null;
 }
 
-export const wishFormValues = (
-  wish: WishContent | null,
-  currency: string
-): ReturnType<typeof wishFormSchema>["Encoded"] =>
+export const wishFormValues = (wish: WishContent | null, currency: string) =>
   wish === null
     ? { imageUrl: "", note: "", price: "", title: "", url: "" }
     : Schema.encodeSync(wishFormSchema(currency))({

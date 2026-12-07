@@ -36,7 +36,6 @@ const makeFeedback = Effect.gen(function* makeFeedback() {
     }
   );
 
-  // The lock on the User holds the limit when two sends race.
   const reserveSend = Effect.fn("Feedback.reserveSend")(function* reserveSend(
     userId: string,
     now: DateTime.Utc
@@ -69,14 +68,11 @@ const makeFeedback = Effect.gen(function* makeFeedback() {
 
     yield* reserveSend(userId, now);
 
-    // Every User's rows past the window, outside the User's lock: no
-    // row outlives the window by more than the next send.
     yield* queries.prune(
       DateTime.toDateUtc(DateTime.subtractDuration(now, WINDOW))
     );
 
-    // A send whose issue GitHub may have filed stays counted: a retry
-    // would file it twice, past the limit.
+    // WARNING: a send whose issue GitHub may have filed stays counted, or a retry would file it twice.
     const issueUrl = yield* fileIssue(feedbackIssue(input)).pipe(
       Effect.tapError(({ mayBeFiled }) =>
         mayBeFiled

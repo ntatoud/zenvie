@@ -5,9 +5,9 @@ import {
   CheckboxIndicator,
 } from "@ui-sdk/react/checkbox";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
-function indicatorIcon(indeterminate: boolean): ReactElement {
+function indicatorIcon(indeterminate: boolean) {
   if (indeterminate) {
     return <RiSubtractLine aria-hidden="true" data-icon="dash" />;
   }
@@ -20,7 +20,7 @@ function Checkbox({
   ...props
 }: Omit<ComponentProps<typeof CheckboxPrimitive>, "className" | "children"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <CheckboxPrimitive
       className={cn(
@@ -41,7 +41,7 @@ function CheckboxGroup({
   ...props
 }: Omit<ComponentProps<typeof CheckboxGroupPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <CheckboxGroupPrimitive
       className={cn("flex flex-col gap-3", className)}

@@ -15,15 +15,13 @@ import {
   tagOf,
   testApp,
   TestDatabase,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
 const decodeListed = Schema.decodeUnknownSync(
   Schema.toCodecJson(Schema.Array(ListedWishlist))
 );
 
-// One MemoMap: the app and `database` share one PGlite database, so a test
-// can leave a Some naming nobody, as two racing deletes can (ADR 0010).
 const memoMap = Layer.makeMemoMapUnsafe();
 
 const database = ManagedRuntime.make(TestDatabase, { memoMap });
@@ -53,7 +51,6 @@ const some = (
 
 type ReadAudience = Wishlist["audience"];
 
-/** Who an Audience names, without the Friend count a Some reads with. */
 const named = (audience: ReadAudience | undefined) => {
   if (audience?.kind !== "some") {
     return audience;
@@ -407,7 +404,6 @@ describe("the Audience of a Wishlist", () => {
       const alone = await newWishlist(alice, some([], [bob.id]));
       const shared = await newWishlist(alice, some([], [bob.id, carol.id]));
 
-      // Bob ends it: the Friendship ends whichever Friend removes the other.
       await ok(request("DELETE", `/friends/${alice.handle}`, bob.cookie), 204);
 
       await expect(listedAudience(alice, alone.id)).resolves.toStrictEqual(

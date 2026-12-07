@@ -3,20 +3,15 @@ interface ShareContent {
   readonly url: string;
 }
 
-export const shareText = (message: string, url: string): string => {
+export const shareText = (message: string, url: string) => {
   const words = message.trim();
 
   return words === "" ? url : `${words}\n\n${url}`;
 };
 
-const encodedText = ({ message, url }: ShareContent): string =>
+const encodedText = ({ message, url }: ShareContent) =>
   encodeURIComponent(shareText(message, url));
 
-/**
- * The URL that opens each app ready to send the Invite link. Telegram takes
- * the words and the link apart; Facebook takes only the link, and ignores
- * any text a page passes it.
- */
 const shareUrls = {
   facebook: ({ url }: ShareContent) =>
     `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
@@ -36,5 +31,5 @@ export const shareTargets: readonly ShareTarget[] = [
   "sms",
 ];
 
-export const shareUrl = (target: ShareTarget, content: ShareContent): string =>
+export const shareUrl = (target: ShareTarget, content: ShareContent) =>
   shareUrls[target](content);

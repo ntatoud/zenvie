@@ -1,7 +1,7 @@
 import { useSelector } from "@tanstack/react-form";
 import { cn } from "cn";
 import { createContext, use, useId, useState } from "react";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 import { Field } from "@zenvie/ui/field";
 
@@ -19,12 +19,12 @@ interface FieldLayout {
 
 const FieldLayoutContext = createContext<FieldLayout | null>(null);
 
-export function useFormFieldLayout(): FieldLayout | null {
+export function useFormFieldLayout() {
   return use(FieldLayoutContext);
 }
 
 /** The layout of the `field.Root` around a part that has no meaning outside it, such as its label. */
-export function useRequiredFieldLayout(part: string): FieldLayout {
+export function useRequiredFieldLayout(part: string) {
   const layout = use(FieldLayoutContext);
 
   if (layout === null) {
@@ -41,7 +41,7 @@ export function FormField({
 }: { size?: Size } & Pick<
   ComponentProps<typeof Field>,
   "className" | "children"
->): ReactElement {
+>) {
   const field = useFieldContext();
 
   const invalid = useSelector(
@@ -49,9 +49,7 @@ export function FormField({
     (state) => state.meta.isTouched && !state.meta.isValid
   );
 
-  // Not the field name: two forms on one page may both have a `title`.
   const id = useId();
-  // The control names its description only once it is rendered: a reference to no element describes nothing.
   const [hasDescription, setHasDescription] = useState(false);
 
   const layout = {
@@ -65,12 +63,10 @@ export function FormField({
 
   return (
     <FieldLayoutContext value={layout}>
-      {/* One labelled control is not a group. */}
       <Field
         role={undefined}
         name={field.name}
         invalid={invalid}
-        // Closer than the fields of a form are to each other, so a label, its control and its error read as one.
         className={cn("gap-2", className)}
       >
         {children}

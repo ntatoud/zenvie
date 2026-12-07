@@ -11,7 +11,7 @@ const unreadCountOptions = api.notifications.unreadCount.queryOptions({
 const MOST_SHOWN = 9;
 
 /** What the badge shows for `count` unread Notifications: nothing for none. */
-export const unreadBadgeText = (count: number): string | null => {
+export const unreadBadgeText = (count: number) => {
   if (count <= 0) {
     return null;
   }
@@ -19,7 +19,7 @@ export const unreadBadgeText = (count: number): string | null => {
   return count > MOST_SHOWN ? `${MOST_SHOWN}+` : String(count);
 };
 
-export const useUnreadCount = (): number => {
+export const useUnreadCount = () => {
   const router = useRouter();
   const client = useQueryClient();
   const { data } = useQuery(unreadCountOptions);

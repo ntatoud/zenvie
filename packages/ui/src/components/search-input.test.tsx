@@ -1,30 +1,25 @@
 import { createAgent } from "@ui-sdk/react/agent";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { Mock } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
-import type { RenderResult } from "vitest-browser-react";
 
 import { SearchInput } from "@zenvie/ui/search-input";
 import { slot } from "@zenvie/ui/testing/dom";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 const agent = createAgent();
 const delay = 50;
 
-function searchbox(): Locator {
+function searchbox() {
   return page.getByRole("searchbox", { name: "Search users" });
 }
 
-function clear(): Locator {
+function clear() {
   return page.getByRole("button", { name: "Clear search" });
 }
 
 async function setup(
   props: Readonly<{ defaultValue?: string; delay?: number }> = {}
-): Promise<{ onSearch: Mock<(search: string) => void>; screen: RenderResult }> {
+) {
   const onSearch = vi.fn<(search: string) => void>();
 
   const screen = await render(
@@ -39,7 +34,7 @@ async function setup(
   return { onSearch, screen };
 }
 
-async function pause(ms: number): Promise<null> {
+async function pause(ms: number) {
   const { promise, resolve } = Promise.withResolvers<null>();
   setTimeout(() => {
     resolve(null);
@@ -52,12 +47,23 @@ describe("the SearchInput, when it searches", () => {
   it("searches once, with the text trimmed, when the typing pauses", async () => {
     expect.hasAssertions();
 
-    const { onSearch } = await setup();
+    const searches: string[] = [];
+    const searched = Promise.withResolvers<null>();
+    await render(
+      <SearchInput
+        aria-label="Search users"
+        delay={delay}
+        onSearch={(search) => {
+          searches.push(search);
+          searched.resolve(null);
+        }}
+      />
+    );
 
     await userEvent.type(searchbox(), " Ada ");
+    await searched.promise;
 
-    await expect.poll(() => onSearch).toHaveBeenCalledOnce();
-    expect(onSearch).toHaveBeenCalledWith("Ada");
+    expect(searches).toStrictEqual(["Ada"]);
   });
 
   it("does not search before the typing pauses", async () => {
@@ -109,11 +115,12 @@ describe("the SearchInput, when it does not search", () => {
   it("does not search once it is gone", async () => {
     expect.hasAssertions();
 
-    const { onSearch, screen } = await setup();
+    const pending = 400;
+    const { onSearch, screen } = await setup({ delay: pending });
 
     await userEvent.type(searchbox(), "Ada");
     await screen.unmount();
-    await pause(delay * 3);
+    await pause(pending * 2);
 
     expect(onSearch).not.toHaveBeenCalled();
   });
@@ -195,7 +202,7 @@ describe("the SearchInput, its value and focus", () => {
     await setup();
     const frame = slot("input-group");
 
-    function ring(): string {
+    function ring() {
       return getComputedStyle(frame).boxShadow;
     }
 

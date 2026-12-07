@@ -9,7 +9,7 @@ import { BACKGROUND_COLOR } from "#/modules/pwa/web-app-manifest.ts";
  * app, whose hashed names change with each build. Its link reloads the address
  * that failed, which the service worker kept in the address bar.
  */
-export const offlineDocument = (): string => `<!doctype html>
+export const offlineDocument = () => `<!doctype html>
 <html lang="${getLocale()}">
 <head>
 <meta charset="utf-8">

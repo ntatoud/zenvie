@@ -55,6 +55,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@vitest/browser-playwright": "catalog:",
+    "msw": "catalog:",
     "oxc-transform-react": "catalog:",
     "playwright": "catalog:",
     "portless": "catalog:",

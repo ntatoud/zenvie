@@ -1,10 +1,7 @@
 import { checkPattern } from "@ui-sdk/core/testing";
-import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
-import type { RenderResult } from "vitest-browser-react";
 
 import { Field } from "@zenvie/ui/field";
 import {
@@ -16,8 +13,6 @@ import {
 } from "@zenvie/ui/select";
 import { elementOf } from "@zenvie/ui/testing/dom";
 
-vi.setConfig({ testTimeout: 15_000 });
-
 type OnValueChange = (value: string | null) => void;
 
 const roles: Readonly<{ label: string; value: string }>[] = [
@@ -26,13 +21,11 @@ const roles: Readonly<{ label: string; value: string }>[] = [
   { label: "Guest", value: "guest" },
 ];
 
-function ignore(): void {
-  // Nothing listens: the tests that leave out `onValueChange` check the list, not what it reports.
-}
+function ignore() {}
 
 function RoleSelect({
   onValueChange = ignore,
-}: Readonly<{ onValueChange?: OnValueChange }>): ReactElement {
+}: Readonly<{ onValueChange?: OnValueChange }>) {
   return (
     <Select
       items={roles}
@@ -53,13 +46,11 @@ function RoleSelect({
   );
 }
 
-async function setup(
-  onValueChange: OnValueChange = ignore
-): Promise<RenderResult> {
+async function setup(onValueChange: OnValueChange = ignore) {
   return await render(<RoleSelect onValueChange={onValueChange} />);
 }
 
-function trigger(): Locator {
+function trigger() {
   return page.getByRole("combobox", { name: "Role" });
 }
 
@@ -78,13 +69,11 @@ describe("the Select, its list", () => {
     const listbox = page.getByRole("listbox");
     await expect.element(listbox).toBeVisible();
 
-    // Polled: the list grows from 95% of its width as it opens.
     await expect
       .poll(() => listbox.element().getBoundingClientRect().width)
       .toBe(trigger().element().getBoundingClientRect().width);
   });
 
-  // `ui-sdk` moves the focus into the list it opens, where the APG select-only combobox keeps it on the trigger.
   it.fails("follows the combobox pattern", async () => {
     expect.hasAssertions();
 

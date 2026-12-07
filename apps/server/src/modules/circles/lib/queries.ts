@@ -22,10 +22,6 @@ const OwnedBy = Schema.Struct({ id: Schema.String, ownerId: Schema.String });
 
 const Named = Schema.Struct({ name: Schema.String, ownerId: Schema.String });
 
-/**
- * A write that the unique key refused, as another Circle of the Owner holds
- * the name: `CircleNameTaken`. Any other error is a defect.
- */
 const refusingTakenName = <A>(
   effect: Effect.Effect<
     A,
@@ -43,7 +39,6 @@ const refusingTakenName = <A>(
     })
   );
 
-/** The queries that read `circles` and lock their Owner. */
 const makeCircleReadQueries = Effect.gen(function* makeCircleReadQueries() {
   const execute = yield* executor;
 
@@ -94,8 +89,7 @@ const makeCircleWriteQueries = Effect.gen(function* makeCircleWriteQueries() {
       ),
   });
 
-  // Cascades to the Audiences that name the Circle: a trigger turns a Some
-  // left naming nobody into Only me (ADR 0010).
+  // WARNING: a trigger turns an Audience left naming nobody into Only me (ADR 0010).
   const remove = SqlSchema.findOneOption({
     Request: OwnedBy,
     Result: Schema.Struct({ id: Schema.String }),
@@ -138,8 +132,7 @@ const makeMemberQueries = Effect.gen(function* makeMemberQueries() {
     execute: (circle) => execute(ownedCircle(circle)),
   });
 
-  // `for share`: a delete of the Circle waits until the transaction that
-  // read it ends, so the member's row never points at a deleted Circle.
+  // WARNING: `for share`, so a delete of the Circle waits and no member row points at a deleted Circle.
   const held = SqlSchema.findOneOption({
     Request: OwnedBy,
     Result: Schema.Struct({ id: Schema.String }),

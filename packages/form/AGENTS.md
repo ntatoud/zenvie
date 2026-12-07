@@ -11,4 +11,4 @@ To add a control, copy `FormTextField`:
 
 A control's own words (a toggle's name, an empty list's text) come from `m` of `@zenvie/i18n/messages`, named `form_<what>`. An error's message goes through `resolveMessage` of `@zenvie/i18n/resolve-message`: a contract check names a catalog key, not a sentence.
 
-A control that picks among options holds `""` until one is chosen, which ui-sdk calls `null`. The schema decodes `""` to the literal, or to `null` for a field that may stay empty (`src/testing/color-form.tsx`).
+A control that picks among options holds `""` until one is chosen, which ui-sdk calls `null`. The schema decodes `""` to the literal, or to `null` for a field that may stay empty (`src/test/color-form.tsx`).

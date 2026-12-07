@@ -14,10 +14,7 @@ import {
   settleStaleRefusal,
 } from "#/modules/friends/friend-wishes.ts";
 import { WishFormDialog } from "#/modules/wishlists/wish-form-dialog.tsx";
-import type {
-  WishFormSetup,
-  WishSubmission,
-} from "#/modules/wishlists/wish-form-dialog.tsx";
+import type { WishSubmission } from "#/modules/wishlists/wish-form-dialog.tsx";
 
 export interface SecretWishTarget {
   readonly currency: string;
@@ -54,7 +51,7 @@ const useSecretWishMutation = (
     name: target.ownerName,
   });
 
-  return (wish: SecretWish | null): WishFormSetup => {
+  return (wish: SecretWish | null) => {
     if (wish === null) {
       return {
         offerGiving: true,

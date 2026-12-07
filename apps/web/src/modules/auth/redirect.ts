@@ -5,14 +5,13 @@ const APP_ORIGIN = "http://app.invalid";
 
 const HOME = "/";
 
-const redirectAfterSignIn = (redirect: string): string => {
+const redirectAfterSignIn = (redirect: string) => {
   if (!redirect.startsWith("/")) {
     return HOME;
   }
 
   const url = new URL(redirect, APP_ORIGIN);
 
-  // `/.//host` normalizes to `//host`, which a browser reads as another origin.
   const path = `${url.pathname}${url.search}${url.hash}`;
 
   if (url.origin !== APP_ORIGIN || path.startsWith("//")) {
@@ -24,7 +23,6 @@ const redirectAfterSignIn = (redirect: string): string => {
 
 const goHome = Effect.succeed(HOME);
 
-/** A redirect off the app, missing or not a string decodes to `/`, not to an error. */
 const Redirect = Schema.String.pipe(
   Schema.decode(
     SchemaTransformation.transform({

@@ -1,25 +1,25 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { baseLocale, locales } from "#/paraglide/runtime.js";
-
-// Imported, not read from disk, so a change to a catalog reruns this test (`vp run test` runs the affected ones).
 import en from "../messages/en.json" with { type: "json" };
 import fr from "../messages/fr.json" with { type: "json" };
 
 type Catalog = Readonly<Record<string, string>>;
 
-const catalogs: Readonly<Record<(typeof locales)[number], Catalog>> = {
-  en,
-  fr,
-};
+const locales = ["en", "fr"] as const;
 
-const catalogOf = (locale: (typeof locales)[number]): Catalog => {
+type Locale = (typeof locales)[number];
+
+const catalogs = { en, fr } satisfies Readonly<Record<Locale, Catalog>>;
+const baseLocale: Locale = "en";
+
+const catalogOf = (locale: Locale) => {
   const { $schema: _schema, ...messages } = catalogs[locale];
+  const catalog: Catalog = messages;
 
-  return messages;
+  return catalog;
 };
 
-const placeholdersOf = (message: string): readonly string[] =>
+const placeholdersOf = (message: string) =>
   [...message.matchAll(/\{(?<name>\w+)\}/gu)]
     .map(({ groups }) => groups?.name ?? "")
     .toSorted();
@@ -31,7 +31,6 @@ describe.each(locales.filter((locale) => locale !== baseLocale))(
   (locale) => {
     const catalog = catalogOf(locale);
 
-    // At runtime a missing message falls back to English; the check keeps it from shipping that way.
     it("has every message of the English one, and no other", () => {
       expect(Object.keys(catalog).toSorted()).toStrictEqual(
         Object.keys(base).toSorted()

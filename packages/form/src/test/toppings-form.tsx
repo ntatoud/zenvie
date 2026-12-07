@@ -1,5 +1,4 @@
 import { Schema } from "effect";
-import type { ReactElement } from "react";
 
 import { schemaFormOptions } from "#/schema-form-options.ts";
 import { useAppForm } from "#/use-app-form.ts";
@@ -17,7 +16,7 @@ const toppings = [
   },
 ];
 
-function renderToppings(field: FieldComponents): ReactElement {
+function renderToppings(field: FieldComponents) {
   return (
     <field.Root>
       <field.Label>Toppings</field.Label>
@@ -32,7 +31,7 @@ export function ToppingsForm({
 }: Readonly<{
   initial: readonly string[];
   onSubmit: (toppings: readonly string[]) => void;
-}>): ReactElement {
+}>) {
   const form = useAppForm({
     ...schemaFormOptions(Toppings, { toppings: initial }),
     onSubmit: ({ value }) => {

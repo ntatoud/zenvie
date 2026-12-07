@@ -8,13 +8,11 @@ export const serveOpenGraphImage = async (
   request: Request,
   locale: string,
   theme: { readonly christmas: boolean }
-): Promise<Response> => {
+) => {
   if (!isLocale(locale)) {
     return new Response(null, { status: 404 });
   }
 
-  // The messages and formats read the Language of the request: render in
-  // that of the path, as if the cookie named it.
   return await paraglideMiddleware(
     new Request(request.url, {
       headers: { cookie: `${cookieName}=${locale}` },

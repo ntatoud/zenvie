@@ -2,7 +2,7 @@ import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 const buttonVariantsUnmerged = cva(
   "group/button hit-area focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 relative inline-flex shrink-0 items-center justify-center rounded-4xl border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-150 ease-out outline-none select-none focus-visible:ring-3 active:scale-97 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:ring-3 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -20,7 +20,6 @@ const buttonVariantsUnmerged = cva(
         "icon-sm": "size-8",
         "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
         lg: "h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
-        /** A number, such as a page: square for a digit or two, as wide as it needs past them. */
         number: "h-9 min-w-9 px-1.5 tabular-nums",
         sm: "h-8 gap-1 px-3 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         xs: "h-6 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3",
@@ -46,9 +45,8 @@ const buttonVariantsUnmerged = cva(
  * The classes of a button, merged: a variant's `border-border` has to win over the base's `border-transparent`, also
  * on an element that is not a `Button`, such as a router `Link`.
  */
-const buttonVariants = (
-  props?: Parameters<typeof buttonVariantsUnmerged>[0]
-): string => cn(buttonVariantsUnmerged(props));
+const buttonVariants = (props?: Parameters<typeof buttonVariantsUnmerged>[0]) =>
+  cn(buttonVariantsUnmerged(props));
 
 function Button({
   className,
@@ -58,7 +56,7 @@ function Button({
 }: Omit<ComponentProps<typeof ButtonPrimitive>, "className"> &
   VariantProps<typeof buttonVariants> & {
     className?: string | undefined;
-  }): ReactElement {
+  }) {
   return (
     <ButtonPrimitive
       className={buttonVariants({ className, size, variant })}

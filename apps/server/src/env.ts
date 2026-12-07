@@ -3,23 +3,8 @@ import { Config, Effect, Exit, Option, Redacted, Schema } from "effect";
 const PositiveInt = Schema.Int.check(Schema.isGreaterThan(0));
 
 declare global {
-  /**
-   * The URL of the Netlify deploy this bundle was built for, baked in by its
-   * build (apps/web/vite.config.ts): a Netlify function sees no
-   * DEPLOY_PRIME_URL, so a Deploy Preview could not otherwise tell its own
-   * origin. Undefined in any other build, under Vitest and under plain Node.
-   */
   var __NETLIFY_DEPLOY_URL__: string | undefined;
-  /**
-   * The Netlify deploy context this bundle was built for (`production`,
-   * `deploy-preview`, ...), baked in the same way: a function sees no
-   * CONTEXT. Undefined outside a Netlify build.
-   */
   var __NETLIFY_CONTEXT__: string | undefined;
-  /**
-   * The URL of the Neon branch a Deploy Preview's build made for it, baked in
-   * the same way (docs/adr/0007). Undefined in any other build.
-   */
   var __NETLIFY_PREVIEW_DATABASE_URL__: string | undefined;
 }
 
@@ -80,11 +65,6 @@ const fromBase64 = (encoded: Redacted.Redacted) =>
     Buffer.from(Redacted.value(encoded), "base64").toString("utf-8")
   );
 
-/**
- * The GitHub App that files Feedback as issues (`zenvie-feedback`): its id,
- * its installation on ntatoud/zenvie, and its private key, a PEM that
- * GITHUB_APP_PRIVATE_KEY holds base64 encoded.
- */
 const GithubAppEnv = Config.all({
   appId: Config.String("GITHUB_APP_ID"),
   installationId: Config.String("GITHUB_APP_INSTALLATION_ID"),
@@ -107,7 +87,6 @@ export const githubAppIn = (netlifyContext: string | undefined) =>
 
 export const GithubApp = githubAppIn(globalThis.__NETLIFY_CONTEXT__);
 
-/** Mailpit, which `vpr services:up` runs next to Postgres. */
 const LOCAL_SMTP_URL = "smtp://127.0.0.1:1025";
 
 const LOCAL_EMAIL_FROM = "Zenvie <noreply@zenvie.localhost>";
@@ -151,7 +130,7 @@ const Env = Config.all({
   smtp: Smtp,
 });
 
-export const assertEnv = (): void => {
+export const assertEnv = () => {
   const exit = Effect.runSyncExit(Env);
 
   if (Exit.isSuccess(exit)) {

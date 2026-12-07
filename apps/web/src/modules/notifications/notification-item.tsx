@@ -34,8 +34,6 @@ const ICONS: Record<
   "wishlist-deleted": RiDeleteBinLine,
 };
 
-// Stands in for the title while the message is worded, so the title can be
-// set in italics wherever the reader's Language puts it.
 const TITLE = "\u{E000}";
 
 const withTitle = (message: string, title: string) => {
@@ -71,11 +69,6 @@ const wishlistOf = (notification: typeof Notification.Type) => {
 const linkClassName =
   "focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-inset";
 
-/**
- * What tapping the Notification opens, holding `children`: a new Friend's
- * page, a Wishlist, or Reserved for every other kind, which never hides
- * (ADR 0016).
- */
 const NotificationLink = ({
   notification,
   onOpen,

@@ -4,7 +4,7 @@ import {
   PasswordInputToggle as PasswordInputTogglePrimitive,
 } from "@ui-sdk/react/password-input";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 import {
   InputGroup,
@@ -20,7 +20,7 @@ function PasswordInput({
   "render" | "className"
 > & {
   size?: ComponentProps<typeof InputGroup>["size"];
-}): ReactElement {
+}) {
   return (
     <PasswordInputPrimitive render={<InputGroup size={size} />} {...props} />
   );
@@ -31,7 +31,7 @@ function PasswordInputControl({
   ...props
 }: Omit<ComponentProps<typeof PasswordInputControlPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <PasswordInputControlPrimitive
       className={cn(inputGroupInputClassName, className)}
@@ -48,7 +48,7 @@ function PasswordInputToggle({
   "render" | "className"
 > & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <PasswordInputTogglePrimitive
       render={

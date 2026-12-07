@@ -12,12 +12,9 @@ import {
   makeRaceDatabase,
   signUpNext,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { ApiBody, TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
 
-// A Secret Wish reserved revives its Wish's one row under the row's lock; a
-// list or a markRead reaching the row waits for it. Skipped without
-// RACE_DATABASE_URL.
 describe.skipIf(!hasRacePostgres)("racing a Secret Wish reserved", () => {
   const database = makeRaceDatabase();
 
@@ -51,11 +48,6 @@ describe.skipIf(!hasRacePostgres)("racing a Secret Wish reserved", () => {
     return notifications.filter(({ kind }) => kind === "secret-wish-reserved");
   };
 
-  /**
-   * Bob's Secret Wish on Alice's Wishlist, reserved by Carol then cancelled:
-   * Bob's Notification about it stays as a hidden row, which Dave's
-   * Reservation revives.
-   */
   const cancelledSecretWish = async () => {
     const [alice, bob, carol, dave] = await Promise.all(
       ["alice", "bob", "carol", "dave"].map(signUp)
@@ -103,7 +95,6 @@ describe.skipIf(!hasRacePostgres)("racing a Secret Wish reserved", () => {
   it("keeps the row a list judges while a Reservation revives it", async () => {
     const { bob, dave, notificationId, wishId } = await cancelledSecretWish();
 
-    // The Reservation waits on the row first; the list starts while it waits.
     const release = await database.holdRow("notifications", notificationId);
     const reserved = reserve(dave, wishId);
     await database.untilWaiting(1);

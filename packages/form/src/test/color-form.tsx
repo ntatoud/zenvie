@@ -1,5 +1,5 @@
 import { Schema, SchemaTransformation } from "effect";
-import type { ReactElement } from "react";
+import { constVoid } from "effect/Function";
 
 import { schemaFormOptions } from "#/schema-form-options.ts";
 import { useAppForm } from "#/use-app-form.ts";
@@ -43,9 +43,7 @@ const colors = [
   { label: "Green", value: "green" },
 ];
 
-function ignore(): void {
-  // Submits nowhere: the tests that leave out `onSubmit` check the form, not what it sends.
-}
+const ignore = constVoid;
 
 export function ColorForm({
   control,
@@ -53,7 +51,7 @@ export function ColorForm({
 }: Readonly<{
   control: "Select" | "Combobox";
   onSubmit?: (color: string) => void;
-}>): ReactElement {
+}>) {
   const form = useAppForm({
     ...schemaFormOptions(Color, { color: "" }),
     onSubmit: ({ value }) => {
@@ -61,7 +59,7 @@ export function ColorForm({
     },
   });
 
-  function renderColor(field: FieldComponents): ReactElement {
+  function renderColor(field: FieldComponents) {
     return (
       <field.Root>
         <field.Label>Color</field.Label>
@@ -95,7 +93,7 @@ export function OptionalColorForm({
   control: "Select" | "Combobox";
   initial?: string;
   onSubmit: (color: string | null) => void;
-}>): ReactElement {
+}>) {
   const form = useAppForm({
     ...schemaFormOptions(OptionalColor, { color: initial }),
     onSubmit: ({ value }) => {
@@ -103,7 +101,7 @@ export function OptionalColorForm({
     },
   });
 
-  function renderColor(field: FieldComponents): ReactElement {
+  function renderColor(field: FieldComponents) {
     return (
       <field.Root>
         <field.Label>Color</field.Label>

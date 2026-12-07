@@ -8,10 +8,9 @@ import {
  * `Élodie Martin` gives `elodie_martin`. It always meets the Handle rule of
  * the contract; whether it is free is only known on submit.
  */
-export const suggestHandle = (displayName: string): string => {
+export const suggestHandle = (displayName: string) => {
   const suggestion = displayName
     .toLowerCase()
-    // `é` splits into `e` and its accent, which the next step drops.
     .normalize("NFD")
     .replaceAll(/\s/gu, "_")
     .replaceAll(/[^a-z0-9_]/gu, "")

@@ -7,7 +7,6 @@ import {
 } from "@zenvie/contracts/auth/data-export";
 import type {
   ExportedAudience,
-  ExportedWishlist,
   ExportedFriendName,
 } from "@zenvie/contracts/auth/data-export";
 import { ArchiveReason } from "@zenvie/contracts/wishlists/archived-wish";
@@ -54,23 +53,18 @@ const toWish = (row: typeof WishRow.Type) =>
     url: row.url,
   });
 
-/**
- * A Some naming nobody, as racing deletes can leave it (ADR 0010), is Only
- * me: the rule `audienceColumn` (`audiences/lib/audience-queries.ts`) applies
- * for the app, so a change to it lands in both.
- */
 const audienceOf = (
   kind: typeof AudienceKind.Type,
   circles: readonly string[],
   friends: readonly (typeof ExportedFriendName.Type)[]
-): typeof ExportedAudience.Type => {
+) => {
   if (kind !== "some") {
-    return { kind };
+    return { kind } satisfies typeof ExportedAudience.Type;
   }
 
   return circles.length + friends.length === 0
-    ? { kind: "only-me" }
-    : { circles, friends, kind };
+    ? ({ kind: "only-me" } satisfies typeof ExportedAudience.Type)
+    : ({ circles, friends, kind } satisfies typeof ExportedAudience.Type);
 };
 
 const liveWishlists = (ownerId: string) =>
@@ -212,7 +206,7 @@ export const makeWishlistExportQueries = Effect.gen(
         const circlesOf = groupBy(circleRows, ({ name }) => name);
         const friendsOf = groupBy(friendRows, toFriendName);
 
-        return lists.map((list): typeof ExportedWishlist.Type => ({
+        return lists.map((list) => ({
           audience: audienceOf(
             list.audience,
             circlesOf(list.id),

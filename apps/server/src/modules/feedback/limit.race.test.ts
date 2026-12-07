@@ -10,11 +10,9 @@ import {
   sendFeedbackTimes,
   signUpUser,
   testApp,
-} from "#/modules/testing/index.ts";
-import type { TestUser } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser } from "#/test/harness.ts";
 
-// Two sends on a real Postgres, both started while a third connection holds
-// the User's row. Skipped without RACE_DATABASE_URL.
 describe.skipIf(!hasRacePostgres)("racing two Feedback sends", () => {
   const database = makeRaceDatabase();
 

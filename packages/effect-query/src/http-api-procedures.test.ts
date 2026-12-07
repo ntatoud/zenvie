@@ -10,12 +10,10 @@ import {
   HttpApiTest,
 } from "effect/http-api";
 import type { HttpApiClient } from "effect/http-api";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { makeHttpApiProcedures } from "#/http-api-procedures.ts";
 import { mutateEffect } from "#/mutate-effect.ts";
-
-vi.setConfig({ testTimeout: 5000 });
 
 const ItemNotFound = Schema.TaggedStruct("ItemNotFound", { id: Schema.String });
 
@@ -85,8 +83,7 @@ const api = makeHttpApiProcedures(testApi, {
 
 const emptyRuntime = ManagedRuntime.make(Layer.empty);
 
-/** Procedures whose client is the given Effect, for what the API cannot make it do: die, or hang. */
-const withClient = (client: Effect.Effect<never>): typeof api =>
+const withClient = (client: Effect.Effect<never>) =>
   makeHttpApiProcedures(testApi, { client, runtime: emptyRuntime });
 
 describe("makeHttpApiProcedures(), its procedures", () => {
@@ -255,7 +252,7 @@ describe("makeHttpApiProcedures(), its keys and invalidation", () => {
     await queryClient.query(one);
     await queryClient.query(version);
 
-    const stale = (): (boolean | undefined)[] =>
+    const stale = () =>
       [list.queryKey, one.queryKey, version.queryKey].map(
         (queryKey) => queryClient.getQueryState(queryKey)?.isInvalidated
       );

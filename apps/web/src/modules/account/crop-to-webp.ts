@@ -4,15 +4,9 @@ import {
 } from "@zenvie/contracts/profile-pictures/profile-picture";
 import type { ImageCropArea } from "@zenvie/ui/image-cropper";
 
-// A photo cropped to 256×256 weighs about 15 KB at this quality (ADR 0012).
 const QUALITY = 0.85;
 const WASM_QUALITY = 85;
 
-/**
- * The canvas's pixels as WebP, through libwebp compiled to WebAssembly: for a
- * browser whose canvas encodes no WebP (Safari answers a PNG instead). Loaded
- * only there.
- */
 const encodeInWasm = async (context: OffscreenCanvasRenderingContext2D) => {
   const { default: encode } = await import("@jsquash/webp/encode");
 
@@ -23,13 +17,24 @@ const encodeInWasm = async (context: OffscreenCanvasRenderingContext2D) => {
 };
 
 /**
+ * What the canvas encoded as the bytes of a WebP: its own, or, where it
+ * answered another type, the canvas's pixels encoded in WebAssembly.
+ */
+export const webpBytesOf = async (
+  encoded: Blob,
+  context: OffscreenCanvasRenderingContext2D
+) =>
+  new Uint8Array(
+    encoded.type === PROFILE_PICTURE_TYPE
+      ? await encoded.arrayBuffer()
+      : await encodeInWasm(context)
+  );
+
+/**
  * The `area` of the image at `src`, resized to a Profile picture's square and
  * encoded as WebP: the bytes the server takes.
  */
-export const cropToWebp = async (
-  src: string,
-  area: ImageCropArea
-): Promise<Uint8Array<ArrayBuffer>> => {
+export const cropToWebp = async (src: string, area: ImageCropArea) => {
   const image = new Image();
 
   image.src = src;
@@ -64,9 +69,5 @@ export const cropToWebp = async (
     type: PROFILE_PICTURE_TYPE,
   });
 
-  return new Uint8Array(
-    blob.type === PROFILE_PICTURE_TYPE
-      ? await blob.arrayBuffer()
-      : await encodeInWasm(context)
-  );
+  return await webpBytesOf(blob, context);
 };

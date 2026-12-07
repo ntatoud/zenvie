@@ -51,7 +51,6 @@ export const webAppManifest = ({
         type: "image/png",
       },
     ],
-    // The app's identity: installs stay one app whatever `start_url` becomes.
     id: "/",
     lang: getLocale(),
     name: m.common_app_name(),
@@ -59,7 +58,6 @@ export const webAppManifest = ({
     short_name: m.common_app_name(),
     start_url: "/",
     theme_color: color,
-    // For a browser that reads it: the dark colors on a dark device, whatever the scheme at install.
     user_preferences: {
       color_scheme_dark: {
         background_color: background.dark,

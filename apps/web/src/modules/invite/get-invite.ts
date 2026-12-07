@@ -17,7 +17,7 @@ export interface InviteView {
 export const getInvite = createServerFn({ method: "GET" })
   .validator((token: string) => token)
   .handler(
-    async ({ data: token }): Promise<InviteView | null> =>
+    async ({ data: token }) =>
       await callApiInProcess((api) =>
         Effect.gen(function* readInvite() {
           const invite = yield* api.friends.invite({ params: { token } }).pipe(
@@ -33,8 +33,6 @@ export const getInvite = createServerFn({ method: "GET" })
 
           const { inviter } = invite.value;
 
-          // Signed out, or not allowed to read Friends: not Friends as far
-          // as this page goes.
           const alreadyFriends = yield* api.friends
             .friend({ params: { handle: inviter.handle } })
             .pipe(

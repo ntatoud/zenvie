@@ -12,7 +12,7 @@ import {
 import type { DialogContentState } from "@ui-sdk/react/dialog";
 import { cn } from "cn";
 import { useState } from "react";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { Button } from "@zenvie/ui/button";
 
@@ -27,7 +27,7 @@ function AlertDialogContent<Payload = unknown>({
   className?: string | undefined;
   children?: ReactNode | ((state: DialogContentState<Payload>) => ReactNode);
   size?: "default" | "sm";
-}): ReactElement {
+}) {
   return (
     <>
       <AlertDialogBackdropPrimitive className="fixed inset-0 isolate z-50 bg-black/30 transition-opacity duration-150 ease-out data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-sm" />
@@ -43,10 +43,7 @@ function AlertDialogContent<Payload = unknown>({
   );
 }
 
-function AlertDialogHeader({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function AlertDialogHeader({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-dialog-header"
@@ -59,10 +56,7 @@ function AlertDialogHeader({
   );
 }
 
-function AlertDialogFooter({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function AlertDialogFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-dialog-footer"
@@ -75,10 +69,7 @@ function AlertDialogFooter({
   );
 }
 
-function AlertDialogMedia({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function AlertDialogMedia({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-dialog-media"
@@ -96,7 +87,7 @@ function AlertDialogTitle({
   ...props
 }: Omit<ComponentProps<typeof AlertDialogTitlePrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <AlertDialogTitlePrimitive
       className={cn(
@@ -113,7 +104,7 @@ function AlertDialogDescription({
   ...props
 }: Omit<ComponentProps<typeof AlertDialogDescriptionPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <AlertDialogDescriptionPrimitive
       className={cn(
@@ -126,9 +117,7 @@ function AlertDialogDescription({
 }
 
 /** Not a Close part: the caller decides when the dialog closes, such as once a request has succeeded. */
-function AlertDialogAction({
-  ...props
-}: ComponentProps<typeof Button>): ReactElement {
+function AlertDialogAction({ ...props }: ComponentProps<typeof Button>) {
   return <Button data-slot="alert-dialog-action" {...props} />;
 }
 
@@ -141,7 +130,7 @@ function AlertDialogConfirm({
   ComponentProps<typeof AlertDialogClose>,
   "className" | "render" | "value"
 > &
-  Pick<ComponentProps<typeof Button>, "variant" | "size">): ReactElement {
+  Pick<ComponentProps<typeof Button>, "variant" | "size">) {
   return (
     <AlertDialogClose
       render={<Button variant={variant} size={size} />}
@@ -156,7 +145,7 @@ function AlertDialogCancel({
   size = "default",
   ...props
 }: Omit<ComponentProps<typeof AlertDialogClose>, "className" | "render"> &
-  Pick<ComponentProps<typeof Button>, "variant" | "size">): ReactElement {
+  Pick<ComponentProps<typeof Button>, "variant" | "size">) {
   return (
     <AlertDialogClose
       render={<Button variant={variant} size={size} />}
@@ -178,7 +167,7 @@ export {
 };
 
 /** The controller of an alert dialog its component creates once: open it from a menu item or any code (ui-sdk controllers). */
-function useAlertDialogController(): AlertDialogController {
+function useAlertDialogController() {
   return useState(createAlertDialogController)[0];
 }
 
@@ -189,7 +178,7 @@ type AlertDialogController = ReturnType<typeof createAlertDialogController>;
  * A question its component creates once: `await confirm(payload)` opens the alert dialog given `confirm.controller`,
  * and resolves `true` when its `AlertDialogConfirm` closes it, `false` on Cancel or Escape.
  */
-function useConfirm<Payload>(): Confirm<Payload> {
+function useConfirm<Payload>() {
   return useState(() => createConfirm<Payload>())[0];
 }
 

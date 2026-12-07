@@ -1,13 +1,10 @@
 import { queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 
-import type { FeatureFlagStates } from "@zenvie/contracts/feature-flags/feature-flag";
-
 import { callApiInProcess } from "#/lib/in-process-api.ts";
 
 const getFeatureFlags = createServerFn({ method: "GET" }).handler(
-  async (): Promise<typeof FeatureFlagStates.Type> =>
-    await callApiInProcess((api) => api.featureFlags.list())
+  async () => await callApiInProcess((api) => api.featureFlags.list())
 );
 
 /**

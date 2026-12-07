@@ -11,11 +11,9 @@ import {
   statusOf,
   testApp,
   TestDatabase,
-} from "#/modules/testing/index.ts";
-import type { TestUser as Caller } from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
+import type { TestUser as Caller } from "#/test/harness.ts";
 
-// One memo map: the handler and `database` share one PGlite database, so a
-// test can seed Wishlists with the dates and deletions create cannot set.
 const memoMap = Layer.makeMemoMapUnsafe();
 
 const handler = testApp(TestDatabase, { memoMap });
@@ -27,12 +25,11 @@ const signUp = async () => await signUpNext(handler, "lister");
 interface Seed {
   readonly name: string;
   readonly eventDate?: string | null;
-  /** An ISO timestamp; `now()` when left out. */
   readonly createdAt?: string;
   readonly deleted?: boolean;
 }
 
-const seed = async (caller: Caller, row: Seed): Promise<void> => {
+const seed = async (caller: Caller, row: Seed) => {
   await database.runPromise(
     Effect.gen(function* seedWishlist() {
       const sql = yield* SqlClient.SqlClient;
@@ -48,15 +45,11 @@ const seed = async (caller: Caller, row: Seed): Promise<void> => {
   );
 };
 
-/**
- * Inserts Wishes into `caller`'s Wishlist `name`: one per `state`, a secret
- * one added by the caller themself (any User will do).
- */
 const seedWishes = async (
   caller: Caller,
   name: string,
   states: readonly ("live" | "archived" | "deleted" | "secret")[]
-): Promise<void> => {
+) => {
   await database.runPromise(
     Effect.gen(function* seedWishRows() {
       const sql = yield* SqlClient.SqlClient;
@@ -87,7 +80,7 @@ const namesOf = (wishlists: readonly ListedWishlist[]) =>
 
 const DAY_MS = 86_400_000;
 
-const utcDate = (days: number): string =>
+const utcDate = (days: number) =>
   new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10);
 
 describe("GET /api/wishlists", () => {

@@ -10,8 +10,6 @@ type OnCheckedChange = NonNullable<
   React.ComponentProps<typeof Switch>["onCheckedChange"]
 >;
 
-vi.setConfig({ testTimeout: 15_000 });
-
 describe("the Switch", () => {
   it("follows the switch pattern", async () => {
     expect.hasAssertions();

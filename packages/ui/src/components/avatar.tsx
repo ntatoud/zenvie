@@ -6,7 +6,7 @@ import {
   AvatarImage as AvatarImagePrimitive,
 } from "@ui-sdk/react/avatar";
 import { cn } from "cn";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps } from "react";
 
 function Avatar({
   className,
@@ -15,7 +15,7 @@ function Avatar({
 }: Omit<ComponentProps<typeof AvatarPrimitive>, "className"> & {
   className?: string | undefined;
   size?: "default" | "sm" | "lg";
-}): ReactElement {
+}) {
   return (
     <AvatarPrimitive
       data-size={size}
@@ -33,7 +33,7 @@ function AvatarImage({
   ...props
 }: Omit<ComponentProps<typeof AvatarImagePrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <AvatarImagePrimitive
       className={cn(
@@ -50,7 +50,7 @@ function AvatarFallback({
   ...props
 }: Omit<ComponentProps<typeof AvatarFallbackPrimitive>, "className"> & {
   className?: string | undefined;
-}): ReactElement {
+}) {
   return (
     <AvatarFallbackPrimitive
       className={cn(
@@ -62,10 +62,7 @@ function AvatarFallback({
   );
 }
 
-function AvatarBadge({
-  className,
-  ...props
-}: ComponentProps<"span">): ReactElement {
+function AvatarBadge({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
       data-slot="avatar-badge"
@@ -81,10 +78,7 @@ function AvatarBadge({
   );
 }
 
-function AvatarGroup({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function AvatarGroup({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="avatar-group"
@@ -97,10 +91,7 @@ function AvatarGroup({
   );
 }
 
-function AvatarGroupCount({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+function AvatarGroupCount({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="avatar-group-count"
