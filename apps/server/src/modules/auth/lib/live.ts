@@ -18,10 +18,6 @@ const StorageLive = Persistence.layer.pipe(
   Layer.provideMerge(Persistence.Config.layer(storage))
 );
 
-/**
- * yielded's Auth service on the SqlClient in context, sending Reset emails
- * through `resetEmails`.
- */
 const authLive = <ROut, E, R>(resetEmails: Layer.Layer<ROut, E, R>) =>
   AppAuth.layer.pipe(
     Layer.provide([SessionClaimsLive, NewPasswordLive]),

@@ -1,4 +1,4 @@
-export { Emails } from "#/modules/emails/lib/service.ts";
+export { Emails, SEND_TIMEOUT } from "#/modules/emails/lib/service.ts";
 
 export { EmailNotSent } from "#/modules/emails/lib/email.ts";
 

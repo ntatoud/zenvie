@@ -21,6 +21,7 @@ import {
   inTransaction,
   makeCountRows,
 } from "#/modules/database/index.ts";
+import { SEND_TIMEOUT } from "#/modules/emails/index.ts";
 
 type AuthClient = Effect.Success<typeof AppAuth>;
 
@@ -46,15 +47,14 @@ export const requestNetwork = (
   request.headers[CLIENT_IP_HEADER] ??
   Option.getOrElse(request.remoteAddress, () => "unknown");
 
-const RESET_ANSWER_FLOOR_MILLIS = 3000;
-
 /**
- * The least time a request takes to answer, sent or not: a send takes time,
- * so an answer that came sooner without one would tell a User's email apart.
+ * When every request answers, sent or not, so its time tells no User's email
+ * apart: past the longest send, render and queries included; any request
+ * still running then is cut short.
  */
-export const ResetAnswerFloor = Context.Reference<Duration.Duration>(
-  "zenvie/auth/ResetAnswerFloor",
-  { defaultValue: () => Duration.millis(RESET_ANSWER_FLOOR_MILLIS) }
+export const ResetAnswerTime = Context.Reference<Duration.Duration>(
+  "zenvie/auth/ResetAnswerTime",
+  { defaultValue: () => Duration.sum(SEND_TIMEOUT, Duration.seconds(1)) }
 );
 
 const digestOf = (value: string): string =>
@@ -66,7 +66,6 @@ const resetLockKeys = (email: string, network: string) => ({
   network: `password-reset:network:${digestOf(network)}`,
 });
 
-/** The queries of `password_reset_requests`. A SqlError is a defect. */
 const makeResetRequestQueries = Effect.gen(function* makeResetRequestQueries() {
   const execute = yield* executor;
   const countRows = yield* makeCountRows;
@@ -209,10 +208,19 @@ export const makePasswordResets = Effect.gen(function* makePasswordResets() {
 
   return (auth: AuthClient, email: string, network: string, language: Locale) =>
     Effect.gen(function* request() {
-      const floor = yield* ResetAnswerFloor;
+      const answerTime = yield* ResetAnswerTime;
 
       yield* Effect.all(
-        [handle(auth, email, network, language), Effect.sleep(floor)],
+        [
+          handle(auth, email, network, language).pipe(
+            Effect.timeoutOrElse({
+              duration: answerTime,
+              orElse: () =>
+                Effect.logWarning("Password reset request cut short"),
+            })
+          ),
+          Effect.sleep(answerTime),
+        ],
         { concurrency: 2, discard: true }
       );
     });

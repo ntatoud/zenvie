@@ -15,7 +15,7 @@ export { Users } from "#/modules/auth/lib/service.ts";
 
 export { Accounts } from "#/modules/auth/lib/account.ts";
 
-export { ResetAnswerFloor } from "#/modules/auth/lib/password-reset.ts";
+export { ResetAnswerTime } from "#/modules/auth/lib/password-reset.ts";
 
 export const AuthModule = Layer.unwrap(
   AuthHttp.pipe(
