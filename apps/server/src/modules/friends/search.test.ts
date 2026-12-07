@@ -79,6 +79,13 @@ describe("/api/user-search", () => {
     await expect(handlesFound("%%%", searcher)).resolves.toStrictEqual([]);
   });
 
+  it("finds no one for a query of separators alone", async () => {
+    const searcher = await signUpUser(handler, "sep_searcher");
+
+    await expect(handlesFound("...", searcher)).resolves.toStrictEqual([]);
+    await expect(handlesFound("a - -", searcher)).resolves.toStrictEqual([]);
+  });
+
   it("never finds the searcher", async () => {
     const searcher = await signUpUser(handler, "self_searcher", "Self");
 

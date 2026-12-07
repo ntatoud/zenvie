@@ -1,9 +1,12 @@
 import { Effect, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 import { sql } from "kysely";
-import type { ExpressionBuilder, Kysely } from "kysely";
+import type { Expression, ExpressionBuilder, Kysely } from "kysely";
 
-import { FoundUser } from "@zenvie/contracts/friends/user-search";
+import {
+  FoundUser,
+  USER_SEARCH_MIN_LENGTH,
+} from "@zenvie/contracts/friends/user-search";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
@@ -31,7 +34,7 @@ const searchableQuery = (query: string) =>
 
 const searchableName = sql<string>`' ' || regexp_replace(translate(lower(users.display_name), ${ACCENTED}, ${UNACCENTED}), ${WORD_SEPARATORS}, ' ', 'g')`;
 
-const friendIdsOf = (userId: string) =>
+const friendIdsOf = (userId: string | Expression<string>) =>
   db
     .selectFrom("friendships")
     .select((eb) =>
@@ -53,20 +56,9 @@ const friendIdsOf = (userId: string) =>
 const sharedFriends =
   (userId: string) => (eb: ExpressionBuilder<Tables, "users">) =>
     eb
-      .selectFrom("friendships as theirs")
+      .selectFrom(friendIdsOf(eb.ref("users.id")).as("theirs"))
       .select((count) => count.fn.countAll().as("shared"))
-      .where((where) =>
-        where.or([
-          where.and([
-            where("theirs.firstUserId", "=", where.ref("users.id")),
-            where("theirs.secondUserId", "in", friendIdsOf(userId)),
-          ]),
-          where.and([
-            where("theirs.secondUserId", "=", where.ref("users.id")),
-            where("theirs.firstUserId", "in", friendIdsOf(userId)),
-          ]),
-        ])
-      );
+      .where("theirs.friendId", "in", friendIdsOf(userId));
 
 const SearchRequest = Schema.Struct({
   limit: Schema.Int,
@@ -111,9 +103,14 @@ export const makeSearchQueries = Effect.gen(function* makeSearchQueries() {
   });
 
   return {
-    usersMatching: (userId: string, query: string, limit: number) =>
-      usersMatching({ limit, query: searchableQuery(query), userId }).pipe(
-        Effect.orDie
-      ),
+    usersMatching: (userId: string, query: string, limit: number) => {
+      const searchable = searchableQuery(query);
+
+      return searchable.length < USER_SEARCH_MIN_LENGTH
+        ? Effect.succeed([])
+        : usersMatching({ limit, query: searchable, userId }).pipe(
+            Effect.orDie
+          );
+    },
   };
 });
