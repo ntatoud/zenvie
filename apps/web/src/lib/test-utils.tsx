@@ -131,6 +131,7 @@ export const stubApi = (
       if (url.search !== "") {
         request.query = Object.fromEntries(url.searchParams);
       }
+
       const contentType = incoming.headers.get("content-type");
 
       if (contentType !== null && !/json|text/u.test(contentType)) {

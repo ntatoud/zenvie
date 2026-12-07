@@ -31,6 +31,13 @@ const handlesFound = async (query: string, user: TestUser) => {
   return users.map(({ handle }) => handle);
 };
 
+const signUpEach = async ([handle, ...rest]: readonly string[]) => {
+  if (handle !== undefined) {
+    await signUpUser(handler, handle);
+    await signUpEach(rest);
+  }
+};
+
 describe("/api/user-search", () => {
   it("finds a User by the start of their Handle, in any letter case", async () => {
     const searcher = await signUpUser(handler, "hs_searcher");
@@ -137,20 +144,21 @@ describe("/api/user-search", () => {
   it("answers at most 20 Users, and says when more match", async () => {
     const searcher = await signUpUser(handler, "lim_searcher");
 
-    await Array.from({ length: 21 }, (_, index) => `limx_${index + 1}`).reduce(
-      async (previous, handle) => {
-        await previous;
-        await signUpUser(handler, handle);
-      },
-      Promise.resolve()
+    await signUpEach(
+      Array.from({ length: 21 }, (_, index) => `limx_${index + 1}`)
     );
 
     const all = await found("limx", searcher);
     const some = await found("limx_1", searcher);
 
-    expect(all.users).toHaveLength(20);
-    expect(all.hasMore).toBe(true);
-    expect(some.hasMore).toBe(false);
+    expect({ count: all.users.length, hasMore: all.hasMore }).toStrictEqual({
+      count: 20,
+      hasMore: true,
+    });
+    expect({ count: some.users.length, hasMore: some.hasMore }).toStrictEqual({
+      count: 11,
+      hasMore: false,
+    });
   });
 
   it("refuses a query under 3 characters once trimmed", async () => {
