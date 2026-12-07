@@ -1,3 +1,5 @@
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -7,6 +9,10 @@ import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import type { ErrorBody, SentRequest } from "#/lib/test-utils.tsx";
 import { ALICE } from "#/modules/friends/test-utils.tsx";
 import { UserSearchPage } from "#/modules/friends/user-search-page.tsx";
+import {
+  UserSearchParams,
+  userSearchParams,
+} from "#/modules/friends/user-search-params.ts";
 
 type UserSearchJson = typeof UserSearch.Encoded;
 
@@ -28,13 +34,34 @@ const serve = (body: UserSearchJson | ErrorBody, status = 200) => {
   return reads;
 };
 
-const renderPage = async () =>
+const SearchRoute = () => {
+  const { q = "" } = Schema.decodeUnknownSync(UserSearchParams)(
+    useRouterState({ select: (state) => state.location.search })
+  );
+
+  const navigate = useNavigate();
+
+  return (
+    <UserSearchPage
+      onSearch={(query) => {
+        void navigate({
+          replace: true,
+          search: userSearchParams(query),
+          to: ".",
+        });
+      }}
+      query={q}
+    />
+  );
+};
+
+const renderPage = async (at = "/friends/search") =>
   await renderRoutes(
     {
       "/friends/$handle": () => <p>Friend page</p>,
-      "/friends/search": UserSearchPage,
+      "/friends/search": SearchRoute,
     },
-    { at: "/friends/search" }
+    { at }
   );
 
 const searchBox = () => page.getByRole("searchbox", { name: "Name or handle" });
@@ -144,6 +171,35 @@ describe("the User search page", () => {
           .at(-1)
       )
       .toStrictEqual({ query: "a".repeat(50) });
+  });
+
+  it("keeps the query in the URL, without a history entry per search", async () => {
+    serve({ hasMore: false, users: [alice] });
+
+    const router = await renderPage();
+    await type("ali");
+
+    await expect
+      .element(page.getByRole("link", { name: /Alice/u }))
+      .toBeVisible();
+    expect({ ...router.state.location.search }).toStrictEqual({ q: "ali" });
+    expect(router.history).toHaveLength(1);
+  });
+
+  it("opens on the query of its URL", async () => {
+    const reads = serve({ hasMore: false, users: [alice] });
+
+    await renderPage("/friends/search?q=ali");
+
+    await expect.element(searchBox()).toHaveValue("ali");
+    await expect
+      .element(page.getByRole("link", { name: /Alice/u }))
+      .toBeVisible();
+    expect(
+      reads
+        .filter(({ path }) => path === "/api/user-search")
+        .map(({ query }) => query)
+    ).toStrictEqual([{ query: "ali" }]);
   });
 
   it("offers to try again when the search fails", async () => {
