@@ -4,21 +4,26 @@ import { useQuery } from "@tanstack/react-query";
 import type { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { m } from "@zenvie/i18n/messages";
 import { matchListQuery } from "@zenvie/ui-state";
-import { Skeleton } from "@zenvie/ui/skeleton";
 
 import { api } from "#/lib/api.ts";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { RefreshFailedAlert } from "#/modules/app/refresh-failed-alert.tsx";
 import { RetryAlert } from "#/modules/app/retry-alert.tsx";
-import { HistoryItem } from "#/modules/wishlists/history-item.tsx";
+import {
+  HistoryItem,
+  HistoryWishDetail,
+} from "#/modules/wishlists/history-item.tsx";
+import { WishGrid } from "#/modules/wishlists/wish-card-body.tsx";
+import { WishCardsSkeleton } from "#/modules/wishlists/wish-cards-skeleton.tsx";
+import {
+  useCloseUnknownWish,
+  useWishDetail,
+} from "#/modules/wishlists/wish-detail.tsx";
 
 const HistoryPending = () => (
   <>
     <output className="sr-only">{m.wishes_history_loading()}</output>
-    <div aria-hidden="true" className="flex flex-col gap-2">
-      <Skeleton className="h-16 rounded-2xl" />
-      <Skeleton className="h-16 rounded-2xl" />
-    </div>
+    <WishCardsSkeleton withAction />
   </>
 );
 
@@ -31,11 +36,15 @@ const NoHistory = () => (
 );
 
 export const HistoryList = ({ wishlist }: { readonly wishlist: Wishlist }) => {
+  const detail = useWishDetail();
+
   const history = useQuery(
     api.wishlists.history.queryOptions({
       input: { params: { id: wishlist.id } },
     })
   );
+
+  useCloseUnknownWish(detail, history.data);
 
   const retry = async () => {
     await history.refetch();
@@ -65,11 +74,25 @@ export const HistoryList = ({ wishlist }: { readonly wishlist: Wishlist }) => {
           error={refreshError}
           message={m.wishes_history_refresh_failed()}
         />
-        <ul className="flex flex-col gap-2">
-          {data.map((wish) => (
-            <HistoryItem key={wish.id} wish={wish} wishlist={wishlist} />
-          ))}
-        </ul>
+        <WishGrid
+          onOpen={(id) => {
+            detail.onOpenChange(id);
+          }}
+          wishes={data}
+        >
+          {(wish, open) => (
+            <HistoryItem
+              currency={wishlist.currency}
+              onOpen={open}
+              wish={wish}
+            />
+          )}
+        </WishGrid>
+        <HistoryWishDetail
+          currency={wishlist.currency}
+          detail={detail}
+          wishes={data}
+        />
       </>
     ),
   });
