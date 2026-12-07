@@ -9,21 +9,22 @@ import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import type { ErrorBody, SentRequest } from "#/lib/test-utils.tsx";
 import { ALICE } from "#/modules/friends/test-utils.tsx";
 import { UserSearchPage } from "#/modules/friends/user-search-page.tsx";
-import {
-  UserSearchParams,
-  userSearchParams,
-} from "#/modules/friends/user-search-params.ts";
+import { UserSearchParams } from "#/modules/friends/user-search-params.ts";
 
 type UserSearchJson = typeof UserSearch.Encoded;
 
-const alice = { ...ALICE, isFriend: true, pictureHash: "0123abcd" };
+const alice = {
+  ...ALICE,
+  isFriend: true,
+  pictureUrl: "/pictures/0123abcd.webp",
+};
 
 const bruno = {
   displayName: "Bruno Alivier",
   handle: "bruno",
   id: "0196f0c4-0000-7000-8000-000000000b70",
   isFriend: false,
-  pictureHash: null,
+  pictureUrl: null,
 };
 
 const serve = (body: UserSearchJson | ErrorBody, status = 200) => {
@@ -46,7 +47,7 @@ const SearchRoute = () => {
       onSearch={(query) => {
         void navigate({
           replace: true,
-          search: userSearchParams(query),
+          search: query === "" ? {} : { q: query },
           to: ".",
         });
       }}
@@ -126,8 +127,8 @@ describe("the User search page", () => {
       page
         .getByRole("link", { name: /Alice/u })
         .element()
-        .querySelector('img[src^="/api/"]')
-    ).toHaveAttribute("src", `/api/users/${ALICE.id}/picture/0123abcd`);
+        .querySelector('img[src^="/pictures/"]')
+    ).toHaveAttribute("src", "/pictures/0123abcd.webp");
   });
 
   it("asks for a longer query when more Users match", async () => {
@@ -200,6 +201,20 @@ describe("the User search page", () => {
         .filter(({ path }) => path === "/api/user-search")
         .map(({ query }) => query)
     ).toStrictEqual([{ query: "ali" }]);
+  });
+
+  it("reads a number or a boolean in its URL as the text it was", async () => {
+    const reads = serve({ hasMore: false, users: [] });
+
+    await renderPage("/friends/search?q=123");
+
+    await expect.element(searchBox()).toHaveValue("123");
+    await expect.element(page.getByText("No one found")).toBeVisible();
+    expect(
+      reads
+        .filter(({ path }) => path === "/api/user-search")
+        .map(({ query }) => query)
+    ).toStrictEqual([{ query: "123" }]);
   });
 
   it("offers to try again when the search fails", async () => {

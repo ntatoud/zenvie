@@ -5,10 +5,7 @@ import { m } from "@zenvie/i18n/messages";
 
 import { pageTitle } from "#/modules/app/page-title.ts";
 import { UserSearchPage } from "#/modules/friends/user-search-page.tsx";
-import {
-  UserSearchParams,
-  userSearchParams,
-} from "#/modules/friends/user-search-params.ts";
+import { UserSearchParams } from "#/modules/friends/user-search-params.ts";
 
 const UserSearchRoute = () => {
   const { q = "" } = Route.useSearch();
@@ -17,7 +14,10 @@ const UserSearchRoute = () => {
   return (
     <UserSearchPage
       onSearch={(query) => {
-        void navigate({ replace: true, search: userSearchParams(query) });
+        void navigate({
+          replace: true,
+          search: query === "" ? {} : { q: query },
+        });
       }}
       query={q}
     />

@@ -3,10 +3,7 @@ import { SqlSchema } from "effect/sql";
 import { sql } from "kysely";
 import type { Expression, ExpressionBuilder, Kysely } from "kysely";
 
-import {
-  FoundUser,
-  USER_SEARCH_MIN_LENGTH,
-} from "@zenvie/contracts/friends/user-search";
+import { USER_SEARCH_MIN_LENGTH } from "@zenvie/contracts/friends/user-search";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
@@ -17,6 +14,7 @@ import {
   escapeLike,
   searchableQuery,
 } from "#/modules/friends/lib/search-text.ts";
+import { makePictureUrls } from "#/modules/profile-pictures/index.ts";
 
 type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;
 
@@ -54,13 +52,22 @@ const SearchRequest = Schema.Struct({
   userId: Schema.String,
 });
 
+const FoundUserRow = Schema.Struct({
+  displayName: Schema.String,
+  handle: Schema.String,
+  id: Schema.String,
+  isFriend: Schema.Boolean,
+  pictureHash: Schema.NullOr(Schema.String),
+});
+
 /** The query of User search. A SqlError, or a row that does not decode, is a defect. */
 export const makeSearchQueries = Effect.gen(function* makeSearchQueries() {
   const execute = yield* executor;
+  const { withPictureUrl } = yield* makePictureUrls;
 
   const usersMatching = SqlSchema.findAll({
     Request: SearchRequest,
-    Result: FoundUser,
+    Result: FoundUserRow,
     execute: ({ limit, query, userId }) => {
       const prefix = `${escapeLike(query)}%`;
 
@@ -97,6 +104,7 @@ export const makeSearchQueries = Effect.gen(function* makeSearchQueries() {
       return searchable.length < USER_SEARCH_MIN_LENGTH
         ? Effect.succeed([])
         : usersMatching({ limit, query: searchable, userId }).pipe(
+            Effect.map((rows) => rows.map(withPictureUrl)),
             Effect.orDie
           );
     },

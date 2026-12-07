@@ -1,12 +1,18 @@
-import { Schema } from "effect";
+import { Schema, SchemaTransformation } from "effect";
 
-export const UserSearchParams = Schema.Struct({
-  q: Schema.optionalKey(Schema.String),
+const asText = SchemaTransformation.transform<
+  string,
+  string | number | boolean
+>({
+  decode: String,
+  encode: (text) => text,
 });
 
-/** The search params that hold `query`: none for an empty one, so the URL stays bare. */
-export const userSearchParams = (query: string) => {
-  const params: typeof UserSearchParams.Type = query === "" ? {} : { q: query };
-
-  return params;
-};
+/** The router parses each search param as JSON: `?q=123` arrives as a number. */
+export const UserSearchParams = Schema.Struct({
+  q: Schema.optionalKey(
+    Schema.Union([Schema.String, Schema.Number, Schema.Boolean]).pipe(
+      Schema.decodeTo(Schema.String, asText)
+    )
+  ),
+});

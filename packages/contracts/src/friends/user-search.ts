@@ -1,6 +1,6 @@
 import { Schema, SchemaTransformation } from "effect";
 
-import { PictureHash } from "#/profile-pictures/profile-picture.ts";
+import { PictureUrl } from "#/profile-pictures/profile-picture.ts";
 
 /** The fewest characters a User search query holds, once trimmed. */
 export const USER_SEARCH_MIN_LENGTH = 3;
@@ -18,7 +18,7 @@ export const UserSearchQuery = Schema.String.pipe(
 );
 
 /**
- * A User a User search found, with the hash of their Profile picture (`null`
+ * A User a User search found, with the URL of their Profile picture (`null`
  * for none), and whether they are the searcher's Friend.
  */
 export const FoundUser = Schema.Struct({
@@ -26,7 +26,7 @@ export const FoundUser = Schema.Struct({
   handle: Schema.String,
   id: Schema.String,
   isFriend: Schema.Boolean,
-  pictureHash: PictureHash,
+  pictureUrl: PictureUrl,
 });
 
 /**

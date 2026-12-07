@@ -13,7 +13,7 @@ export const FriendLink = ({
   readonly friend: {
     readonly handle: string;
     readonly id: string;
-    readonly pictureHash: string | null;
+    readonly pictureUrl: string | null;
   };
 }) => (
   <Link
@@ -21,7 +21,7 @@ export const FriendLink = ({
     params={{ handle: friend.handle }}
     to="/friends/$handle"
   >
-    <UserMark pictureHash={friend.pictureHash} userId={friend.id} />
+    <UserMark pictureUrl={friend.pictureUrl} userId={friend.id} />
     {children}
     <RiArrowRightSLine
       aria-hidden

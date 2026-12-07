@@ -44,7 +44,7 @@ const FoundUserRow = ({ user }: { readonly user: Found }) =>
     </li>
   ) : (
     <li className="flex min-w-0 items-center gap-3 px-3 py-2.5">
-      <UserMark pictureHash={user.pictureHash} userId={user.id} />
+      <UserMark pictureUrl={user.pictureUrl} userId={user.id} />
       <FoundUserName user={user} />
     </li>
   );
