@@ -1,5 +1,7 @@
 # Profile pictures live in Postgres, served through the CDN
 
+Superseded by ADR 0017: pictures move to Cloudflare R2, and the parts below on `user_pictures` and Neon no longer hold.
+
 A Profile picture is a 256×256 WebP the browser makes before upload, about 15 KB, so 10,000 Users hold about 150 MB. It costs least to keep the bytes in Postgres, in their own table (`user_pictures`, one row per User, cascading on the User's delete), with only a hash of them on `user`. Every list that reads a User builds the picture's URL from that hash without loading the bytes. A picture is served at a URL that carries its hash, cached forever by Netlify's CDN, so Neon is read once per version and per edge.
 
 ## Considered Options
