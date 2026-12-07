@@ -13,9 +13,21 @@ import { db } from "#/modules/database/index.ts";
 
 type Tables = typeof db extends Kysely<infer Schema> ? Schema : never;
 
-const ACCENTED = "àáâãäåāăąçćčďèéêëēėęěìíîïīįñńňòóôõöōőŕřśšşťùúûüūůűųýÿžźż";
+const LATIN_ACCENTED_FIRST = 0xc0;
 
-const UNACCENTED = ACCENTED.normalize("NFD").replaceAll(/\p{Mn}/gu, "");
+const LATIN_ACCENTED_LAST = 0x2_4f;
+
+const unaccented = (letter: string) =>
+  letter.normalize("NFD").replaceAll(/\p{Mn}/gu, "");
+
+const ACCENTED = Array.from(
+  { length: LATIN_ACCENTED_LAST - LATIN_ACCENTED_FIRST + 1 },
+  (_, index) => String.fromCodePoint(LATIN_ACCENTED_FIRST + index)
+)
+  .filter((letter) => /^[a-z]$/iu.test(unaccented(letter)))
+  .join("");
+
+const UNACCENTED = unaccented(ACCENTED).toLowerCase();
 
 const SEPARATOR_CHARACTERS = "'’.-";
 
@@ -32,12 +44,7 @@ const escapeLike = (text: string) =>
   text.replaceAll(LIKE_WILDCARDS, (character) => `\\${character}`);
 
 const searchableQuery = (query: string) =>
-  query
-    .toLowerCase()
-    .normalize("NFD")
-    .replaceAll(/\p{Mn}/gu, "")
-    .replaceAll(QUERY_SEPARATORS, " ")
-    .trim();
+  unaccented(query.toLowerCase()).replaceAll(QUERY_SEPARATORS, " ").trim();
 
 const searchableName = sql<string>`' ' || regexp_replace(translate(lower(users.display_name), ${ACCENTED}, ${UNACCENTED}), ${WORD_SEPARATORS}, ' ', 'g')`;
 

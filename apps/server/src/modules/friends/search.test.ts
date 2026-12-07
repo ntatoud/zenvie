@@ -68,6 +68,22 @@ describe("/api/user-search", () => {
     );
   });
 
+  it("folds every accented Latin letter, not only French ones", async () => {
+    const searcher = await signUpUser(handler, "fold_searcher");
+    await signUpUser(handler, "fold_dogan", "Ayşe Doğanfold");
+    await signUpUser(handler, "fold_tiriac", "Ștefan Țiriacfold");
+
+    await expect(handlesFound("dogan", searcher)).resolves.toStrictEqual([
+      "fold_dogan",
+    ]);
+    await expect(handlesFound("ayse", searcher)).resolves.toStrictEqual([
+      "fold_dogan",
+    ]);
+    await expect(handlesFound("tiriac", searcher)).resolves.toStrictEqual([
+      "fold_tiriac",
+    ]);
+  });
+
   it("matches the characters of a query literally", async () => {
     const searcher = await signUpUser(handler, "lit_searcher");
     await signUpUser(handler, "lit_other", "Other");
