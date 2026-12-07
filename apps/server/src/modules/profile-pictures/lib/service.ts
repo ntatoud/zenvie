@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 import { Context, Effect, Layer, Option } from "effect";
 import { SqlClient } from "effect/sql";
 
@@ -17,16 +15,12 @@ import { FileStore } from "#/modules/files/index.ts";
 import { makePictureQueries } from "#/modules/profile-pictures/lib/queries.ts";
 import {
   makePictureUrls,
+  pictureHashOf,
   profilePictureKey,
 } from "#/modules/profile-pictures/lib/url.ts";
 import { webpSize } from "#/modules/profile-pictures/lib/webp.ts";
 
 type Queries = Effect.Success<typeof makePictureQueries>;
-
-const HASH_LENGTH = 32;
-
-const hashOf = (bytes: Uint8Array) =>
-  createHash("sha256").update(bytes).digest("hex").slice(0, HASH_LENGTH);
 
 const check = (bytes: Uint8Array) => {
   if (bytes.length > PROFILE_PICTURE_MAX_BYTES) {
@@ -108,7 +102,7 @@ const set = Effect.fn("ProfilePictures.set")(function* set(
 ) {
   yield* check(bytes);
 
-  const pictureHash = hashOf(bytes);
+  const pictureHash = pictureHashOf(bytes);
   const previous = yield* swapHash(deps, userId, { bytes, pictureHash });
 
   yield* deleteDropped(deps, userId, previous);

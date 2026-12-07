@@ -1,6 +1,14 @@
+import { createHash } from "node:crypto";
+
 import { Effect } from "effect";
 
 import { FileStore } from "#/modules/files/index.ts";
+
+const HASH_LENGTH = 32;
+
+/** The hash a Profile picture's key and URL carry: the start of its SHA-256. */
+export const pictureHashOf = (bytes: Uint8Array) =>
+  createHash("sha256").update(bytes).digest("hex").slice(0, HASH_LENGTH);
 
 /**
  * Scoped to its User, so deleting it never breaks another User's picture, and

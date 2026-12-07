@@ -6,7 +6,10 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
 import { FileStore } from "#/modules/files/index.ts";
-import { profilePictureKey } from "#/modules/profile-pictures/lib/url.ts";
+import {
+  pictureHashOf,
+  profilePictureKey,
+} from "#/modules/profile-pictures/lib/url.ts";
 
 const StoredPicture = Schema.Struct({
   bytes: Schema.Uint8Array,
@@ -16,8 +19,9 @@ const StoredPicture = Schema.Struct({
 
 /**
  * Copies every Profile picture `user_pictures` holds to the file store, at
- * the key its URL now names, and answers how many. A copy overwrites the
- * same bytes at the same key, so it can run again.
+ * the key its URL now names, and answers how many. It skips a row whose bytes
+ * no longer match the User's hash: the User set a picture since, which
+ * `user_pictures` never got. A rerun writes the same bytes at the same keys.
  */
 export const copyProfilePictures = Effect.gen(function* copyProfilePictures() {
   const execute = yield* executor;
@@ -41,14 +45,20 @@ export const copyProfilePictures = Effect.gen(function* copyProfilePictures() {
       ),
   })(undefined);
 
-  for (const { bytes, pictureHash, userId } of pictures) {
+  const current = pictures.filter(
+    ({ bytes, pictureHash }) => pictureHashOf(bytes) === pictureHash
+  );
+
+  for (const { bytes, pictureHash, userId } of current) {
     yield* files.put(profilePictureKey(userId, pictureHash), {
       bytes,
       contentType: PROFILE_PICTURE_TYPE,
     });
   }
 
-  yield* Effect.logInfo(`Copied ${pictures.length} Profile pictures`);
+  yield* Effect.logInfo(
+    `Copied ${current.length} Profile pictures, skipped ${pictures.length - current.length} set since`
+  );
 
-  return pictures.length;
+  return current.length;
 });

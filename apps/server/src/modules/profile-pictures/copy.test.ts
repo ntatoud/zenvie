@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
@@ -32,31 +34,27 @@ const givePicture = (email: string, pictureHash: string) =>
 
 const storedKeys = () => files.stored.map(({ key }) => key);
 
+const PICTURE_HASH = createHash("sha256")
+  .update(PROFILE_PICTURE)
+  .digest("hex")
+  .slice(0, 32);
+
 describe("copying `user_pictures` to the file store", () => {
   it.effect(
-    "puts each picture at its key, the same again on a second run",
+    "puts each current picture at its key, skips one set since, and puts the same again on a second run",
     () =>
       Effect.gen(function* copiesTwice() {
-        const keys = [
-          yield* givePicture("admin@zenvie.dev", "a".repeat(32)),
-          yield* givePicture("friend@zenvie.dev", "b".repeat(32)),
-        ].toSorted();
+        const key = yield* givePicture("admin@zenvie.dev", PICTURE_HASH);
 
-        assert.strictEqual(yield* copyProfilePictures, 2);
-        assert.deepStrictEqual(storedKeys().toSorted(), keys);
-        assert.isTrue(
-          files.stored.every(
-            ({ bytes, contentType }) =>
-              contentType === "image/webp" &&
-              Buffer.from(bytes).equals(Buffer.from(PROFILE_PICTURE))
-          )
-        );
+        yield* givePicture("friend@zenvie.dev", "b".repeat(32));
 
-        assert.strictEqual(yield* copyProfilePictures, 2);
-        assert.deepStrictEqual(
-          storedKeys().toSorted(),
-          [...keys, ...keys].toSorted()
-        );
+        assert.strictEqual(yield* copyProfilePictures, 1);
+        assert.deepStrictEqual(files.stored, [
+          { bytes: PROFILE_PICTURE, contentType: "image/webp", key },
+        ]);
+
+        assert.strictEqual(yield* copyProfilePictures, 1);
+        assert.deepStrictEqual(storedKeys(), [key, key]);
       }).pipe(
         Effect.provide(files.layer.pipe(Layer.provideMerge(SeededDatabase)))
       )
