@@ -1,4 +1,5 @@
-import { RiLinkM } from "@remixicon/react";
+import { RiArrowRightUpLine } from "@remixicon/react";
+import { Fragment, useId } from "react";
 import type { ReactNode } from "react";
 
 import { formatPrice } from "@zenvie/i18n/format";
@@ -6,7 +7,8 @@ import { formatPrice } from "@zenvie/i18n/format";
 import { linkDomain } from "#/modules/wishlists/wish-display.ts";
 import { WishImage } from "#/modules/wishlists/wish-image.tsx";
 
-interface WishContent {
+export interface WishContent {
+  readonly id: string;
   readonly imageUrl: string | null;
   readonly note: string | null;
   readonly price: number | null;
@@ -14,80 +16,118 @@ interface WishContent {
   readonly url: string | null;
 }
 
-const linkClassName =
-  "text-muted-foreground flex min-w-0 items-center gap-1 text-xs";
+/** The grid of Wish cards: two columns, a wide card's gap filled by the next short one. */
+export const wishGridClassName =
+  "grid grid-flow-dense grid-cols-2 gap-2.5 sm:gap-3";
 
-const WishLink = ({
-  linkable,
-  url,
+export const wishCardClassName =
+  "group/wish bg-muted/70 relative flex h-full flex-col gap-3 rounded-2xl p-3.5 text-left transition duration-200 ease-out";
+
+const WIDE_TITLE = 28;
+const WIDE_NOTE = 60;
+
+const isWide = (wish: WishContent) =>
+  wish.imageUrl !== null ||
+  wish.title.length > WIDE_TITLE ||
+  (wish.note?.length ?? 0) > WIDE_NOTE;
+
+const WishMeta = ({
+  currency,
+  wish,
 }: {
-  readonly linkable: boolean;
-  readonly url: string;
-}) => {
-  const domain = (
-    <>
-      <RiLinkM aria-hidden className="size-3 shrink-0" />
-      <span className="truncate">{linkDomain(url)}</span>
-    </>
+  readonly currency: string;
+  readonly wish: WishContent;
+}) =>
+  (wish.price !== null || wish.url !== null) && (
+    <span className="flex min-w-0 items-center gap-2">
+      {wish.price !== null && (
+        <span className="text-sm font-semibold tabular-nums">
+          {formatPrice(wish.price, currency)}
+        </span>
+      )}
+      {wish.url !== null && (
+        <span className="text-muted-foreground flex min-w-0 items-center gap-0.5 text-xs">
+          <span className="truncate">{linkDomain(wish.url)}</span>
+          <RiArrowRightUpLine aria-hidden className="size-3.5 shrink-0" />
+        </span>
+      )}
+    </span>
   );
 
-  return linkable ? (
-    <a
-      className={`${linkClassName} hover:text-foreground underline-offset-4 outline-none after:absolute after:inset-0 hover:underline`}
-      href={url}
-      rel="noopener noreferrer"
-      target="_blank"
-    >
-      {domain}
-    </a>
-  ) : (
-    <span className={linkClassName}>{domain}</span>
+/**
+ * A Wish as a card of the grid: its title opens its detail, its tap area
+ * stretched over the card, under anything raised above it (`relative z-10`)
+ * in `footer`. `byline` goes under its note.
+ */
+export const WishCard = ({
+  byline,
+  currency,
+  footer,
+  onOpen,
+  wish,
+}: {
+  readonly byline?: ReactNode;
+  readonly currency: string;
+  readonly footer?: ReactNode;
+  readonly onOpen?: () => void;
+  readonly wish: WishContent;
+}) => {
+  const titleId = useId();
+
+  return (
+    <li className={isWide(wish) ? "col-span-2" : undefined}>
+      <article
+        aria-labelledby={titleId}
+        className={`${wishCardClassName} has-[[data-card-open]:hover]:bg-muted has-[[data-card-open]:focus-visible]:ring-ring/50 has-[[data-card-open]:active]:scale-98 has-[[data-card-open]:focus-visible]:ring-3`}
+      >
+        <span className="flex items-start gap-3">
+          <WishImage url={wish.imageUrl} />
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <button
+              aria-haspopup="dialog"
+              className="text-left text-sm leading-snug font-semibold outline-none after:absolute after:inset-0 after:rounded-2xl"
+              data-card-open=""
+              id={titleId}
+              onClick={onOpen}
+              type="button"
+            >
+              <span className="line-clamp-2 break-words">{wish.title}</span>
+            </button>
+            {wish.note !== null && (
+              <span className="text-muted-foreground line-clamp-3 text-xs leading-normal break-words">
+                {wish.note}
+              </span>
+            )}
+            {byline}
+            <span className="mt-1.5 empty:hidden">
+              <WishMeta currency={currency} wish={wish} />
+            </span>
+          </span>
+        </span>
+        {footer !== undefined && (
+          <span className="mt-auto flex flex-col gap-2">{footer}</span>
+        )}
+      </article>
+    </li>
   );
 };
 
-/**
- * Spans only, so it fits inside the button of a card that opens a menu. With
- * `linkable`, the link domain stretches over the card, so a tap anywhere opens
- * the link, except on an action raised above it (`relative z-10`).
- */
-export const WishCardBody = ({
+export const WishGrid = <Wish extends { readonly id: string }>({
   children,
-  currency,
-  linkable,
-  titleId,
-  wish,
+  onOpen,
+  wishes,
 }: {
-  readonly children?: ReactNode;
-  readonly currency: string;
-  readonly linkable: boolean;
-  readonly titleId: string;
-  readonly wish: WishContent;
+  readonly children: (wish: Wish, open: () => void) => ReactNode;
+  readonly onOpen: (id: string) => void;
+  readonly wishes: readonly Wish[];
 }) => (
-  <>
-    <WishImage url={wish.imageUrl} />
-    <span className="flex flex-1 flex-col gap-1 p-3">
-      <span
-        className="line-clamp-2 text-sm leading-snug font-medium break-words"
-        id={titleId}
-      >
-        {wish.title}
-      </span>
-      {wish.note !== null && (
-        <span className="text-muted-foreground line-clamp-1 text-xs break-words">
-          {wish.note}
-        </span>
-      )}
-      {(wish.price !== null || wish.url !== null) && (
-        <span className="mt-auto flex min-w-0 flex-col gap-0.5 pt-2">
-          {wish.price !== null && (
-            <span className="font-heading text-sm font-semibold tabular-nums">
-              {formatPrice(wish.price, currency)}
-            </span>
-          )}
-          {wish.url !== null && <WishLink linkable={linkable} url={wish.url} />}
-        </span>
-      )}
-      {children}
-    </span>
-  </>
+  <ul className={wishGridClassName}>
+    {wishes.map((wish) => (
+      <Fragment key={wish.id}>
+        {children(wish, () => {
+          onOpen(wish.id);
+        })}
+      </Fragment>
+    ))}
+  </ul>
 );

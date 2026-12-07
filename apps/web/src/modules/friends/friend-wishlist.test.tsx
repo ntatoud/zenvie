@@ -93,14 +93,11 @@ describe("a Friend's Wishlist, its Wishes", () => {
       .element(available.getByRole("article", { name: "Headphones" }))
       .toHaveTextContent("HeadphonesBlack, over-ear€249.99example.comReserve");
     await expect
-      .element(available.getByRole("link", { name: "example.com" }))
-      .toHaveAttribute("href", headphones.url);
-    await expect
       .element(reserved.getByRole("article", { name: "Teapot" }))
-      .toHaveTextContent("TeapotSplit with CarolReserved by Bob");
+      .toHaveTextContent("TeapotReserved by Bob");
     await expect
       .element(reserved.getByRole("article", { name: "A novel" }))
-      .toHaveTextContent("A novelYour ReservationReserved by you");
+      .toHaveTextContent("A novelReserved by you");
   });
 
   it("says so when nothing is reserved yet", async () => {

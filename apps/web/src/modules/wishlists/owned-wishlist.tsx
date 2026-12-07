@@ -12,14 +12,17 @@ import {
 } from "#/modules/wishlists/delete-wish-dialog.tsx";
 import { OwnedWishlistHeader } from "#/modules/wishlists/owned-wishlist-header.tsx";
 import type { WishActions } from "#/modules/wishlists/wish-card.tsx";
+import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
 import { WishDialog } from "#/modules/wishlists/wish-dialog.tsx";
 import { WishesSection } from "#/modules/wishlists/wishes-section.tsx";
 
 export const OwnedWishlist = ({
   back,
+  detail,
   wishlist,
 }: {
   readonly back?: ReactNode;
+  readonly detail?: WishDetailState | undefined;
   readonly wishlist: Wishlist;
 }) => {
   const wishForm = useResponsiveDialogController<OwnedWish | null>();
@@ -27,15 +30,7 @@ export const OwnedWishlist = ({
   const confirmDelete = useConfirm<OwnedWish>();
   const remove = useDeleteWish(confirmDelete);
 
-  const actions: WishActions = {
-    archive: async (wish) => {
-      await archive.open({ payload: wish });
-    },
-    edit: async (wish) => {
-      await wishForm.open({ payload: wish });
-    },
-    remove,
-  };
+  const actions: WishActions = { archive, edit: wishForm, remove };
 
   const openAdd = async () => {
     await wishForm.open({ payload: null });
@@ -44,7 +39,12 @@ export const OwnedWishlist = ({
   return (
     <>
       <OwnedWishlistHeader back={back} onAdd={openAdd} wishlist={wishlist} />
-      <WishesSection actions={actions} onAdd={openAdd} wishlist={wishlist} />
+      <WishesSection
+        actions={actions}
+        detail={detail}
+        onAdd={openAdd}
+        wishlist={wishlist}
+      />
       <WishDialog controller={wishForm} wishlist={wishlist} />
       <ArchiveWishDialog controller={archive} />
       <DeleteWishDialog confirm={confirmDelete} />

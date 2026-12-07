@@ -63,6 +63,17 @@ const section = () => page.getByRole("region", { name: "Added by Friends" });
 
 const card = (title: string) => section().getByRole("article", { name: title });
 
+const openerOf = (title: string) =>
+  card(title).getByRole("button", { exact: true, name: title });
+
+const detailAction = (name: string) =>
+  page.getByRole("dialog").getByRole("button", { exact: true, name });
+
+// WARNING: a press during a popup's exit animation lands on what fades out.
+const allClosed = async () => {
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+};
+
 const addedScarf = { ...scarf, reservation: null };
 
 const addScarf = async (choose: () => Promise<void>) => {
@@ -103,14 +114,29 @@ describe("the Secret Wishes of a Friend's Wishlist", () => {
     await expect
       .element(card("A book").getByRole("button", { name: "Reserve" }))
       .toBeVisible();
+  });
+
+  it("offers to edit or delete one I added, in its detail", async () => {
+    serveSecretWishes([scarf, book], { status: 500 });
+
+    await renderPage();
+    await openerOf("A scarf").click();
+
+    await expect.element(detailAction("Edit")).toBeVisible();
+    await expect.element(detailAction("Delete")).toBeVisible();
+  });
+
+  it("offers neither on one another Friend added", async () => {
+    serveSecretWishes([scarf, book], { status: 500 });
+
+    await renderPage();
+    await openerOf("A book").click();
+
     await expect
-      .element(
-        card("A scarf").getByRole("button", { name: "Your Secret Wish" })
-      )
+      .element(page.getByRole("dialog", { name: "A book" }))
       .toBeVisible();
-    await expect
-      .element(card("A book").getByRole("button", { name: "Your Secret Wish" }))
-      .not.toBeInTheDocument();
+    await expect.element(detailAction("Edit")).not.toBeInTheDocument();
+    await expect.element(detailAction("Delete")).not.toBeInTheDocument();
   });
 
   it("says how to add one while there is none", async () => {
@@ -168,14 +194,12 @@ describe("adding a Secret Wish", () => {
 });
 
 describe("changing a Secret Wish I added", () => {
-  it("edits it from its menu, without the choice of giving it", async () => {
+  it("edits it from its detail, without the choice of giving it", async () => {
     const sent = serveSecretWishes([scarf], { body: scarf, status: 200 });
 
     await renderPage();
-    await card("A scarf")
-      .getByRole("button", { name: "Your Secret Wish" })
-      .click();
-    await page.getByRole("menuitem", { name: "Edit" }).click();
+    await openerOf("A scarf").click();
+    await detailAction("Edit").click();
 
     const dialog = page.getByRole("dialog", { name: "Edit this Secret Wish" });
 
@@ -209,10 +233,8 @@ describe("changing a Secret Wish I added", () => {
     });
 
     await renderPage();
-    await card("A scarf")
-      .getByRole("button", { name: "Your Secret Wish" })
-      .click();
-    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await openerOf("A scarf").click();
+    await detailAction("Delete").click();
     await page
       .getByRole("alertdialog", { name: "Delete A scarf?" })
       .getByRole("button", { name: "Delete" })
@@ -235,16 +257,8 @@ describe("changing a Secret Wish I added", () => {
   });
 });
 
-const menuOf = (title: string) =>
-  card(title).getByRole("button", { name: "Your Secret Wish" });
-
-const allClosed = async () => {
-  await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
-  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-};
-
 describe("the dialogs of the Secret Wishes, shared by every one", () => {
-  it("open for the Secret Wish they came from, or empty to add one, and give the focus back", async () => {
+  it("open on top of the detail of the Secret Wish they came from, or empty to add one, and give the focus back", async () => {
     const mittens = {
       ...scarf,
       id: "0196f0c4-0000-7000-8000-000000000c03",
@@ -256,13 +270,15 @@ describe("the dialogs of the Secret Wishes, shared by every one", () => {
 
     await renderPage();
 
-    const title = page.getByRole("dialog").getByLabelText("Title");
+    const title = page.getByLabelText("Title");
 
-    await menuOf("Mittens").click();
-    await page.getByRole("menuitem", { name: "Edit" }).click();
+    await openerOf("Mittens").click();
+    await detailAction("Edit").click();
     await expect.element(title).toHaveValue("Mittens");
     await userEvent.keyboard("{Escape}");
-    await expect.element(menuOf("Mittens")).toHaveFocus();
+    await expect.element(detailAction("Edit")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(openerOf("Mittens")).toHaveFocus();
     await allClosed();
 
     const add = section().getByRole("button", { name: "Add a Secret Wish" });
@@ -275,12 +291,12 @@ describe("the dialogs of the Secret Wishes, shared by every one", () => {
     await expect.element(add).toHaveFocus();
     await allClosed();
 
-    await menuOf("A scarf").click();
-    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await openerOf("A scarf").click();
+    await detailAction("Delete").click();
     await page
       .getByRole("alertdialog", { name: "Delete A scarf?" })
       .getByRole("button", { name: "Cancel" })
       .click();
-    await expect.element(menuOf("A scarf")).toHaveFocus();
+    await expect.element(detailAction("Delete")).toHaveFocus();
   });
 });

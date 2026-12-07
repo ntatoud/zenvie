@@ -1,26 +1,41 @@
-import { RiGiftLine } from "@remixicon/react";
 import { useState } from "react";
 
-export const WishImage = ({ url }: { readonly url: string | null }) => {
+const THUMBNAIL = { height: 96, width: 96 };
+const LARGE = { height: 216, width: 384 };
+
+export const WishImage = ({
+  large = false,
+  url,
+}: {
+  readonly large?: boolean;
+  readonly url: string | null;
+}) => {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const showImage = url !== null && url !== failedUrl;
+
+  if (url === null || url === failedUrl) {
+    return null;
+  }
 
   return (
-    <span className="bg-muted text-muted-foreground flex aspect-4/3 w-full items-center justify-center overflow-hidden">
-      {showImage ? (
-        <img
-          alt=""
-          className="size-full object-cover"
-          loading="lazy"
-          onError={() => {
-            setFailedUrl(url);
-          }}
-          referrerPolicy="no-referrer"
-          src={url}
-        />
-      ) : (
-        <RiGiftLine aria-hidden className="size-8 opacity-40" />
-      )}
+    <span
+      className={`bg-background shrink-0 overflow-hidden ${large ? "flex w-full justify-center rounded-lg border" : "size-24 rounded-xl"}`}
+    >
+      <img
+        alt=""
+        className={
+          large
+            ? "h-54 w-auto max-w-full object-contain"
+            : "size-full object-cover transition-transform duration-250 ease-out group-hover/wish:scale-103 motion-reduce:transition-none"
+        }
+        height={(large ? LARGE : THUMBNAIL).height}
+        loading="lazy"
+        onError={() => {
+          setFailedUrl(url);
+        }}
+        referrerPolicy="no-referrer"
+        src={url}
+        width={(large ? LARGE : THUMBNAIL).width}
+      />
     </span>
   );
 };

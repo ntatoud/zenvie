@@ -20,6 +20,8 @@ body,
 @theme {
   --shadow-tab-bar: 0 4px 12px -6px
     color-mix(in oklab, var(--foreground) 12%, transparent);
+  --shadow-action: 0 4px 12px
+    color-mix(in oklab, var(--primary) 22%, transparent);
 }
 
 /* The inset alone (`pb-safe`), or added to a spacing step (`pb-safe-4`). */
