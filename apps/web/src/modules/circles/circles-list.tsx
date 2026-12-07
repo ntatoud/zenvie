@@ -47,7 +47,7 @@ const CircleRow = ({ circle }: { readonly circle: Circle }) => {
 
 const NoCircles = () => (
   <EmptyState
-    action={<NewCircleButton variant="default" />}
+    action={<NewCircleButton />}
     description={m.circles_empty_description()}
     icon={<RiCircleLine aria-hidden />}
     title={m.circles_empty_title()}

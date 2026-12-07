@@ -151,9 +151,9 @@ const Actions = () => {
             <button
               aria-label={m.notifications_actions()}
               className={buttonVariants({
-                className: "sm:hidden",
+                className: "-mr-2.5 sm:hidden",
                 size: "icon",
-                variant: "outline",
+                variant: "ghost",
               })}
               type="button"
             />

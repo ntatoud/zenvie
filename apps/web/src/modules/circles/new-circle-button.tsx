@@ -9,11 +9,7 @@ import { api } from "#/lib/api.ts";
 import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import { CircleNameDialog } from "#/modules/circles/circle-name-dialog.tsx";
 
-export const NewCircleButton = ({
-  variant = "outline",
-}: {
-  readonly variant?: "default" | "outline";
-}) => {
+export const NewCircleButton = () => {
   const dialog = useResponsiveDialogController();
 
   const create = useMutation(
@@ -22,12 +18,8 @@ export const NewCircleButton = ({
 
   return (
     <>
-      <Button
-        onClick={async () => await dialog.open()}
-        size="sm"
-        variant={variant}
-      >
-        <RiAddLine aria-hidden />
+      <Button onClick={async () => await dialog.open()}>
+        <RiAddLine aria-hidden data-icon="inline-start" />
         {m.circles_new()}
       </Button>
       <CircleNameDialog

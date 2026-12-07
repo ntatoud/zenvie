@@ -48,7 +48,6 @@ export const OwnedWishlistHeader = ({
         {wishlist.eventDate === null ? null : (
           <EventDateLine eventDate={wishlist.eventDate} />
         )}
-        <span>{m.wishlists_prices_in({ currency: wishlist.currency })}</span>
         <AudienceLine audience={wishlist.audience} />
       </span>
     }

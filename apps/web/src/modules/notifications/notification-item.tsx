@@ -202,8 +202,13 @@ export const NotificationItem = ({
       )}
     >
       <NotificationLink notification={notification} onOpen={onOpen}>
-        <span className={cn("shrink-0", read ? "opacity-60" : null)}>
+        <span className={cn("relative shrink-0", read ? "opacity-60" : null)}>
           <NotificationMark notification={notification} />
+          {read ? null : (
+            <span className="bg-primary ring-background absolute top-0 right-0 size-2.5 rounded-full ring-2">
+              <span className="sr-only">{m.notifications_unread()}</span>
+            </span>
+          )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span
@@ -221,11 +226,6 @@ export const NotificationItem = ({
             {formatTimeAgo(DateTime.toDate(updatedAt), now)}
           </time>
         </span>
-        {read ? null : (
-          <span className="bg-primary size-2 shrink-0 rounded-full">
-            <span className="sr-only">{m.notifications_unread()}</span>
-          </span>
-        )}
       </NotificationLink>
       <Button
         aria-label={m.notifications_delete()}
