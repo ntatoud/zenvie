@@ -29,23 +29,25 @@ const teapot = friendWish({
 });
 
 /**
- * Serves the Wishlist from `wishlists`, one read after another (the last one
- * stays), and answers every other request with `answer`. Returns the requests
- * other than reads.
+ * Serves the Wishlist from `wishlists`, the next one after each request that
+ * changes something (the last one stays), and answers those requests with
+ * `answer`. Returns them. Counting reads instead would count a read the test
+ * before left in flight, which the shared MSW worker answers here.
  */
 const serve = (
   wishlists: readonly (readonly FriendWishJson[])[],
   answer: Answer
 ) => {
-  let reads = 0;
+  let changes = 0;
 
   return stubApi(({ method }) => {
     if (method !== "GET") {
+      changes += 1;
+
       return answer;
     }
 
-    const wishes = wishlists[Math.min(reads, wishlists.length - 1)] ?? [];
-    reads += 1;
+    const wishes = wishlists[Math.min(changes, wishlists.length - 1)] ?? [];
 
     return { body: friendWishlist({ wishes }), status: 200 };
   });

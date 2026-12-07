@@ -62,9 +62,10 @@ interface Group {
 }
 
 /**
- * Serves Reserved from `reads`, one read after another (the last one stays),
- * and answers every other request with `status`. Reads fail when `loadFails`.
- * Returns the requests other than reads.
+ * Serves Reserved from `reads`, the next one after each request that changes
+ * something (the last one stays), and answers those with `status`. Reads fail
+ * when `loadFails`. Returns the requests other than reads. Never by read count:
+ * the shared MSW worker answers here a read the test before left in flight.
  */
 const serve = (
   reads: readonly (readonly Group[])[],
@@ -75,6 +76,8 @@ const serve = (
 
   return stubApi(({ method }) => {
     if (method !== "GET") {
+      count += 1;
+
       return { status };
     }
 
@@ -83,7 +86,6 @@ const serve = (
     }
 
     const groups = reads[Math.min(count, reads.length - 1)] ?? [];
-    count += 1;
 
     return { body: groups, status: 200 };
   });

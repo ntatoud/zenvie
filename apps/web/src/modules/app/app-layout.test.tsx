@@ -99,24 +99,24 @@ const renderAt = async (
 };
 
 /**
- * Answers the unread count with `counts`, one read after another (the last
- * one stays). Returns how many reads it answered.
+ * Answers the unread count with `unread.count`, which the test changes before
+ * the read it expects. Never one value per read: the shared MSW worker answers
+ * here a read the test before left in flight. `unread.reads` counts the reads.
  */
-const serveUnreadCount = (counts: readonly number[]) => {
-  const reads = { count: 0 };
+const serveUnreadCount = (count: number) => {
+  const unread = { count, reads: 0 };
 
   stubApi(({ path }) => {
     if (path !== "/api/notifications/unread-count") {
       return { status: 404 };
     }
 
-    const count = counts[Math.min(reads.count, counts.length - 1)] ?? 0;
-    reads.count += 1;
+    unread.reads += 1;
 
-    return { body: { count }, status: 200 };
+    return { body: { count: unread.count }, status: 200 };
   });
 
-  return reads;
+  return unread;
 };
 
 const PHONE = { height: 800, width: 390 };
@@ -232,7 +232,7 @@ describe("on a phone, the Notifications tab", () => {
     [3, "Notifications 3 unread", "3"],
     [12, "Notifications 12 unread", "9+"],
   ])("shows %i unread as %s on its icon", async (count, name, badge) => {
-    serveUnreadCount([count]);
+    serveUnreadCount(count);
 
     await renderOnPhone("/");
 
@@ -240,12 +240,12 @@ describe("on a phone, the Notifications tab", () => {
   });
 
   it("shows no badge with none unread", async () => {
-    const reads = serveUnreadCount([0]);
+    const unread = serveUnreadCount(0);
 
     await renderOnPhone("/");
 
     await vi.waitFor(() => {
-      expect(reads.count).toBeGreaterThan(0);
+      expect(unread.reads).toBeGreaterThan(0);
     });
     await expect
       .poll(() => notificationsTab().element().textContent)
@@ -253,11 +253,12 @@ describe("on a phone, the Notifications tab", () => {
   });
 
   it("reads the count again on each navigation", async () => {
-    serveUnreadCount([1, 2]);
+    const unread = serveUnreadCount(1);
     await renderOnPhone("/");
     await expect
       .element(notificationsTab("Notifications 1 unread"))
       .toBeVisible();
+    unread.count = 2;
 
     await page
       .getByRole("navigation", { name: "Tabs" })
@@ -270,11 +271,12 @@ describe("on a phone, the Notifications tab", () => {
   });
 
   it("reads the count again when the window gets the focus back", async () => {
-    serveUnreadCount([1, 4]);
+    const unread = serveUnreadCount(1);
     await renderOnPhone("/");
     await expect
       .element(notificationsTab("Notifications 1 unread"))
       .toBeVisible();
+    unread.count = 4;
     onTestFinished(() => {
       focusManager.setFocused(undefined);
     });
@@ -290,7 +292,7 @@ describe("on a phone, the Notifications tab", () => {
 
 describe("from a desktop width, the bell", () => {
   it("leads to Notifications with the unread count", async () => {
-    serveUnreadCount([5]);
+    serveUnreadCount(5);
 
     await renderOnDesktop("/");
 

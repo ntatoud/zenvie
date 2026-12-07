@@ -118,7 +118,8 @@ export const stubApi = (
   const sent: SentRequest[] = [];
 
   worker.use(
-    http.all("*", async ({ request: incoming }) => {
+    // Only the API: the dev server's modules and fonts go through the worker too.
+    http.all("*/api/*", async ({ request: incoming }) => {
       const path = new URL(incoming.url).pathname;
 
       if (passThrough(path)) {
