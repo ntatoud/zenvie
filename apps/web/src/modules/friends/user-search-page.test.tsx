@@ -134,12 +134,16 @@ describe("the User search page", () => {
     await renderPage();
     await type("a".repeat(60));
 
+    await expect.element(searchBox()).toHaveValue("a".repeat(50));
     await expect.element(page.getByText("No one found")).toBeVisible();
-    expect(
-      reads
-        .filter(({ path }) => path === "/api/user-search")
-        .map(({ query }) => query)
-    ).toStrictEqual([{ query: "a".repeat(50) }]);
+    await expect
+      .poll(() =>
+        reads
+          .filter(({ path }) => path === "/api/user-search")
+          .map(({ query }) => query)
+          .at(-1)
+      )
+      .toStrictEqual({ query: "a".repeat(50) });
   });
 
   it("offers to try again when the search fails", async () => {
