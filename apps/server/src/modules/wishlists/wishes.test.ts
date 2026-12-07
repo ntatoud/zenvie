@@ -130,6 +130,7 @@ describe("/api/wishlists/:id/wishes, reading Wishes", () => {
       "id",
       "imageUrl",
       "note",
+      "pictureUrl",
       "price",
       "title",
       "url",

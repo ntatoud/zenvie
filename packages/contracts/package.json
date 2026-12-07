@@ -44,6 +44,7 @@
     "./wishlists/reserved": "./src/wishlists/reserved.ts",
     "./wishlists/secret-wish": "./src/wishlists/secret-wish.ts",
     "./wishlists/wish": "./src/wishlists/wish.ts",
+    "./wishlists/wish-picture": "./src/wishlists/wish-picture.ts",
     "./wishlists/wishlist": "./src/wishlists/wishlist.ts"
   },
   "scripts": {

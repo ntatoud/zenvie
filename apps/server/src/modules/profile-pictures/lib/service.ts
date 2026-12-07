@@ -11,14 +11,12 @@ import {
 } from "@zenvie/contracts/profile-pictures/profile-picture";
 
 import { inTransaction } from "#/modules/database/index.ts";
-import { FileStore } from "#/modules/files/index.ts";
+import { FileStore, pictureHashOf, webpSize } from "#/modules/files/index.ts";
 import { makePictureQueries } from "#/modules/profile-pictures/lib/queries.ts";
 import {
   makePictureUrls,
-  pictureHashOf,
   profilePictureKey,
 } from "#/modules/profile-pictures/lib/url.ts";
-import { webpSize } from "#/modules/profile-pictures/lib/webp.ts";
 
 type Queries = Effect.Success<typeof makePictureQueries>;
 

@@ -24,6 +24,7 @@ import {
   testApp,
 } from "#/test/harness.ts";
 import type { TestUser } from "#/test/harness.ts";
+import { extendedWebp, resizedWebp, WEBP_IMAGE_AT } from "#/test/webp.ts";
 
 const files = recordedFiles();
 
@@ -40,54 +41,7 @@ const notSquare = bytes(
   "UklGRvAAAABXRUJQVlA4IOQAAACwEQCdASoAAf8APtFosVMoJiSioCgBABoJaW7hdrEDAliAAAJ7APfbJyHvtk5EfEb7zK3c8XJyHvtk5D32ych77c6m8XJyHvtk5D32ych77ZOQ99snIfQvpdrxcnIfQvpdrxcnIe+2TkPfbKBl4uTkPfbJyHvtk5D32ych77ZOQ+hfS7Xi5OQ99snIe+2TkPfbJyHvrAAA/v8VO/8OvIyQH//5Kf95X67tqLQDEwweAzvf1079nJZ05SuGIywWymEDuK0QamLfKettLRME77bLWNpMkYAbvpk4ziAN70ycZxAAAAA="
 );
 
-const VP8X_CHUNK_BYTES = 10;
-const FLAGS_BYTES = 4;
-const RIFF_HEADER_BYTES = 8;
-const CHUNK_HEADER_BYTES = 8;
-const IMAGE_AT = 30;
-const SIXTEEN_BITS = 2 ** 16;
-
-const uint24 = (value: number) => [
-  value % 256,
-  Math.floor(value / 256) % 256,
-  Math.floor(value / SIXTEEN_BITS),
-];
-
-const uint32 = (value: number) => [
-  ...uint24(value % 2 ** 24),
-  Math.floor(value / 2 ** 24),
-];
-
-const ascii = (text: string) => [...new TextEncoder().encode(text)];
-
-const extended = (width: number, height: number, length = 64) => {
-  const webp = new Uint8Array(length);
-
-  webp.set([
-    ...ascii("RIFF"),
-    ...uint32(length - RIFF_HEADER_BYTES),
-    ...ascii("WEBPVP8X"),
-    ...uint32(VP8X_CHUNK_BYTES),
-    ...Array.from({ length: FLAGS_BYTES }, () => 0),
-    ...uint24(width - 1),
-    ...uint24(height - 1),
-    ...ascii("VP8L"),
-    ...uint32(length - IMAGE_AT - CHUNK_HEADER_BYTES),
-  ]);
-
-  return webp;
-};
-
 const cut = (webp: Uint8Array, length: number) => webp.slice(0, length);
-
-const resized = (webp: Uint8Array, length: number) => {
-  const copy = new Uint8Array(length);
-
-  copy.set(webp.subarray(0, length));
-  copy.set(uint32(length - RIFF_HEADER_BYTES), ascii("RIFF").length);
-
-  return copy;
-};
 
 const putPicture = async (
   cookie: string | undefined,
@@ -180,7 +134,7 @@ describe("Profile pictures", () => {
     const user = await newUser();
 
     await expect(setPicture(user, lossless)).resolves.toBeTypeOf("string");
-    await expect(setPicture(user, extended(256, 256))).resolves.toBeTypeOf(
+    await expect(setPicture(user, extendedWebp(256, 256))).resolves.toBeTypeOf(
       "string"
     );
   });
@@ -239,13 +193,13 @@ describe("Profile pictures", () => {
   });
 
   it.each([
-    ["a header alone", resized(extended(256, 256), IMAGE_AT)],
+    ["a header alone", resizedWebp(extendedWebp(256, 256), WEBP_IMAGE_AT)],
     ["a file cut short", cut(PROFILE_PICTURE, PROFILE_PICTURE.length - 1)],
     [
       "a file cut short, its RIFF size too",
-      resized(PROFILE_PICTURE, PROFILE_PICTURE.length - 1),
+      resizedWebp(PROFILE_PICTURE, PROFILE_PICTURE.length - 1),
     ],
-    ["bytes after its last chunk", resized(extended(256, 256), 66)],
+    ["bytes after its last chunk", resizedWebp(extendedWebp(256, 256), 66)],
   ])("refuses %s as no WebP", async (_case, body) => {
     const user = await newUser();
 
@@ -260,8 +214,8 @@ describe("Profile pictures", () => {
 
   it.each([
     ["256×255", notSquare],
-    ["512×512", extended(512, 512)],
-    ["255×256", extended(255, 256)],
+    ["512×512", extendedWebp(512, 512)],
+    ["255×256", extendedWebp(255, 256)],
   ])("refuses a WebP of %s", async (_size, body) => {
     const user = await newUser();
 
@@ -279,7 +233,7 @@ describe("Profile pictures", () => {
 
     const response = await putPicture(
       user.cookie,
-      extended(256, 256, 200 * 1024 + 1)
+      extendedWebp(256, 256, 200 * 1024 + 1)
     );
 
     await expect(refusalOf(response)).resolves.toStrictEqual({
@@ -317,7 +271,7 @@ describe("Profile pictures", () => {
     const user = await newUser();
 
     await expect(
-      setPicture(user, extended(256, 256, 200 * 1024))
+      setPicture(user, extendedWebp(256, 256, 200 * 1024))
     ).resolves.toBeTypeOf("string");
   });
 

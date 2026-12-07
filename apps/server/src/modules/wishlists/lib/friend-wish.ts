@@ -8,6 +8,10 @@ import type {
   SecretWishRow,
 } from "#/modules/wishlists/lib/friend-wishlist-queries.ts";
 
+type WithPictureUrl<Row> = Omit<Row, "pictureHash"> & {
+  readonly pictureUrl: string | null;
+};
+
 const friendWishFields = (
   userId: string,
   {
@@ -16,7 +20,7 @@ const friendWishFields = (
     reserverId,
     updatedSinceReserved,
     ...wish
-  }: typeof FriendWishRow.Type
+  }: WithPictureUrl<typeof FriendWishRow.Type>
 ) => {
   const isMine = reserverId === userId;
 
@@ -34,12 +38,18 @@ const friendWishFields = (
   };
 };
 
-export const friendWish = (userId: string, row: typeof FriendWishRow.Type) =>
-  FriendWish.make(friendWishFields(userId, row));
+export const friendWish = (
+  userId: string,
+  row: WithPictureUrl<typeof FriendWishRow.Type>
+) => FriendWish.make(friendWishFields(userId, row));
 
 export const friendSecretWish = (
   userId: string,
-  { adderDisplayName, adderId, ...row }: typeof SecretWishRow.Type
+  {
+    adderDisplayName,
+    adderId,
+    ...row
+  }: WithPictureUrl<typeof SecretWishRow.Type>
 ) =>
   FriendSecretWish.make({
     ...friendWishFields(userId, row),

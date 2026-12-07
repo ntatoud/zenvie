@@ -84,7 +84,8 @@ interface Deletion {
 /**
  * A `FileStore` that stores nothing, as the placeholder, and records each
  * object it is given in `stored` and each delete in `deleted`; `held` is the
- * keys a real store would still hold. Its URLs are `FILES_URL` and the key. With `failDeletes`, every delete fails.
+ * keys a real store would still hold. A delete is `referenced` while a User or
+ * a Wish still names its key. Its URLs are `FILES_URL` and the key. With `failDeletes`, every delete fails.
  */
 export const recordedFiles = ({ failDeletes = false } = {}) => {
   const stored: (StoredFile & { readonly key: string })[] = [];
@@ -108,6 +109,9 @@ export const recordedFiles = ({ failDeletes = false } = {}) => {
               SELECT EXISTS (
                 SELECT 1 FROM users
                 WHERE 'profile/' || id || '/' || picture_hash || '.webp' = ${key}
+              ) OR EXISTS (
+                SELECT 1 FROM wishes
+                WHERE 'wish/' || id || '/' || picture_hash || '.webp' = ${key}
               ) AS referenced`.pipe(Effect.orDie);
 
             deleted.push({ key, referenced: row?.referenced ?? false });
@@ -343,8 +347,9 @@ export const PROFILE_PICTURE = Uint8Array.from(
 
 const decodePictureUrl = Schema.decodeUnknownSync(ProfilePictureUrl);
 
-export const profilePictureRequest = (
+export const pictureRequest = (
   cookie: string | undefined,
+  path: string,
   body: Uint8Array<ArrayBuffer>
 ) => {
   const headers = new Headers(browserHeaders);
@@ -354,12 +359,17 @@ export const profilePictureRequest = (
     headers.set("cookie", cookie);
   }
 
-  return new Request(`${TEST_APP_URL}/api/me/picture`, {
+  return new Request(`${TEST_APP_URL}/api${path}`, {
     body,
     headers,
     method: "PUT",
   });
 };
+
+export const profilePictureRequest = (
+  cookie: string | undefined,
+  body: Uint8Array<ArrayBuffer>
+) => pictureRequest(cookie, "/me/picture", body);
 
 /** Gives `user` a Profile picture, `PROFILE_PICTURE` by default: its URL. */
 export const setProfilePicture = async (
@@ -370,6 +380,25 @@ export const setProfilePicture = async (
   const response = await answered(
     handler,
     profilePictureRequest(user.cookie, body),
+    HTTP_OK
+  );
+
+  return decodePictureUrl(await response.json()).pictureUrl;
+};
+
+export const wishPicturePath = (wishId: string, secret = false) =>
+  `/${secret ? "secret-wishes" : "wishes"}/${wishId}/picture`;
+
+/** Gives a Wish a picture, `PROFILE_PICTURE` by default: its URL. */
+export const setWishPicture = async (
+  handler: Handler,
+  user: Pick<TestUser, "cookie">,
+  wishId: string,
+  { body = PROFILE_PICTURE, secret = false } = {}
+) => {
+  const response = await answered(
+    handler,
+    pictureRequest(user.cookie, wishPicturePath(wishId, secret), body),
     HTTP_OK
   );
 

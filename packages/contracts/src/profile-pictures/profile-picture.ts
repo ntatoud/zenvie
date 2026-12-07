@@ -23,7 +23,11 @@ export const ProfilePictureUrl = Schema.Struct({ pictureUrl: Schema.String });
 /** The body is not a WebP, by its first bytes. */
 export const PictureNotWebp = Schema.TaggedStruct("PictureNotWebp", {});
 
-/** The WebP is not `PROFILE_PICTURE_SIZE` pixels on each side. */
+/**
+ * The WebP is not the size its picture takes: `PROFILE_PICTURE_SIZE` pixels on
+ * each side for a Profile picture, within `WISH_PICTURE_MAX_SIDE` for a Wish
+ * picture.
+ */
 export const PictureWrongSize = Schema.TaggedStruct("PictureWrongSize", {});
 
 export const PictureTooLarge = Schema.TaggedStruct("PictureTooLarge", {});

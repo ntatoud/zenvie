@@ -165,6 +165,7 @@ export interface Wishes {
   id: Generated<string>;
   imageUrl: string | null;
   note: string | null;
+  pictureHash: string | null;
   price: number | null;
   title: string;
   updatedAt: Generated<Timestamp>;

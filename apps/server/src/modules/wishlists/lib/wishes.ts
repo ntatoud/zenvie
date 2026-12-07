@@ -10,6 +10,7 @@ import { inTransaction } from "#/modules/database/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
 import type { WishSubject } from "#/modules/notifications/index.ts";
 import { makeReserverQueries } from "#/modules/reservations/index.ts";
+import { WishPictures } from "#/modules/wishlists/lib/wish-pictures.ts";
 import { makeWishQueries } from "#/modules/wishlists/lib/wish-queries.ts";
 
 const wishFound = Effect.fromOption(() => WishNotFound.make({}));
@@ -40,6 +41,7 @@ const makeWishes = Effect.gen(function* makeWishes() {
   const reservers = yield* makeReserverQueries;
   const notifications = yield* Notifications;
   const sql = yield* SqlClient.SqlClient;
+  const pictures = yield* WishPictures;
 
   const tellReserver = (
     ownerId: string,
@@ -119,6 +121,8 @@ const makeWishes = Effect.gen(function* makeWishes() {
         kind: "wish-deleted",
       })
     );
+
+    return yield* pictures.drop(id);
   }, inTransaction(sql));
 
   return {
@@ -133,7 +137,10 @@ const makeWishes = Effect.gen(function* makeWishes() {
         Effect.flatMap(() => queries.archivedOf(wishlistId)),
         Effect.withSpan("Wishes.archived")
       ),
-    delete: remove,
+    delete: (ownerId: string, id: string) =>
+      remove(ownerId, id).pipe(
+        Effect.flatMap((dropped) => pictures.deleteDropped(id, dropped))
+      ),
     edit,
     live: (ownerId: string, wishlistId: string) =>
       ownedWishlist(ownerId, wishlistId).pipe(
@@ -154,6 +161,6 @@ export class Wishes extends Context.Service<Wishes>()(
   }
 ) {
   static readonly layer = Layer.effect(Wishes, makeWishes).pipe(
-    Layer.provide(Notifications.layer)
+    Layer.provide([Notifications.layer, WishPictures.layer])
   );
 }

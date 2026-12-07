@@ -5,7 +5,6 @@ import {
   FriendWishlistHeader,
   FriendWishlistSummary,
 } from "@zenvie/contracts/wishlists/friend-wishlist";
-import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import {
@@ -19,6 +18,10 @@ import {
   liveWishlists,
   wishCountColumn,
 } from "#/modules/wishlists/lib/queries.ts";
+import {
+  makeWishPictureUrl,
+  WishRow,
+} from "#/modules/wishlists/lib/wish-picture-url.ts";
 import { wishColumns } from "#/modules/wishlists/lib/wish-queries.ts";
 
 const liveWishesWithReservation = () =>
@@ -35,7 +38,7 @@ export const secretWishesWithReservation = () =>
     .select(["adders.displayName as adderDisplayName", "adders.id as adderId"]);
 
 export const FriendWishRow = Schema.Struct({
-  ...OwnedWish.fields,
+  ...WishRow.fields,
   reservationComment: Schema.NullOr(Schema.String),
   reserverDisplayName: Schema.NullOr(Schema.String),
   reserverId: Schema.NullOr(Schema.String),
@@ -65,6 +68,7 @@ const seenWishlists = ({ ownerId, viewerId }: typeof Viewer.Type) =>
 export const makeFriendWishlistQueries = Effect.gen(
   function* makeFriendWishlistQueries() {
     const execute = yield* executor;
+    const withPictureUrl = yield* makeWishPictureUrl;
 
     const liveWishlistsOf = SqlSchema.findAll({
       Request: OwnerOn,
@@ -135,9 +139,15 @@ export const makeFriendWishlistQueries = Effect.gen(
       liveWishlistsOf: (viewer: typeof Viewer.Type) =>
         onToday(viewer, liveWishlistsOf),
       secretWishesOf: (wishlistId: string) =>
-        secretWishesOf(wishlistId).pipe(Effect.orDie),
+        secretWishesOf(wishlistId).pipe(
+          Effect.map((rows) => rows.map(withPictureUrl)),
+          Effect.orDie
+        ),
       visibleWishesOf: (wishlistId: string) =>
-        visibleWishesOf(wishlistId).pipe(Effect.orDie),
+        visibleWishesOf(wishlistId).pipe(
+          Effect.map((rows) => rows.map(withPictureUrl)),
+          Effect.orDie
+        ),
     };
   }
 );

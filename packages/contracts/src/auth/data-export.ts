@@ -59,13 +59,15 @@ export const ExportedArchive = Schema.Struct({
 
 /**
  * One of the User's own Wishes: `price` in minor units of its Wishlist's
- * currency, `archived` null while it is not. Never a Reservation on it.
+ * currency, `archived` null while it is not, `pictureUrl` where its Wish
+ * picture loads from, null for none. Never a Reservation on it.
  */
 export const ExportedWish = Schema.Struct({
   archived: Schema.NullOr(ExportedArchive),
   createdAt: Schema.DateTimeUtcFromDate,
   imageUrl: Schema.NullOr(Schema.String),
   note: Schema.NullOr(Schema.String),
+  pictureUrl: Schema.NullOr(Schema.String),
   price: Schema.NullOr(Schema.Finite),
   title: Schema.String,
   url: Schema.NullOr(Schema.String),
@@ -114,14 +116,15 @@ export const ExportedReservation = Schema.Struct({
 
 /**
  * A Secret Wish the User added to a Friend's Wishlist. `price` is in minor
- * units of `currency`, the Wishlist's. Who reserved it stays out: that is
- * another User's Reservation.
+ * units of `currency`, the Wishlist's; `pictureUrl` as on the User's own
+ * Wishes. Who reserved it stays out: that is another User's Reservation.
  */
 export const ExportedSecretWish = Schema.Struct({
   currency: Schema.String,
   deleted: Schema.Boolean,
   note: Schema.NullOr(Schema.String),
   ownerHandle: Schema.String,
+  pictureUrl: Schema.NullOr(Schema.String),
   price: Schema.NullOr(Schema.Int),
   title: Schema.String,
   url: Schema.NullOr(Schema.String),
