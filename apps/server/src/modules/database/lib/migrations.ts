@@ -10,6 +10,8 @@ import { addWishPictureHash } from "#/modules/database/lib/migrations/0006-add-w
 import { addFindableByName } from "#/modules/database/lib/migrations/0007-add-findable-by-name.ts";
 import { createFriendRequests } from "#/modules/database/lib/migrations/0008-create-friend-requests.ts";
 import { dropWishImageUrl } from "#/modules/database/lib/migrations/0009-drop-wish-image-url.ts";
+import { createPasswordResetRequests } from "#/modules/database/lib/migrations/0010-create-password-reset-requests.ts";
+import { verifyEmails } from "#/modules/database/lib/migrations/0011-verify-emails.ts";
 
 export const migrations = Migrator.fromRecord({
   "0001_create_schema": createSchema,
@@ -21,6 +23,8 @@ export const migrations = Migrator.fromRecord({
   "0007_add_findable_by_name": addFindableByName,
   "0008_create_friend_requests": createFriendRequests,
   "0009_drop_wish_image_url": dropWishImageUrl,
+  "0010_create_password_reset_requests": createPasswordResetRequests,
+  "0011_verify_emails": verifyEmails,
 });
 
 const runMigrations = Migrator.make({});

@@ -617,5 +617,20 @@
   "offline_banner": "Offline",
   "offline_write_disabled": "You are offline: this needs a connection.",
   "offline_not_available_title": "Not available offline",
-  "offline_not_available_description": "Open this page once with a connection to see it here without one."
+  "offline_not_available_description": "Open this page once with a connection to see it here without one.",
+  "auth_forgot_password_link": "Forgot your password?",
+  "auth_forgot_password_title": "Reset your password",
+  "auth_forgot_password_intro": "Give the email of your account: we send it a link to choose a new password.",
+  "auth_forgot_password_submit": "Send the link",
+  "auth_forgot_password_sent": "If an account exists for this email, we sent a link. It works once, for one hour.",
+  "auth_forgot_password_failed": "Could not send the link. Try again.",
+  "auth_forgot_password_back_prompt": "Remembered it?",
+  "email_password_reset_subject": "Reset your Zenvie password",
+  "email_password_reset_preview": "Choose a new password. The link works for one hour.",
+  "email_password_reset_intro": "Someone asked to reset the password of the Zenvie account with this email. If it was you, choose a new password:",
+  "email_password_reset_cta": "Choose a new password",
+  "email_password_reset_expiry": "The link works once, for one hour. If you did not ask for it, ignore this email: your password stays as it is.",
+  "email_password_reset_signoff": "The Zenvie team",
+  "admin_feature_flags_password_reset_label": "Password reset",
+  "admin_feature_flags_password_reset_description": "Offers “Forgot your password?” on Sign-in, to ask for a Reset email."
 }

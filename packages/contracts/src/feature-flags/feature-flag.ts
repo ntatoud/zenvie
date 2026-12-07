@@ -5,7 +5,11 @@ import { Schema } from "effect";
  * Admin turns it on or off at runtime (ADR 0008). Each has a kind, in
  * `FEATURE_FLAG_KINDS`.
  */
-export const FEATURE_FLAGS = ["christmas-theme", "tour"] as const;
+export const FEATURE_FLAGS = [
+  "christmas-theme",
+  "password-reset",
+  "tour",
+] as const;
 
 export const FeatureFlag = Schema.Literals(FEATURE_FLAGS);
 
@@ -18,6 +22,7 @@ export const FeatureFlagKind = Schema.Literals(["release", "operational"]);
 
 export const FEATURE_FLAG_KINDS = {
   "christmas-theme": "operational",
+  "password-reset": "release",
   tour: "release",
 } as const satisfies Record<
   typeof FeatureFlag.Type,

@@ -47,6 +47,7 @@ const migratesOnce = Effect.gen(function* migratesOnce() {
       "friend_requests",
       "friendships",
       "notifications",
+      "password_reset_requests",
       "reservations",
       "users",
       "wishes",

@@ -8,6 +8,7 @@ import {
   Schedule,
 } from "effect";
 import { SqlClient } from "effect/sql";
+import type { SqlError } from "effect/sql";
 
 import { migrate, nameTransforms } from "#/modules/database/index.ts";
 
@@ -46,8 +47,8 @@ const runSql = (statement: string) =>
 
 /**
  * A database of its own on the race Postgres, for one test file: `layer` is
- * the app's client on it, every migration applied; `holdRow` and
- * `untilWaiting` order two transactions; `drop` removes it.
+ * the app's client on it, migrated; `holdRow`, `holdWrites` and
+ * `untilWaiting` order two transactions; `countRows` reads; `drop` removes it.
  */
 export const makeRaceDatabase = () => {
   const name = `race_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -74,7 +75,13 @@ export const makeRaceDatabase = () => {
     await admin.dispose();
   };
 
-  const holdRow = async (table: string, id: string) => {
+  // Runs `statement` in a transaction of its own, held open until the
+  // function it returns commits it.
+  const holdWith = async (
+    statement: (
+      sql: SqlClient.SqlClient
+    ) => Effect.Effect<unknown, SqlError.SqlError>
+  ) => {
     const locked = Deferred.makeUnsafe<boolean>();
     const released = Deferred.makeUnsafe<boolean>();
 
@@ -84,7 +91,7 @@ export const makeRaceDatabase = () => {
 
         yield* sql.withTransaction(
           Effect.gen(function* holdInTransaction() {
-            yield* sql`SELECT id FROM ${sql(table)} WHERE id = ${id} FOR UPDATE`;
+            yield* statement(sql);
             yield* Deferred.succeed(locked, true);
             yield* Deferred.await(released);
           })
@@ -99,6 +106,36 @@ export const makeRaceDatabase = () => {
       await held;
     };
   };
+
+  /**
+   * Locks the row `id` of `table` `for update` until the function it returns
+   * commits. A transaction that reaches the row waits there, holding every
+   * lock it took before.
+   */
+  const holdRow = async (table: string, id: string) =>
+    await holdWith(
+      (sql) => sql`SELECT id FROM ${sql(table)} WHERE id = ${id} FOR UPDATE`
+    );
+
+  /**
+   * Locks `table` against writes until the function it returns commits: a
+   * transaction that writes to it waits there, holding every lock it took
+   * before. Reads go on.
+   */
+  const holdWrites = async (table: string) =>
+    await holdWith((sql) => sql`LOCK TABLE ${sql(table)} IN EXCLUSIVE MODE`);
+
+  const countRows = async (table: string) =>
+    await conductor.runPromise(
+      Effect.gen(function* count() {
+        const sql = yield* SqlClient.SqlClient;
+
+        const rows = yield* sql<{ readonly count: number }>`
+          SELECT count(*)::int AS count FROM ${sql(table)}`;
+
+        return rows[0]?.count ?? 0;
+      }).pipe(Effect.orDie)
+    );
 
   const untilWaiting = async (count: number) => {
     await conductor.runPromise(
@@ -122,5 +159,5 @@ export const makeRaceDatabase = () => {
     );
   };
 
-  return { drop, holdRow, layer, untilWaiting };
+  return { countRows, drop, holdRow, holdWrites, layer, untilWaiting };
 };

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Effect, Schema } from "effect";
 
 import { SignInInput } from "@zenvie/contracts/auth/sign-in";
@@ -12,7 +13,35 @@ const decodeSignIn = Schema.decodeSync(SignInInput);
 
 const emptySignIn: typeof SignInInput.Encoded = { login: "", password: "" };
 
-export const SignInForm = ({ redirect }: { readonly redirect: string }) => {
+// A login with an `@` past its first character is an email; a Handle may
+// start with one.
+const emailOf = (login: string): string | undefined =>
+  login.slice(1).includes("@") ? login.trim() : undefined;
+
+/** Opens `/forgot-password` with the email typed so far, when it is one. */
+const ForgotPasswordLink = ({
+  login,
+  redirect,
+}: {
+  readonly login: string;
+  readonly redirect: string;
+}) => (
+  <Link
+    className="text-muted-foreground hover:text-primary self-start text-sm underline underline-offset-4 transition-colors"
+    search={{ email: emailOf(login), redirect }}
+    to="/forgot-password"
+  >
+    {m.auth_forgot_password_link()}
+  </Link>
+);
+
+export const SignInForm = ({
+  passwordReset,
+  redirect,
+}: {
+  readonly passwordReset: boolean;
+  readonly redirect: string;
+}) => {
   const switchUser = useSwitchUser();
   const signIn = useMutation(api.auth.signIn.mutationOptions());
 
@@ -53,6 +82,13 @@ export const SignInForm = ({ redirect }: { readonly redirect: string }) => {
               </field.Root>
             )}
           </form.AppField>
+          {passwordReset && (
+            <form.Subscribe selector={(state) => state.values.login}>
+              {(login) => (
+                <ForgotPasswordLink login={login} redirect={redirect} />
+              )}
+            </form.Subscribe>
+          )}
         </div>
         <form.SubmitButton>{m.auth_sign_in_submit()}</form.SubmitButton>
       </form.Root>

@@ -165,6 +165,23 @@ const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
       ),
   });
 
+  // yielded sends a Reset email only to an email it holds as verified, and
+  // Sign-up checks no inbox: Sign-up marks it verified itself (issue #350).
+  const verifyEmail = SqlSchema.void({
+    Request: Schema.String,
+    execute: (id) =>
+      execute(
+        db
+          .updateTable("authIdentifiers")
+          .set({
+            verifiedAt: sql<string>`(extract(epoch from now()) * 1000)::bigint`,
+          })
+          .where("subjectId", "=", id)
+          .where("namespace", "=", "email")
+          .where("verifiedAt", "is", null)
+      ),
+  });
+
   return {
     deleteUser: (id: string) => deleteUser(id).pipe(Effect.orDie),
     insertUser,
@@ -186,6 +203,7 @@ const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
       setHandle({ handle, id }).pipe(Effect.map(withPictureUrl)),
     setRole: (id: string, role: typeof Role.Type | null) =>
       setRole({ id, role }).pipe(Effect.orDie),
+    verifyEmail: (id: string) => verifyEmail(id).pipe(Effect.orDie),
   };
 });
 

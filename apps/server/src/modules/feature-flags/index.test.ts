@@ -27,6 +27,7 @@ import {
 
 const flagsWith = (christmas: boolean) => ({
   "christmas-theme": christmas,
+  "password-reset": false,
   tour: false,
 });
 
