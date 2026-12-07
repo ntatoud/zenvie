@@ -15,7 +15,10 @@ import {
 import { inTransaction } from "#/modules/database/index.ts";
 import { FileStore } from "#/modules/files/index.ts";
 import { makePictureQueries } from "#/modules/profile-pictures/lib/queries.ts";
-import { profilePictureKey } from "#/modules/profile-pictures/lib/url.ts";
+import {
+  makePictureUrls,
+  profilePictureKey,
+} from "#/modules/profile-pictures/lib/url.ts";
 import { webpSize } from "#/modules/profile-pictures/lib/webp.ts";
 
 type Queries = Effect.Success<typeof makePictureQueries>;
@@ -46,31 +49,57 @@ interface Deps {
   readonly files: FileStore["Service"];
   readonly queries: Queries;
   readonly sql: SqlClient.SqlClient;
+  readonly urls: Effect.Success<typeof makePictureUrls>;
 }
 
-const deleteObject = (
-  { files }: Deps,
+// WARNING: the delete holds the User's row and checks the hash again, so a set of the same picture under way never loses its object.
+const deleteDropped = (
+  { files, queries, sql }: Deps,
   userId: string,
-  previous: Option.Option<string>,
-  kept: string | null = null
+  dropped: Option.Option<string>
 ) =>
-  Option.isSome(previous) && previous.value !== kept
-    ? files
-        .remove(profilePictureKey(userId, previous.value))
-        .pipe(
-          Effect.ignore({ log: "Warn", message: "Profile picture not deleted" })
-        )
-    : Effect.void;
+  Option.isNone(dropped)
+    ? Effect.void
+    : Effect.gen(function* deleteIfStillDropped() {
+        yield* queries.lockUser(userId);
 
-const replaceHash = (
-  { queries, sql }: Deps,
+        const current = yield* queries.hashOf(userId);
+
+        if (Option.contains(current, dropped.value)) {
+          return;
+        }
+
+        yield* files.remove(profilePictureKey(userId, dropped.value)).pipe(
+          Effect.ignore({
+            log: "Warn",
+            message: "Profile picture not deleted",
+          })
+        );
+      }).pipe(inTransaction(sql));
+
+const swapHash = (
+  { files, queries, sql }: Deps,
   userId: string,
-  pictureHash: string | null
+  next: { readonly bytes: Uint8Array; readonly pictureHash: string } | null
 ) =>
-  queries.hashOf(userId).pipe(
-    Effect.tap(() => queries.setHash(userId, pictureHash)),
-    inTransaction(sql)
-  );
+  Effect.gen(function* lockedSwap() {
+    yield* queries.lockUser(userId);
+
+    const previous = yield* queries.hashOf(userId);
+
+    if (next !== null) {
+      yield* files
+        .put(profilePictureKey(userId, next.pictureHash), {
+          bytes: next.bytes,
+          contentType: PROFILE_PICTURE_TYPE,
+        })
+        .pipe(Effect.orDie);
+    }
+
+    yield* queries.setHash(userId, next?.pictureHash ?? null);
+
+    return previous;
+  }).pipe(inTransaction(sql));
 
 const set = Effect.fn("ProfilePictures.set")(function* set(
   deps: Deps,
@@ -80,17 +109,11 @@ const set = Effect.fn("ProfilePictures.set")(function* set(
   yield* check(bytes);
 
   const pictureHash = hashOf(bytes);
-  const key = profilePictureKey(userId, pictureHash);
+  const previous = yield* swapHash(deps, userId, { bytes, pictureHash });
 
-  yield* deps.files
-    .put(key, { bytes, contentType: PROFILE_PICTURE_TYPE })
-    .pipe(Effect.orDie);
+  yield* deleteDropped(deps, userId, previous);
 
-  const previous = yield* replaceHash(deps, userId, pictureHash);
-
-  yield* deleteObject(deps, userId, previous, pictureHash);
-
-  return { pictureUrl: deps.files.urlOf(key) };
+  return { pictureUrl: deps.urls.urlOf(userId, pictureHash) };
 });
 
 const makeProfilePictures = Effect.gen(function* makeProfilePictures() {
@@ -98,6 +121,7 @@ const makeProfilePictures = Effect.gen(function* makeProfilePictures() {
     files: yield* FileStore,
     queries: yield* makePictureQueries,
     sql: yield* SqlClient.SqlClient,
+    urls: yield* makePictureUrls,
   };
 
   return {
@@ -109,34 +133,27 @@ const makeProfilePictures = Effect.gen(function* makeProfilePictures() {
         const previous = yield* deps.queries.hashOf(userId);
         const deleted = yield* deleteUser;
 
-        yield* deleteObject(deps, userId, previous);
+        yield* deleteDropped(deps, userId, previous);
 
         return deleted;
       }),
     remove: (userId: string) =>
-      replaceHash(deps, userId, null).pipe(
-        Effect.flatMap((previous) => deleteObject(deps, userId, previous)),
+      swapHash(deps, userId, null).pipe(
+        Effect.flatMap((previous) => deleteDropped(deps, userId, previous)),
         Effect.withSpan("ProfilePictures.remove")
       ),
     set: (userId: string, bytes: Uint8Array) => set(deps, userId, bytes),
     urlOf: (userId: string) =>
       deps.queries
         .hashOf(userId)
-        .pipe(
-          Effect.map(
-            Option.map((hash) =>
-              deps.files.urlOf(profilePictureKey(userId, hash))
-            )
-          )
-        ),
+        .pipe(Effect.map(Option.map((hash) => deps.urls.urlOf(userId, hash)))),
   };
 });
 
 /**
- * Profile pictures (ADR 0017). A User sets or removes their own; on a set,
- * the server checks the WebP again, never trusting the browser's resize,
- * stores it under a key carrying its hash, then keeps the hash on `user`. The
- * object a change drops is deleted once the change commits.
+ * Profile pictures (ADR 0017). A set checks the WebP again, then stores it
+ * and swaps the hash on `user` holding the User's row; the object a change
+ * drops is deleted once it commits.
  */
 export class ProfilePictures extends Context.Service<ProfilePictures>()(
   "@zenvie/server/profile-pictures/ProfilePictures",

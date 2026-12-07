@@ -3,7 +3,7 @@ import { SqlSchema } from "effect/sql";
 
 import { executor } from "@zenvie/effect-kysely/kysely";
 
-import { db } from "#/modules/database/index.ts";
+import { db, makeLockUser } from "#/modules/database/index.ts";
 
 const PictureHashRow = Schema.Struct({
   pictureHash: Schema.NullOr(Schema.String),
@@ -40,6 +40,7 @@ export const makePictureQueries = Effect.gen(function* makePictureQueries() {
         ),
         Effect.orDie
       ),
+    lockUser: yield* makeLockUser,
     setHash: (userId: string, pictureHash: string | null) =>
       setHash({ pictureHash, userId }).pipe(Effect.orDie),
   };

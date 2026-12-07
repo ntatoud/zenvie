@@ -105,6 +105,8 @@ const isUserCard = Schema.is(
   })
 );
 
+const USER_CARDS = new Set(["friend", "owner", "reserver"]);
+
 type PictureUrls = Effect.Success<typeof makePictureUrls>;
 
 const toNotification =
@@ -115,7 +117,9 @@ const toNotification =
       ...Object.fromEntries(
         Object.entries(details).map(([key, value]) => [
           key,
-          isUserCard(value) ? withPictureUrl(value) : value,
+          USER_CARDS.has(key) && isUserCard(value)
+            ? withPictureUrl(value)
+            : value,
         ])
       ),
     });

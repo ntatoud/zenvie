@@ -185,7 +185,7 @@ describe("Profile pictures", () => {
     );
   });
 
-  it("replaces the picture: a new URL, and the old object deleted once the change commits", async () => {
+  it("replaces the picture: a new URL, and the old object deleted once no User references it", async () => {
     const user = await newUser();
 
     const first = await setPicture(user, PROFILE_PICTURE);
@@ -194,7 +194,7 @@ describe("Profile pictures", () => {
     expect(second).not.toBe(first);
     await expect(pictureUrlOfMe(user)).resolves.toBe(second);
     expect(deletesOf(user)).toStrictEqual([
-      { inTransaction: false, key: keyOf(user, PROFILE_PICTURE) },
+      { key: keyOf(user, PROFILE_PICTURE), referenced: false },
     ]);
   });
 
@@ -327,14 +327,14 @@ describe("Profile pictures", () => {
     ).resolves.toBe(401);
   });
 
-  it("removes the picture: no URL in `me`, and its object deleted once the change commits", async () => {
+  it("removes the picture: no URL in `me`, and its object deleted once no User references it", async () => {
     const user = await newUser();
     await setPicture(user, PROFILE_PICTURE);
 
     await expect(statusOf(deletePicture(user))).resolves.toBe(204);
     await expect(pictureUrlOfMe(user)).resolves.toBeNull();
     expect(deletesOf(user)).toStrictEqual([
-      { inTransaction: false, key: keyOf(user, PROFILE_PICTURE) },
+      { key: keyOf(user, PROFILE_PICTURE), referenced: false },
     ]);
   });
 
@@ -355,13 +355,13 @@ describe("Profile pictures", () => {
     expect(deletesOf(user)).toStrictEqual([]);
   });
 
-  it("deletes the picture's object with its User, once the delete commits", async () => {
+  it("deletes the picture's object with its User, once no User references it", async () => {
     const user = await newUser();
     await setPicture(user, PROFILE_PICTURE);
 
     await expect(statusOf(deleteMe(user))).resolves.toBe(204);
     expect(deletesOf(user)).toStrictEqual([
-      { inTransaction: false, key: keyOf(user, PROFILE_PICTURE) },
+      { key: keyOf(user, PROFILE_PICTURE), referenced: false },
     ]);
   });
 

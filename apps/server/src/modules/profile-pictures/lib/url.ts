@@ -12,10 +12,8 @@ export const profilePictureKey = (userId: string, pictureHash: string) =>
 export const makePictureUrls = Effect.gen(function* makePictureUrls() {
   const files = yield* FileStore;
 
-  const urlOf = (userId: string, pictureHash: string | null) =>
-    pictureHash === null
-      ? null
-      : files.urlOf(profilePictureKey(userId, pictureHash));
+  const urlOf = (userId: string, pictureHash: string) =>
+    files.urlOf(profilePictureKey(userId, pictureHash));
 
   return {
     urlOf,
@@ -24,6 +22,9 @@ export const makePictureUrls = Effect.gen(function* makePictureUrls() {
     >({
       pictureHash,
       ...user
-    }: A) => ({ ...user, pictureUrl: urlOf(user.id, pictureHash) }),
+    }: A) => ({
+      ...user,
+      pictureUrl: pictureHash === null ? null : urlOf(user.id, pictureHash),
+    }),
   };
 });

@@ -1,7 +1,7 @@
 import { openAsBlob } from "node:fs";
 
 import { PgliteClient } from "@effect/sql-pglite";
-import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { afterAll, beforeAll, inject } from "vite-plus/test";
@@ -77,8 +77,8 @@ const TestEmails = recordedEmails().layer;
 export const FILES_URL = "https://files.zenvie.test";
 
 interface Deletion {
-  readonly inTransaction: boolean;
   readonly key: string;
+  readonly referenced: boolean;
 }
 
 /**
@@ -102,11 +102,13 @@ export const recordedFiles = ({ failDeletes = false } = {}) => {
           }),
         remove: (key: string) =>
           Effect.gen(function* remove() {
-            const transaction = yield* Effect.serviceOption(
-              sql.transactionService
-            );
+            const [row] = yield* sql<{ readonly referenced: boolean }>`
+              SELECT EXISTS (
+                SELECT 1 FROM users
+                WHERE 'profile/' || id || '/' || picture_hash || '.webp' = ${key}
+              ) AS referenced`.pipe(Effect.orDie);
 
-            deleted.push({ inTransaction: Option.isSome(transaction), key });
+            deleted.push({ key, referenced: row?.referenced ?? false });
 
             return yield* failDeletes
               ? Effect.fail(
