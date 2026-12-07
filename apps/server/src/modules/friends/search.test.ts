@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { UserSearch } from "@zenvie/contracts/friends/user-search";
 
@@ -141,23 +141,28 @@ describe("/api/user-search", () => {
     ]);
   });
 
-  it("answers at most 20 Users, and says when more match", async () => {
-    const searcher = await signUpUser(handler, "lim_searcher");
+  describe("past 20 matches", () => {
+    let searcher: TestUser;
 
-    await signUpEach(
-      Array.from({ length: 21 }, (_, index) => `limx_${index + 1}`)
-    );
-
-    const all = await found("limx", searcher);
-    const some = await found("limx_1", searcher);
-
-    expect({ count: all.users.length, hasMore: all.hasMore }).toStrictEqual({
-      count: 20,
-      hasMore: true,
+    beforeAll(async () => {
+      searcher = await signUpUser(handler, "lim_searcher");
+      await signUpEach(
+        Array.from({ length: 21 }, (_, index) => `limx_${index + 1}`)
+      );
     });
-    expect({ count: some.users.length, hasMore: some.hasMore }).toStrictEqual({
-      count: 11,
-      hasMore: false,
+
+    it("answers at most 20 Users, and says when more match", async () => {
+      const all = await found("limx", searcher);
+      const some = await found("limx_1", searcher);
+
+      expect({ count: all.users.length, hasMore: all.hasMore }).toStrictEqual({
+        count: 20,
+        hasMore: true,
+      });
+      expect({
+        count: some.users.length,
+        hasMore: some.hasMore,
+      }).toStrictEqual({ count: 11, hasMore: false });
     });
   });
 
