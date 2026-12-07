@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { ConfigProvider, Effect, Option, Redacted } from "effect";
 
-import { databaseUrlIn, devToolsIn, githubAppIn, smtpIn } from "#/env.ts";
+import { databaseUrlIn, devToolsIn, githubAppIn, r2In, smtpIn } from "#/env.ts";
 
 const databaseUrlFrom = (
   previewDatabaseUrl: string | undefined,
@@ -185,6 +185,53 @@ describe("the SMTP server", () => {
     Effect.gen(function* inDeployPreview() {
       assert.isTrue(Option.isNone(yield* smtpFrom("deploy-preview", {})));
       assert.isTrue(Option.isNone(yield* smtpFrom("deploy-preview", SMTP)));
+    })
+  );
+});
+
+const R2_SECRETS = {
+  R2_ACCESS_KEY_ID: "key-id",
+  R2_BUCKET: "zenvie",
+  R2_ENDPOINT: "https://account.eu.r2.cloudflarestorage.com",
+  R2_PUBLIC_URL: "https://pub-zenvie.r2.dev",
+  R2_SECRET_ACCESS_KEY: "secret",
+};
+
+const r2From = (
+  netlifyContext: string | undefined,
+  env: Record<string, string>
+) =>
+  r2In(netlifyContext).pipe(
+    Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(env)))
+  );
+
+describe("the R2 bucket", () => {
+  it.effect("is read in production, its endpoint the EU one", () =>
+    Effect.gen(function* inProduction() {
+      const r2 = Option.getOrThrow(yield* r2From("production", R2_SECRETS));
+
+      assert.deepStrictEqual(
+        [r2.bucket, r2.endpoint.host, r2.publicUrl.host],
+        ["zenvie", "account.eu.r2.cloudflarestorage.com", "pub-zenvie.r2.dev"]
+      );
+    })
+  );
+
+  it.effect("is none outside production, so the store is a placeholder", () =>
+    Effect.gen(function* elsewhere() {
+      for (const context of ["deploy-preview", undefined]) {
+        assert.isTrue(Option.isNone(yield* r2From(context, R2_SECRETS)));
+      }
+    })
+  );
+
+  it.effect("names a key production lacks", () =>
+    Effect.gen(function* namesKey() {
+      const error = yield* Effect.flip(
+        r2From("production", { ...R2_SECRETS, R2_PUBLIC_URL: "" })
+      );
+
+      assert.include(error.message, "R2_PUBLIC_URL");
     })
   );
 });

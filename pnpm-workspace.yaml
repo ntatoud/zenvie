@@ -67,6 +67,7 @@ catalog:
   "@react-email/ui": 6.11.16
   oxc-parser: ^0.148.0
   msw: 3.0.9
+  aws4fetch: 1.0.20
 
 overrides:
   vite@*: "catalog:"

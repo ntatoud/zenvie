@@ -1,0 +1,13 @@
+export {
+  FileStore,
+  PlaceholderFiles,
+  placeholderStore,
+} from "#/modules/files/lib/service.ts";
+
+export { makeR2Store } from "#/modules/files/lib/r2.ts";
+
+export { FileNotDeleted } from "#/modules/files/lib/file-not-deleted.ts";
+
+export type { StoredFile } from "#/modules/files/lib/file.ts";
+
+export { STATIC_PICTURES } from "#/modules/files/lib/placeholder.ts";
