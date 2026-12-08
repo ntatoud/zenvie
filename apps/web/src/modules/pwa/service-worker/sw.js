@@ -93,37 +93,55 @@ const keepPicture = async (request = new Request(SHELL_URL)) => {
   return { response, saved: save() };
 };
 
-worker.addEventListener("fetch", (event) => {
-  const { request } = event;
+const isOwn = (url = new URL(SHELL_URL, worker.location.origin)) =>
+  url.origin === worker.location.origin;
+
+const navigationStrategy = (url = new URL(SHELL_URL, worker.location.origin)) =>
+  isOwn(url) && !url.pathname.startsWith("/api/") ? "shell" : "network";
+
+const resourceStrategy = (
+  request = new Request(SHELL_URL),
+  url = new URL(SHELL_URL, worker.location.origin)
+) => {
+  if (isOwn(url) && precached.has(url.pathname)) {
+    return "precached";
+  }
+
+  return request.destination === "image" ? "picture" : "network";
+};
+
+const strategyOf = (request = new Request(SHELL_URL)) => {
   const url = new URL(request.url);
-  const sameOrigin = url.origin === worker.location.origin;
 
   if (request.method !== "GET") {
-    return;
+    return "network";
   }
 
-  if (request.mode === "navigate" && sameOrigin) {
-    if (!url.pathname.startsWith("/api/")) {
-      event.respondWith(shellOrNetwork(request));
-    }
+  return request.mode === "navigate"
+    ? navigationStrategy(url)
+    : resourceStrategy(request, url);
+};
 
-    return;
-  }
+worker.addEventListener("fetch", (event) => {
+  const { request } = event;
 
-  if (sameOrigin && precached.has(url.pathname)) {
-    event.respondWith(precachedOrNetwork(request));
+  const picture = async () => {
+    const { response, saved } = await keepPicture(request);
+    event.waitUntil(saved.catch(() => null));
 
-    return;
-  }
+    return response;
+  };
 
-  if (request.destination === "image") {
-    event.respondWith(
-      (async () => {
-        const { response, saved } = await keepPicture(request);
-        event.waitUntil(saved.catch(() => null));
+  const answers = {
+    network: undefined,
+    picture,
+    precached: async () => await precachedOrNetwork(request),
+    shell: async () => await shellOrNetwork(request),
+  };
 
-        return response;
-      })()
-    );
+  const answer = answers[strategyOf(request)];
+
+  if (answer !== undefined) {
+    event.respondWith(answer());
   }
 });

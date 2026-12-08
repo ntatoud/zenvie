@@ -12,6 +12,8 @@
     "apps/server/src/reset-preview-main.ts",
     // Neon's config, read by `neon` (ADR 0007).
     "neon.ts",
+    // The service worker's source: `service-worker-plugin.ts` reads it to write `/sw.js` at build (ADR 0023).
+    "apps/web/src/modules/pwa/service-worker/sw.js",
     // Read by the Paraglide compile script and the Vite plugin of apps/web.
     "packages/i18n/project.inlang/paraglide.config.js",
     // A type only `vp check` reads: it fails when the catalogs differ (ADR 0004).
