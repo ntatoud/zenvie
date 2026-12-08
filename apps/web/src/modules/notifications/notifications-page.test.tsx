@@ -586,6 +586,31 @@ describe("a change to my Notifications the server confirmed", () => {
       .element(item("@alice").getByText("Unread"))
       .toBeInTheDocument();
   });
+
+  it("stays deleted when the list read after it fails", async () => {
+    let failing = false;
+    stubApi(({ method }) => {
+      if (method !== "GET") {
+        failing = true;
+
+        return { status: 204 };
+      }
+
+      return failing
+        ? { status: 500 }
+        : { body: [newFriend("alice"), newFriend("bob")], status: 200 };
+    });
+    await renderPage();
+
+    await deleteAlice();
+
+    await expect
+      .element(page.getByText("Could not refresh your Notifications."))
+      .toBeVisible();
+    await expect(
+      expect.element(item("@alice"), { timeout: 500 }).toBeVisible()
+    ).rejects.toThrow(/Cannot find element|resolve in time/u);
+  });
 });
 
 describe("a change to my Notifications the server refuses is undone, and says why", () => {
