@@ -32,6 +32,6 @@ At most 2 open issues carry `factory:building`.
       - `workspaceStrategy`: `{ "type": "worktree", "baseRef": "origin/main", "startFromOrigin": true, "branch": "factory/<n>-<three or four words of the title, kebab-case>" }`;
       - `clientRequestId`: `factory-implement-<n>-<the issue's updatedAt>`;
       - `message`: `You are a run of the software factory's Implement task on ntatoud/zenvie. ISSUE=<n> URL=<issue url> BRANCH=<the branch>. Follow factory/tasks/implement.md in this worktree.`
-   4. The launch fails: give the claim back as in 3.2, and end with the error.
+   4. The launch fails: give the claim back as in 3.2, [report the problem](../README.md#report-a-problem), and end with the error.
 
 End your turn with one line: the trigger (`#<n> <action>:`, or `sweep:` with the PRs whose Review it restarted), then `picked up #A, #B` with their threads' links, or `nothing to pick up` and why (`2/2 slots busy`, `no unblocked factory:ready issue`).

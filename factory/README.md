@@ -29,6 +29,10 @@ The skills the runs follow live in `.claude/skills/`: `implement-issue`, `test-f
 4. A Review that passes moves the issue to `factory:done`: the PR waits for a human, its slot goes to the next issue, and the Review thread settles itself. The third failed Review hands it to a human instead, and so does a failed Review whose blocking findings all wait on a human's decision, such as a sign-off: `factory:needs-human` on the issue, and a comment on the PR with what is still open. Both labels wake Dispatch. Either way, the Review sends its findings left to the Implement thread, which fixes them for the human and asks for no further round.
 5. Merging the PR closes the issue, which wakes Dispatch for the issues it unblocked.
 
+## Report a problem
+
+A run nobody watches can't say "this tool is broken" to anyone, so a problem with the factory itself (a tool missing or failing silently, a credential refused, a file a task points to gone, a step this folder describes that no longer works) goes to one issue, not into the run's last line. Comment on the open issue titled `Factory problems` (`gh issue list --repo ntatoud/zenvie --state open --search "Factory problems in:title"`), or open it when none is: what failed, the command and its error, and the run's thread link. Then go on if the task can, or end. A problem with one issue's work is a [hand-off](tasks/implement.md#hand-off), not this.
+
 ## Labels
 
 | Label | On | Meaning |
