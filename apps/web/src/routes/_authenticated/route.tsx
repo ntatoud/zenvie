@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { followSession } from "#/lib/local-database.ts";
+import { followSession, keepSignedInUser } from "#/lib/local-database.ts";
 import { assertSignedIn } from "#/modules/auth/guard.ts";
 import { SignedInArea } from "#/modules/auth/signed-in-area.tsx";
 
@@ -16,6 +16,7 @@ export const Route = createFileRoute("/_authenticated")({
 
     await followSession(context.queryClient, currentUser?.id ?? null);
     assertSignedIn(currentUser, location.href);
+    keepSignedInUser(context.queryClient, currentUser);
 
     return { currentUser };
   },

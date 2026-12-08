@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import type {
   QueryClient,
   QueryExecuteOptions,
@@ -7,7 +8,8 @@ import type {
 /**
  * Never fails. With data cached, it answers it at once and reads again in the
  * background when stale. With nothing cached (the app's first load), it waits
- * for the read, and answers `fallback` when the read fails.
+ * for one try of the read, and answers `fallback` when it fails, or at once
+ * with no network.
  */
 export const readCachedFirst = async <T, Key extends QueryKey>(
   queryClient: QueryClient,
@@ -15,13 +17,14 @@ export const readCachedFirst = async <T, Key extends QueryKey>(
   fallback: T
 ) => {
   const cached = queryClient.getQueryData<T>(options.queryKey);
-  const read = queryClient.query(options);
 
-  if (cached !== undefined) {
-    read.catch(reportError);
+  if (cached !== undefined || !onlineManager.isOnline()) {
+    queryClient.query(options).catch(reportError);
 
-    return cached;
+    return cached ?? fallback;
   }
 
-  return await read.catch(() => fallback);
+  return await queryClient
+    .query({ ...options, retry: false })
+    .catch(() => fallback);
 };

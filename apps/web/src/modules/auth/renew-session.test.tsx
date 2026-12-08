@@ -1,7 +1,7 @@
-import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it } from "vite-plus/test";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 
-import { stubApi } from "#/lib/test-utils.tsx";
+import { stubApi, unreachable } from "#/lib/test-utils.tsx";
 import { renewSessionWhenDue } from "#/modules/auth/renew-session.ts";
 
 describe(renewSessionWhenDue, () => {
@@ -23,6 +23,18 @@ describe(renewSessionWhenDue, () => {
       body: { _tag: "Failure", error: { _tag: tag } },
       status: 400,
     }));
+
+    await expect(
+      renewSessionWhenDue(new QueryClient())
+    ).resolves.toBeUndefined();
+  });
+
+  it("settles with no network, rather than waiting for it", async () => {
+    onlineManager.setOnline(false);
+    onTestFinished(() => {
+      onlineManager.setOnline(true);
+    });
+    stubApi(() => unreachable);
 
     await expect(
       renewSessionWhenDue(new QueryClient())

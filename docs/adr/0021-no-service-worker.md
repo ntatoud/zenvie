@@ -1,6 +1,6 @@
 # No service worker
 
-Status: accepted. Supersedes ADR 0019's "a service worker serves a generic shell offline".
+Status: superseded by ADR 0023. Supersedes ADR 0019's "a service worker serves a generic shell offline".
 
 The service worker showed a "Zenvie is waking up" page while a navigation was slow (a cold start), held the page in memory for its reload, reported how it ended to `/api/waking-reports`, showed an offline page, and cached the bundle's assets. With the database migrated at build time (ADR 0014) and pages rendered in the browser (ADR 0020), the cold start it covered is short, and the worker was a second app to keep right: its own cache rules, a page that had to reload at the right time, and an endpoint for its reports.
 

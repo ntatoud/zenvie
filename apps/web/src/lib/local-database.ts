@@ -9,6 +9,10 @@ import type {
 import type { QueryClient } from "@tanstack/react-query";
 import { Deferred, Duration, Effect, Option, Schema } from "effect";
 
+import { User } from "@zenvie/contracts/auth/current-user";
+
+import { erasePictureCache, openPictureCache } from "#/lib/picture-cache.ts";
+
 const DATABASE_NAME = "zenvie-copy.sqlite";
 
 /**
@@ -26,10 +30,13 @@ const ERASED_CHANNEL = "zenvie-local-copy";
 const Label = Schema.Struct({
   owner: Schema.String,
   schemaVersion: Schema.Number,
+  signedInUser: Schema.optional(User),
   syncedAt: Schema.Number,
 });
 
 const decodeLabel = Schema.decodeUnknownOption(Schema.fromJsonString(Label));
+
+const encodeLabel = Schema.encodeSync(Schema.fromJsonString(Label));
 
 interface OpenCopy {
   readonly channel: BroadcastChannel | undefined;
@@ -68,7 +75,7 @@ const readLabel = (name: string) =>
   Option.getOrUndefined(Option.flatMap(getItem(labelKey(name)), decodeLabel));
 
 const writeLabel = (name: string, label: typeof Label.Type) => {
-  localStorage.setItem(labelKey(name), JSON.stringify(label));
+  localStorage.setItem(labelKey(name), encodeLabel(label));
 };
 
 const removeLabel = (name: string) => {
@@ -153,6 +160,7 @@ const openHeldDatabase = async (
 
   if (!fresh) {
     removeLabel(name);
+    await erasePictureCache();
 
     if (label !== undefined && label.owner !== owner) {
       await deleteFiles(fileOf(name, label.owner));
@@ -168,11 +176,13 @@ const openHeldDatabase = async (
       databaseName: fileOf(name, owner),
     });
 
-    writeLabel(name, {
-      owner,
-      schemaVersion,
-      syncedAt: fresh && label !== undefined ? label.syncedAt : Date.now(),
-    });
+    writeLabel(
+      name,
+      fresh && label !== undefined
+        ? label
+        : { owner, schemaVersion, syncedAt: Date.now() }
+    );
+    openPictureCache();
 
     return database;
   } catch {
@@ -249,6 +259,7 @@ export const eraseLocalCopy = async (
 
   if (current) {
     removeLabel(stored);
+    await erasePictureCache();
     announceErased(stored, copy ?? { channel: openChannel() });
   } else {
     copy?.channel?.close();
@@ -336,27 +347,58 @@ export const openLocalCopy = async (
 export const localPersistence = (queryClient: QueryClient) =>
   copies.get(queryClient)?.persistence;
 
-/** Records a successful sync: the copy lives 7 days from the last one. */
-export const markSynced = (queryClient: QueryClient) => {
+const relabel = (
+  queryClient: QueryClient,
+  change: (label: typeof Label.Type) => typeof Label.Type
+) => {
   const copy = copies.get(queryClient);
+  const label = copy === undefined ? undefined : readLabel(copy.name);
 
   if (
     copy === undefined ||
     copy.held === null ||
-    readLabel(copy.name)?.owner !== copy.owner
+    label === undefined ||
+    label.owner !== copy.owner
   ) {
     return;
   }
 
   try {
-    writeLabel(copy.name, {
-      owner: copy.owner,
-      schemaVersion: copy.schemaVersion,
-      syncedAt: Date.now(),
-    });
+    writeLabel(copy.name, change(label));
   } catch {
-    // WARNING: the label keeps its last sync, so the copy only expires sooner.
+    // WARNING: the label keeps its last value: the copy expires sooner, or opens without its signed-in User.
   }
+};
+
+/** Records a successful sync: the copy lives 7 days from the last one. */
+export const markSynced = (queryClient: QueryClient) => {
+  relabel(queryClient, (label) => ({ ...label, syncedAt: Date.now() }));
+};
+
+/**
+ * Keeps the signed-in `user` with `queryClient`'s copy on the device, erased
+ * with it, for a load with no network.
+ */
+export const keepSignedInUser = (
+  queryClient: QueryClient,
+  user: typeof User.Type
+) => {
+  relabel(queryClient, (label) => ({ ...label, signedInUser: user }));
+};
+
+/**
+ * The User `keepSignedInUser` kept with the device's copy, while the next load
+ * would open that copy: of this `schemaVersion`, synced within 7 days.
+ */
+export const signedInUserOffline = ({
+  name = DATABASE_NAME,
+  schemaVersion = COPY_SCHEMA_VERSION,
+}: LocalCopyOptions = {}) => {
+  const label = readLabel(name);
+
+  return label !== undefined && isFresh(label, label.owner, schemaVersion)
+    ? label.signedInUser
+    : undefined;
 };
 
 const onEraseLocalCopy = (
