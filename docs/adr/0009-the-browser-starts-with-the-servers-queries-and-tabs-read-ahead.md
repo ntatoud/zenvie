@@ -1,6 +1,6 @@
 # The browser starts with the server's queries, and a tab reads its data ahead
 
-Superseded in part by ADR 0019: a page backed by TanStack DB collections renders from the browser's copy, and the server sends only the current User and the Feature flags with it.
+Superseded in part by ADR 0019: a page backed by TanStack DB collections renders from the browser's copy. Superseded in part by ADR 0020: no page renders on the server, so no query goes with it.
 
 Right after the app loaded, the first switch of tab hung for a moment. The root route's `beforeLoad` reads the current User and the Feature flags, which the server had read for the first page, but its query cache stayed on the server: the browser's started empty, so the first navigation waited for both reads again before it moved. Every page also read its data only once it rendered, and read it again each time it came back.
 

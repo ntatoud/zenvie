@@ -15,5 +15,4 @@ export const wishlistsRouteOptions = {
   }) => {
     prefetchInBrowser(context.queryClient, api.wishlists.list.queryOptions());
   },
-  ssr: false,
 } as const;

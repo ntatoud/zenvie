@@ -55,7 +55,6 @@ catalog:
   "@neon/config": 1.14.14
   fallow: 3.52.0
   fallow-similar-code: 3.52.0
-  "@tanstack/react-router-ssr-query": 1.167.3
   "@dicebear/core": 11.1.0
   "@dicebear/styles": 11.1.0
   "@tanstack/markdown": 1.2.1

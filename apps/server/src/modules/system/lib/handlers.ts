@@ -16,14 +16,6 @@ export const SystemHandlers = HttpApiBuilder.group(
 
         return HealthStatus.make({ status: "ok", uptimeMs: now - startedAt });
       }),
-      wakingReport: Effect.fn("SystemHandlers.wakingReport")(
-        function* wakingReport({ payload }) {
-          const log =
-            payload.outcome === "ready" ? Effect.logInfo : Effect.logWarning;
-
-          yield* log("Waking page", payload);
-        }
-      ),
     });
   })
 );

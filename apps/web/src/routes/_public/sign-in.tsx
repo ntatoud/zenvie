@@ -11,6 +11,5 @@ export const Route = createFileRoute("/_public/sign-in")({
   validateSearch: Schema.toStandardSchemaV1(RedirectSearch),
   search: { middlewares: [stripRedirectHome] },
   component: SignInPage,
-  ssr: false,
   head: () => ({ meta: [{ title: pageTitle(m.auth_sign_in_title()) }] }),
 });

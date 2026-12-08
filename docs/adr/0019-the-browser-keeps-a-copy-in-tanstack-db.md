@@ -1,6 +1,6 @@
 # The browser keeps a copy of the User's data in TanStack DB
 
-Status: accepted. Supersedes in part ADR 0009.
+Status: accepted. Supersedes in part ADR 0009. Superseded in part by ADR 0020: the server renders no page; and by ADR 0021: there is no service worker.
 
 Every change waited for the server before it showed, and the app showed nothing without a network. We want changes to show at once and the last data seen to stay readable offline. Writes made offline, sent when the network returns, come later; the choice below is made for them.
 

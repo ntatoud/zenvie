@@ -12,7 +12,7 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
-import { readWithoutWaiting } from "#/lib/read-without-waiting.ts";
+import { readCachedFirst } from "#/lib/read-cached-first.ts";
 
 const FLAGS_KEY = ["flags"] as const;
 
@@ -20,7 +20,7 @@ const newQueryClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 const read = async (queryClient: QueryClient, queryFn: () => Promise<string>) =>
-  await readWithoutWaiting(
+  await readCachedFirst(
     queryClient,
     { queryFn, queryKey: FLAGS_KEY, staleTime: 60_000 },
     "fallback"
@@ -70,36 +70,31 @@ const renderRouter = async (
   return router;
 };
 
-describe("reading without waiting, in the browser", () => {
-  it("lets a navigation through on the fallback while the read stalls, with nothing cached", async () => {
-    const router = await renderRouter(newQueryClient(), stalled);
+describe("reading cached first, in the browser", () => {
+  it("lets a navigation through on the cached data while the read stalls", async () => {
+    const queryClient = newQueryClient();
+    queryClient.setQueryData(FLAGS_KEY, "cached", { updatedAt: 0 });
+
+    const router = await renderRouter(queryClient, stalled);
     await expect
-      .element(page.getByRole("heading", { name: "Wishlists: fallback" }))
+      .element(page.getByRole("heading", { name: "Wishlists: cached" }))
       .toBeVisible();
 
     await router.navigate({ to: "/friends" });
 
     await expect
-      .element(page.getByRole("heading", { name: "Friends: fallback" }))
+      .element(page.getByRole("heading", { name: "Friends: cached" }))
       .toBeVisible();
   });
 
-  it("answers the read at the next navigation once it lands", async () => {
-    const queryClient = newQueryClient();
-
-    const router = await renderRouter(
-      queryClient,
+  it("waits for the first read with nothing cached", async () => {
+    await renderRouter(
+      newQueryClient(),
       async () => await Promise.resolve("read")
     );
 
-    await vi.waitFor(() => {
-      expect(queryClient.getQueryData(FLAGS_KEY)).toBe("read");
-    });
-
-    await router.navigate({ to: "/friends" });
-
     await expect
-      .element(page.getByRole("heading", { name: "Friends: read" }))
+      .element(page.getByRole("heading", { name: "Wishlists: read" }))
       .toBeVisible();
   });
 

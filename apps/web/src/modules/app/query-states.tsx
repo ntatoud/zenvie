@@ -11,7 +11,6 @@ import { matchListQuery, matchQuery } from "@zenvie/ui-state";
 
 import { RefreshFailedAlert } from "#/modules/app/refresh-failed-alert.tsx";
 import { RetryAlert } from "#/modules/app/retry-alert.tsx";
-import { SlowLoadingHint } from "#/modules/app/slow-loading-hint.tsx";
 
 export interface QueryMessages {
   readonly loadFailed: () => string;
@@ -51,7 +50,6 @@ const loadingCases = <Loaded, Failure>({
   Pending: () => (
     <div className="flex flex-col gap-4">
       <output className="sr-only">{messages.loading()}</output>
-      <SlowLoadingHint />
       {skeleton}
     </div>
   ),

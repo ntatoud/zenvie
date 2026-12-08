@@ -10,10 +10,7 @@ export interface InviteView {
   readonly alreadyFriends: boolean;
 }
 
-/**
- * The invite of `token`, or `null` when no Invite link has it. Runs on the
- * server, so the page's status and link preview are set before it is sent.
- */
+/** The invite of `token`, or `null` when no Invite link has it. */
 export const getInvite = createServerFn({ method: "GET" })
   .validator((token: string) => token)
   .handler(

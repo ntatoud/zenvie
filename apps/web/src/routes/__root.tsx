@@ -3,7 +3,7 @@ import { createRootRouteWithContext } from "@tanstack/react-router";
 import { ALL_FLAGS_OFF } from "@zenvie/contracts/feature-flags/feature-flag";
 import { m } from "@zenvie/i18n/messages";
 
-import { readWithoutWaiting } from "#/lib/read-without-waiting.ts";
+import { readCachedFirst } from "#/lib/read-cached-first.ts";
 import { pageTitle } from "#/modules/app/page-title.ts";
 import { currentUserQueryOptions } from "#/modules/auth/current-user.ts";
 import { featureFlagsQueryOptions } from "#/modules/feature-flags/feature-flags.ts";
@@ -14,7 +14,8 @@ import type { RouterContext } from "#/router.tsx";
 
 import "#/styles.css";
 
-const REGISTER_SERVICE_WORKER = `navigator.serviceWorker?.register("/sw.js", { updateViaCache: "none" });`;
+const UNREGISTER_RETIRED_SERVICE_WORKER = `navigator.serviceWorker?.getRegistrations().then((all) => all.forEach((r) => r.unregister()));
+globalThis.caches?.keys().then((names) => names.filter((n) => n.startsWith("zenvie-assets-") || n.startsWith("wishlist-offline-")).forEach((n) => caches.delete(n)));`;
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context }) => {
@@ -23,7 +24,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         ...currentUserQueryOptions,
         staleTime: "static",
       }),
-      readWithoutWaiting(
+      readCachedFirst(
         context.queryClient,
         featureFlagsQueryOptions,
         ALL_FLAGS_OFF
@@ -66,7 +67,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     ],
     scripts: [
       { children: CATCH_INSTALL_PROMPT },
-      ...(import.meta.env.PROD ? [{ children: REGISTER_SERVICE_WORKER }] : []),
+      { children: UNREGISTER_RETIRED_SERVICE_WORKER },
     ],
   }),
   shellComponent: RootDocument,
