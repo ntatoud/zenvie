@@ -65,16 +65,23 @@ const listing = (
 
 interface Bucket {
   deleted: string[];
+  lists: number;
   objects: BucketObject[];
   pageSize: number;
 }
 
 const FULL_PAGE = 1000;
 
-const bucket: Bucket = { deleted: [], objects: [], pageSize: FULL_PAGE };
+const bucket: Bucket = {
+  deleted: [],
+  lists: 0,
+  objects: [],
+  pageSize: FULL_PAGE,
+};
 
 const r2Server = setupServer(
   http.get(BUCKET_URL, ({ request }) => {
+    bucket.lists += 1;
     const params = new URL(request.url).searchParams;
     const prefix = params.get("prefix") ?? "";
     const start = Number(params.get("continuation-token") ?? 0);
@@ -114,6 +121,7 @@ describe("the weekly sweep of unreferenced pictures", () => {
   afterEach(() => {
     bucket.objects = [];
     bucket.deleted = [];
+    bucket.lists = 0;
     bucket.pageSize = FULL_PAGE;
   });
 
@@ -136,4 +144,50 @@ describe("the weekly sweep of unreferenced pictures", () => {
     expect(bucket.deleted).toStrictEqual([orphan]);
     expect(deleted).toBe(1);
   });
+
+  it("keeps an orphan written less than a day ago, whose row may not have committed yet", async () => {
+    const owner = await signUpNext(handler, "sweep");
+    const young = `profile/${owner.id}/0123456789abcdef0123456789abcdef.webp`;
+
+    bucket.objects = [{ key: young, lastModified: new Date().toISOString() }];
+
+    const deleted = await sweep("production");
+
+    expect(bucket.deleted).toStrictEqual([]);
+    expect(deleted).toBe(0);
+  });
+
+  it("deletes the orphans of every page of the listing", async () => {
+    const orphans = ["a", "b", "c"].map(
+      (name) => `profile/${name}/0123456789abcdef0123456789abcdef.webp`
+    );
+
+    bucket.objects = orphans.map(oldObject);
+    bucket.pageSize = 2;
+
+    await sweep("production");
+
+    expect(bucket.deleted.toSorted()).toStrictEqual(orphans);
+  });
+
+  it.each(["deploy-preview", "branch-deploy", undefined])(
+    "does nothing in a bundle run for %s, where the file store is a placeholder",
+    async (netlifyContext) => {
+      bucket.objects = [
+        oldObject("profile/a/0123456789abcdef0123456789abcdef.webp"),
+      ];
+
+      const deleted = await sweep(netlifyContext);
+
+      expect({
+        deleted,
+        lists: bucket.lists,
+        removed: bucket.deleted,
+      }).toStrictEqual({
+        deleted: 0,
+        lists: 0,
+        removed: [],
+      });
+    }
+  );
 });
