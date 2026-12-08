@@ -61,8 +61,6 @@ const brokenFiles = Layer.succeed(FileStore, {
   urlOf: (key: string) => key,
 });
 
-const seededWithAddresses = seed;
-
 const pointAt = (title: string, address: string) =>
   Effect.gen(function* pointWishAt() {
     const sql = yield* SqlClient.SqlClient;
@@ -115,7 +113,7 @@ describe("copying the Wishes' image addresses into Wish pictures", () => {
     "a dry run stores nothing, a run copies each address that answers, and a second run copies none again",
     () =>
       Effect.gen(function* copiesOnce() {
-        yield* seededWithAddresses;
+        yield* seed;
 
         const camera = yield* pointAt("Instant camera", CAMERA);
         const secret = yield* pointAt("Concert tickets", CAMERA);
@@ -155,7 +153,7 @@ describe("copying the Wishes' image addresses into Wish pictures", () => {
 
   it.effect("keeps a picture its Owner set during the run", () =>
     Effect.gen(function* keepsOwnersPicture() {
-      yield* seededWithAddresses;
+      yield* seed;
 
       const sql = yield* SqlClient.SqlClient;
       const services = yield* Effect.context<SqlClient.SqlClient>();
@@ -181,7 +179,7 @@ describe("copying the Wishes' image addresses into Wish pictures", () => {
 
   it.effect("reports a Wish whose store fails, and copies the next", () =>
     Effect.gen(function* reportsDefects() {
-      yield* seededWithAddresses;
+      yield* seed;
 
       const camera = yield* pointAt("Instant camera", CAMERA);
       const secret = yield* pointAt("Concert tickets", CAMERA);
@@ -203,7 +201,7 @@ describe("copying the Wishes' image addresses into Wish pictures", () => {
     "fails, in a dry run too, a Secret Wish its Friend no longer sees",
     () =>
       Effect.gen(function* secretUnseen() {
-        yield* seededWithAddresses;
+        yield* seed;
 
         const sql = yield* SqlClient.SqlClient;
         const secret = yield* pointAt("Concert tickets", CAMERA);
