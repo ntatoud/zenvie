@@ -1,6 +1,6 @@
 # A Notification hides when its subject does, on read, not on every path that hides it
 
-A Notification about a Wishlist or a Friend must never show that something exists once its User can no longer see it: an Audience narrowed, a Friendship ended, a Wishlist deleted. Listing Notifications filters out every one whose subject its User cannot see now, using the same visibility rule as the Wishlist pages. Before listing, the same request deletes that User's Notifications older than ninety days and those it filters out; the app has no scheduler, and the rows of a User who never lists stay until that User is deleted.
+A Notification about a Wishlist or a Friend must never show that something exists once its User can no longer see it: an Audience narrowed, a Friendship ended, a Wishlist deleted. Listing Notifications filters out every one whose subject its User cannot see now, using the same visibility rule as the Wishlist pages. Before listing, the same request deletes that User's Notifications older than ninety days and those it filters out; no scheduled job sweeps them (the app's one, ADR 0017's weekly picture sweep, reads no Notification), and the rows of a User who never lists stay until that User is deleted.
 
 ## Considered Options
 

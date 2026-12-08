@@ -65,6 +65,7 @@ const listing = (
 
 interface Bucket {
   deleted: string[];
+  rewritten: Map<string, string>;
   lists: number;
   objects: BucketObject[];
   pageSize: number;
@@ -77,7 +78,11 @@ const bucket: Bucket = {
   lists: 0,
   objects: [],
   pageSize: FULL_PAGE,
+  rewritten: new Map(),
 };
+
+const keyIn = (request: Request) =>
+  decodeURIComponent(new URL(request.url).pathname).replace("/zenvie/", "");
 
 const r2Server = setupServer(
   http.get(BUCKET_URL, ({ request }) => {
@@ -95,10 +100,21 @@ const r2Server = setupServer(
       )
     );
   }),
+  http.head(`${BUCKET_URL}/*`, ({ request }) => {
+    const key = keyIn(request);
+
+    const lastModified =
+      bucket.rewritten.get(key) ??
+      bucket.objects.find((object) => object.key === key)?.lastModified;
+
+    return lastModified === undefined
+      ? new HttpResponse(null, { status: 404 })
+      : new HttpResponse(null, {
+          headers: { "last-modified": new Date(lastModified).toUTCString() },
+        });
+  }),
   http.delete(`${BUCKET_URL}/*`, ({ request }) => {
-    bucket.deleted.push(
-      decodeURIComponent(new URL(request.url).pathname).replace("/zenvie/", "")
-    );
+    bucket.deleted.push(keyIn(request));
 
     return new HttpResponse(null, { status: 204 });
   })
@@ -122,6 +138,7 @@ describe("the weekly sweep of unreferenced pictures", () => {
     bucket.objects = [];
     bucket.deleted = [];
     bucket.lists = 0;
+    bucket.rewritten.clear();
     bucket.pageSize = FULL_PAGE;
   });
 
@@ -190,4 +207,19 @@ describe("the weekly sweep of unreferenced pictures", () => {
       });
     }
   );
+
+  it("keeps an orphan written again since the listing, its row about to commit", async () => {
+    const owner = await signUpNext(handler, "sweep");
+    const reuploaded = `profile/${owner.id}/0123456789abcdef0123456789abcdef.webp`;
+
+    bucket.objects = [oldObject(reuploaded)];
+    bucket.rewritten.set(reuploaded, new Date().toISOString());
+
+    const deleted = await sweep("production");
+
+    expect({ deleted, removed: bucket.deleted }).toStrictEqual({
+      deleted: 0,
+      removed: [],
+    });
+  });
 });

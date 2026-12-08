@@ -18,6 +18,10 @@ const R2_RETRIES = 2;
 
 const timedOut = new Error("R2 timed out");
 
+const ignoreBody = async (response: Response) => {
+  await response.body?.cancel();
+};
+
 const connect = (r2: R2Config) => {
   const client = new AwsClient({
     accessKeyId: r2.accessKeyId,
@@ -29,7 +33,12 @@ const connect = (r2: R2Config) => {
 
   const bucketUrl = `${withoutTrailingSlash(r2.endpoint)}/${r2.bucket}`;
 
-  return <E>(path: string, init: RequestInit, failure: (cause: unknown) => E) =>
+  return <E, A>(
+    path: string,
+    init: RequestInit,
+    failure: (cause: unknown) => E,
+    read: (response: Response) => Promise<A> | A
+  ) =>
     Effect.tryPromise({
       catch: failure,
       try: async (signal) => {
@@ -42,7 +51,7 @@ const connect = (r2: R2Config) => {
           throw new Error(`R2 answered ${response.status} to ${init.method}`);
         }
 
-        return await response.text();
+        return await read(response);
       },
     }).pipe(
       Effect.timeoutOrElse({
@@ -70,19 +79,21 @@ export const makeR2Store = (r2: R2Config) => {
           headers: { "cache-control": FOREVER, "content-type": contentType },
           method: "PUT",
         },
-        (cause) => new FileNotStored({ cause, key })
-      ).pipe(Effect.asVoid, Effect.withSpan("FileStore.put")),
+        (cause) => new FileNotStored({ cause, key }),
+        ignoreBody
+      ).pipe(Effect.withSpan("FileStore.put")),
     remove: (key: string) =>
       send(
         `/${key}`,
         { method: "DELETE" },
-        (cause) => new FileNotDeleted({ cause, key })
-      ).pipe(Effect.asVoid, Effect.withSpan("FileStore.remove")),
+        (cause) => new FileNotDeleted({ cause, key }),
+        ignoreBody
+      ).pipe(Effect.withSpan("FileStore.remove")),
     urlOf: (key: string) => `${publicUrl}/${key}`,
   };
 };
 
-/** Lists the objects of the R2 bucket whose key starts with a prefix, page after page. */
+/** Reads the R2 bucket: the objects under a prefix, page after page, and when one was last written. */
 export const makeR2Listing = (r2: R2Config) => {
   const send = connect(r2);
 
@@ -96,21 +107,32 @@ export const makeR2Listing = (r2: R2Config) => {
     return send(
       `?${query.toString()}`,
       { method: "GET" },
-      (cause) => new FilesNotListed({ cause, prefix })
-    ).pipe(Effect.map(parseListing));
+      (cause) => new FilesNotListed({ cause, prefix }),
+      async (response) => parseListing(await response.text())
+    );
   };
 
-  return Effect.fn("FileStore.list")(function* list(prefix: string) {
-    const files: ListedFile[] = [];
-    let token: string | undefined;
+  return {
+    lastModifiedOf: (key: string) =>
+      send(
+        `/${key}`,
+        { method: "HEAD" },
+        (cause) => new FilesNotListed({ cause, prefix: key }),
+        (response) =>
+          new Date(response.headers.get("last-modified") ?? Number.NaN)
+      ).pipe(Effect.withSpan("FileStore.lastModifiedOf")),
+    list: Effect.fn("FileStore.list")(function* list(prefix: string) {
+      const files: ListedFile[] = [];
+      let token: string | undefined;
 
-    do {
-      const page = yield* listPage(prefix, token);
+      do {
+        const page = yield* listPage(prefix, token);
 
-      files.push(...page.files);
-      token = page.nextToken;
-    } while (token !== undefined);
+        files.push(...page.files);
+        token = page.nextToken;
+      } while (token !== undefined);
 
-    return files;
-  });
+      return files;
+    }),
+  };
 };

@@ -11,10 +11,15 @@ const YOUNGEST_SWEPT = Duration.days(1);
 
 const DELETES_AT_ONCE = 4;
 
+const isOld = (now: number) => (lastModified: Date) =>
+  now - lastModified.getTime() > Duration.toMillis(YOUNGEST_SWEPT);
+
 const isOrphan =
   (referenced: ReadonlySet<string>, now: number) => (file: ListedFile) =>
-    now - file.lastModified.getTime() > Duration.toMillis(YOUNGEST_SWEPT) &&
-    !referenced.has(file.key);
+    isOld(now)(file.lastModified) && !referenced.has(file.key);
+
+const notSwept = (key: string, cause: unknown) =>
+  Effect.logWarning("Picture not swept", { cause, key }).pipe(Effect.as(false));
 
 /**
  * Deletes the pictures no row references, older than a day so a row still
@@ -32,7 +37,7 @@ export const sweepPicturesIn = Effect.fn("PictureSweep")(
     }
 
     const files = makeR2Store(r2.value);
-    const list = makeR2Listing(r2.value);
+    const { lastModifiedOf, list } = makeR2Listing(r2.value);
 
     const listed = yield* Effect.all(
       PICTURE_PREFIXES.map((prefix) => list(prefix))
@@ -45,14 +50,17 @@ export const sweepPicturesIn = Effect.fn("PictureSweep")(
     const removed = yield* Effect.forEach(
       orphans,
       ({ key }) =>
-        files.remove(key).pipe(
-          Effect.as(true),
-          Effect.catchTag("FileNotDeleted", (error) =>
-            Effect.logWarning("Picture not swept", {
-              cause: error.cause,
-              key,
-            }).pipe(Effect.as(false))
-          )
+        lastModifiedOf(key).pipe(
+          Effect.map(isOld(now)),
+          Effect.flatMap((stillOld) =>
+            stillOld
+              ? files.remove(key).pipe(Effect.as(true))
+              : Effect.succeed(false)
+          ),
+          Effect.catchTags({
+            FileNotDeleted: (error) => notSwept(key, error.cause),
+            FilesNotListed: (error) => notSwept(key, error.cause),
+          })
         ),
       { concurrency: DELETES_AT_ONCE }
     );
