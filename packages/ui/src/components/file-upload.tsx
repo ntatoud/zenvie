@@ -29,7 +29,7 @@ function FileUploadDropzone({
   return (
     <FileInputDropzone
       className={cn(
-        "border-border text-muted-foreground has-focus-visible:border-ring data-drag-accept:border-primary data-drag-accept:bg-primary/5 data-drag-reject:border-destructive data-drag-reject:bg-destructive/5 flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-4 text-center text-sm transition-[background-color,border-color] duration-150 data-disabled:opacity-50",
+        "bg-input/50 data-dragging:border-ring data-dragging:ring-ring/30 data-drag-reject:border-destructive data-drag-reject:ring-destructive/20 flex items-center gap-4 rounded-3xl border border-transparent p-3 transition-[background-color,border-color,box-shadow] duration-150 data-disabled:opacity-50 data-dragging:ring-3",
         className
       )}
       {...props}
@@ -53,5 +53,7 @@ function FileUploadTrigger({
     />
   );
 }
+
+export type { FileInputValueChangeDetails } from "@ui-sdk/react/file-input";
 
 export { FileUpload, FileUploadDropzone, FileUploadTrigger };

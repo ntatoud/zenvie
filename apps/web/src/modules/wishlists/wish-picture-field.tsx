@@ -9,6 +9,7 @@ import {
   FileUploadDropzone,
   FileUploadTrigger,
 } from "@zenvie/ui/file-upload";
+import type { FileInputValueChangeDetails } from "@zenvie/ui/file-upload";
 
 import {
   ACCEPTED_IMAGE_TYPES,
@@ -54,7 +55,9 @@ export const WishPictureField = ({
     onReject: () => {
       setRefusal(m.wishes_picture_unsupported());
     },
-    onValueChange: ([file]: File[]) => {
+    onValueChange: ([file]: File[], details: FileInputValueChangeDetails) => {
+      details.cancel();
+
       if (file === undefined) {
         return;
       }
@@ -76,45 +79,51 @@ export const WishPictureField = ({
       </FieldLegend>
       <FileUpload {...picking}>
         <FileUploadDropzone>
-          {shown === null ? (
-            <>
-              <RiImageAddLine aria-hidden className="size-8" />
-              <p>{m.wishes_picture_drop()}</p>
-            </>
-          ) : (
-            <img
-              alt={m.wishes_picture_preview()}
-              className="bg-foreground/5 size-32 rounded-xl object-contain"
-              src={shown}
-            />
-          )}
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <FileUploadTrigger>
-              {shown === null
-                ? m.wishes_picture_add()
-                : m.wishes_picture_change()}
-            </FileUploadTrigger>
-            <FileUpload
-              capture="environment"
-              className="hidden pointer-coarse:flex"
-              {...picking}
-            >
-              <FileUploadTrigger>
-                <RiCameraLine aria-hidden data-icon="inline-start" />
-                {m.wishes_picture_take()}
-              </FileUploadTrigger>
-            </FileUpload>
-            {shown !== null && (
-              <Button
-                onClick={() => {
-                  onChange(pictureUrl === null ? KEEP_PICTURE : REMOVE_PICTURE);
-                }}
-                size="sm"
-                variant="ghost"
-              >
-                {m.wishes_picture_remove()}
-              </Button>
+          <div className="bg-background text-muted-foreground flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl">
+            {shown === null ? (
+              <RiImageAddLine aria-hidden className="size-6" />
+            ) : (
+              <img
+                alt={m.wishes_picture_preview()}
+                className="size-full object-contain"
+                src={shown}
+              />
             )}
+          </div>
+          <div className="flex min-w-0 flex-col items-start gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <FileUploadTrigger>
+                {shown === null
+                  ? m.wishes_picture_add()
+                  : m.wishes_picture_change()}
+              </FileUploadTrigger>
+              <FileUpload
+                capture="environment"
+                className="hidden pointer-coarse:flex"
+                {...picking}
+              >
+                <FileUploadTrigger>
+                  <RiCameraLine aria-hidden data-icon="inline-start" />
+                  {m.wishes_picture_take()}
+                </FileUploadTrigger>
+              </FileUpload>
+              {shown !== null && (
+                <Button
+                  onClick={() => {
+                    onChange(
+                      pictureUrl === null ? KEEP_PICTURE : REMOVE_PICTURE
+                    );
+                  }}
+                  size="sm"
+                  variant="ghost"
+                >
+                  {m.wishes_picture_remove()}
+                </Button>
+              )}
+            </div>
+            <p className="text-muted-foreground hidden px-1 text-xs pointer-fine:block">
+              {m.wishes_picture_drop()}
+            </p>
           </div>
         </FileUploadDropzone>
       </FileUpload>
