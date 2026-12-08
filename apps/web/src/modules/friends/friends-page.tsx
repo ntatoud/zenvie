@@ -5,7 +5,7 @@ import { m } from "@zenvie/i18n/messages";
 import { buttonVariants } from "@zenvie/ui/button";
 
 import { PageHeader } from "#/modules/app/page-header.tsx";
-import { FriendsList } from "#/modules/friends/friends-list.tsx";
+import { FriendsAndRequests } from "#/modules/friends/friends-list.tsx";
 import { InviteShare } from "#/modules/friends/invite-share.tsx";
 
 export const FriendsPage = () => (
@@ -32,6 +32,6 @@ export const FriendsPage = () => (
       }
       title={m.friends_title()}
     />
-    <FriendsList />
+    <FriendsAndRequests />
   </div>
 );

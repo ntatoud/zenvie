@@ -178,9 +178,17 @@ _Avoid_: share link, referral link
 
 _French_: lien d'invitation
 
+## Friend request
+
+A User's ask to become another User's Friend, sent from User search. Until it is answered, each sees only the other's display name, Handle and Profile picture. The recipient accepts it, which makes them Friends, or declines it silently: it leaves their list, and the requester still sees it pending until they cancel it, so they cannot ask again. There is at most one between two Users, either way, and it never expires. When each asks the other, or one accepts the other's Invite link, they become Friends at once and the request ends; so does it when either User is deleted.
+
+_Avoid_: invitation, follow request, pending friend
+
+_French_: demande d'ami·e
+
 ## User search
 
-How a signed-in User finds other Users by name: what they type, three characters at least, matches the start of a Handle or of any word of a display name, regardless of letter case and accents. It answers at most twenty Users, an exact Handle first, then those who share the most Friends with the searcher, never saying how many; the searcher never appears. A User who turns off Let others find me by name, an Account setting on by default, is found by their exact Handle alone. A Friend found opens their Wishlists.
+How a signed-in User finds other Users by name: what they type, three characters at least, matches the start of a Handle or of any word of a display name, regardless of letter case and accents. It answers at most twenty Users, an exact Handle first, then those who share the most Friends with the searcher, never saying how many; the searcher never appears. A User who turns off Let others find me by name, an Account setting on by default, is found by their exact Handle alone. A Friend found opens their Wishlists; anyone else is sent a Friend request, or answered.
 
 _Avoid_: user lookup, directory, find friends
 
