@@ -49,11 +49,7 @@ const inServerOrder = <Row extends { readonly position: number }>(
 
 type Summary = (typeof FriendWishlistList.Encoded.wishlists)[number];
 
-/**
- * A row of a Friend's Wishlists: the Friend, kept even without a Wishlist, or
- * one of their Wishlists at its place in the server's order.
- */
-export type FriendWishlistsRow =
+type FriendWishlistsRow =
   | { readonly key: "owner"; readonly kind: "owner"; readonly owner: Owner }
   | {
       readonly key: string;
@@ -168,11 +164,7 @@ type OpenedEncoded = typeof OpenedFriendWishlist.Encoded;
 
 type SecretWishEncoded = typeof FriendSecretWish.Encoded;
 
-/**
- * A row of an opened Friend's Wishlist: its heading and Owner, or one of its
- * Wishes or Secret Wishes at its place in the server's order.
- */
-export type FriendWishlistRow =
+type FriendWishlistRow =
   | {
       readonly heading: typeof FriendWishlistHeader.Encoded;
       readonly key: "heading";
