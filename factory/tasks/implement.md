@@ -8,7 +8,7 @@ The thread stays open after you end: Review runs send it their findings, the PR 
 
 ## Build
 
-1. Link the issue to this thread (`link_issue` with URL). Run `vp install` when `node_modules` is missing.
+1. Link the issue to this thread (`link_issue` with URL), and put this thread in the issue's [thread group](../README.md#thread-group). Run `vp install` when `node_modules` is missing.
 2. When the issue changes a screen that exists, [capture](#capture-the-ui) it now, before you change any code: that is the Before.
 3. Follow [implement-issue](../../.claude/skills/implement-issue/SKILL.md).
 4. Run the checks: `vp run ready` from the repo root, the command CI runs (format, lint, typecheck, test, build). Done when it exits 0. Never loosen a check to pass it: no lint rule turned off, no `oxlint-disable`, no test skipped; when only a looser config would pass, say so in the PR body and leave it for the human. Give yourself at most 3 rounds of fixes after the first full run, then hand off. When the diff adds or changes a migration, run `vp run db:gen` too and commit the regenerated `db.gen.ts`.
