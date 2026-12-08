@@ -45,6 +45,11 @@ interface HeldDatabase {
   readonly release: () => void;
 }
 
+interface LocalCopyOptions {
+  readonly name?: string;
+  readonly schemaVersion?: number;
+}
+
 const copies = new WeakMap<QueryClient, OpenCopy>();
 const opening = new WeakMap<QueryClient, Promise<void>>();
 const erasers = new WeakMap<QueryClient, (() => Promise<void>)[]>();
@@ -285,7 +290,7 @@ export const openLocalCopy = async (
   {
     name = DATABASE_NAME,
     schemaVersion = COPY_SCHEMA_VERSION,
-  }: { readonly name?: string; readonly schemaVersion?: number } = {}
+  }: LocalCopyOptions = {}
 ) => {
   const pending = opening.get(queryClient);
 
@@ -391,7 +396,7 @@ export const onLocalCopyErasedElsewhere = (
 export const followSession = async (
   queryClient: QueryClient,
   owner: string | null,
-  options: { readonly name?: string; readonly schemaVersion?: number } = {}
+  options: LocalCopyOptions = {}
 ) => {
   await (owner === null
     ? eraseLocalCopy(queryClient, options)
