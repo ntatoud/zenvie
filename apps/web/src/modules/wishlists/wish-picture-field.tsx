@@ -74,7 +74,7 @@ export const WishPictureField = ({
 
   return (
     <FieldSet className="gap-3">
-      <FieldLegend className="mb-0" variant="label">
+      <FieldLegend className="mb-2" variant="label">
         {m.wishes_picture_label()}
       </FieldLegend>
       <FileUpload {...picking}>
