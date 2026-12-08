@@ -44,7 +44,6 @@ const history = (cookie: string | undefined, wishlistId: string) =>
   request("GET", `/wishlists/${wishlistId}/history`, cookie);
 
 const book = {
-  imageUrl: null,
   note: "The paperback",
   price: 1999,
   title: "A book",

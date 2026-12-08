@@ -38,6 +38,20 @@ export const WishlistsHandlers = HttpApiBuilder.group(
         asUser((id) =>
           wishlists.changeCurrency(id, params.id, payload.currency)
         ),
+      copySecretWishPicture: ({ params, payload }) =>
+        asUser((userId) =>
+          pictures.copy(
+            { secret: true, userId, wishId: params.id },
+            payload.address
+          )
+        ),
+      copyWishPicture: ({ params, payload }) =>
+        asUser((userId) =>
+          pictures.copy(
+            { secret: false, userId, wishId: params.id },
+            payload.address
+          )
+        ),
       create: ({ payload }) => asUser((id) => wishlists.create(id, payload)),
       delete: ({ params }) => asUser((id) => wishlists.delete(id, params.id)),
       deleteSecretWish: ({ params }) =>

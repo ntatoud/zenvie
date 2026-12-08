@@ -73,12 +73,10 @@ export const WishPrice = Schema.Finite.check(
 );
 
 /**
- * What the Owner writes of a Wish, to add it or to edit it: `imageUrl` links
- * to an image on another site, until images are uploaded. A plain struct: a
+ * What the Owner writes of a Wish, to add it or to edit it. A plain struct: a
  * client sends an object literal.
  */
 export const WishInput = Schema.Struct({
-  imageUrl: Schema.NullOr(WishUrl),
   note: Schema.NullOr(WishNote),
   price: Schema.NullOr(WishPrice),
   title: WishTitle,
@@ -88,7 +86,8 @@ export const WishInput = Schema.Struct({
 /**
  * A Wish as its Owner sees it: no Reservation field, so nothing the Owner
  * receives tells them a Wish is reserved. `contentUpdatedAt` moves only when
- * the title, link, image link, price or note changes, not the Wish picture.
+ * the title, link, price or note changes, not the Wish picture. `imageUrl`,
+ * an image link from before Wish pictures, is read only.
  */
 export class OwnedWish extends Schema.Class<
   OwnedWish,

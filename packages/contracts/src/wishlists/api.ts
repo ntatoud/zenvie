@@ -45,6 +45,8 @@ import {
   SecretWishReserved,
 } from "#/wishlists/secret-wish.ts";
 import {
+  PictureNotCopied,
+  WishPictureAddress,
   WishPictureBodyLimit,
   WishPictureBytes,
   WishPictureUrl,
@@ -107,6 +109,28 @@ const setPicture = <
     payload: WishPictureBytes,
     success: WishPictureUrl,
   }).middleware(WishPictureBodyLimit);
+
+const copyPicture = <
+  const Name extends string,
+  const Path extends
+    | "/secret-wishes/:id/picture/address"
+    | "/wishes/:id/picture/address",
+>(
+  name: Name,
+  path: Path
+) =>
+  HttpApiEndpoint.put(name, path, {
+    error: [
+      wishNotFound,
+      PictureNotCopied.pipe(HttpApiSchema.status(HTTP_UNPROCESSABLE_CONTENT)),
+    ],
+    params: wishParams,
+    payload: WishPictureAddress,
+    success: WishPictureUrl,
+  });
+
+const COPY_PICTURE =
+  "Sets or replaces the Wish picture with a copy of the image at `address`, fetched by the server from a public `http(s)` address only, after every redirect, within 10 s and 5 MB, fitted inside 1200×1200 and encoded as WebP; answers its URL. 422 PictureNotCopied when the fetch or the conversion fails, changing nothing.";
 
 const SET_PICTURE =
   "Sets or replaces the Wish picture with the body, a WebP within 1200×1200 of at most 400 KB, and answers its URL. 413 PictureTooLarge, 415 PictureNotWebp (by its first bytes) and 422 PictureWrongSize, changing nothing.";
@@ -238,6 +262,11 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
   .add(
     setPicture("setWishPicture", "/wishes/:id/picture").annotateMerge(
       documented("wishes:update", `${SET_PICTURE} 404 as for an edit.`)
+    )
+  )
+  .add(
+    copyPicture("copyWishPicture", "/wishes/:id/picture/address").annotateMerge(
+      documented("wishes:update", `${COPY_PICTURE} 404 as for an edit.`)
     )
   )
   .add(
@@ -417,6 +446,17 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       documented(
         "secret-wishes:update",
         `${SET_PICTURE} 404 as for an edit of the Secret Wish.`
+      )
+    )
+  )
+  .add(
+    copyPicture(
+      "copySecretWishPicture",
+      "/secret-wishes/:id/picture/address"
+    ).annotateMerge(
+      documented(
+        "secret-wishes:update",
+        `${COPY_PICTURE} 404 as for an edit of the Secret Wish.`
       )
     )
   )

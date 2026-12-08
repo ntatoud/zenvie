@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
+import { once } from "node:events";
 import { readdir, readFile } from "node:fs/promises";
+import { get } from "node:http";
 import path from "node:path";
 
 import { Effect, Exit, Redacted } from "effect";
@@ -10,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   makeR2Store,
   placeholderStore,
+  publicLookup,
   STATIC_PICTURES,
 } from "#/modules/files/index.ts";
 
@@ -142,5 +145,17 @@ describe("the placeholder file store", () => {
     );
 
     expect(named).toStrictEqual([...STATIC_PICTURES]);
+  });
+});
+
+describe("the lookup of a picture's address", () => {
+  it("refuses a host that resolves to a loopback address before connecting", async () => {
+    const request = get("http://localhost:9/bike.png", {
+      lookup: publicLookup,
+    });
+
+    const errors: unknown[] = await once(request, "error");
+
+    expect(errors[0]).toMatchObject({ code: "ENOTPUBLIC" });
   });
 });

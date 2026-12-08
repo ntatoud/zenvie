@@ -45,7 +45,6 @@ const expectStatus = async (response: Response, status: number) => {
 const join = async () => await signUpNext(handler, "secret");
 
 const wishFields = (title: string) => ({
-  imageUrl: null,
   note: null,
   price: null,
   title,

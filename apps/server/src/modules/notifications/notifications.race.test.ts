@@ -74,7 +74,6 @@ describe.skipIf(!hasRacePostgres)("racing a Secret Wish reserved", () => {
         "POST",
         `/friends/${alice.handle}/wishlists/${wishlistId}/secret-wishes`,
         {
-          imageUrl: null,
           note: null,
           price: null,
           reserve: false,

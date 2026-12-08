@@ -46,7 +46,6 @@ const remove = async (user: TestUser | undefined, wishId: string) =>
   await callAs(handler, user, "DELETE", `/wishes/${wishId}`);
 
 const bike = {
-  imageUrl: "https://example.com/bike.jpg",
   note: "The blue one",
   price: 24_999,
   title: "A bike",
@@ -54,7 +53,6 @@ const bike = {
 } satisfies ApiBody;
 
 const book = {
-  imageUrl: null,
   note: null,
   price: null,
   title: "A book",
@@ -100,7 +98,6 @@ describe("/api/wishlists/:id/wishes and /api/wishes/:id", () => {
     const { user, wishlistId } = await owner();
 
     const added = await addOne(user, wishlistId, {
-      imageUrl: " https://example.com/bike.jpg ",
       note: "  The blue one ",
       price: 24_999,
       title: "  A bike  ",
@@ -180,17 +177,14 @@ describe("/api/wishlists/:id/wishes, editing a Wish", () => {
     expect(listed?.title).toBe("A red bike");
   });
 
-  it("moves contentUpdatedAt when only the image changes", async () => {
+  it("writes no image link, on an add or an edit", async () => {
     const { user, wishlistId } = await owner();
-    const added = await addOne(user, wishlistId, bike);
-    vi.setSystemTime(Date.now() + 1000);
+    const imageUrl = "https://example.com/bike.jpg";
+    const added = await addOne(user, wishlistId, { ...bike, imageUrl });
 
-    const edited = await editOne(user, added.id, {
-      ...bike,
-      imageUrl: "https://example.com/red-bike.jpg",
-    });
+    const edited = await editOne(user, added.id, { ...bike, imageUrl });
 
-    expect(epoch(edited)).toBeGreaterThan(epoch(added));
+    expect([added.imageUrl, edited.imageUrl]).toStrictEqual([null, null]);
   });
 });
 
@@ -265,15 +259,7 @@ describe("/api/wishes/:id, deleting", () => {
     ["a negative price", { ...book, price: -1 }],
     ["a price over 99,999,999", { ...book, price: 100_000_000 }],
     ["a price that is not whole minor units", { ...book, price: 12.5 }],
-    [
-      "an image link that is not http or https",
-      { ...book, imageUrl: "data:image/png;base64,AA" },
-    ],
-    [
-      "an image link over 2048 characters",
-      { ...book, imageUrl: `https://example.com/${"a".repeat(2029)}` },
-    ],
-    ["a missing title", { imageUrl: null, note: null, price: null, url: null }],
+    ["a missing title", { note: null, price: null, url: null }],
   ])("refuses %s", async (_case, body) => {
     const { user, wishlistId } = await owner();
     const wish = await addOne(user, wishlistId, book);

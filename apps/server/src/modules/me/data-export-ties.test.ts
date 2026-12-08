@@ -55,7 +55,6 @@ const idOf = async (user: TestUser, path: string, body: ApiBody) => {
 };
 
 const wishFields = (title: string) => ({
-  imageUrl: null,
   note: null,
   price: null,
   title,
