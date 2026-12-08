@@ -28,10 +28,10 @@ export const useNotificationChanges = () => {
 
   const listKey = api.notifications.list.queryOptions().queryKey;
 
-  const readAfterFailed = () =>
+  const listReloadFailed = () =>
     client.getQueryState(listKey)?.status === "error";
 
-  const readOnServer = (ids: readonly string[]) => {
+  const markedReadOnServer = (ids: readonly string[]) => {
     const read = new Set(
       (client.getQueryData(listKey) ?? []).flatMap((notification) =>
         notification.read ? [notification.id] : []
@@ -96,7 +96,7 @@ export const useNotificationChanges = () => {
       save: async () => {
         await request();
 
-        if (readAfterFailed()) {
+        if (listReloadFailed()) {
           // WARNING: the list read after the change failed; without these writes the change rolls back.
           await Promise.all(
             (confirmable === undefined ? ids : confirmable(ids)).map(
@@ -129,7 +129,7 @@ export const useNotificationChanges = () => {
         async () => {
           await removeRead.mutateAsync({});
         },
-        readOnServer
+        markedReadOnServer
       ),
   };
 };
