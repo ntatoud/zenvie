@@ -12,23 +12,19 @@ export const UserSearchPage = ({
 }: {
   readonly onSearch: (query: string) => void;
   readonly query: string;
-}) => {
-  const searched = query.trim().slice(0, USER_SEARCH_MAX_LENGTH);
-
-  return (
-    <div className="flex flex-1 flex-col gap-6">
-      <PageHeader
-        back={<BackButton label={m.friends_back()} to="/friends" />}
-        title={m.friends_search_title()}
-      />
-      <SearchInput
-        aria-label={m.friends_search_label()}
-        defaultValue={searched}
-        maxLength={USER_SEARCH_MAX_LENGTH}
-        onSearch={onSearch}
-        placeholder={m.friends_search_label()}
-      />
-      <UserSearchResults query={searched} />
-    </div>
-  );
-};
+}) => (
+  <div className="flex flex-1 flex-col gap-6">
+    <PageHeader
+      back={<BackButton label={m.friends_back()} to="/friends" />}
+      title={m.friends_search_title()}
+    />
+    <SearchInput
+      aria-label={m.friends_search_label()}
+      defaultValue={query}
+      maxLength={USER_SEARCH_MAX_LENGTH}
+      onSearch={onSearch}
+      placeholder={m.friends_search_label()}
+    />
+    <UserSearchResults query={query} />
+  </div>
+);

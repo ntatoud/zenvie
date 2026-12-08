@@ -203,6 +203,23 @@ describe("the User search page", () => {
     ).toStrictEqual([{ query: "ali" }]);
   });
 
+  it.each([
+    ["trims", "%20%20ali%20%20", "ali"],
+    ["cuts to 50 characters", "a".repeat(60), "a".repeat(50)],
+  ])("%s the query in its URL", async (_, q, query) => {
+    const reads = serve({ hasMore: false, users: [] });
+
+    await renderPage(`/friends/search?q=${q}`);
+
+    await expect.element(searchBox()).toHaveValue(query);
+    await expect.element(page.getByText("No one found")).toBeVisible();
+    expect(
+      reads
+        .filter(({ path }) => path === "/api/user-search")
+        .map((read) => read.query)
+    ).toStrictEqual([{ query }]);
+  });
+
   it("reads a number or a boolean in its URL as the text it was", async () => {
     const reads = serve({ hasMore: false, users: [] });
 
