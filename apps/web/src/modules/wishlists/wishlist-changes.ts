@@ -9,29 +9,31 @@ import { DateTime, Option, Schema } from "effect";
 
 import type { Audience } from "@zenvie/contracts/wishlists/audience";
 import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
-import { isPastOn, WISHLIST_LIMIT } from "@zenvie/contracts/wishlists/wishlist";
-import type {
-  NewWishlist,
+import {
+  isPastOn,
   Wishlist,
+  WISHLIST_LIMIT,
 } from "@zenvie/contracts/wishlists/wishlist";
+import type { NewWishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { m } from "@zenvie/i18n/messages";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
-import { useWishlistsCollection } from "#/modules/wishlists/wishlists-collection.ts";
+import {
+  storedWishlist,
+  useWishlistsCollection,
+} from "#/modules/wishlists/wishlists-collection.ts";
+import type { StoredWishlist } from "#/modules/wishlists/wishlists-collection.ts";
 
-type Draft = { -readonly [Key in keyof ListedWishlist]: ListedWishlist[Key] };
+type Draft = { -readonly [Key in keyof StoredWishlist]: StoredWishlist[Key] };
 
 const today = () => DateTime.formatIsoDateUtc(DateTime.nowUnsafe());
 
+const encodeWishlist = Schema.encodeSync(Wishlist);
+
 const confirmedFields = (saved: Wishlist) => ({
-  audience: saved.audience,
-  createdAt: saved.createdAt,
-  currency: saved.currency,
-  eventDate: saved.eventDate,
-  id: saved.id,
+  ...encodeWishlist(saved),
   isPast: isPastOn(saved.eventDate, today()),
-  name: saved.name,
 });
 
 const isGone = (error: Error) =>
@@ -178,9 +180,6 @@ const createFailed = (refusalTag: string | undefined) =>
     ? m.wishlists_limit_reached({ limit: WISHLIST_LIMIT })
     : m.wishlists_create_failed();
 
-const listed = (wishlist: Wishlist, wishCount: number) =>
-  new ListedWishlist({ ...confirmedFields(wishlist), wishCount });
-
 /**
  * Shows the new Wishlist at once, under a temporary id, and creates it.
  * Resolves with the server's id, or `undefined` once a refusal took the
@@ -201,23 +200,28 @@ export const useCreateWishlist = () => {
     const created = await optimistically({
       change: () => {
         collection.insert(
-          new ListedWishlist({
-            audience,
-            createdAt: DateTime.nowUnsafe(),
-            currency: payload.currency,
-            eventDate,
-            id: crypto.randomUUID(),
-            isPast: isPastOn(eventDate, today()),
-            name: payload.name,
-            wishCount: 0,
-          })
+          storedWishlist(
+            new ListedWishlist({
+              audience,
+              createdAt: DateTime.nowUnsafe(),
+              currency: payload.currency,
+              eventDate,
+              id: crypto.randomUUID(),
+              isPast: isPastOn(eventDate, today()),
+              name: payload.name,
+              wishCount: 0,
+            })
+          )
         );
       },
       failed: createFailed,
       save: async () => {
         const saved = await mutateAsync({ payload });
         createdId = saved.id;
-        await collection.utils.writeUpsert(listed(saved, 0));
+        await collection.utils.writeUpsert({
+          ...confirmedFields(saved),
+          wishCount: 0,
+        });
       },
     });
 

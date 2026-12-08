@@ -1,11 +1,13 @@
 import { useLiveQuery } from "@tanstack/react-db";
-import { Array as Arr, DateTime, Order } from "effect";
+import { Array as Arr, DateTime, Order, Schema } from "effect";
 
-import type { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
+import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
 import type { LiveRead } from "#/modules/app/query-states.tsx";
 import { useWishlistsCollection } from "#/modules/wishlists/wishlists-collection.ts";
+
+const decodeStored = Schema.decodeSync(ListedWishlist);
 
 const UPCOMING = 0;
 const UNDATED = 1;
@@ -66,7 +68,7 @@ export const useMyWishlists = () => {
 
   const read: LiveRead<readonly ListedWishlist[]> = {
     data: inServerOrder(
-      data ?? [],
+      (data ?? []).map((stored) => decodeStored(stored)),
       DateTime.formatIsoDateUtc(DateTime.nowUnsafe())
     ),
     isLoadingError,

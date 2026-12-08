@@ -253,3 +253,6 @@ export const fileInputOf = (trigger: Locator) =>
         ?.querySelector(":scope > input[data-slot=file-input-input]")
     )
   );
+
+/** The name of a database no other test opens: a device of the test's own, for `openLocalCopy`. */
+export const newDevice = () => `device-${crypto.randomUUID()}.sqlite`;
