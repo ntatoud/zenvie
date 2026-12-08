@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { m } from "@zenvie/i18n/messages";
 
 import { pageTitle } from "#/modules/app/page-title.ts";
+import { wishesCollection } from "#/modules/wishlists/wishes-collection.ts";
 import { wishlistsCollection } from "#/modules/wishlists/wishlists-collection.ts";
 
 /**
@@ -18,5 +19,21 @@ export const wishlistsRouteOptions = {
     readonly context: { readonly queryClient: QueryClient };
   }) => {
     wishlistsCollection(context.queryClient).preload().catch(reportError);
+  },
+} as const;
+
+export const wishlistRouteOptions = {
+  ...wishlistsRouteOptions,
+  loader: ({
+    context,
+    params,
+  }: {
+    readonly context: { readonly queryClient: QueryClient };
+    readonly params: { readonly id: string };
+  }) => {
+    wishlistsRouteOptions.loader({ context });
+    wishesCollection(context.queryClient, params.id)
+      .preload()
+      .catch(reportError);
   },
 } as const;

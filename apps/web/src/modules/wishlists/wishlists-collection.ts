@@ -12,7 +12,7 @@ import { api } from "#/lib/api.ts";
 import {
   localPersistence,
   markSynced,
-  onEraseLocalCopy,
+  collectionPerClient,
 } from "#/lib/local-database.ts";
 
 /**
@@ -80,31 +80,15 @@ const makeWishlistsCollection = (queryClient: QueryClient) => {
       );
 };
 
-type WishlistsCollection = ReturnType<typeof makeWishlistsCollection>;
-
-const collections = new WeakMap<QueryClient, WishlistsCollection>();
+const perClient = collectionPerClient(makeWishlistsCollection);
 
 /**
  * The User's Wishlists (ADR 0019), one collection per `QueryClient`, read from
  * `api.wishlists.list` under its key and kept on the device once
  * `openLocalCopy` opened a copy. `eraseLocalCopy` drops it.
  */
-export const wishlistsCollection = (queryClient: QueryClient) => {
-  const existing = collections.get(queryClient);
-
-  if (existing !== undefined) {
-    return existing;
-  }
-
-  const created = makeWishlistsCollection(queryClient);
-  collections.set(queryClient, created);
-  onEraseLocalCopy(queryClient, async () => {
-    collections.delete(queryClient);
-    await created.cleanup({ dependents: true });
-  });
-
-  return created;
-};
+export const wishlistsCollection = (queryClient: QueryClient) =>
+  perClient(queryClient, undefined);
 
 export const useWishlistsCollection = () =>
   wishlistsCollection(useQueryClient());

@@ -5,8 +5,7 @@ import { ResponsiveDialogTrigger } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import {
-  useShownWish,
-  WishDetail,
+  OwnWishDetail,
   WishDetailActions,
   WishLinkButton,
 } from "#/modules/wishlists/wish-detail.tsx";
@@ -22,30 +21,26 @@ export const OwnedWishDetail = ({
   actions,
   currency,
   detail,
+  unsavedIds,
   wishes,
 }: {
   readonly actions: WishActions;
   readonly currency: string;
   readonly detail: WishDetailState;
+  /** Wishes the server has not added yet: their id is temporary, so no change goes out. */
+  readonly unsavedIds: ReadonlySet<string>;
   readonly wishes: readonly OwnedWish[];
-}) => {
-  const { open, wish } = useShownWish(wishes, detail.openId);
+}) => (
+  <OwnWishDetail currency={currency} detail={detail} wishes={wishes}>
+    {(wish) => {
+      const unsaved = unsavedIds.has(wish.id);
 
-  return (
-    <WishDetail
-      currency={currency}
-      noteLabel={() => m.wishes_detail_note()}
-      onClose={() => {
-        detail.onOpenChange(null);
-      }}
-      open={open}
-      wish={wish}
-    >
-      {wish !== undefined && (
+      return (
         <WishDetailActions>
           <ResponsiveDialogTrigger
             className={buttonVariants({ size: "lg" })}
             controller={actions.edit}
+            disabled={unsaved}
             payload={wish}
           >
             {m.wishes_edit()}
@@ -56,11 +51,13 @@ export const OwnedWishDetail = ({
           <ResponsiveDialogTrigger
             className={buttonVariants({ size: "lg", variant: "secondary" })}
             controller={actions.archive}
+            disabled={unsaved}
             payload={wish}
           >
             {m.wishes_archive()}
           </ResponsiveDialogTrigger>
           <Button
+            disabled={unsaved}
             onClick={async () => {
               await actions.remove(wish);
             }}
@@ -70,7 +67,7 @@ export const OwnedWishDetail = ({
             {m.wishes_delete()}
           </Button>
         </WishDetailActions>
-      )}
-    </WishDetail>
-  );
-};
+      );
+    }}
+  </OwnWishDetail>
+);

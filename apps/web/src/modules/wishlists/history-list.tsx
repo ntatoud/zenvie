@@ -1,31 +1,23 @@
 import { RiArchiveLine } from "@remixicon/react";
-import { useQuery } from "@tanstack/react-query";
 
 import type { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { m } from "@zenvie/i18n/messages";
-import { matchListQuery } from "@zenvie/ui-state";
 
-import { api } from "#/lib/api.ts";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
-import { RefreshFailedAlert } from "#/modules/app/refresh-failed-alert.tsx";
-import { RetryAlert } from "#/modules/app/retry-alert.tsx";
+import { LiveListStates } from "#/modules/app/query-states.tsx";
+import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import {
   HistoryItem,
   HistoryWishDetail,
 } from "#/modules/wishlists/history-item.tsx";
+import { useArchivedWishes } from "#/modules/wishlists/own-wishes.ts";
 import { WishGrid } from "#/modules/wishlists/wish-card-body.tsx";
 import { WishCardsSkeleton } from "#/modules/wishlists/wish-cards-skeleton.tsx";
+import { useRestoreWish } from "#/modules/wishlists/wish-changes.ts";
 import {
   useCloseUnknownWish,
   useWishDetail,
 } from "#/modules/wishlists/wish-detail.tsx";
-
-const HistoryPending = () => (
-  <>
-    <output className="sr-only">{m.wishes_history_loading()}</output>
-    <WishCardsSkeleton withAction />
-  </>
-);
 
 const NoHistory = () => (
   <EmptyState
@@ -35,65 +27,52 @@ const NoHistory = () => (
   />
 );
 
+const MESSAGES = {
+  loadFailed: m.wishes_history_load_failed,
+  loading: m.wishes_history_loading,
+  refreshFailed: m.wishes_history_refresh_failed,
+} satisfies QueryMessages;
+
 export const HistoryList = ({ wishlist }: { readonly wishlist: Wishlist }) => {
   const detail = useWishDetail();
+  const { onRetry, read } = useArchivedWishes(wishlist.id);
+  const restore = useRestoreWish(wishlist.id);
 
-  const history = useQuery(
-    api.wishlists.history.queryOptions({
-      input: { params: { id: wishlist.id } },
-    })
+  useCloseUnknownWish(detail, read.isReady ? read.data : undefined);
+
+  return (
+    <LiveListStates
+      empty={<NoHistory />}
+      messages={MESSAGES}
+      onRetry={onRetry}
+      read={read}
+      skeleton={<WishCardsSkeleton withAction />}
+    >
+      {(wishes) => (
+        <>
+          <WishGrid
+            onOpen={(id) => {
+              detail.onOpenChange(id);
+            }}
+            wishes={wishes}
+          >
+            {(wish, open) => (
+              <HistoryItem
+                currency={wishlist.currency}
+                onOpen={open}
+                onRestore={restore}
+                wish={wish}
+              />
+            )}
+          </WishGrid>
+          <HistoryWishDetail
+            currency={wishlist.currency}
+            detail={detail}
+            onRestore={restore}
+            wishes={wishes}
+          />
+        </>
+      )}
+    </LiveListStates>
   );
-
-  useCloseUnknownWish(detail, history.data);
-
-  const retry = async () => {
-    await history.refetch();
-  };
-
-  return matchListQuery(history, {
-    Empty: ({ refreshError }) => (
-      <>
-        <RefreshFailedAlert
-          error={refreshError}
-          message={m.wishes_history_refresh_failed()}
-        />
-        <NoHistory />
-      </>
-    ),
-    Error: () => (
-      <RetryAlert
-        isRetrying={history.isFetching}
-        message={m.wishes_history_load_failed()}
-        onRetry={retry}
-      />
-    ),
-    Pending: () => <HistoryPending />,
-    Success: ({ data, refreshError }) => (
-      <>
-        <RefreshFailedAlert
-          error={refreshError}
-          message={m.wishes_history_refresh_failed()}
-        />
-        <WishGrid
-          onOpen={(id) => {
-            detail.onOpenChange(id);
-          }}
-          wishes={data}
-        >
-          {(wish, open) => (
-            <HistoryItem
-              currency={wishlist.currency}
-              onOpen={open}
-              wish={wish}
-            />
-          )}
-        </WishGrid>
-        <HistoryWishDetail
-          currency={wishlist.currency}
-          detail={detail}
-          wishes={data}
-        />
-      </>
-    ),
-  });
 };

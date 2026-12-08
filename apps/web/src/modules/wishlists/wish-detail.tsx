@@ -30,6 +30,29 @@ export const useWishDetail = (state?: WishDetailState) => {
 };
 
 /**
+ * The detail moved to the id the server gave its Wish, when `savedIdOf`
+ * knows one: a Wish opened before the server added it stays open.
+ */
+export const useFollowSavedWish = (
+  detail: WishDetailState,
+  savedIdOf: (id: string) => string | undefined
+) => {
+  const savedId = detail.openId === null ? undefined : savedIdOf(detail.openId);
+
+  const follow = useEffectEvent((id: string) => {
+    detail.onOpenChange(id);
+  });
+
+  useEffect(() => {
+    if (savedId !== undefined) {
+      follow(savedId);
+    }
+  }, [savedId]);
+
+  return savedId === undefined ? detail : { ...detail, openId: savedId };
+};
+
+/**
  * Closes the detail when its Wish is not among the page's `wishes` once they
  * have loaded: deleted, archived, or a stale link. The page's URL is cleaned
  * up with it, so the next detail opened adds a history entry again.
@@ -160,6 +183,40 @@ export const WishDetail = <Wish extends WishContent>({
     </ResponsiveDialogContent>
   </ResponsiveDialog>
 );
+
+/**
+ * The detail of one of the Owner's own Wishes, open while `detail` names one
+ * of `wishes`: `children` draws what follows its note.
+ */
+export const OwnWishDetail = <
+  Wish extends WishContent & { readonly id: string },
+>({
+  children,
+  currency,
+  detail,
+  wishes,
+}: {
+  readonly children: (wish: Wish) => ReactNode;
+  readonly currency: string;
+  readonly detail: WishDetailState;
+  readonly wishes: readonly Wish[];
+}) => {
+  const { open, wish } = useShownWish(wishes, detail.openId);
+
+  return (
+    <WishDetail
+      currency={currency}
+      noteLabel={() => m.wishes_detail_note()}
+      onClose={() => {
+        detail.onOpenChange(null);
+      }}
+      open={open}
+      wish={wish}
+    >
+      {wish !== undefined && children(wish)}
+    </WishDetail>
+  );
+};
 
 export const WishDetailActions = ({
   children,

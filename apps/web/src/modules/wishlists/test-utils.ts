@@ -31,3 +31,37 @@ export const christmas: ListedWishlistJson = {
 };
 
 export const CREATED_ID = "0196f0c4-0000-7000-8000-00000000000d";
+
+interface OwnedWishJson {
+  readonly contentUpdatedAt: string;
+  readonly createdAt: string;
+  readonly id: string;
+  readonly note: string | null;
+  readonly pictureUrl: string | null;
+  readonly price: number | null;
+  readonly title: string;
+  readonly url: string | null;
+}
+
+export const bikeWish: OwnedWishJson = {
+  contentUpdatedAt: "2026-11-30T10:00:00.000Z",
+  createdAt: "2026-11-30T10:00:00.000Z",
+  id: "0196f0c4-0000-7000-8000-000000000b01",
+  note: "The blue one",
+  pictureUrl: null,
+  price: 24_999,
+  title: "A bike",
+  url: null,
+};
+
+export const archivedBookWish = {
+  ...bikeWish,
+  archiveReason: "NoLongerWanted",
+  archivedAt: "2026-11-30T12:00:00.000Z",
+  id: "0196f0c4-0000-7000-8000-000000000b02",
+  note: null,
+  price: null,
+  title: "A book",
+};
+
+export const ADDED_WISH_ID = "0196f0c4-0000-7000-8000-000000000b03";

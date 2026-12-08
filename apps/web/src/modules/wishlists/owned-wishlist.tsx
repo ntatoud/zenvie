@@ -8,7 +8,7 @@ import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import { ArchiveWishDialog } from "#/modules/wishlists/archive-wish-dialog.tsx";
 import {
   DeleteWishDialog,
-  useDeleteWish,
+  useConfirmedDeleteWish,
 } from "#/modules/wishlists/delete-wish-dialog.tsx";
 import { OwnedWishlistHeader } from "#/modules/wishlists/owned-wishlist-header.tsx";
 import type { WishActions } from "#/modules/wishlists/wish-card.tsx";
@@ -28,7 +28,7 @@ export const OwnedWishlist = ({
   const wishForm = useResponsiveDialogController<OwnedWish | null>();
   const archive = useResponsiveDialogController<OwnedWish>();
   const confirmDelete = useConfirm<OwnedWish>();
-  const remove = useDeleteWish(confirmDelete);
+  const remove = useConfirmedDeleteWish(confirmDelete, wishlist.id);
 
   const actions: WishActions = { archive, edit: wishForm, remove };
 
@@ -46,7 +46,7 @@ export const OwnedWishlist = ({
         wishlist={wishlist}
       />
       <WishDialog controller={wishForm} wishlist={wishlist} />
-      <ArchiveWishDialog controller={archive} />
+      <ArchiveWishDialog controller={archive} wishlistId={wishlist.id} />
       <DeleteWishDialog confirm={confirmDelete} />
     </>
   );

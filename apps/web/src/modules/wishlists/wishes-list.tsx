@@ -1,31 +1,23 @@
 import { RiAddLine, RiGiftLine } from "@remixicon/react";
-import { useQuery } from "@tanstack/react-query";
 
 import type { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { m } from "@zenvie/i18n/messages";
-import { matchListQuery } from "@zenvie/ui-state";
 import { Button } from "@zenvie/ui/button";
 
-import { api } from "#/lib/api.ts";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
-import { RefreshFailedAlert } from "#/modules/app/refresh-failed-alert.tsx";
-import { RetryAlert } from "#/modules/app/retry-alert.tsx";
+import { LiveListStates } from "#/modules/app/query-states.tsx";
+import type { QueryMessages } from "#/modules/app/query-states.tsx";
+import { useLiveWishes } from "#/modules/wishlists/own-wishes.ts";
 import { WishCard, WishGrid } from "#/modules/wishlists/wish-card-body.tsx";
 import { OwnedWishDetail } from "#/modules/wishlists/wish-card.tsx";
 import type { WishActions } from "#/modules/wishlists/wish-card.tsx";
 import { WishCardsSkeleton } from "#/modules/wishlists/wish-cards-skeleton.tsx";
 import {
   useCloseUnknownWish,
+  useFollowSavedWish,
   useWishDetail,
 } from "#/modules/wishlists/wish-detail.tsx";
 import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
-
-const WishesPending = () => (
-  <>
-    <output className="sr-only">{m.wishes_loading()}</output>
-    <WishCardsSkeleton />
-  </>
-);
 
 const NoWishes = ({ onAdd }: { readonly onAdd: () => Promise<void> }) => (
   <EmptyState
@@ -41,6 +33,12 @@ const NoWishes = ({ onAdd }: { readonly onAdd: () => Promise<void> }) => (
   />
 );
 
+const MESSAGES = {
+  loadFailed: m.wishes_load_failed,
+  loading: m.wishes_loading,
+  refreshFailed: m.wishes_refresh_failed,
+} satisfies QueryMessages;
+
 export const WishesList = ({
   actions,
   detail: pageDetail,
@@ -52,61 +50,45 @@ export const WishesList = ({
   readonly wishlist: Wishlist;
   readonly onAdd: () => Promise<void>;
 }) => {
-  const detail = useWishDetail(pageDetail);
+  const { followSaved, onRetry, read, unsavedIds } = useLiveWishes(wishlist.id);
 
-  const wishes = useQuery(
-    api.wishlists.wishes.queryOptions({
-      input: { params: { id: wishlist.id } },
-    })
+  const detail = useFollowSavedWish(useWishDetail(pageDetail), followSaved);
+
+  useCloseUnknownWish(detail, read.isReady ? read.data : undefined);
+
+  return (
+    <LiveListStates
+      empty={<NoWishes onAdd={onAdd} />}
+      messages={MESSAGES}
+      onRetry={onRetry}
+      read={read}
+      skeleton={<WishCardsSkeleton />}
+    >
+      {(wishes) => (
+        <>
+          <WishGrid
+            onOpen={(id) => {
+              detail.onOpenChange(id);
+            }}
+            wishes={wishes}
+          >
+            {(wish, open) => (
+              <WishCard
+                currency={wishlist.currency}
+                onOpen={open}
+                wish={wish}
+              />
+            )}
+          </WishGrid>
+          <OwnedWishDetail
+            actions={actions}
+            currency={wishlist.currency}
+            detail={detail}
+            unsavedIds={unsavedIds}
+            wishes={wishes}
+          />
+        </>
+      )}
+    </LiveListStates>
   );
-
-  useCloseUnknownWish(detail, wishes.data);
-
-  const retry = async () => {
-    await wishes.refetch();
-  };
-
-  return matchListQuery(wishes, {
-    Empty: ({ refreshError }) => (
-      <>
-        <RefreshFailedAlert
-          error={refreshError}
-          message={m.wishes_refresh_failed()}
-        />
-        <NoWishes onAdd={onAdd} />
-      </>
-    ),
-    Error: () => (
-      <RetryAlert
-        isRetrying={wishes.isFetching}
-        message={m.wishes_load_failed()}
-        onRetry={retry}
-      />
-    ),
-    Pending: () => <WishesPending />,
-    Success: ({ data, refreshError }) => (
-      <>
-        <RefreshFailedAlert
-          error={refreshError}
-          message={m.wishes_refresh_failed()}
-        />
-        <WishGrid
-          onOpen={(id) => {
-            detail.onOpenChange(id);
-          }}
-          wishes={data}
-        >
-          {(wish, open) => (
-            <WishCard currency={wishlist.currency} onOpen={open} wish={wish} />
-          )}
-        </WishGrid>
-        <OwnedWishDetail
-          actions={actions}
-          currency={wishlist.currency}
-          detail={detail}
-          wishes={data}
-        />
-      </>
-    ),
-  });
 };

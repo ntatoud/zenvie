@@ -42,6 +42,10 @@ const BIKE_ADDRESS = "https://shop.example/bike.jpg";
 
 const serve = (wishes: readonly (typeof kite)[], { copies = true } = {}) =>
   stubApi(({ method, path }) => {
+    if (path.endsWith("/history")) {
+      return { body: [], status: 200 };
+    }
+
     if (path.endsWith("/picture/address")) {
       return copies
         ? { body: { pictureUrl: PICTURE_URL }, status: 200 }

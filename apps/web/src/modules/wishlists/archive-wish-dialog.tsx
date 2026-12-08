@@ -1,5 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
-
 import type { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { m } from "@zenvie/i18n/messages";
 import { Button } from "@zenvie/ui/button";
@@ -12,28 +10,20 @@ import {
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
-import { api } from "#/lib/api.ts";
-import { invalidate, toastingFailure } from "#/lib/invalidate.ts";
 import {
   ARCHIVE_REASONS,
   archiveChoice,
 } from "#/modules/wishlists/archive-reasons.ts";
-import { WISH_KEYS } from "#/modules/wishlists/wishlist-mutations.ts";
+import { useArchiveWish } from "#/modules/wishlists/wish-changes.ts";
 
 export const ArchiveWishDialog = ({
   controller,
+  wishlistId,
 }: {
   readonly controller: ResponsiveDialogController<OwnedWish>;
+  readonly wishlistId: string;
 }) => {
-  const archive = useMutation(
-    api.wishlists.archiveWish.mutationOptions({
-      ...toastingFailure(m.wishes_archive_failed),
-      onSuccess: async (_data, _variables, _onMutateResult, context) => {
-        controller.close();
-        await invalidate(context, ...WISH_KEYS);
-      },
-    })
-  );
+  const archive = useArchiveWish(wishlistId);
 
   return (
     <ResponsiveDialog controller={controller}>
@@ -52,13 +42,10 @@ export const ArchiveWishDialog = ({
               <div className="flex flex-col gap-2">
                 {ARCHIVE_REASONS.map((reason) => (
                   <Button
-                    disabled={archive.isPending}
                     key={reason}
-                    onClick={() => {
-                      archive.mutate({
-                        params: { id: wish.id },
-                        payload: { reason },
-                      });
+                    onClick={async () => {
+                      controller.close();
+                      await archive(wish.id, reason);
                     }}
                     size="lg"
                     variant="outline"
