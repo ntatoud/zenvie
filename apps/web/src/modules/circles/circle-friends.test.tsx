@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -93,8 +94,20 @@ const serve = ({
   });
 };
 
+const APP_STALE_TIME = 30_000;
+
 const renderList = async () =>
-  await renderRoutes({ "/": CirclesList }, { toasts: true });
+  await renderRoutes(
+    { "/": CirclesList },
+    {
+      client: new QueryClient({
+        defaultOptions: {
+          queries: { retryDelay: 0, staleTime: APP_STALE_TIME },
+        },
+      }),
+      toasts: true,
+    }
+  );
 
 const dialog = () => page.getByRole("dialog");
 
