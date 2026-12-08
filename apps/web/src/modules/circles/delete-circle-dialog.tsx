@@ -7,7 +7,6 @@ import { CircleNotFound } from "@zenvie/contracts/circles/circle";
 import { m } from "@zenvie/i18n/messages";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -20,6 +19,7 @@ import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
 import { invalidate } from "#/lib/invalidate.ts";
+import { WriteAlertDialogAction } from "#/modules/offline/write-alert-dialog.tsx";
 
 const isNotFound = Schema.is(CircleNotFound);
 
@@ -71,7 +71,7 @@ export const DeleteCircleDialog = ({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
-          <AlertDialogAction
+          <WriteAlertDialogAction
             disabled={remove.isPending}
             onClick={() => {
               remove.mutate({ params: { id } });
@@ -79,7 +79,7 @@ export const DeleteCircleDialog = ({
             variant="destructive"
           >
             {m.circles_delete()}
-          </AlertDialogAction>
+          </WriteAlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -1,9 +1,8 @@
 import type { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { m } from "@zenvie/i18n/messages";
-import { Button, buttonVariants } from "@zenvie/ui/button";
-import { ResponsiveDialogTrigger } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 import {
   OwnWishDetail,
   WishDetailActions,
@@ -37,26 +36,29 @@ export const OwnedWishDetail = ({
 
       return (
         <WishDetailActions>
-          <ResponsiveDialogTrigger
-            className={buttonVariants({ size: "lg" })}
-            controller={actions.edit}
+          <WriteButton
             disabled={unsaved}
-            payload={wish}
+            onClick={async () => {
+              await actions.edit.open({ payload: wish });
+            }}
+            size="lg"
           >
             {m.wishes_edit()}
-          </ResponsiveDialogTrigger>
+          </WriteButton>
           {wish.url !== null && (
             <WishLinkButton primary={false} url={wish.url} />
           )}
-          <ResponsiveDialogTrigger
-            className={buttonVariants({ size: "lg", variant: "secondary" })}
-            controller={actions.archive}
+          <WriteButton
             disabled={unsaved}
-            payload={wish}
+            onClick={async () => {
+              await actions.archive.open({ payload: wish });
+            }}
+            size="lg"
+            variant="secondary"
           >
             {m.wishes_archive()}
-          </ResponsiveDialogTrigger>
-          <Button
+          </WriteButton>
+          <WriteButton
             disabled={unsaved}
             onClick={async () => {
               await actions.remove(wish);
@@ -65,7 +67,7 @@ export const OwnedWishDetail = ({
             variant="destructive"
           >
             {m.wishes_delete()}
-          </Button>
+          </WriteButton>
         </WishDetailActions>
       );
     }}

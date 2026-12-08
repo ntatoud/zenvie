@@ -2,11 +2,11 @@ import { RiCheckLine, RiCloseLine, RiUserAddLine } from "@remixicon/react";
 import { useMutation } from "@tanstack/react-query";
 
 import { m } from "@zenvie/i18n/messages";
-import { Button } from "@zenvie/ui/button";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
 import { invalidateOnSettled, toastingFailure } from "#/lib/invalidate.ts";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 
 interface OtherUser {
   readonly displayName: string;
@@ -35,7 +35,7 @@ export const SendRequestButton = ({ user }: { readonly user: OtherUser }) => {
   );
 
   return (
-    <Button
+    <WriteButton
       aria-label={m.friends_request_send_label({ name: user.displayName })}
       disabled={sending.isPending}
       onClick={() => {
@@ -45,7 +45,7 @@ export const SendRequestButton = ({ user }: { readonly user: OtherUser }) => {
     >
       <RiUserAddLine aria-hidden />
       {m.friends_request_send()}
-    </Button>
+    </WriteButton>
   );
 };
 
@@ -63,7 +63,7 @@ export const CancelRequestButton = ({ user }: { readonly user: OtherUser }) => {
   const cancelling = useCancelRequest(user);
 
   return (
-    <Button
+    <WriteButton
       aria-label={m.friends_request_cancel_label({ name: user.displayName })}
       disabled={cancelling.isPending}
       onClick={() => {
@@ -73,7 +73,7 @@ export const CancelRequestButton = ({ user }: { readonly user: OtherUser }) => {
       variant="outline"
     >
       {m.friends_request_cancel()}
-    </Button>
+    </WriteButton>
   );
 };
 
@@ -108,7 +108,7 @@ export const AnswerRequestButtons = ({
 
   return (
     <>
-      <Button
+      <WriteButton
         aria-label={m.friends_request_decline_label({
           name: user.displayName,
         })}
@@ -121,8 +121,8 @@ export const AnswerRequestButtons = ({
       >
         <RiCloseLine aria-hidden />
         {m.friends_request_decline()}
-      </Button>
-      <Button
+      </WriteButton>
+      <WriteButton
         aria-label={m.friends_request_accept_label({ name: user.displayName })}
         disabled={answering}
         onClick={() => {
@@ -132,7 +132,7 @@ export const AnswerRequestButtons = ({
       >
         <RiCheckLine aria-hidden />
         {m.friends_request_accept()}
-      </Button>
+      </WriteButton>
     </>
   );
 };

@@ -1,15 +1,15 @@
 import { RiLogoutBoxRLine } from "@remixicon/react";
 
 import { m } from "@zenvie/i18n/messages";
-import { Button } from "@zenvie/ui/button";
 
 import { useSignOut } from "#/modules/auth/use-sign-out.ts";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 
 export const SignOutButton = () => {
   const signOut = useSignOut();
 
   return (
-    <Button
+    <WriteButton
       disabled={signOut.isPending}
       onClick={() => {
         signOut.mutate({ payload: {} });
@@ -18,6 +18,6 @@ export const SignOutButton = () => {
     >
       <RiLogoutBoxRLine aria-hidden data-icon="inline-start" />
       {m.auth_sign_out()}
-    </Button>
+    </WriteButton>
   );
 };

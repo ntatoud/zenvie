@@ -12,7 +12,6 @@ import {
   useAppForm,
 } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
-import { Button } from "@zenvie/ui/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -31,6 +30,7 @@ import {
   PasswordConfirmationField,
 } from "#/modules/account/password-confirmation.tsx";
 import { useSwitchUser } from "#/modules/auth/current-user.ts";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 
 const decodeDeleteMe = Schema.decodeSync(DeleteMeInput);
 
@@ -117,7 +117,7 @@ const DownloadMyDataButton = ({
     selector={(state) => [state.values.password, state.isSubmitting] as const}
   >
     {([password, isSubmitting]) => (
-      <Button
+      <WriteButton
         disabled={password === "" || isSubmitting || downloads.isPending}
         onClick={async () => {
           await downloads.start(password, (error) => {
@@ -129,7 +129,7 @@ const DownloadMyDataButton = ({
       >
         <RiDownloadLine aria-hidden data-icon="inline-start" />
         {m.account_delete_download()}
-      </Button>
+      </WriteButton>
     )}
   </form.Subscribe>
 );
@@ -173,7 +173,7 @@ export const DeleteMeSetting = ({ handle }: { readonly handle: string }) => {
       description={m.account_delete_description()}
       label={m.account_delete_label()}
     >
-      <Button
+      <WriteButton
         onClick={async () => {
           await controller.open();
         }}
@@ -181,7 +181,7 @@ export const DeleteMeSetting = ({ handle }: { readonly handle: string }) => {
       >
         <RiDeleteBinLine aria-hidden data-icon="inline-start" />
         {m.account_delete_open()}
-      </Button>
+      </WriteButton>
       <ResponsiveDialog
         controller={controller}
         onOpenChange={(open) => {

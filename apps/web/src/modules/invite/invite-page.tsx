@@ -6,13 +6,14 @@ import { Schema } from "effect";
 import { InviteNotFound } from "@zenvie/contracts/friends/friend";
 import type { Inviter } from "@zenvie/contracts/friends/friend";
 import { m } from "@zenvie/i18n/messages";
-import { Button, buttonVariants } from "@zenvie/ui/button";
+import { buttonVariants } from "@zenvie/ui/button";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
 import { invalidate } from "#/lib/invalidate.ts";
 import { UserMark } from "#/modules/app/user-mark.tsx";
 import { PublicLayout } from "#/modules/auth/public-layout.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 
 const isInviteNotFound = Schema.is(InviteNotFound);
 
@@ -48,8 +49,9 @@ const AcceptButton = ({ token }: { readonly token: string }) => {
   );
 
   return (
-    <Button
+    <WriteButton
       className="w-full"
+      wrapperClassName="grid w-full"
       disabled={accept.isPending}
       onClick={() => {
         accept.mutate({ params: { token } });
@@ -58,7 +60,7 @@ const AcceptButton = ({ token }: { readonly token: string }) => {
     >
       <RiUserAddLine aria-hidden />
       {m.invite_accept()}
-    </Button>
+    </WriteButton>
   );
 };
 

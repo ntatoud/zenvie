@@ -1,10 +1,12 @@
 import { useSelector } from "@tanstack/react-form";
+import { use, useId } from "react";
 import type { ComponentProps } from "react";
 
 import { Button } from "@zenvie/ui/button";
 
 import { useFormContext } from "#/context.ts";
 import type { Size } from "#/size.ts";
+import { SubmitBlocked } from "#/submit-blocked.ts";
 
 const buttonSize = {
   lg: "lg",
@@ -25,18 +27,28 @@ export function FormSubmitButton({
 >) {
   const form = useFormContext();
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
+  const blocked = use(SubmitBlocked);
+  const reasonId = useId();
 
   return (
-    <Button
-      form={formId}
-      className={className}
-      type="submit"
-      size={buttonSize[size]}
-      variant={variant}
-      disabled={isSubmitting}
-      focusableWhenDisabled
-    >
-      {children}
-    </Button>
+    <>
+      {blocked === null ? null : (
+        <p id={reasonId} className="text-muted-foreground text-sm">
+          {blocked}
+        </p>
+      )}
+      <Button
+        form={formId}
+        className={className}
+        type="submit"
+        size={buttonSize[size]}
+        variant={variant}
+        disabled={isSubmitting || blocked !== null}
+        aria-describedby={blocked === null ? undefined : reasonId}
+        focusableWhenDisabled
+      >
+        {children}
+      </Button>
+    </>
   );
 }

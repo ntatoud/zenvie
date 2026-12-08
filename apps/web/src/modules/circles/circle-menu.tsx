@@ -5,19 +5,14 @@ import { useMutation } from "@zenvie/effect-query/use-mutation";
 import { m } from "@zenvie/i18n/messages";
 import { useAlertDialogController } from "@zenvie/ui/alert-dialog";
 import { Button } from "@zenvie/ui/button";
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@zenvie/ui/menu";
+import { Menu, MenuContent, MenuItem, MenuSeparator } from "@zenvie/ui/menu";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
 import { invalidateOnSettled } from "#/lib/invalidate.ts";
 import { CircleNameDialog } from "#/modules/circles/circle-name-dialog.tsx";
 import { DeleteCircleDialog } from "#/modules/circles/delete-circle-dialog.tsx";
+import { WriteMenuTrigger } from "#/modules/offline/write-menu-trigger.tsx";
 
 export const CircleMenu = ({ circle }: { readonly circle: Circle }) => {
   const rename = useResponsiveDialogController();
@@ -30,7 +25,7 @@ export const CircleMenu = ({ circle }: { readonly circle: Circle }) => {
   return (
     <>
       <Menu>
-        <MenuTrigger
+        <WriteMenuTrigger
           render={
             <Button
               aria-label={m.circles_menu({ name: circle.name })}
@@ -40,7 +35,7 @@ export const CircleMenu = ({ circle }: { readonly circle: Circle }) => {
           }
         >
           <RiMoreLine aria-hidden />
-        </MenuTrigger>
+        </WriteMenuTrigger>
         <MenuContent align="end">
           <MenuItem onSelect={async () => await rename.open()}>
             <RiPencilLine aria-hidden />

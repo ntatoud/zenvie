@@ -10,6 +10,7 @@ import { TabBar } from "#/modules/app/tab-bar.tsx";
 import { PAGE_TABS } from "#/modules/app/tabs.ts";
 import { usePreloadTabs } from "#/modules/app/use-preload-tabs.ts";
 import { NotificationsBell } from "#/modules/notifications/notifications-bell.tsx";
+import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 
 export const AppLayout = ({
   user,
@@ -41,6 +42,7 @@ export const AppLayout = ({
         </div>
       </header>
       <main className="pb-tab-bar px-safe-4 pt-safe-5 md:px-safe-6 mx-auto flex w-full max-w-3xl flex-1 flex-col md:pt-8 md:pb-8">
+        <OfflineBanner />
         {children}
       </main>
       <TabBar user={user} />

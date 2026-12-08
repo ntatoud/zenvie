@@ -5,7 +5,6 @@ import type { User } from "@zenvie/contracts/auth/current-user";
 import { m } from "@zenvie/i18n/messages";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -17,6 +16,7 @@ import type { AlertDialogController } from "@zenvie/ui/alert-dialog";
 
 import { api } from "#/lib/api.ts";
 import { useUpdateCurrentUser } from "#/modules/auth/current-user.ts";
+import { WriteAlertDialogAction } from "#/modules/offline/write-alert-dialog.tsx";
 
 export const RemovePictureDialog = ({
   user,
@@ -65,7 +65,7 @@ export const RemovePictureDialog = ({
         ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
-          <AlertDialogAction
+          <WriteAlertDialogAction
             disabled={remove.isPending}
             onClick={() => {
               remove.mutate({});
@@ -73,7 +73,7 @@ export const RemovePictureDialog = ({
             variant="destructive"
           >
             {m.account_picture_remove()}
-          </AlertDialogAction>
+          </WriteAlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

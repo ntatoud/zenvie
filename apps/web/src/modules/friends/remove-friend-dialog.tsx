@@ -16,13 +16,13 @@ import {
   AlertDialogTitle,
 } from "@zenvie/ui/alert-dialog";
 import type { AlertDialogController } from "@zenvie/ui/alert-dialog";
-import { Button } from "@zenvie/ui/button";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
 import { invalidate } from "#/lib/invalidate.ts";
 import { friendWishlistsQuery } from "#/modules/friends/friend-wishes.ts";
 import type { NamedFriend } from "#/modules/friends/named-friend.ts";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 
 const isFriendNotFound = Schema.is(FriendNotFound);
 
@@ -132,15 +132,16 @@ const RemoveFriendBody = ({
       <CancelledReservations lines={cancelled} pending={removal.isPending} />
       <AlertDialogFooter>
         <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
-        <Button
+        <WriteButton
           disabled={removal.isPending || remove.isPending}
           onClick={() => {
             remove.mutate({ params: { handle } });
           }}
           variant="destructive"
+          wrapperClassName="grid"
         >
           {m.friends_remove_confirm()}
-        </Button>
+        </WriteButton>
       </AlertDialogFooter>
     </>
   );

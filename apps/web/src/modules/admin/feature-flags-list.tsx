@@ -17,13 +17,13 @@ import {
   SettingsRowText,
 } from "@zenvie/ui/settings-card";
 import { Skeleton } from "@zenvie/ui/skeleton";
-import { Switch } from "@zenvie/ui/switch";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import { featureFlagsQueryOptions } from "#/modules/feature-flags/feature-flags.ts";
+import { WriteSwitch } from "#/modules/offline/write-switch.tsx";
 
 const MESSAGES = {
   loadFailed: m.admin_feature_flags_load_failed,
@@ -106,7 +106,7 @@ const FlagRow = ({
         <code className="text-muted-foreground text-xs">{flag}</code>
       </SettingsRowText>
       <SettingsRowControl className="items-start @xl:items-end">
-        <Switch
+        <WriteSwitch
           aria-describedby={descriptionId}
           aria-label={texts.label()}
           checked={checked}

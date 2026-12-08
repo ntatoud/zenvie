@@ -2,12 +2,12 @@ import { RiAddLine } from "@remixicon/react";
 
 import { useMutation } from "@zenvie/effect-query/use-mutation";
 import { m } from "@zenvie/i18n/messages";
-import { Button } from "@zenvie/ui/button";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
 import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import { CircleNameDialog } from "#/modules/circles/circle-name-dialog.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 
 export const NewCircleButton = () => {
   const dialog = useResponsiveDialogController();
@@ -18,10 +18,10 @@ export const NewCircleButton = () => {
 
   return (
     <>
-      <Button onClick={async () => await dialog.open()}>
+      <WriteButton onClick={async () => await dialog.open()}>
         <RiAddLine aria-hidden data-icon="inline-start" />
         {m.circles_new()}
-      </Button>
+      </WriteButton>
       <CircleNameDialog
         controller={dialog}
         failed={m.circles_create_failed()}

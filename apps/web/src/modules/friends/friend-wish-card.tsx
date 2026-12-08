@@ -3,14 +3,11 @@ import type { ReactNode } from "react";
 
 import type { FriendWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { m } from "@zenvie/i18n/messages";
-import { Button, buttonVariants } from "@zenvie/ui/button";
-import {
-  ResponsiveDialogTrigger,
-  useResponsiveDialogController,
-} from "@zenvie/ui/responsive-dialog";
+import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { useCancelReservation } from "#/modules/friends/friend-wishes.ts";
 import { ReservationDialog } from "#/modules/friends/reservation-dialog.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { UpdatedSinceReserved } from "#/modules/reserved/updated-since-reserved.tsx";
 import { WishCard } from "#/modules/wishlists/wish-card-body.tsx";
 import {
@@ -41,15 +38,16 @@ const ReserveButton = ({
 
   return (
     <>
-      <Button
+      <WriteButton
         className="relative z-10 w-full font-semibold"
+        wrapperClassName="grid w-full"
         onClick={async () => {
           await dialog.open();
         }}
         size="sm"
       >
         {m.friends_wish_reserve()}
-      </Button>
+      </WriteButton>
       <ReservationDialog
         controller={dialog}
         ownerName={ownerName}
@@ -196,28 +194,30 @@ export const FriendWishDetail = <Wish extends CardWish>({
             )}
             <WishDetailActions>
               {reservation === null && (
-                <ResponsiveDialogTrigger
-                  className={buttonVariants({ size: "lg" })}
-                  controller={reservationDialog}
+                <WriteButton
+                  onClick={async () => {
+                    await reservationDialog.open();
+                  }}
+                  size="lg"
                 >
                   {m.friends_wish_reserve()}
-                </ResponsiveDialogTrigger>
+                </WriteButton>
               )}
               {wish.url !== null && (
                 <WishLinkButton primary={reservation !== null} url={wish.url} />
               )}
               {reservation?.isMine === true && (
                 <>
-                  <ResponsiveDialogTrigger
-                    className={buttonVariants({
-                      size: "lg",
-                      variant: "secondary",
-                    })}
-                    controller={reservationDialog}
+                  <WriteButton
+                    onClick={async () => {
+                      await reservationDialog.open();
+                    }}
+                    size="lg"
+                    variant="secondary"
                   >
                     {m.friends_wish_edit_comment()}
-                  </ResponsiveDialogTrigger>
-                  <Button
+                  </WriteButton>
+                  <WriteButton
                     className="text-destructive hover:text-destructive"
                     disabled={cancel.isPending}
                     onClick={() => {
@@ -227,7 +227,7 @@ export const FriendWishDetail = <Wish extends CardWish>({
                     variant="ghost"
                   >
                     {m.friends_wish_cancel()}
-                  </Button>
+                  </WriteButton>
                 </>
               )}
               {renderMore?.(wish)}

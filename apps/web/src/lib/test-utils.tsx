@@ -26,13 +26,20 @@ export type ErrorBody =
   | { readonly _tag: string }
   | { readonly message: string };
 
-/** What the API answers: a status, and a JSON body unless there is none. */
-export interface Answer {
-  readonly body?: unknown;
-  readonly status: number;
+/**
+ * What the API answers: a status, and a JSON body unless there is none; or
+ * nothing at all, `unreachable`, as with no network.
+ */
+export type Answer = {
   /** Held back until it settles, for a request still pending. */
   readonly after?: Promise<void>;
-}
+} & (
+  | { readonly body?: unknown; readonly status: number }
+  | { readonly unreachable: true }
+);
+
+/** The answer of an API out of reach: the request fails before any response. */
+export const unreachable: Answer = { unreachable: true };
 
 /** A request the page sent: its JSON body, and its query, are left out when it had none. */
 export interface SentRequest {
@@ -43,10 +50,15 @@ export interface SentRequest {
   query?: Readonly<Record<string, string>>;
 }
 
-const respond = ({ body, status }: Answer) =>
-  body === undefined
-    ? new Response(null, { status })
-    : Response.json(body, { status });
+const respond = (answer: Answer) => {
+  if ("unreachable" in answer) {
+    return Response.error();
+  }
+
+  return answer.body === undefined
+    ? new Response(null, { status: answer.status })
+    : Response.json(answer.body, { status: answer.status });
+};
 
 interface Waiter {
   readonly arrived: Deferred.Deferred<undefined>;

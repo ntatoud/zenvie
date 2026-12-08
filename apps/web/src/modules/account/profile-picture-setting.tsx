@@ -4,14 +4,8 @@ import { useRef, useState } from "react";
 import type { User } from "@zenvie/contracts/auth/current-user";
 import { m } from "@zenvie/i18n/messages";
 import { useAlertDialogController } from "@zenvie/ui/alert-dialog";
-import { Button, buttonVariants } from "@zenvie/ui/button";
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@zenvie/ui/menu";
+import { buttonVariants } from "@zenvie/ui/button";
+import { Menu, MenuContent, MenuItem, MenuSeparator } from "@zenvie/ui/menu";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { AccountSetting } from "#/modules/account/account-setting.tsx";
@@ -22,6 +16,8 @@ import {
 import { ProfilePictureDialog } from "#/modules/account/profile-picture-dialog.tsx";
 import { RemovePictureDialog } from "#/modules/account/remove-picture-dialog.tsx";
 import { UserMark } from "#/modules/app/user-mark.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
+import { WriteMenuTrigger } from "#/modules/offline/write-menu-trigger.tsx";
 
 const MAX_PICKED_BYTES = 5_242_880;
 
@@ -75,7 +71,7 @@ export const ProfilePictureSetting = ({
           userId={user.id}
         />
         {user.pictureUrl === null ? (
-          <Button
+          <WriteButton
             aria-label={m.account_picture_change_label()}
             className="-mr-3"
             onClick={pickFile}
@@ -83,10 +79,10 @@ export const ProfilePictureSetting = ({
             variant="ghost"
           >
             {m.account_picture_change()}
-          </Button>
+          </WriteButton>
         ) : (
           <Menu>
-            <MenuTrigger
+            <WriteMenuTrigger
               render={
                 <button
                   aria-label={m.account_picture_edit_label()}
@@ -100,7 +96,7 @@ export const ProfilePictureSetting = ({
               }
             >
               {m.account_picture_edit()}
-            </MenuTrigger>
+            </WriteMenuTrigger>
             <MenuContent align="end">
               <MenuItem onSelect={pickFile}>
                 <RiImageLine aria-hidden />

@@ -9,9 +9,9 @@ import { useId } from "react";
 
 import type { Notification } from "@zenvie/contracts/notifications/notification";
 import { m } from "@zenvie/i18n/messages";
-import { Button, buttonVariants } from "@zenvie/ui/button";
+import { buttonVariants } from "@zenvie/ui/button";
 import { ListCard } from "@zenvie/ui/list-card";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@zenvie/ui/menu";
+import { Menu, MenuContent, MenuItem } from "@zenvie/ui/menu";
 import { Skeleton } from "@zenvie/ui/skeleton";
 
 import { EmptyState } from "#/modules/app/empty-state.tsx";
@@ -24,6 +24,8 @@ import { groupByAge } from "#/modules/notifications/notification-groups.ts";
 import type { Age } from "#/modules/notifications/notification-groups.ts";
 import { NotificationItem } from "#/modules/notifications/notification-item.tsx";
 import { useNotifications } from "#/modules/notifications/notifications.ts";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
+import { WriteMenuTrigger } from "#/modules/offline/write-menu-trigger.tsx";
 
 const MESSAGES = {
   loadFailed: m.notifications_load_failed,
@@ -119,7 +121,7 @@ const Actions = ({
   return (
     <>
       <div className="flex gap-2 max-sm:hidden">
-        <Button
+        <WriteButton
           disabled={noneUnread}
           onClick={() => {
             void markAllRead();
@@ -129,8 +131,8 @@ const Actions = ({
         >
           <RiCheckDoubleLine aria-hidden />
           {m.notifications_mark_all_read()}
-        </Button>
-        <Button
+        </WriteButton>
+        <WriteButton
           disabled={noneRead}
           onClick={() => {
             void removeRead();
@@ -140,10 +142,10 @@ const Actions = ({
         >
           <RiDeleteBinLine aria-hidden />
           {m.notifications_delete_all_read()}
-        </Button>
+        </WriteButton>
       </div>
       <Menu>
-        <MenuTrigger
+        <WriteMenuTrigger
           render={
             <button
               aria-label={m.notifications_actions()}
@@ -157,7 +159,7 @@ const Actions = ({
           }
         >
           <RiMoreLine aria-hidden />
-        </MenuTrigger>
+        </WriteMenuTrigger>
         <MenuContent align="end">
           <MenuItem
             disabled={noneUnread}

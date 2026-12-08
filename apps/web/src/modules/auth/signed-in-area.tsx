@@ -8,9 +8,12 @@ import { Schema } from "effect";
 import { useEffect, useEffectEvent } from "react";
 
 import { SignedOut } from "@zenvie/contracts/auth/authenticated";
+import { SubmitBlocked } from "@zenvie/form";
+import { m } from "@zenvie/i18n/messages";
 
 import { onLocalCopyErasedElsewhere } from "#/lib/local-database.ts";
 import { useSwitchUser } from "#/modules/auth/current-user.ts";
+import { useOffline } from "#/modules/offline/connection.ts";
 
 const isSignedOut = Schema.is(SignedOut);
 
@@ -62,9 +65,17 @@ export const useLeaveEndedSession = () => {
   }, [queryClient]);
 };
 
-/** The pages only a signed-in User reaches, which leave once the Session ended. */
+/**
+ * The pages only a signed-in User reaches, which leave once the Session ended.
+ * Offline, no form among them submits.
+ */
 export const SignedInArea = () => {
   useLeaveEndedSession();
+  const offline = useOffline();
 
-  return <Outlet />;
+  return (
+    <SubmitBlocked value={offline ? m.offline_write_disabled() : null}>
+      <Outlet />
+    </SubmitBlocked>
+  );
 };

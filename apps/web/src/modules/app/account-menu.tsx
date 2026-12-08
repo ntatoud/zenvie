@@ -22,6 +22,7 @@ import { UserMark } from "#/modules/app/user-mark.tsx";
 import { useSignOut } from "#/modules/auth/use-sign-out.ts";
 import { WithRole } from "#/modules/auth/with-role.tsx";
 import { FeedbackDialog } from "#/modules/feedback/feedback-dialog.tsx";
+import { WriteMenuItem } from "#/modules/offline/write-menu-item.tsx";
 
 const AVATAR_INSET = 4;
 
@@ -58,12 +59,12 @@ export const AccountMenu = ({ user }: { readonly user: typeof User.Type }) => {
               {m.app_admin()}
             </MenuItem>
           </WithRole>
-          <MenuItem onSelect={async () => await feedback.open()}>
+          <WriteMenuItem onSelect={async () => await feedback.open()}>
             <RiMessage2Line aria-hidden />
             {m.feedback_open()}
-          </MenuItem>
+          </WriteMenuItem>
           <MenuSeparator />
-          <MenuItem
+          <WriteMenuItem
             destructive
             onSelect={async () => {
               await signOut.mutateAsync({ payload: {} });
@@ -71,7 +72,7 @@ export const AccountMenu = ({ user }: { readonly user: typeof User.Type }) => {
           >
             <RiLogoutBoxRLine aria-hidden />
             {m.auth_sign_out()}
-          </MenuItem>
+          </WriteMenuItem>
         </MenuContent>
       </Menu>
       <FeedbackDialog controller={feedback} />

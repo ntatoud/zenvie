@@ -3,18 +3,13 @@ import { RiCircleLine, RiMoreLine, RiUserUnfollowLine } from "@remixicon/react";
 import { m } from "@zenvie/i18n/messages";
 import { useAlertDialogController } from "@zenvie/ui/alert-dialog";
 import { buttonVariants } from "@zenvie/ui/button";
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@zenvie/ui/menu";
+import { Menu, MenuContent, MenuItem, MenuSeparator } from "@zenvie/ui/menu";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { FriendCirclesDialog } from "#/modules/friends/friend-circles-dialog.tsx";
 import type { NamedFriend } from "#/modules/friends/named-friend.ts";
 import { RemoveFriendDialog } from "#/modules/friends/remove-friend-dialog.tsx";
+import { WriteMenuTrigger } from "#/modules/offline/write-menu-trigger.tsx";
 
 const DOTS_INSET = 10;
 
@@ -34,7 +29,7 @@ export const FriendMenu = ({
   return (
     <>
       <Menu>
-        <MenuTrigger
+        <WriteMenuTrigger
           render={
             <button
               aria-label={m.friends_menu({ name: friend.displayName })}
@@ -48,7 +43,7 @@ export const FriendMenu = ({
           }
         >
           <RiMoreLine aria-hidden />
-        </MenuTrigger>
+        </WriteMenuTrigger>
         <MenuContent align="end" alignOffset={edge ? DOTS_INSET : 0}>
           <MenuItem onSelect={async () => await circles.open()}>
             <RiCircleLine aria-hidden />

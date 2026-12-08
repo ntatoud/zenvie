@@ -9,6 +9,7 @@ import { validationMessage } from "@zenvie/contracts/validation-message";
 
 import { FieldRefusedError } from "#/field-refused.ts";
 import { schemaFormOptions } from "#/schema-form-options.ts";
+import { SubmitBlocked } from "#/submit-blocked.ts";
 import { SubmitFailedError } from "#/submit-failed.ts";
 import { AccountForm } from "#/test/account-form.tsx";
 import { DateForm } from "#/test/date-form.tsx";
@@ -924,5 +925,26 @@ describe("field.Date", () => {
 
     await due.called;
     expect(due.calls).toStrictEqual([[""]]);
+  });
+});
+
+describe("a submit blocked by the app", () => {
+  it("disables the submit button, says why, and sends nothing on Enter", async () => {
+    const submitted = recorder();
+
+    await render(
+      <SubmitBlocked value="You are offline">
+        <NameForm onSubmit={submitted.record} />
+      </SubmitBlocked>
+    );
+    const save = page.getByRole("button", { name: "Save" });
+
+    await expect.element(save).toBeDisabled();
+    await expect.element(save).toHaveAccessibleDescription("You are offline");
+    await page.getByRole("textbox", { name: "Name" }).fill("Ada");
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+
+    expect(submitted.calls).toStrictEqual([]);
   });
 });

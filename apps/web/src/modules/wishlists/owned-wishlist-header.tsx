@@ -7,9 +7,9 @@ import type { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { formatDay } from "@zenvie/i18n/format";
 import { m } from "@zenvie/i18n/messages";
 import { Badge } from "@zenvie/ui/badge";
-import { Button } from "@zenvie/ui/button";
 
 import { PageHeader } from "#/modules/app/page-header.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { AudienceLine } from "#/modules/wishlists/audience-line.tsx";
 import { WishlistMenu } from "#/modules/wishlists/wishlist-menu.tsx";
 
@@ -36,10 +36,10 @@ export const OwnedWishlistHeader = ({
     action={
       <>
         <WishlistMenu wishlist={wishlist} />
-        <Button className="hidden md:inline-flex" onClick={onAdd}>
+        <WriteButton className="hidden md:inline-flex" onClick={onAdd}>
           <RiAddLine aria-hidden data-icon="inline-start" />
           {m.wishes_add()}
-        </Button>
+        </WriteButton>
       </>
     }
     back={back}
