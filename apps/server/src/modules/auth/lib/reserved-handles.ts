@@ -10,6 +10,7 @@ const RESERVED_HANDLES: ReadonlySet<string> = new Set([
   "root",
   "moderator",
   "circles",
+  "search",
 ]);
 
 export const isReservedHandle = (handle: string) =>

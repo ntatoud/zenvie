@@ -178,6 +178,14 @@ _Avoid_: share link, referral link
 
 _French_: lien d'invitation
 
+## User search
+
+How a signed-in User finds other Users by name: what they type, three characters at least, matches the start of a Handle or of any word of a display name, regardless of letter case and accents. It answers at most twenty Users, an exact Handle first, then those who share the most Friends with the searcher, never saying how many; the searcher never appears. A Friend found opens their Wishlists.
+
+_Avoid_: user lookup, directory, find friends
+
+_French_: recherche
+
 ## Archive
 
 What the Owner does to a Wish they received, already have, or no longer want, giving one of those three as the reason: it leaves the Wishlist for the Owner's history, keeps its Reservation, and can be restored. Friends no longer see it; the User who reserved it sees it with the reason. Unlike deleting a Wish, which the Owner never sees again and which leaves the User who reserved it only a Notification that the Owner removed it.

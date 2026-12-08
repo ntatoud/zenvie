@@ -1,4 +1,4 @@
-import { RiCircleLine } from "@remixicon/react";
+import { RiCircleLine, RiSearchLine } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
 
 import { m } from "@zenvie/i18n/messages";
@@ -13,6 +13,13 @@ export const FriendsPage = () => (
     <PageHeader
       action={
         <>
+          <Link
+            aria-label={m.friends_search()}
+            className={buttonVariants({ size: "icon-sm", variant: "outline" })}
+            to="/friends/search"
+          >
+            <RiSearchLine aria-hidden />
+          </Link>
           <Link
             className={buttonVariants({ size: "sm", variant: "outline" })}
             to="/friends/circles"

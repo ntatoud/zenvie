@@ -38,6 +38,7 @@ import { Route as AuthenticatedAppAdminUsersRouteImport } from './routes/_authen
 import { Route as AuthenticatedAppFriendsIndexRouteImport } from './routes/_authenticated/_app/friends/index'
 import { Route as AuthenticatedAppFriendsHandleRouteRouteImport } from './routes/_authenticated/_app/friends/$handle/route'
 import { Route as AuthenticatedAppFriendsCirclesRouteImport } from './routes/_authenticated/_app/friends/circles'
+import { Route as AuthenticatedAppFriendsSearchRouteImport } from './routes/_authenticated/_app/friends/search'
 import { Route as AuthenticatedAppWishlistsIdRouteImport } from './routes/_authenticated/_app/wishlists/$id'
 import { Route as AuthenticatedAppFriendsHandleIndexRouteImport } from './routes/_authenticated/_app/friends/$handle/index'
 import { Route as AuthenticatedAppFriendsHandleWishlistIdRouteImport } from './routes/_authenticated/_app/friends/$handle/$wishlistId'
@@ -195,6 +196,12 @@ const AuthenticatedAppFriendsCirclesRoute =
     path: '/friends/circles',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppFriendsSearchRoute =
+  AuthenticatedAppFriendsSearchRouteImport.update({
+    id: '/friends/search',
+    path: '/friends/search',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppWishlistsIdRoute =
   AuthenticatedAppWishlistsIdRouteImport.update({
     id: '/wishlists/$id',
@@ -239,6 +246,7 @@ export interface FileRoutesByFullPath {
   '/admin/feature-flags': typeof AuthenticatedAppAdminFeatureFlagsRoute
   '/admin/users': typeof AuthenticatedAppAdminUsersRoute
   '/friends/circles': typeof AuthenticatedAppFriendsCirclesRoute
+  '/friends/search': typeof AuthenticatedAppFriendsSearchRoute
   '/wishlists/$id': typeof AuthenticatedAppWishlistsIdRoute
   '/admin/': typeof AuthenticatedAppAdminIndexRoute
   '/friends/': typeof AuthenticatedAppFriendsIndexRoute
@@ -268,6 +276,7 @@ export interface FileRoutesByTo {
   '/admin/feature-flags': typeof AuthenticatedAppAdminFeatureFlagsRoute
   '/admin/users': typeof AuthenticatedAppAdminUsersRoute
   '/friends/circles': typeof AuthenticatedAppFriendsCirclesRoute
+  '/friends/search': typeof AuthenticatedAppFriendsSearchRoute
   '/wishlists/$id': typeof AuthenticatedAppWishlistsIdRoute
   '/admin': typeof AuthenticatedAppAdminIndexRoute
   '/friends': typeof AuthenticatedAppFriendsIndexRoute
@@ -303,6 +312,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/admin/feature-flags': typeof AuthenticatedAppAdminFeatureFlagsRoute
   '/_authenticated/_app/admin/users': typeof AuthenticatedAppAdminUsersRoute
   '/_authenticated/_app/friends/circles': typeof AuthenticatedAppFriendsCirclesRoute
+  '/_authenticated/_app/friends/search': typeof AuthenticatedAppFriendsSearchRoute
   '/_authenticated/_app/wishlists/$id': typeof AuthenticatedAppWishlistsIdRoute
   '/_authenticated/_app/admin/': typeof AuthenticatedAppAdminIndexRoute
   '/_authenticated/_app/friends/': typeof AuthenticatedAppFriendsIndexRoute
@@ -336,6 +346,7 @@ export interface FileRouteTypes {
     | '/admin/feature-flags'
     | '/admin/users'
     | '/friends/circles'
+    | '/friends/search'
     | '/wishlists/$id'
     | '/admin/'
     | '/friends/'
@@ -365,6 +376,7 @@ export interface FileRouteTypes {
     | '/admin/feature-flags'
     | '/admin/users'
     | '/friends/circles'
+    | '/friends/search'
     | '/wishlists/$id'
     | '/admin'
     | '/friends'
@@ -399,6 +411,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/admin/feature-flags'
     | '/_authenticated/_app/admin/users'
     | '/_authenticated/_app/friends/circles'
+    | '/_authenticated/_app/friends/search'
     | '/_authenticated/_app/wishlists/$id'
     | '/_authenticated/_app/admin/'
     | '/_authenticated/_app/friends/'
@@ -627,6 +640,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppFriendsCirclesRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/friends/search': {
+      id: '/_authenticated/_app/friends/search'
+      path: '/friends/search'
+      fullPath: '/friends/search'
+      preLoaderRoute: typeof AuthenticatedAppFriendsSearchRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/wishlists/$id': {
       id: '/_authenticated/_app/wishlists/$id'
       path: '/wishlists/$id'
@@ -697,6 +717,7 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
   AuthenticatedAppFriendsHandleRouteRoute: typeof AuthenticatedAppFriendsHandleRouteRouteWithChildren
   AuthenticatedAppFriendsCirclesRoute: typeof AuthenticatedAppFriendsCirclesRoute
+  AuthenticatedAppFriendsSearchRoute: typeof AuthenticatedAppFriendsSearchRoute
   AuthenticatedAppWishlistsIdRoute: typeof AuthenticatedAppWishlistsIdRoute
   AuthenticatedAppFriendsIndexRoute: typeof AuthenticatedAppFriendsIndexRoute
 }
@@ -711,6 +732,7 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppFriendsHandleRouteRoute:
     AuthenticatedAppFriendsHandleRouteRouteWithChildren,
   AuthenticatedAppFriendsCirclesRoute: AuthenticatedAppFriendsCirclesRoute,
+  AuthenticatedAppFriendsSearchRoute: AuthenticatedAppFriendsSearchRoute,
   AuthenticatedAppWishlistsIdRoute: AuthenticatedAppWishlistsIdRoute,
   AuthenticatedAppFriendsIndexRoute: AuthenticatedAppFriendsIndexRoute,
 }

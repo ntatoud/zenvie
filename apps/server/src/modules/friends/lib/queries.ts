@@ -7,6 +7,7 @@ import { Friend } from "@zenvie/contracts/friends/friend";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
+import { makeSearchQueries } from "#/modules/friends/lib/search-queries.ts";
 import { makePictureUrls } from "#/modules/profile-pictures/index.ts";
 import { makeReservationsBetweenQueries } from "#/modules/reservations/index.ts";
 
@@ -333,5 +334,6 @@ export const makeFriendsQueries = Effect.gen(function* makeFriendsQueries() {
     ...(yield* makeFriendReadQueries),
     ...(yield* makeFriendshipQueries),
     ...(yield* makeFriendReservationQueries),
+    ...(yield* makeSearchQueries),
   };
 });

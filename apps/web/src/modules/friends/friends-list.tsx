@@ -1,5 +1,4 @@
-import { RiArrowRightSLine, RiGroupLine } from "@remixicon/react";
-import { Link } from "@tanstack/react-router";
+import { RiGroupLine } from "@remixicon/react";
 import { DateTime } from "effect";
 
 import type { Friend } from "@zenvie/contracts/friends/friend";
@@ -13,9 +12,10 @@ import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { ListSkeleton } from "#/modules/app/list-skeleton.tsx";
 import { ListQueryStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
-import { UserMark } from "#/modules/app/user-mark.tsx";
+import { FriendLink } from "#/modules/friends/friend-link.tsx";
 import { FriendMenu } from "#/modules/friends/friend-menu.tsx";
 import { InviteShare } from "#/modules/friends/invite-share.tsx";
+import { NameAndHandle } from "#/modules/friends/name-and-handle.tsx";
 
 const MESSAGES = {
   loadFailed: m.friends_load_failed,
@@ -43,21 +43,12 @@ export const Friends = ({
         className="has-[a:hover]:bg-muted/60 has-[a:active]:bg-muted flex items-center gap-1 pr-2 transition-colors"
         key={friend.id}
       >
-        <Link
-          className="group focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-inset"
-          params={{ handle: friend.handle }}
-          to="/friends/$handle"
-        >
-          <UserMark pictureUrl={friend.pictureUrl} userId={friend.id} />
+        <FriendLink friend={friend}>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="flex min-w-0 items-baseline gap-1.5">
-              <span className="truncate text-sm font-medium">
-                {friend.displayName}
-              </span>
-              <span className="text-muted-foreground truncate text-sm">
-                {m.common_handle({ handle: friend.handle })}
-              </span>
-            </span>
+            <NameAndHandle
+              displayName={friend.displayName}
+              handle={friend.handle}
+            />
             <time
               className="text-muted-foreground text-xs"
               dateTime={DateTime.formatIso(friend.friendsSince)}
@@ -67,11 +58,7 @@ export const Friends = ({
               })}
             </time>
           </span>
-          <RiArrowRightSLine
-            aria-hidden
-            className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-          />
-        </Link>
+        </FriendLink>
         <FriendMenu friend={friend} />
       </li>
     ))}

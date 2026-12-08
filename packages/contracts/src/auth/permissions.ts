@@ -17,6 +17,7 @@ export const DEFAULT_PERMISSIONS = [
   "friends:read",
   "friends:add",
   "friends:remove",
+  "users:search",
   "friend-wishlists:read",
   "circles:read",
   "circles:create",

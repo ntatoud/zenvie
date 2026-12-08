@@ -17,6 +17,7 @@ import {
   InviteLink,
   InviteNotFound,
 } from "#/friends/friend.ts";
+import { UserSearch, UserSearchQuery } from "#/friends/user-search.ts";
 import { HTTP_NOT_FOUND } from "#/http-status.ts";
 
 const TokenParams = { token: Schema.String };
@@ -72,6 +73,19 @@ export class FriendsApi extends HttpApiGroup.make("friends")
         documented(
           "friends:remove",
           "Ends the Friendship with a Friend, cancels every Reservation across it, both ways, archived and deleted Wishes included, and takes each out of the other's Circles and out of the Audiences of the other's Wishlists, in one transaction: a Some left naming nobody becomes Only me. The Friend gets no message. 404 as for reading a Friend."
+        )
+      )
+  )
+  .add(
+    HttpApiEndpoint.get("search", "/user-search", {
+      query: { query: UserSearchQuery },
+      success: UserSearch,
+    })
+      .middleware(Authenticated)
+      .annotateMerge(
+        documented(
+          "users:search",
+          "Other Users whose Handle, or any word of whose display name, starts with the query, in any letter case and with or without accents. An exact Handle first, then those who share the most Friends with the caller, then by display name; the caller never. At most 20, with `hasMore` when more match. 400 for a query under 3 characters once trimmed."
         )
       )
   )

@@ -26,6 +26,8 @@ export const FriendsHandlers = HttpApiBuilder.group(
         CurrentUser.use(({ id }) => friends.removal(id, params.handle)),
       remove: ({ params }) =>
         CurrentUser.use(({ id }) => friends.remove(id, params.handle)),
+      search: ({ query }) =>
+        CurrentUser.use(({ id }) => friends.search(id, query.query)),
     });
   })
 );

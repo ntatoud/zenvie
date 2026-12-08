@@ -42,6 +42,7 @@ const renderPage = async () =>
     {
       "/friends": FriendsPage,
       "/friends/circles": () => <p>Circles page</p>,
+      "/friends/search": () => <p>Search page</p>,
     },
     { at: "/friends" }
   );
@@ -54,6 +55,15 @@ describe("the Friends page", () => {
     await page.getByRole("link", { name: "Circles" }).click();
 
     await expect.element(page.getByText("Circles page")).toBeVisible();
+  });
+
+  it("links to User search", async () => {
+    serve([]);
+
+    await renderPage();
+    await page.getByRole("link", { name: "Search" }).click();
+
+    await expect.element(page.getByText("Search page")).toBeVisible();
   });
 
   it("lists the Friends in the server's order, each with its Handle and date, opening their Wishlists", async () => {
