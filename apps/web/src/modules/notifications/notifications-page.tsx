@@ -11,7 +11,7 @@ import type { Notification } from "@zenvie/contracts/notifications/notification"
 import { m } from "@zenvie/i18n/messages";
 import { buttonVariants } from "@zenvie/ui/button";
 import { ListCard } from "@zenvie/ui/list-card";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@zenvie/ui/menu";
+import { Menu, MenuContent, MenuItem } from "@zenvie/ui/menu";
 import { Skeleton } from "@zenvie/ui/skeleton";
 
 import { EmptyState } from "#/modules/app/empty-state.tsx";
@@ -24,8 +24,8 @@ import { groupByAge } from "#/modules/notifications/notification-groups.ts";
 import type { Age } from "#/modules/notifications/notification-groups.ts";
 import { NotificationItem } from "#/modules/notifications/notification-item.tsx";
 import { useNotifications } from "#/modules/notifications/notifications.ts";
-import { OnlineOnly } from "#/modules/offline/online-only.tsx";
 import { WriteButton } from "#/modules/offline/write-button.tsx";
+import { WriteMenuTrigger } from "#/modules/offline/write-menu-trigger.tsx";
 
 const MESSAGES = {
   loadFailed: m.notifications_load_failed,
@@ -145,26 +145,21 @@ const Actions = ({
         </WriteButton>
       </div>
       <Menu>
-        <OnlineOnly>
-          {(disabled) => (
-            <MenuTrigger
-              render={
-                <button
-                  aria-label={m.notifications_actions()}
-                  className={buttonVariants({
-                    className: "-mr-2.5 sm:hidden",
-                    size: "icon",
-                    variant: "ghost",
-                  })}
-                  disabled={disabled}
-                  type="button"
-                />
-              }
-            >
-              <RiMoreLine aria-hidden />
-            </MenuTrigger>
-          )}
-        </OnlineOnly>
+        <WriteMenuTrigger
+          render={
+            <button
+              aria-label={m.notifications_actions()}
+              className={buttonVariants({
+                className: "-mr-2.5 sm:hidden",
+                size: "icon",
+                variant: "ghost",
+              })}
+              type="button"
+            />
+          }
+        >
+          <RiMoreLine aria-hidden />
+        </WriteMenuTrigger>
         <MenuContent align="end">
           <MenuItem
             disabled={noneUnread}

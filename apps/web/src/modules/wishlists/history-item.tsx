@@ -45,6 +45,7 @@ export const HistoryItem = ({
       <WriteButton
         aria-label={m.wishes_restore_label({ title: wish.title })}
         className="relative z-10 w-full font-semibold"
+        wrapperClassName="grid w-full"
         onClick={async () => {
           await onRestore(wish.id);
         }}

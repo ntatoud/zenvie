@@ -13,6 +13,7 @@ import { ErrorMessages, ErrorText } from "#/field-control-error.tsx";
 import { FieldRefusedError } from "#/field-refused.ts";
 import { isIssuesByPath, textsOf, toMessage } from "#/messages.ts";
 import type { Message } from "#/messages.ts";
+import { SubmitBlocked } from "#/submit-blocked.ts";
 import { SubmitFailedError } from "#/submit-failed.ts";
 
 function toFormMessages(error: ValidationError) {
@@ -186,6 +187,7 @@ export function Form({
   const form = useFormContext();
   const ref = useRef<HTMLFormElement>(null);
   const announcer = useAnnouncer(form);
+  const blocked = use(SubmitBlocked);
 
   function requestSubmit() {
     ref.current?.requestSubmit();
@@ -204,7 +206,7 @@ export function Form({
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (form.state.isSubmitting) {
+    if (form.state.isSubmitting || blocked !== null) {
       return;
     }
 

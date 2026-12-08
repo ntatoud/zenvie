@@ -8,35 +8,39 @@ import { useOffline } from "#/modules/offline/connection.ts";
 
 /**
  * An action that writes: `children` gets `true` to draw it disabled while
- * offline, and the reason shows on hover, and in a toast on tap.
+ * offline, and the reason shows on hover, and in a toast on tap. The wrapper
+ * keeps one shape online and offline, a grid that stretches its child;
+ * `className` sizes it (`grid w-full` for a full-width action).
  */
 export const OnlineOnly = ({
   children,
+  className = "inline-grid",
 }: {
   readonly children: (disabled: boolean) => ReactElement;
+  readonly className?: string;
 }) => {
   const offline = useOffline();
-
-  if (!offline) {
-    return children(false);
-  }
 
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <span
-            className="inline-flex cursor-pointer select-none"
+            className={`${className} select-none`}
             onClick={() => {
-              toast.info(m.offline_write_disabled());
+              if (offline) {
+                toast.info(m.offline_write_disabled());
+              }
             }}
             role="presentation"
           />
         }
       >
-        {children(true)}
+        {children(offline)}
       </TooltipTrigger>
-      <TooltipContent>{m.offline_write_disabled()}</TooltipContent>
+      {offline ? (
+        <TooltipContent>{m.offline_write_disabled()}</TooltipContent>
+      ) : null}
     </Tooltip>
   );
 };

@@ -3,11 +3,12 @@ import { RiCloseLine, RiMoreLine } from "@remixicon/react";
 import type { FriendRequest } from "@zenvie/contracts/friends/friend-request";
 import { m } from "@zenvie/i18n/messages";
 import { buttonVariants } from "@zenvie/ui/button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@zenvie/ui/menu";
+import { Menu, MenuContent, MenuItem } from "@zenvie/ui/menu";
 
 import { UserMark } from "#/modules/app/user-mark.tsx";
 import { useCancelRequest } from "#/modules/friends/friend-request-actions.tsx";
 import { NameAndHandle } from "#/modules/friends/name-and-handle.tsx";
+import { WriteMenuTrigger } from "#/modules/offline/write-menu-trigger.tsx";
 
 export const PendingRequestRow = ({
   request,
@@ -31,7 +32,8 @@ export const PendingRequestRow = ({
         </span>
       </div>
       <Menu>
-        <MenuTrigger
+        <WriteMenuTrigger
+          disabled={cancelling.isPending}
           render={
             <button
               aria-label={m.friends_menu({ name: request.displayName })}
@@ -40,13 +42,12 @@ export const PendingRequestRow = ({
                 size: "icon",
                 variant: "ghost",
               })}
-              disabled={cancelling.isPending}
               type="button"
             />
           }
         >
           <RiMoreLine aria-hidden />
-        </MenuTrigger>
+        </WriteMenuTrigger>
         <MenuContent align="end">
           <MenuItem
             destructive

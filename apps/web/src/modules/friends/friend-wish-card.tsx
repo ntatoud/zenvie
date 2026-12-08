@@ -40,6 +40,7 @@ const ReserveButton = ({
     <>
       <WriteButton
         className="relative z-10 w-full font-semibold"
+        wrapperClassName="grid w-full"
         onClick={async () => {
           await dialog.open();
         }}

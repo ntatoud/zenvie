@@ -1,4 +1,5 @@
 import {
+  CancelledError,
   focusManager,
   onlineManager,
   useQueryClient,
@@ -20,7 +21,9 @@ const isUnreachable = Schema.is(
 
 interface Reach {
   readonly listeners: Set<() => void>;
+  stopManagers: (() => void) | undefined;
   unreachable: boolean;
+  watchingCaches: boolean;
 }
 
 const reaches = new WeakMap<QueryClient, Reach>();
@@ -33,51 +36,16 @@ const outcomeOf = (event: MutationCacheNotifyEvent | QueryCacheNotifyEvent) => {
   const { action } = event;
 
   if (action.type === "failed" || action.type === "error") {
-    return isUnreachable(action.error) ? "unreachable" : "none";
+    if (action.error instanceof CancelledError) {
+      return "none";
+    }
+
+    return isUnreachable(action.error) ? "unreachable" : "reached";
   }
 
   const manual = "manual" in action && action.manual === true;
 
   return action.type === "success" && !manual ? "reached" : "none";
-};
-
-const watch = (queryClient: QueryClient) => {
-  const reach: Reach = { listeners: new Set(), unreachable: false };
-
-  const set = (unreachable: boolean) => {
-    if (reach.unreachable !== unreachable) {
-      reach.unreachable = unreachable;
-
-      for (const listener of reach.listeners) {
-        listener();
-      }
-    }
-  };
-
-  const onEvent = (event: MutationCacheNotifyEvent | QueryCacheNotifyEvent) => {
-    const outcome = outcomeOf(event);
-
-    if (outcome !== "none") {
-      set(outcome === "unreachable");
-    }
-  };
-
-  const readAgain = () => {
-    if (
-      reach.unreachable &&
-      focusManager.isFocused() &&
-      onlineManager.isOnline()
-    ) {
-      queryClient.refetchQueries({ type: "active" }).catch(reportError);
-    }
-  };
-
-  queryClient.getQueryCache().subscribe(onEvent);
-  queryClient.getMutationCache().subscribe(onEvent);
-  focusManager.subscribe(readAgain);
-  onlineManager.subscribe(readAgain);
-
-  return reach;
 };
 
 const reachOf = (queryClient: QueryClient) => {
@@ -87,11 +55,84 @@ const reachOf = (queryClient: QueryClient) => {
     return known;
   }
 
-  const reach = watch(queryClient);
+  const reach: Reach = {
+    listeners: new Set(),
+    stopManagers: undefined,
+    unreachable: false,
+    watchingCaches: false,
+  };
+
   reaches.set(queryClient, reach);
 
   return reach;
 };
+
+const notify = (reach: Reach) => {
+  for (const listener of reach.listeners) {
+    listener();
+  }
+};
+
+const watchCaches = (queryClient: QueryClient, reach: Reach) => {
+  const onEvent = (event: MutationCacheNotifyEvent | QueryCacheNotifyEvent) => {
+    const outcome = outcomeOf(event);
+    const unreachable = outcome === "unreachable";
+
+    if (outcome !== "none" && reach.unreachable !== unreachable) {
+      reach.unreachable = unreachable;
+      notify(reach);
+    }
+  };
+
+  queryClient.getQueryCache().subscribe(onEvent);
+  queryClient.getMutationCache().subscribe(onEvent);
+  reach.watchingCaches = true;
+};
+
+const watchManagers = (queryClient: QueryClient, reach: Reach) => {
+  const onChange = () => {
+    if (
+      reach.unreachable &&
+      focusManager.isFocused() &&
+      onlineManager.isOnline()
+    ) {
+      queryClient.refetchQueries({ type: "active" }).catch(reportError);
+    }
+
+    notify(reach);
+  };
+
+  const stopFocus = focusManager.subscribe(onChange);
+  const stopOnline = onlineManager.subscribe(onChange);
+
+  return () => {
+    stopFocus();
+    stopOnline();
+  };
+};
+
+const subscribeTo = (queryClient: QueryClient, listener: () => void) => {
+  const reach = reachOf(queryClient);
+
+  if (!reach.watchingCaches) {
+    watchCaches(queryClient, reach);
+  }
+
+  reach.listeners.add(listener);
+  reach.stopManagers ??= watchManagers(queryClient, reach);
+
+  return () => {
+    reach.listeners.delete(listener);
+
+    if (reach.listeners.size === 0) {
+      reach.stopManagers?.();
+      reach.stopManagers = undefined;
+    }
+  };
+};
+
+const isOffline = (queryClient: QueryClient) =>
+  reachOf(queryClient).unreachable || !onlineManager.isOnline();
 
 /**
  * Whether the API is out of reach: the device has no network, or the last
@@ -99,21 +140,11 @@ const reachOf = (queryClient: QueryClient) => {
  * read again when the app comes back to the foreground or the network returns.
  */
 export const useOffline = () => {
-  const reach = reachOf(useQueryClient());
-
-  const subscribe = (listener: () => void) => {
-    reach.listeners.add(listener);
-    const stopOnline = onlineManager.subscribe(listener);
-
-    return () => {
-      reach.listeners.delete(listener);
-      stopOnline();
-    };
-  };
+  const queryClient = useQueryClient();
 
   return useSyncExternalStore(
-    subscribe,
-    () => reach.unreachable || !onlineManager.isOnline(),
+    (listener) => subscribeTo(queryClient, listener),
+    () => isOffline(queryClient),
     () => false
   );
 };

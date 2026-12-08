@@ -3,19 +3,13 @@ import { RiCircleLine, RiMoreLine, RiUserUnfollowLine } from "@remixicon/react";
 import { m } from "@zenvie/i18n/messages";
 import { useAlertDialogController } from "@zenvie/ui/alert-dialog";
 import { buttonVariants } from "@zenvie/ui/button";
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@zenvie/ui/menu";
+import { Menu, MenuContent, MenuItem, MenuSeparator } from "@zenvie/ui/menu";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { FriendCirclesDialog } from "#/modules/friends/friend-circles-dialog.tsx";
 import type { NamedFriend } from "#/modules/friends/named-friend.ts";
 import { RemoveFriendDialog } from "#/modules/friends/remove-friend-dialog.tsx";
-import { OnlineOnly } from "#/modules/offline/online-only.tsx";
+import { WriteMenuTrigger } from "#/modules/offline/write-menu-trigger.tsx";
 
 const DOTS_INSET = 10;
 
@@ -35,26 +29,21 @@ export const FriendMenu = ({
   return (
     <>
       <Menu>
-        <OnlineOnly>
-          {(disabled) => (
-            <MenuTrigger
-              render={
-                <button
-                  aria-label={m.friends_menu({ name: friend.displayName })}
-                  className={buttonVariants({
-                    className: edge ? "-mr-2.5" : undefined,
-                    size: "icon",
-                    variant: "ghost",
-                  })}
-                  disabled={disabled}
-                  type="button"
-                />
-              }
-            >
-              <RiMoreLine aria-hidden />
-            </MenuTrigger>
-          )}
-        </OnlineOnly>
+        <WriteMenuTrigger
+          render={
+            <button
+              aria-label={m.friends_menu({ name: friend.displayName })}
+              className={buttonVariants({
+                className: edge ? "-mr-2.5" : undefined,
+                size: "icon",
+                variant: "ghost",
+              })}
+              type="button"
+            />
+          }
+        >
+          <RiMoreLine aria-hidden />
+        </WriteMenuTrigger>
         <MenuContent align="end" alignOffset={edge ? DOTS_INSET : 0}>
           <MenuItem onSelect={async () => await circles.open()}>
             <RiCircleLine aria-hidden />

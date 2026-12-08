@@ -14,6 +14,7 @@ import { CircleFriendsDialog } from "#/modules/circles/circle-friends-dialog.tsx
 import { CircleMenu } from "#/modules/circles/circle-menu.tsx";
 import { friendCount } from "#/modules/circles/friend-count.ts";
 import { NewCircleButton } from "#/modules/circles/new-circle-button.tsx";
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
 
 const MESSAGES = {
   loadFailed: m.circles_load_failed,
@@ -26,20 +27,25 @@ const CircleRow = ({ circle }: { readonly circle: Circle }) => {
 
   return (
     <li className="flex items-center gap-1 py-1 pr-2 pl-1">
-      <button
-        className="hover:bg-muted dark:hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-0.5 rounded-xl border border-transparent px-3 py-1.5 text-left transition-colors outline-none select-none focus-visible:ring-3"
-        onClick={() => {
-          void friends.open();
-        }}
-        type="button"
-      >
-        <span className="w-full truncate text-sm font-medium">
-          {circle.name}
-        </span>
-        <span className="text-muted-foreground text-xs font-normal">
-          {friendCount(circle.friendCount)}
-        </span>
-      </button>
+      <OnlineOnly className="grid min-w-0 flex-1">
+        {(offline) => (
+          <button
+            className="hover:bg-muted dark:hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-0.5 rounded-xl border border-transparent px-3 py-1.5 text-left transition-colors outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50"
+            disabled={offline}
+            onClick={() => {
+              void friends.open();
+            }}
+            type="button"
+          >
+            <span className="w-full truncate text-sm font-medium">
+              {circle.name}
+            </span>
+            <span className="text-muted-foreground text-xs font-normal">
+              {friendCount(circle.friendCount)}
+            </span>
+          </button>
+        )}
+      </OnlineOnly>
       <CircleMenu circle={circle} />
       <CircleFriendsDialog circle={circle} controller={friends} />
     </li>

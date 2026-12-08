@@ -23,18 +23,28 @@ import { birthday } from "#/modules/wishlists/test-utils.ts";
 const ADA = "0196f0c4-0000-7000-8000-0000000000a1";
 
 interface ApiState {
+  failing: boolean;
   name: string;
   reachable: boolean;
 }
 
 const stubWishlists = (reads?: SentRequest[]) => {
-  const state: ApiState = { name: birthday.name, reachable: true };
+  const state: ApiState = {
+    failing: false,
+    name: birthday.name,
+    reachable: true,
+  };
 
   stubApi(
-    () =>
-      state.reachable
-        ? { body: [{ ...birthday, name: state.name }], status: 200 }
-        : unreachable,
+    () => {
+      if (!state.reachable) {
+        return unreachable;
+      }
+
+      return state.failing
+        ? { status: 503 }
+        : { body: [{ ...birthday, name: state.name }], status: 200 };
+    },
     { reads }
   );
 
@@ -149,6 +159,18 @@ describe("My Wishlists, offline", () => {
     await expect.element(banner()).toBeVisible();
 
     api.reachable = true;
+    comeBack();
+
+    await expect.element(banner()).not.toBeInTheDocument();
+    await expect.element(createButton()).toBeEnabled();
+  });
+
+  it("drops the banner once the API answers again, even with an error", async () => {
+    const api = await seenThenOffline();
+    await expect.element(banner()).toBeVisible();
+
+    api.reachable = true;
+    api.failing = true;
     comeBack();
 
     await expect.element(banner()).not.toBeInTheDocument();
