@@ -109,17 +109,6 @@ export const AnswerRequestButtons = ({
   return (
     <>
       <Button
-        aria-label={m.friends_request_accept_label({ name: user.displayName })}
-        disabled={answering}
-        onClick={() => {
-          accepting.mutate(input);
-        }}
-        size="sm"
-      >
-        <RiCheckLine aria-hidden />
-        {m.friends_request_accept()}
-      </Button>
-      <Button
         aria-label={m.friends_request_decline_label({
           name: user.displayName,
         })}
@@ -132,6 +121,17 @@ export const AnswerRequestButtons = ({
       >
         <RiCloseLine aria-hidden />
         {m.friends_request_decline()}
+      </Button>
+      <Button
+        aria-label={m.friends_request_accept_label({ name: user.displayName })}
+        disabled={answering}
+        onClick={() => {
+          accepting.mutate(input);
+        }}
+        size="sm"
+      >
+        <RiCheckLine aria-hidden />
+        {m.friends_request_accept()}
       </Button>
     </>
   );
