@@ -11,6 +11,7 @@ if (self instanceof ServiceWorkerGlobalScope) {
 const VERSION = "__VERSION__";
 const PRECACHE = ["__PRECACHE__"];
 const PICTURE_CACHE = "__PICTURE_CACHE__";
+const PICTURE_CACHE_OPENED = "__PICTURE_CACHE_OPENED__";
 
 const SHELL_CACHE = `zenvie-shell-${VERSION}`;
 const SHELL_URL = "/";
@@ -47,12 +48,34 @@ worker.addEventListener("activate", (event) => {
   );
 });
 
-const trimPictures = async () => {
+const openedMark = new URL(PICTURE_CACHE_OPENED, worker.location.origin).href;
+
+const pictureCacheOpenedByPage = async () => {
   const cache = await caches.open(PICTURE_CACHE);
-  const keys = await cache.keys();
-  await Promise.all(
-    keys.slice(0, -MAX_PICTURES).map(async (key) => await cache.delete(key))
-  );
+
+  if ((await cache.match(openedMark)) !== undefined) {
+    return cache;
+  }
+
+  await caches.delete(PICTURE_CACHE);
+
+  return null;
+};
+
+const trimPictures = async () => {
+  const cache = await pictureCacheOpenedByPage();
+
+  if (cache === null) {
+    return;
+  }
+
+  const pictures = await cache.keys();
+
+  const oldest = pictures
+    .slice(0, -MAX_PICTURES)
+    .flatMap((key) => (key.url === openedMark ? [] : [cache.delete(key)]));
+
+  await Promise.all(oldest);
 };
 
 worker.addEventListener("fetch", (event) => {
@@ -91,8 +114,9 @@ worker.addEventListener("fetch", (event) => {
           return;
         }
 
-        const cache = await caches.open(PICTURE_CACHE);
-        await cache.put(request, copy);
+        const cache = await pictureCacheOpenedByPage();
+
+        await cache?.put(request, copy);
         await trimPictures();
       };
 

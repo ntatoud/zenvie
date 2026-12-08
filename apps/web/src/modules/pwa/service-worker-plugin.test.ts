@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { PICTURE_CACHE } from "#/lib/picture-cache.ts";
+import { PICTURE_CACHE, PICTURE_CACHE_OPENED } from "#/lib/picture-cache.ts";
 import { serviceWorkerSource } from "#/modules/pwa/service-worker-plugin.ts";
 
 const source = await readFile(
@@ -25,6 +25,9 @@ describe(serviceWorkerSource, () => {
   it("names the cache the page erases pictures from", () => {
     expect(serviceWorkerSource(source, BUILD)).toContain(
       `const PICTURE_CACHE = "${PICTURE_CACHE}";`
+    );
+    expect(serviceWorkerSource(source, BUILD)).toContain(
+      `const PICTURE_CACHE_OPENED = "${PICTURE_CACHE_OPENED}";`
     );
   });
 

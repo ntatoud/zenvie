@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 
 import type { Plugin } from "vite-plus";
 
-import { PICTURE_CACHE } from "#/lib/picture-cache.ts";
+import { PICTURE_CACHE, PICTURE_CACHE_OPENED } from "#/lib/picture-cache.ts";
 
 const SOURCE = new URL("service-worker/sw.js", import.meta.url);
 
@@ -30,7 +30,11 @@ export const serviceWorkerSource = (
   return source
     .replace('"__VERSION__"', JSON.stringify(version))
     .replace('["__PRECACHE__"]', JSON.stringify(precache))
-    .replace('"__PICTURE_CACHE__"', JSON.stringify(PICTURE_CACHE));
+    .replace('"__PICTURE_CACHE__"', JSON.stringify(PICTURE_CACHE))
+    .replace(
+      '"__PICTURE_CACHE_OPENED__"',
+      JSON.stringify(PICTURE_CACHE_OPENED)
+    );
 };
 
 /** Writes `/sw.js` beside the client build (ADR 0023). */

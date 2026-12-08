@@ -11,7 +11,7 @@ import {
   keptSignedInUser,
   openLocalCopy,
 } from "#/lib/local-database.ts";
-import { PICTURE_CACHE } from "#/lib/picture-cache.ts";
+import { PICTURE_CACHE, PICTURE_CACHE_OPENED } from "#/lib/picture-cache.ts";
 import { newDevice, stubApi, unreachable } from "#/lib/test-utils.tsx";
 import { currentUserQueryOptions } from "#/modules/auth/current-user.ts";
 
@@ -114,6 +114,20 @@ describe(keptSignedInUser, () => {
 });
 
 describe("pictures kept for offline", () => {
+  it("are kept once a User's copy opens, which marks their cache", async () => {
+    const device = newDevice();
+    const client = newClient();
+    onTestFinished(async () => {
+      await eraseLocalCopy(client);
+    });
+
+    await openLocalCopy(client, ADA.id, { name: device });
+
+    await expect(
+      caches.match(PICTURE_CACHE_OPENED, { cacheName: PICTURE_CACHE })
+    ).resolves.toBeDefined();
+  });
+
   it("are erased with the copy", async () => {
     const device = newDevice();
     const client = newClient();
