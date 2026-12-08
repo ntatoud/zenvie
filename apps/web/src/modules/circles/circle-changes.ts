@@ -1,35 +1,26 @@
 import { useMutation } from "@tanstack/react-query";
 import { DateTime, Schema } from "effect";
 
-import {
-  Circle,
-  CircleNotFound,
-  MAX_CIRCLES,
-} from "@zenvie/contracts/circles/circle";
+import { Circle, CircleNotFound } from "@zenvie/contracts/circles/circle";
 import type { CircleInput } from "@zenvie/contracts/circles/circle";
 import { m } from "@zenvie/i18n/messages";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
 import { optimistically, unlessGone } from "#/lib/optimistic-change.ts";
+import { circleRefusal } from "#/modules/circles/circle-refusals.ts";
 import {
   storedCircle,
+  temporaryCircleId,
   useCirclesCollection,
 } from "#/modules/circles/circles-collection.ts";
 
 const isNotFound = Schema.is(CircleNotFound);
 
-const refusals = new Map([
-  ["CircleLimitReached", () => m.circles_limit_reached({ limit: MAX_CIRCLES })],
-  ["CircleNameTaken", () => m.circles_name_taken()],
-  ["CircleNotFound", () => m.circles_gone()],
-]);
-
 const failedWith =
   (otherwise: () => string) => (refusalTag: string | undefined) =>
-    (refusalTag === undefined
-      ? otherwise
-      : (refusals.get(refusalTag) ?? otherwise))();
+    (refusalTag === undefined ? undefined : circleRefusal(refusalTag)) ??
+    otherwise();
 
 const useCircleChange = () => {
   const collection = useCirclesCollection();
@@ -60,7 +51,7 @@ export const useCreateCircle = () => {
             new Circle({
               createdAt: DateTime.nowUnsafe(),
               friendCount: 0,
-              id: crypto.randomUUID(),
+              id: temporaryCircleId(),
               name: payload.name,
             })
           )

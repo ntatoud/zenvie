@@ -1,7 +1,7 @@
 import { persistedCollectionOptions } from "@tanstack/browser-db-sqlite-persistence";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import { createCollection, useLiveQuery } from "@tanstack/react-db";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import type {
   QueryClient,
   QueryFunctionContext,
@@ -50,10 +50,9 @@ const rowsOf = <Item extends Identified, Stored extends Identified>(
 };
 
 /**
- * A collection of what one list endpoint answers (ADR 0019), by id, one per
- * `QueryClient`, under the endpoint's query key: invalidating it reads it
- * again. Its rows are `schema`'s encoded form, kept on the device under `id`
- * once `openLocalCopy` opened a copy; `eraseLocalCopy` drops it.
+ * A list endpoint's collection (ADR 0019), one per `QueryClient`, under the
+ * endpoint's query key; rows in `schema`'s encoded form, kept on the device
+ * under `id`. A row inserted under `temporaryId()` is `unsaved` until saved.
  */
 export const listCollection = <
   Item extends Identified,
@@ -108,18 +107,21 @@ export const listCollection = <
 
   const useCollection = () => collectionOf(useQueryClient());
 
+  const temporaryIds = new Set<string>();
+
+  const temporaryId = () => {
+    const created = crypto.randomUUID();
+    temporaryIds.add(created);
+
+    return created;
+  };
+
   const useLiveList = (order: Order.Order<Item>) => {
     const collection = useCollection();
 
     const { data, isLoadingError, isReady, isSyncError } = useLiveQuery(
       () => collection
     );
-
-    const saved = useQuery<readonly Stored[], Error, ReadonlySet<string>>({
-      enabled: false,
-      queryKey: listOptions().queryKey,
-      select: (listed) => new Set(listed.map((row) => row.id)),
-    }).data;
 
     const onRetry = async () => {
       await collection.reload();
@@ -139,10 +141,17 @@ export const listCollection = <
         isSyncError,
       },
       unsaved: new Set(
-        rows.flatMap((row) => (saved?.has(row.id) === true ? [] : [row.id]))
+        rows.flatMap((row) => (temporaryIds.has(row.id) ? [row.id] : []))
       ),
     };
   };
 
-  return { collectionOf, read, stored, useCollection, useLiveList };
+  return {
+    collectionOf,
+    read,
+    stored,
+    temporaryId,
+    useCollection,
+    useLiveList,
+  };
 };

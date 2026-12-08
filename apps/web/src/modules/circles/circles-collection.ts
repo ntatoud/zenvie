@@ -14,6 +14,7 @@ const circles = listCollection({
 export const {
   collectionOf: circlesCollection,
   stored: storedCircle,
+  temporaryId: temporaryCircleId,
   useCollection: useCirclesCollection,
 } = circles;
 

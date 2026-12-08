@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { CircleInput, MAX_CIRCLES } from "@zenvie/contracts/circles/circle";
+import { CircleInput } from "@zenvie/contracts/circles/circle";
 import { FieldRefusedError, schemaFormOptions, useAppForm } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
+import { refusalOnDevice } from "#/modules/circles/circle-refusals.ts";
 import { useMyCircles } from "#/modules/circles/circles-collection.ts";
 
 const decodeCircleInput = Schema.decodeSync(CircleInput);
@@ -18,19 +19,7 @@ const decodeCircleInput = Schema.decodeSync(CircleInput);
 const useRefusalOf = (circleId: string | undefined) => {
   const circles = useMyCircles().read.data;
 
-  return (name: string) => {
-    if (circleId === undefined && circles.length >= MAX_CIRCLES) {
-      return m.circles_limit_reached({ limit: MAX_CIRCLES });
-    }
-
-    const taken = circles.some(
-      (circle) =>
-        circle.id !== circleId &&
-        circle.name.toLowerCase() === name.toLowerCase()
-    );
-
-    return taken ? m.circles_name_taken() : undefined;
-  };
+  return (name: string) => refusalOnDevice(circles, name, circleId);
 };
 
 /**
