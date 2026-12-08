@@ -6,7 +6,7 @@ import {
   useWishDetailSearch,
 } from "#/modules/wishlists/wish-detail-search.ts";
 import { WishlistPage } from "#/modules/wishlists/wishlist-page.tsx";
-import { wishlistsRouteOptions } from "#/modules/wishlists/wishlists-route-options.ts";
+import { wishlistRouteOptions } from "#/modules/wishlists/wishlists-route-options.ts";
 
 const WishlistRoute = () => {
   const { id } = Route.useParams();
@@ -16,7 +16,7 @@ const WishlistRoute = () => {
 };
 
 export const Route = createFileRoute("/_authenticated/_app/wishlists/$id")({
-  validateSearch: Schema.toStandardSchemaV1(WishDetailSearch),
   component: WishlistRoute,
-  ...wishlistsRouteOptions,
+  validateSearch: Schema.toStandardSchemaV1(WishDetailSearch),
+  ...wishlistRouteOptions,
 });

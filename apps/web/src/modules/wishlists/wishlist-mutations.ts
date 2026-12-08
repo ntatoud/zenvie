@@ -1,12 +1,7 @@
 import { api } from "#/lib/api.ts";
 
 /**
- * What every mutation of a Wish reads again: the Wishes of My Wishlist and
- * its History, since archiving and restoring move a Wish from one to the
- * other, and My Wishlists, which counts each one's Wishes.
+ * What a change of a Wish picture reads again, once the server has the
+ * picture: the Wishes of My Wishlist, whose collection reads History too.
  */
-export const WISH_KEYS = [
-  api.wishlists.wishes.key(),
-  api.wishlists.history.key(),
-  api.wishlists.list.key(),
-] as const;
+export const WISH_KEYS = [api.wishlists.wishes.key()] as const;

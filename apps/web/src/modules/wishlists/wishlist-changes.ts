@@ -1,11 +1,6 @@
-import {
-  DeleteOperationItemNotFoundError,
-  UpdateOperationItemNotFoundError,
-} from "@tanstack/query-db-collection";
-import { createOptimisticAction } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
 import type { UseMutationOptions } from "@tanstack/react-query";
-import { DateTime, Option, Schema } from "effect";
+import { DateTime } from "effect";
 
 import type { Audience } from "@zenvie/contracts/wishlists/audience";
 import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
@@ -15,9 +10,9 @@ import type {
   Wishlist,
 } from "@zenvie/contracts/wishlists/wishlist";
 import { m } from "@zenvie/i18n/messages";
-import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
+import { optimistically, unlessGone } from "#/lib/optimistic-change.ts";
 import {
   storedWishlist,
   storedWishlistFields,
@@ -33,59 +28,6 @@ const confirmedFields = (saved: Wishlist) => ({
   ...storedWishlistFields(saved),
   isPast: isPastOn(saved.eventDate, today()),
 });
-
-const isGone = (error: Error) =>
-  error instanceof UpdateOperationItemNotFoundError ||
-  error instanceof DeleteOperationItemNotFoundError;
-
-const unlessGone = async (write: Promise<void>) => {
-  try {
-    await write;
-  } catch (error) {
-    if (!(error instanceof Error && isGone(error))) {
-      throw error;
-    }
-  }
-};
-
-const decodeRefusal = Schema.decodeUnknownOption(
-  Schema.Struct({ _tag: Schema.String })
-);
-
-const optimistically = async ({
-  change,
-  failed,
-  save,
-}: {
-  readonly change: () => void;
-  readonly failed: (refusalTag: string | undefined) => string;
-  readonly save: () => Promise<void>;
-}) => {
-  let refusalTag: string | undefined;
-
-  const transaction = createOptimisticAction<undefined>({
-    mutationFn: async () => {
-      try {
-        await save();
-      } catch (error) {
-        // WARNING: the transaction rejects with a plain Error, which drops the endpoint's `_tag`.
-        refusalTag = Option.getOrUndefined(decodeRefusal(error))?._tag;
-        throw error;
-      }
-    },
-    onMutate: change,
-  })(undefined);
-
-  try {
-    await transaction.when("settled");
-
-    return true;
-  } catch {
-    toast.error(failed(refusalTag));
-
-    return false;
-  }
-};
 
 const useWishlistChange = <Payload, Failure>(
   options: UseMutationOptions<
