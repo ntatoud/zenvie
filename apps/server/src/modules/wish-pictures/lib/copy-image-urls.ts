@@ -95,9 +95,11 @@ export const copyImageUrls = Effect.fn("copyImageUrls")(
         Effect.matchCause({
           onFailure: (cause) => ({
             _tag: "Failed" as const,
-            address: wish.address,
-            reason: reasonOf(cause),
-            wishId: wish.id,
+            failure: {
+              address: wish.address,
+              reason: reasonOf(cause),
+              wishId: wish.id,
+            },
           }),
           onSuccess: () => ({ _tag: "Copied" as const, wishId: wish.id }),
         })
@@ -112,15 +114,7 @@ export const copyImageUrls = Effect.fn("copyImageUrls")(
         outcome._tag === "Copied" ? [outcome.wishId] : []
       ),
       failed: outcomes.flatMap((outcome) =>
-        outcome._tag === "Failed"
-          ? [
-              {
-                address: outcome.address,
-                reason: outcome.reason,
-                wishId: outcome.wishId,
-              },
-            ]
-          : []
+        outcome._tag === "Failed" ? [outcome.failure] : []
       ),
     };
   }
