@@ -6,6 +6,7 @@ import { Effect } from "effect";
 import type { User } from "@zenvie/contracts/auth/current-user";
 
 import { callApiInProcess } from "#/lib/in-process-api.ts";
+import { featureFlagsQueryOptions } from "#/modules/feature-flags/feature-flags.ts";
 
 const getCurrentUser = createServerFn({ method: "GET" }).handler(
   async () =>
@@ -28,14 +29,19 @@ export const currentUserQueryOptions = queryOptions({
 
 /**
  * After a Sign-in, Sign-up or Sign-out: drops every query, the current User
- * included, then replaces the page with `href`, which reads the new one.
+ * included, then replaces the page with `href`, which reads the new one. Keeps
+ * the Feature flags, the same for every User: dropped, they would read as off
+ * on `href`, and `/welcome` would answer a 404.
  */
 export const useSwitchUser = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   return async (href: string) => {
-    queryClient.removeQueries();
+    queryClient.removeQueries({
+      predicate: ({ queryKey }) =>
+        queryKey[0] !== featureFlagsQueryOptions.queryKey[0],
+    });
     await navigate({ href, replace: true });
   };
 };
