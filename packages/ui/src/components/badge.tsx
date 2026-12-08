@@ -28,6 +28,7 @@ const badgeVariants = cva(
   }
 );
 
+/** @systomic-allow className layout */
 function Badge({
   className,
   variant = "default",

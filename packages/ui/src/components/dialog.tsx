@@ -95,6 +95,7 @@ function DialogFooter({
   );
 }
 
+/** @systomic-allow className layout */
 function DialogTitle({
   className,
   ...props

@@ -78,7 +78,7 @@ function SelectContent({
   return (
     <SelectContentPrimitive
       className={cn(
-        "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-3xl p-1.5 shadow-lg ring-1 transition-[opacity,scale] duration-150 ease-out outline-none data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:opacity-0 motion-safe:data-ending-style:scale-95 motion-safe:data-starting-style:scale-95",
+        "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) scroll-py-1.5 overflow-x-hidden overflow-y-auto rounded-3xl p-1.5 shadow-lg ring-1 transition-[opacity,scale] duration-150 ease-out outline-none data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:opacity-0 motion-safe:data-ending-style:scale-95 motion-safe:data-starting-style:scale-95",
         className
       )}
       {...props}

@@ -82,6 +82,7 @@ function AlertDialogMedia({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
+/** @systomic-allow className layout */
 function AlertDialogTitle({
   className,
   ...props

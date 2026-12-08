@@ -4,7 +4,7 @@ import type { Circle } from "@zenvie/contracts/circles/circle";
 import { useMutation } from "@zenvie/effect-query/use-mutation";
 import { m } from "@zenvie/i18n/messages";
 import { useAlertDialogController } from "@zenvie/ui/alert-dialog";
-import { buttonVariants } from "@zenvie/ui/button";
+import { Button } from "@zenvie/ui/button";
 import {
   Menu,
   MenuContent,
@@ -32,10 +32,10 @@ export const CircleMenu = ({ circle }: { readonly circle: Circle }) => {
       <Menu>
         <MenuTrigger
           render={
-            <button
+            <Button
               aria-label={m.circles_menu({ name: circle.name })}
-              className={buttonVariants({ size: "icon", variant: "ghost" })}
-              type="button"
+              size="icon"
+              variant="ghost"
             />
           }
         >

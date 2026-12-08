@@ -1,5 +1,4 @@
 import { useSelector } from "@tanstack/react-form";
-import { cn } from "cn";
 import type { ComponentProps } from "react";
 
 import { Button } from "@zenvie/ui/button";
@@ -30,10 +29,7 @@ export function FormSubmitButton({
   return (
     <Button
       form={formId}
-      className={cn(
-        "aria-disabled:pointer-events-none aria-disabled:opacity-50",
-        className
-      )}
+      className={className}
       type="submit"
       size={buttonSize[size]}
       variant={variant}

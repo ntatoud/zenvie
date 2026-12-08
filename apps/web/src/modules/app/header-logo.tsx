@@ -16,7 +16,7 @@ export const HeaderLogo = () => {
   return (
     <button
       aria-label={m.christmas_let_it_snow()}
-      className="focus-visible:ring-ring/50 rounded-md outline-none focus-visible:ring-3"
+      className="focus-visible:ring-ring/50 cursor-pointer rounded-md outline-none select-none focus-visible:ring-3"
       onClick={letItSnow}
       type="button"
     >

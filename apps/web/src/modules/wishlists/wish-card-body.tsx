@@ -86,7 +86,7 @@ export const WishCard = ({
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <button
               aria-haspopup="dialog"
-              className="text-left text-sm leading-snug font-semibold outline-none after:absolute after:inset-0 after:rounded-2xl"
+              className="cursor-pointer text-left text-sm leading-snug font-semibold outline-none select-none after:absolute after:inset-0 after:rounded-2xl"
               data-card-open=""
               id={titleId}
               onClick={onOpen}

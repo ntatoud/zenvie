@@ -40,7 +40,8 @@ export const WishesSection = ({
       />
       <Button
         aria-label={m.wishes_add()}
-        className="bottom-above-tab-bar right-safe-5 fixed z-20 size-14 shadow-lg md:hidden [&_svg:not([class*='size-'])]:size-6"
+        className="bottom-above-tab-bar right-safe-5 fixed z-20 size-14 md:hidden [&_svg:not([class*='size-'])]:size-6"
+        elevation="floating"
         onClick={onAdd}
         size="icon-lg"
       >

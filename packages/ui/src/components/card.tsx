@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import type { ComponentProps } from "react";
 
+/** @systomic-allow className layout */
 function Card({
   className,
   size = "default",

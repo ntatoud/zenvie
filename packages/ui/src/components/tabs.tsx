@@ -8,6 +8,7 @@ import {
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 
+/** @systomic-parts TabsList TabsPanel */
 function Tabs<Value extends string = string>({
   className,
   ...props
