@@ -10,7 +10,10 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 import { AppUrl } from "#/env.ts";
 import { db } from "#/modules/database/index.ts";
 import { friendshipsWith } from "#/modules/friends/lib/queries.ts";
-import { requestsJoining } from "#/modules/friends/lib/request-queries.ts";
+import {
+  receivedRequestsOf,
+  sentRequestsOf,
+} from "#/modules/friends/lib/request-queries.ts";
 
 export const makeFriendExportQueries = Effect.gen(
   function* makeFriendExportQueries() {
@@ -34,24 +37,13 @@ export const makeFriendExportQueries = Effect.gen(
     const receivedRequests = SqlSchema.findAll({
       Request: Schema.String,
       Result: ExportedFriendRequest,
-      execute: (id) =>
-        execute(
-          requestsJoining("requesterId")
-            .where("friendRequests.recipientId", "=", id)
-            .where("friendRequests.declinedAt", "is", null)
-            .orderBy("users.handle")
-        ),
+      execute: (id) => execute(receivedRequestsOf(id).orderBy("users.handle")),
     });
 
     const sentRequests = SqlSchema.findAll({
       Request: Schema.String,
       Result: ExportedFriendRequest,
-      execute: (id) =>
-        execute(
-          requestsJoining("recipientId")
-            .where("friendRequests.requesterId", "=", id)
-            .orderBy("users.handle")
-        ),
+      execute: (id) => execute(sentRequestsOf(id).orderBy("users.handle")),
     });
 
     const friendRequestsOf = (id: string) =>

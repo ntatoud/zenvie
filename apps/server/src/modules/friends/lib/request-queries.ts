@@ -23,8 +23,7 @@ const RequestRow = Schema.Struct({
 const found = <A, E>(effect: Effect.Effect<Option.Option<A>, E>) =>
   effect.pipe(Effect.map(Option.isSome), Effect.orDie);
 
-/** Pending Friend requests, joined to the User on `side`: who sent or got each. */
-export const requestsJoining = (side: "recipientId" | "requesterId") =>
+const requestsJoining = (side: "recipientId" | "requesterId") =>
   db
     .selectFrom("friendRequests")
     .innerJoin("users", "users.id", `friendRequests.${side}`)
@@ -35,6 +34,20 @@ export const requestsJoining = (side: "recipientId" | "requesterId") =>
       "users.pictureHash",
       "friendRequests.createdAt as sentAt",
     ]);
+
+/** Leaves out a declined request: it leaves the recipient's list. */
+export const receivedRequestsOf = (userId: string) =>
+  requestsJoining("requesterId")
+    .where("friendRequests.recipientId", "=", userId)
+    .where("friendRequests.declinedAt", "is", null);
+
+/** Includes a silently declined request: its requester still sees it pending. */
+export const sentRequestsOf = (userId: string) =>
+  requestsJoining("recipientId").where(
+    "friendRequests.requesterId",
+    "=",
+    userId
+  );
 
 /**
  * The queries of Friend requests. A SqlError, or a row that does not decode,
@@ -52,9 +65,7 @@ export const makeRequestQueries = Effect.gen(function* makeRequestQueries() {
     Result: RequestRow,
     execute: (userId) =>
       execute(
-        requestsJoining("requesterId")
-          .where("friendRequests.recipientId", "=", userId)
-          .where("friendRequests.declinedAt", "is", null)
+        receivedRequestsOf(userId)
           .orderBy("friendRequests.createdAt", "desc")
           .orderBy("users.id")
       ),
@@ -65,10 +76,7 @@ export const makeRequestQueries = Effect.gen(function* makeRequestQueries() {
     Result: RequestRow,
     execute: (userId) =>
       execute(
-        requestsJoining("recipientId")
-          .where("friendRequests.requesterId", "=", userId)
-          .orderBy("users.displayName")
-          .orderBy("users.id")
+        sentRequestsOf(userId).orderBy("users.displayName").orderBy("users.id")
       ),
   });
 
