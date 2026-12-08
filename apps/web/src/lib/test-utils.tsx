@@ -239,6 +239,7 @@ export const renderRoutes = async (
       {toasts ? <Toaster /> : null}
     </QueryClientProvider>
   );
+
   return router;
 };
 

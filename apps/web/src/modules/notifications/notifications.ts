@@ -1,11 +1,9 @@
-import { useLiveQuery } from "@tanstack/react-db";
-import { Array as Arr, DateTime, Order } from "effect";
+import { DateTime, Order } from "effect";
 
 import type { Notification } from "@zenvie/contracts/notifications/notification";
 
-import type { LiveRead } from "#/modules/app/query-states.tsx";
 import {
-  readNotification,
+  useLiveNotifications,
   useNotificationsCollection,
 } from "#/modules/notifications/notifications-collection.ts";
 
@@ -25,25 +23,8 @@ const newestFirst = Order.make<AnyNotification>(
  * again.
  */
 export const useNotifications = () => {
+  const { onRetry, read } = useLiveNotifications(newestFirst);
   const collection = useNotificationsCollection();
-
-  const { data, isLoadingError, isReady, isSyncError } = useLiveQuery(
-    () => collection
-  );
-
-  const read: LiveRead<readonly AnyNotification[]> = {
-    data: Arr.sort(
-      (data ?? []).map((stored) => readNotification(stored)),
-      newestFirst
-    ),
-    isLoadingError,
-    isReady,
-    isSyncError,
-  };
-
-  const onRetry = async () => {
-    await collection.reload();
-  };
 
   return { onRetry, read, readAt: new Date(collection.utils.dataUpdatedAt) };
 };

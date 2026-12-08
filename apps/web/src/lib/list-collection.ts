@@ -63,10 +63,13 @@ export const listCollection = <
   id,
   listOptions,
   schema,
+  staleTime,
 }: {
   readonly id: string;
   readonly listOptions: () => ListOptions<Item, Key>;
   readonly schema: Schema.Codec<Item, Stored>;
+  /** How long a read stays fresh; the `QueryClient`'s default when left out. */
+  readonly staleTime?: number;
 }) => {
   const { read, stored } = rowsOf(schema);
 
@@ -81,6 +84,7 @@ export const listCollection = <
         return listed.map((item) => stored(item));
       },
       queryKey: listOptions().queryKey,
+      staleTime,
     });
 
     const persistence = localPersistence(queryClient);
