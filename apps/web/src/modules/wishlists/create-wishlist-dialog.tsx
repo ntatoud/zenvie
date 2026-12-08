@@ -1,19 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 
 import {
   DEFAULT_CURRENCY,
   EventDate,
   NewWishlist,
-  WISHLIST_LIMIT,
 } from "@zenvie/contracts/wishlists/wishlist";
-import { useMutation } from "@zenvie/effect-query/use-mutation";
-import {
-  optionalText,
-  schemaFormOptions,
-  failSubmit,
-  useAppForm,
-} from "@zenvie/form";
+import { optionalText, schemaFormOptions, useAppForm } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 import {
   ResponsiveDialog,
@@ -24,8 +17,6 @@ import {
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
-import { api } from "#/lib/api.ts";
-import { invalidate } from "#/lib/invalidate.ts";
 import { letItSnow } from "#/modules/easter-egg/christmas/let-it-snow.ts";
 import {
   ALL_FRIENDS_DRAFT,
@@ -35,6 +26,7 @@ import {
 } from "#/modules/wishlists/audience-draft.ts";
 import { AudienceFields } from "#/modules/wishlists/audience-fields.tsx";
 import { renderCurrencyField } from "#/modules/wishlists/currency-field.tsx";
+import { useCreateWishlist } from "#/modules/wishlists/wishlist-changes.ts";
 
 const NewWishlistForm = Schema.Struct({
   ...NewWishlist.fields,
@@ -55,35 +47,20 @@ const emptyWishlist: typeof NewWishlistForm.Encoded = {
   name: "",
 };
 
-const useCreateWishlistForm = () => {
+const useCreateWishlistForm = (controller: ResponsiveDialogController) => {
   const navigate = useNavigate();
-
-  const create = useMutation(
-    api.wishlists.create.mutationOptions({
-      onSuccess: async (_data, _variables, _onMutateResult, context) => {
-        letItSnow();
-        await invalidate(context, api.wishlists.list.key());
-      },
-    })
-  );
+  const create = useCreateWishlist();
 
   return useAppForm({
     ...schemaFormOptions(NewWishlistForm, emptyWishlist),
     onSubmit: async ({ value }) => {
-      const created = await Effect.runPromise(
-        create.mutate({ payload: decodeNewWishlist(value) }).pipe(
-          Effect.catchTags(
-            {
-              WishlistLimitReached: failSubmit(
-                m.wishlists_limit_reached({ limit: WISHLIST_LIMIT })
-              ),
-            },
-            failSubmit(m.wishlists_create_failed())
-          )
-        )
-      );
+      controller.close();
+      const id = await create(decodeNewWishlist(value));
 
-      await navigate({ params: { id: created.id }, to: "/wishlists/$id" });
+      if (id !== undefined) {
+        letItSnow();
+        await navigate({ params: { id }, to: "/wishlists/$id" });
+      }
     },
   });
 };
@@ -93,7 +70,7 @@ export const CreateWishlistDialog = ({
 }: {
   readonly controller: ResponsiveDialogController;
 }) => {
-  const form = useCreateWishlistForm();
+  const form = useCreateWishlistForm(controller);
 
   return (
     <ResponsiveDialog

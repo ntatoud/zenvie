@@ -1,20 +1,18 @@
 import { RiAddLine } from "@remixicon/react";
-import { useQuery } from "@tanstack/react-query";
 
 import { m } from "@zenvie/i18n/messages";
 import { Button } from "@zenvie/ui/button";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
-import { api } from "#/lib/api.ts";
 import { PageHeader } from "#/modules/app/page-header.tsx";
 import { CreateWishlistDialog } from "#/modules/wishlists/create-wishlist-dialog.tsx";
+import { useMyWishlists } from "#/modules/wishlists/my-wishlists.ts";
 import { WishlistsList } from "#/modules/wishlists/wishlists-list.tsx";
 
 export const MyWishlistsPage = () => {
   const create = useResponsiveDialogController();
 
-  const hasWishlists =
-    (useQuery(api.wishlists.list.queryOptions()).data?.length ?? 0) > 0;
+  const hasWishlists = useMyWishlists().read.data.length > 0;
 
   const openCreate = () => {
     void create.open();

@@ -2,10 +2,14 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { m } from "@zenvie/i18n/messages";
 
-import { api } from "#/lib/api.ts";
-import { prefetchInBrowser } from "#/lib/prefetch-in-browser.ts";
 import { pageTitle } from "#/modules/app/page-title.ts";
+import { wishlistsCollection } from "#/modules/wishlists/wishlists-collection.ts";
 
+/**
+ * The loader starts the Wishlists collection reading without awaiting it, so
+ * hovering or touching the tab reads ahead (ADR 0009, on the collection since
+ * ADR 0019).
+ */
 export const wishlistsRouteOptions = {
   head: () => ({ meta: [{ title: pageTitle(m.wishlists_page_title()) }] }),
   loader: ({
@@ -13,6 +17,6 @@ export const wishlistsRouteOptions = {
   }: {
     readonly context: { readonly queryClient: QueryClient };
   }) => {
-    prefetchInBrowser(context.queryClient, api.wishlists.list.queryOptions());
+    wishlistsCollection(context.queryClient).preload().catch(reportError);
   },
 } as const;

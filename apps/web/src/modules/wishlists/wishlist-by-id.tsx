@@ -5,11 +5,11 @@ import { Skeleton } from "@zenvie/ui/skeleton";
 
 import { BackButton } from "#/modules/app/back-button.tsx";
 import { DeadEnd } from "#/modules/app/dead-end.tsx";
-import { QueryStates } from "#/modules/app/query-states.tsx";
+import { LiveStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
+import { useMyWishlist } from "#/modules/wishlists/my-wishlists.ts";
 import { OwnedWishlist } from "#/modules/wishlists/owned-wishlist.tsx";
 import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
-import { wishlistByIdQueryOptions } from "#/modules/wishlists/wishlist-by-id-query.ts";
 
 const MESSAGES = {
   loadFailed: m.wishlists_load_failed,
@@ -32,23 +32,28 @@ export const WishlistById = ({
 }: {
   readonly detail?: WishDetailState | undefined;
   readonly id: string;
-}) => (
-  <QueryStates
-    className="flex flex-1 flex-col gap-6"
-    messages={MESSAGES}
-    options={wishlistByIdQueryOptions(id)}
-    skeleton={<Skeleton aria-hidden="true" className="h-9 w-1/2" />}
-  >
-    {(wishlist) =>
-      wishlist === null ? (
-        <WishlistNotFound />
-      ) : (
-        <OwnedWishlist
-          back={<BackButton label={m.wishlists_back()} to="/" />}
-          detail={detail}
-          wishlist={wishlist}
-        />
-      )
-    }
-  </QueryStates>
-);
+}) => {
+  const { onRetry, read } = useMyWishlist(id);
+
+  return (
+    <LiveStates
+      className="flex flex-1 flex-col gap-6"
+      messages={MESSAGES}
+      onRetry={onRetry}
+      read={read}
+      skeleton={<Skeleton aria-hidden="true" className="h-9 w-1/2" />}
+    >
+      {(wishlist) =>
+        wishlist === null ? (
+          <WishlistNotFound />
+        ) : (
+          <OwnedWishlist
+            back={<BackButton label={m.wishlists_back()} to="/" />}
+            detail={detail}
+            wishlist={wishlist}
+          />
+        )
+      }
+    </LiveStates>
+  );
+};

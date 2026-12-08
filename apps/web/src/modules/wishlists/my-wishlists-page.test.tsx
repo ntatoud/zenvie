@@ -24,17 +24,10 @@ const wedding: ListedWishlistJson = {
   wishCount: 3,
 };
 
-const serve = (
-  wishlists: readonly ListedWishlistJson[],
-  { full = false }: { readonly full?: boolean } = {}
-) =>
+const serve = (wishlists: readonly ListedWishlistJson[]) =>
   stubApi(({ body, method }) => {
     if (method !== "POST") {
       return { body: wishlists, status: 200 };
-    }
-
-    if (full) {
-      return { body: { _tag: "WishlistLimitReached" }, status: 409 };
     }
 
     const payload = decodeNewWishlist(body);
@@ -120,6 +113,30 @@ describe("My Wishlists, listed", () => {
   });
 });
 
+describe("My Wishlists, when they do not load", () => {
+  it("says so, and lists them once Try again reads them", async () => {
+    let failing = true;
+
+    stubApi(() =>
+      failing
+        ? { body: { message: "down" }, status: 500 }
+        : { body: [birthday], status: 200 }
+    );
+
+    await renderPage();
+
+    await expect
+      .element(page.getByText("Could not load your Wishlists."))
+      .toBeVisible();
+    failing = false;
+    await page.getByRole("button", { name: "Try again" }).click();
+
+    await expect
+      .element(page.getByRole("link", { name: /Birthday/u }))
+      .toBeVisible();
+  });
+});
+
 describe("My Wishlists, creating one", () => {
   it("creates a Wishlist with a name and a currency, without a date, then opens it", async () => {
     const sent = serve([]);
@@ -187,26 +204,5 @@ describe("My Wishlists, creating one", () => {
         name: "Christmas",
       },
     ]);
-  });
-
-  it("shows the limit error from the server at 20 Wishlists, and stays on the list", async () => {
-    serve([birthday], { full: true });
-
-    const router = await renderPage();
-
-    await openCreate();
-    await page.getByRole("textbox", { name: "Name" }).fill("One more");
-    await submitCreate();
-
-    await expect
-      .element(
-        page
-          .getByText(
-            "You already have 20 Wishlists, the most you can own. Delete one to create another."
-          )
-          .first()
-      )
-      .toBeVisible();
-    expect(router.state.location.pathname).toBe("/");
   });
 });
