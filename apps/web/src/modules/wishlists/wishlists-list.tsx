@@ -5,7 +5,6 @@ import type { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist
 import { formatDay } from "@zenvie/i18n/format";
 import { m } from "@zenvie/i18n/messages";
 import { Badge } from "@zenvie/ui/badge";
-import { Button } from "@zenvie/ui/button";
 import { ListCard } from "@zenvie/ui/list-card";
 import { Skeleton } from "@zenvie/ui/skeleton";
 
@@ -13,7 +12,7 @@ import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { ListSkeleton } from "#/modules/app/list-skeleton.tsx";
 import { LiveListStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
-import { OnlineOnly } from "#/modules/offline/online-only.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { AudienceLine } from "#/modules/wishlists/audience-line.tsx";
 import { useMyWishlists } from "#/modules/wishlists/my-wishlists.ts";
 import { WishCountLine } from "#/modules/wishlists/wish-count-line.tsx";
@@ -63,14 +62,10 @@ export const WishlistItem = ({
 const NoWishlists = ({ onCreate }: { readonly onCreate: () => void }) => (
   <EmptyState
     action={
-      <OnlineOnly>
-        {(disabled) => (
-          <Button disabled={disabled} onClick={onCreate}>
-            <RiAddLine aria-hidden data-icon="inline-start" />
-            {m.wishlists_create()}
-          </Button>
-        )}
-      </OnlineOnly>
+      <WriteButton onClick={onCreate}>
+        <RiAddLine aria-hidden data-icon="inline-start" />
+        {m.wishlists_create()}
+      </WriteButton>
     }
     description={m.wishlists_empty_description()}
     icon={<RiGiftLine aria-hidden />}

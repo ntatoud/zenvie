@@ -14,7 +14,6 @@ import type {
 import { formatPrice } from "@zenvie/i18n/format";
 import { m } from "@zenvie/i18n/messages";
 import { Badge } from "@zenvie/ui/badge";
-import { Button } from "@zenvie/ui/button";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import { toast } from "@zenvie/ui/toast";
 
@@ -25,6 +24,7 @@ import {
   useCancelReservation,
 } from "#/modules/friends/friend-wishes.ts";
 import { ReservationDialog } from "#/modules/friends/reservation-dialog.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { whyNotActive } from "#/modules/reserved/reserved-reasons.ts";
 import { UpdatedSinceReserved } from "#/modules/reserved/updated-since-reserved.tsx";
 import { WishImage } from "#/modules/wishlists/wish-image.tsx";
@@ -118,7 +118,7 @@ const ActiveItem = ({
       <WishlistName name={reservation.wishlistName} />
       <Details reservation={reservation} />
       <div className="mt-1 flex flex-wrap gap-2">
-        <Button
+        <WriteButton
           onClick={async () => {
             await edit.open();
           }}
@@ -127,8 +127,8 @@ const ActiveItem = ({
         >
           <RiPencilLine aria-hidden />
           {m.friends_wish_edit_comment()}
-        </Button>
-        <Button
+        </WriteButton>
+        <WriteButton
           disabled={cancel.isPending}
           onClick={() => {
             cancel.mutate({ params: { id: reservation.wishId } });
@@ -137,7 +137,7 @@ const ActiveItem = ({
           variant="ghost"
         >
           {m.friends_wish_cancel()}
-        </Button>
+        </WriteButton>
       </div>
       <ReservationDialog
         controller={edit}
@@ -194,7 +194,7 @@ const DeletedItem = ({
           <WishlistName name={reservation.wishlistName} />
         )}
       </div>
-      <Button
+      <WriteButton
         aria-label={m.reserved_dismiss({ title: reservation.title })}
         disabled={dismiss.isPending}
         onClick={() => {
@@ -204,7 +204,7 @@ const DeletedItem = ({
         variant="ghost"
       >
         <RiCloseLine aria-hidden />
-      </Button>
+      </WriteButton>
     </li>
   );
 };

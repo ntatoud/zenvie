@@ -4,8 +4,8 @@ import { DateTime } from "effect";
 import type { ArchivedWish } from "@zenvie/contracts/wishlists/archived-wish";
 import { formatDate } from "@zenvie/i18n/format";
 import { m } from "@zenvie/i18n/messages";
-import { Button } from "@zenvie/ui/button";
 
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { archivedBecause } from "#/modules/wishlists/archive-reasons.ts";
 import { WishCard } from "#/modules/wishlists/wish-card-body.tsx";
 import {
@@ -42,7 +42,7 @@ export const HistoryItem = ({
     }
     currency={currency}
     footer={
-      <Button
+      <WriteButton
         aria-label={m.wishes_restore_label({ title: wish.title })}
         className="relative z-10 w-full font-semibold"
         onClick={async () => {
@@ -53,7 +53,7 @@ export const HistoryItem = ({
       >
         <RiResetLeftLine aria-hidden />
         {m.wishes_restore()}
-      </Button>
+      </WriteButton>
     }
     onOpen={onOpen}
     wish={wish}
@@ -79,7 +79,7 @@ export const HistoryWishDetail = ({
           {archivedOn(wish)}
         </div>
         <WishDetailActions>
-          <Button
+          <WriteButton
             onClick={async () => {
               await onRestore(wish.id);
             }}
@@ -87,7 +87,7 @@ export const HistoryWishDetail = ({
           >
             <RiResetLeftLine aria-hidden />
             {m.wishes_restore()}
-          </Button>
+          </WriteButton>
           {wish.url !== null && (
             <WishLinkButton primary={false} url={wish.url} />
           )}

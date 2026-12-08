@@ -49,6 +49,7 @@ import {
   shareUrl,
 } from "#/modules/friends/share-targets.ts";
 import type { ShareTarget } from "#/modules/friends/share-targets.ts";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { withLinkLanguage } from "#/modules/preferences/link-language.ts";
 
 const MESSAGES = {
@@ -98,14 +99,14 @@ const RegenerateDialog = ({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
-          <Button
+          <WriteButton
             disabled={regenerate.isPending}
             onClick={() => {
               regenerate.mutate();
             }}
           >
             {m.friends_invite_regenerate_confirm()}
-          </Button>
+          </WriteButton>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -181,14 +182,14 @@ const LinkRow = ({
         <span className="truncate font-mono text-xs">{url}</span>
         <RiFileCopyLine aria-hidden />
       </Button>
-      <Button
+      <WriteButton
         aria-label={m.friends_invite_regenerate_label()}
         onClick={onRegenerate}
         size="icon-sm"
         variant="ghost"
       >
         <RiRefreshLine aria-hidden />
-      </Button>
+      </WriteButton>
     </div>
   );
 };

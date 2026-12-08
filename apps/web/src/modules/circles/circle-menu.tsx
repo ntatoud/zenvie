@@ -18,6 +18,7 @@ import { api } from "#/lib/api.ts";
 import { invalidateOnSettled } from "#/lib/invalidate.ts";
 import { CircleNameDialog } from "#/modules/circles/circle-name-dialog.tsx";
 import { DeleteCircleDialog } from "#/modules/circles/delete-circle-dialog.tsx";
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
 
 export const CircleMenu = ({ circle }: { readonly circle: Circle }) => {
   const rename = useResponsiveDialogController();
@@ -30,17 +31,22 @@ export const CircleMenu = ({ circle }: { readonly circle: Circle }) => {
   return (
     <>
       <Menu>
-        <MenuTrigger
-          render={
-            <Button
-              aria-label={m.circles_menu({ name: circle.name })}
-              size="icon"
-              variant="ghost"
-            />
-          }
-        >
-          <RiMoreLine aria-hidden />
-        </MenuTrigger>
+        <OnlineOnly>
+          {(disabled) => (
+            <MenuTrigger
+              render={
+                <Button
+                  aria-label={m.circles_menu({ name: circle.name })}
+                  disabled={disabled}
+                  size="icon"
+                  variant="ghost"
+                />
+              }
+            >
+              <RiMoreLine aria-hidden />
+            </MenuTrigger>
+          )}
+        </OnlineOnly>
         <MenuContent align="end">
           <MenuItem onSelect={async () => await rename.open()}>
             <RiPencilLine aria-hidden />

@@ -31,6 +31,7 @@ import {
   PasswordConfirmationField,
 } from "#/modules/account/password-confirmation.tsx";
 import { useSwitchUser } from "#/modules/auth/current-user.ts";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 
 const decodeDeleteMe = Schema.decodeSync(DeleteMeInput);
 
@@ -173,7 +174,7 @@ export const DeleteMeSetting = ({ handle }: { readonly handle: string }) => {
       description={m.account_delete_description()}
       label={m.account_delete_label()}
     >
-      <Button
+      <WriteButton
         onClick={async () => {
           await controller.open();
         }}
@@ -181,7 +182,7 @@ export const DeleteMeSetting = ({ handle }: { readonly handle: string }) => {
       >
         <RiDeleteBinLine aria-hidden data-icon="inline-start" />
         {m.account_delete_open()}
-      </Button>
+      </WriteButton>
       <ResponsiveDialog
         controller={controller}
         onOpenChange={(open) => {

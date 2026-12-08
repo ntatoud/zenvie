@@ -9,7 +9,7 @@ import { useId } from "react";
 
 import type { Notification } from "@zenvie/contracts/notifications/notification";
 import { m } from "@zenvie/i18n/messages";
-import { Button, buttonVariants } from "@zenvie/ui/button";
+import { buttonVariants } from "@zenvie/ui/button";
 import { ListCard } from "@zenvie/ui/list-card";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@zenvie/ui/menu";
 import { Skeleton } from "@zenvie/ui/skeleton";
@@ -24,6 +24,8 @@ import { groupByAge } from "#/modules/notifications/notification-groups.ts";
 import type { Age } from "#/modules/notifications/notification-groups.ts";
 import { NotificationItem } from "#/modules/notifications/notification-item.tsx";
 import { useNotifications } from "#/modules/notifications/notifications.ts";
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 
 const MESSAGES = {
   loadFailed: m.notifications_load_failed,
@@ -119,7 +121,7 @@ const Actions = ({
   return (
     <>
       <div className="flex gap-2 max-sm:hidden">
-        <Button
+        <WriteButton
           disabled={noneUnread}
           onClick={() => {
             void markAllRead();
@@ -129,8 +131,8 @@ const Actions = ({
         >
           <RiCheckDoubleLine aria-hidden />
           {m.notifications_mark_all_read()}
-        </Button>
-        <Button
+        </WriteButton>
+        <WriteButton
           disabled={noneRead}
           onClick={() => {
             void removeRead();
@@ -140,24 +142,29 @@ const Actions = ({
         >
           <RiDeleteBinLine aria-hidden />
           {m.notifications_delete_all_read()}
-        </Button>
+        </WriteButton>
       </div>
       <Menu>
-        <MenuTrigger
-          render={
-            <button
-              aria-label={m.notifications_actions()}
-              className={buttonVariants({
-                className: "-mr-2.5 sm:hidden",
-                size: "icon",
-                variant: "ghost",
-              })}
-              type="button"
-            />
-          }
-        >
-          <RiMoreLine aria-hidden />
-        </MenuTrigger>
+        <OnlineOnly>
+          {(disabled) => (
+            <MenuTrigger
+              render={
+                <button
+                  aria-label={m.notifications_actions()}
+                  className={buttonVariants({
+                    className: "-mr-2.5 sm:hidden",
+                    size: "icon",
+                    variant: "ghost",
+                  })}
+                  disabled={disabled}
+                  type="button"
+                />
+              }
+            >
+              <RiMoreLine aria-hidden />
+            </MenuTrigger>
+          )}
+        </OnlineOnly>
         <MenuContent align="end">
           <MenuItem
             disabled={noneUnread}

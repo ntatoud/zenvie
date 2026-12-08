@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { User } from "@zenvie/contracts/auth/current-user";
 import { m } from "@zenvie/i18n/messages";
 import { useAlertDialogController } from "@zenvie/ui/alert-dialog";
-import { Button, buttonVariants } from "@zenvie/ui/button";
+import { buttonVariants } from "@zenvie/ui/button";
 import {
   Menu,
   MenuContent,
@@ -22,6 +22,8 @@ import {
 import { ProfilePictureDialog } from "#/modules/account/profile-picture-dialog.tsx";
 import { RemovePictureDialog } from "#/modules/account/remove-picture-dialog.tsx";
 import { UserMark } from "#/modules/app/user-mark.tsx";
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 
 const MAX_PICKED_BYTES = 5_242_880;
 
@@ -75,7 +77,7 @@ export const ProfilePictureSetting = ({
           userId={user.id}
         />
         {user.pictureUrl === null ? (
-          <Button
+          <WriteButton
             aria-label={m.account_picture_change_label()}
             className="-mr-3"
             onClick={pickFile}
@@ -83,24 +85,29 @@ export const ProfilePictureSetting = ({
             variant="ghost"
           >
             {m.account_picture_change()}
-          </Button>
+          </WriteButton>
         ) : (
           <Menu>
-            <MenuTrigger
-              render={
-                <button
-                  aria-label={m.account_picture_edit_label()}
-                  className={buttonVariants({
-                    className: "-mr-3",
-                    size: "sm",
-                    variant: "ghost",
-                  })}
-                  type="button"
-                />
-              }
-            >
-              {m.account_picture_edit()}
-            </MenuTrigger>
+            <OnlineOnly>
+              {(disabled) => (
+                <MenuTrigger
+                  render={
+                    <button
+                      aria-label={m.account_picture_edit_label()}
+                      className={buttonVariants({
+                        className: "-mr-3",
+                        size: "sm",
+                        variant: "ghost",
+                      })}
+                      disabled={disabled}
+                      type="button"
+                    />
+                  }
+                >
+                  {m.account_picture_edit()}
+                </MenuTrigger>
+              )}
+            </OnlineOnly>
             <MenuContent align="end">
               <MenuItem onSelect={pickFile}>
                 <RiImageLine aria-hidden />

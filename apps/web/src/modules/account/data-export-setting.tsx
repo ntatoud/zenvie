@@ -3,7 +3,6 @@ import { RiDownloadLine } from "@remixicon/react";
 import { DataExportInput } from "@zenvie/contracts/auth/data-export";
 import { schemaFormOptions, useAppForm } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
-import { Button } from "@zenvie/ui/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -17,6 +16,7 @@ import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import { AccountSetting } from "#/modules/account/account-setting.tsx";
 import { useDownloadDataExport } from "#/modules/account/data-export-download.ts";
 import { PasswordConfirmationField } from "#/modules/account/password-confirmation.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 
 const emptyDataExport: typeof DataExportInput.Encoded = { password: "" };
 
@@ -41,7 +41,7 @@ export const DataExportSetting = () => {
       description={m.account_export_description()}
       label={m.account_export_label()}
     >
-      <Button
+      <WriteButton
         onClick={async () => {
           await controller.open();
         }}
@@ -49,7 +49,7 @@ export const DataExportSetting = () => {
       >
         <RiDownloadLine aria-hidden data-icon="inline-start" />
         {m.account_export_open()}
-      </Button>
+      </WriteButton>
       <ResponsiveDialog
         controller={controller}
         onOpenChange={(open) => {

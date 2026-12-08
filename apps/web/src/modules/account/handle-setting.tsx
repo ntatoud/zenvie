@@ -1,10 +1,10 @@
 import type { User } from "@zenvie/contracts/auth/current-user";
 import { m } from "@zenvie/i18n/messages";
-import { Button } from "@zenvie/ui/button";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { AccountSetting } from "#/modules/account/account-setting.tsx";
 import { HandleDialog } from "#/modules/account/handle-dialog.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 
 export const HandleSetting = ({
   user,
@@ -21,7 +21,7 @@ export const HandleSetting = ({
         <span className={valueClassName}>
           {m.common_handle({ handle: user.handle })}
         </span>
-        <Button
+        <WriteButton
           aria-label={m.account_handle_edit_label()}
           className="-mr-3"
           onClick={async () => await edit.open()}
@@ -29,7 +29,7 @@ export const HandleSetting = ({
           variant="ghost"
         >
           {m.account_handle_edit()}
-        </Button>
+        </WriteButton>
       </div>
       <HandleDialog controller={edit} user={user} />
     </AccountSetting>

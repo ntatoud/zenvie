@@ -4,11 +4,7 @@ import { useId } from "react";
 import type { FriendSecretWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { m } from "@zenvie/i18n/messages";
 import { useConfirm } from "@zenvie/ui/alert-dialog";
-import { Button, buttonVariants } from "@zenvie/ui/button";
-import {
-  ResponsiveDialogTrigger,
-  useResponsiveDialogController,
-} from "@zenvie/ui/responsive-dialog";
+import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import {
@@ -21,6 +17,7 @@ import {
 } from "#/modules/friends/friend-wish-card.tsx";
 import { SecretWishDialog } from "#/modules/friends/secret-wish-dialog.tsx";
 import type { SecretWishTarget } from "#/modules/friends/secret-wish-dialog.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { WishGrid } from "#/modules/wishlists/wish-card-body.tsx";
 import { useWishDetail } from "#/modules/wishlists/wish-detail.tsx";
 import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
@@ -48,14 +45,16 @@ const MySecretWishActions = ({
   readonly wish: SecretWish;
 }) => (
   <>
-    <ResponsiveDialogTrigger
-      className={buttonVariants({ size: "lg", variant: "secondary" })}
-      controller={actions.edit}
-      payload={wish}
+    <WriteButton
+      onClick={async () => {
+        await actions.edit.open({ payload: wish });
+      }}
+      size="lg"
+      variant="secondary"
     >
       {m.wishes_edit()}
-    </ResponsiveDialogTrigger>
-    <Button
+    </WriteButton>
+    <WriteButton
       onClick={async () => {
         await actions.remove(wish);
       }}
@@ -63,7 +62,7 @@ const MySecretWishActions = ({
       variant="destructive"
     >
       {m.wishes_delete()}
-    </Button>
+    </WriteButton>
   </>
 );
 
@@ -97,7 +96,7 @@ export const SecretWishes = ({
             {m.friends_secret_wishes_hidden({ name })}
           </p>
         </div>
-        <Button
+        <WriteButton
           aria-label={m.friends_secret_wish_add()}
           onClick={async () => {
             await wishForm.open({ payload: null });
@@ -107,7 +106,7 @@ export const SecretWishes = ({
         >
           <RiAddLine aria-hidden />
           {m.friends_secret_wish_add_short()}
-        </Button>
+        </WriteButton>
       </div>
       {wishes.length === 0 ? (
         <p className="text-muted-foreground text-sm">

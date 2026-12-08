@@ -15,10 +15,10 @@ import type { ReactNode } from "react";
 import type { Notification } from "@zenvie/contracts/notifications/notification";
 import { formatTimeAgo } from "@zenvie/i18n/format";
 import { m } from "@zenvie/i18n/messages";
-import { Button } from "@zenvie/ui/button";
 
 import { UserMark } from "#/modules/app/user-mark.tsx";
 import { wordingOf } from "#/modules/notifications/notification-wording.ts";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 
 type Kind = (typeof Notification.Type)["kind"];
 
@@ -272,14 +272,14 @@ export const NotificationItem = ({
           </time>
         </span>
       </NotificationLink>
-      <Button
+      <WriteButton
         aria-label={m.notifications_delete()}
         onClick={onDelete}
         size="icon"
         variant="ghost"
       >
         <RiCloseLine aria-hidden />
-      </Button>
+      </WriteButton>
     </li>
   );
 };

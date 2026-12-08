@@ -1,9 +1,11 @@
 import type { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { m } from "@zenvie/i18n/messages";
-import { Button, buttonVariants } from "@zenvie/ui/button";
+import { buttonVariants } from "@zenvie/ui/button";
 import { ResponsiveDialogTrigger } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 import {
   OwnWishDetail,
   WishDetailActions,
@@ -37,26 +39,34 @@ export const OwnedWishDetail = ({
 
       return (
         <WishDetailActions>
-          <ResponsiveDialogTrigger
-            className={buttonVariants({ size: "lg" })}
-            controller={actions.edit}
-            disabled={unsaved}
-            payload={wish}
-          >
-            {m.wishes_edit()}
-          </ResponsiveDialogTrigger>
+          <OnlineOnly>
+            {(offline) => (
+              <ResponsiveDialogTrigger
+                className={buttonVariants({ size: "lg" })}
+                controller={actions.edit}
+                disabled={unsaved || offline}
+                payload={wish}
+              >
+                {m.wishes_edit()}
+              </ResponsiveDialogTrigger>
+            )}
+          </OnlineOnly>
           {wish.url !== null && (
             <WishLinkButton primary={false} url={wish.url} />
           )}
-          <ResponsiveDialogTrigger
-            className={buttonVariants({ size: "lg", variant: "secondary" })}
-            controller={actions.archive}
-            disabled={unsaved}
-            payload={wish}
-          >
-            {m.wishes_archive()}
-          </ResponsiveDialogTrigger>
-          <Button
+          <OnlineOnly>
+            {(offline) => (
+              <ResponsiveDialogTrigger
+                className={buttonVariants({ size: "lg", variant: "secondary" })}
+                controller={actions.archive}
+                disabled={unsaved || offline}
+                payload={wish}
+              >
+                {m.wishes_archive()}
+              </ResponsiveDialogTrigger>
+            )}
+          </OnlineOnly>
+          <WriteButton
             disabled={unsaved}
             onClick={async () => {
               await actions.remove(wish);
@@ -65,7 +75,7 @@ export const OwnedWishDetail = ({
             variant="destructive"
           >
             {m.wishes_delete()}
-          </Button>
+          </WriteButton>
         </WishDetailActions>
       );
     }}

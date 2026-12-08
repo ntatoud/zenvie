@@ -24,6 +24,7 @@ import { api } from "#/lib/api.ts";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import { featureFlagsQueryOptions } from "#/modules/feature-flags/feature-flags.ts";
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
 
 const MESSAGES = {
   loadFailed: m.admin_feature_flags_load_failed,
@@ -106,13 +107,17 @@ const FlagRow = ({
         <code className="text-muted-foreground text-xs">{flag}</code>
       </SettingsRowText>
       <SettingsRowControl className="items-start @xl:items-end">
-        <Switch
-          aria-describedby={descriptionId}
-          aria-label={texts.label()}
-          checked={checked}
-          disabled={disabled}
-          onCheckedChange={onToggle}
-        />
+        <OnlineOnly>
+          {(offline) => (
+            <Switch
+              aria-describedby={descriptionId}
+              aria-label={texts.label()}
+              checked={checked}
+              disabled={disabled || offline}
+              onCheckedChange={onToggle}
+            />
+          )}
+        </OnlineOnly>
       </SettingsRowControl>
     </div>
   );

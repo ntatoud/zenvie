@@ -2,11 +2,11 @@ import { RiAddLine, RiGiftLine } from "@remixicon/react";
 
 import type { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { m } from "@zenvie/i18n/messages";
-import { Button } from "@zenvie/ui/button";
 
 import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { LiveListStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { useLiveWishes } from "#/modules/wishlists/own-wishes.ts";
 import { WishCard, WishGrid } from "#/modules/wishlists/wish-card-body.tsx";
 import { OwnedWishDetail } from "#/modules/wishlists/wish-card.tsx";
@@ -22,10 +22,10 @@ import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
 const NoWishes = ({ onAdd }: { readonly onAdd: () => Promise<void> }) => (
   <EmptyState
     action={
-      <Button onClick={onAdd}>
+      <WriteButton onClick={onAdd}>
         <RiAddLine aria-hidden />
         {m.wishes_add()}
-      </Button>
+      </WriteButton>
     }
     description={m.wishes_empty_description()}
     icon={<RiGiftLine aria-hidden />}

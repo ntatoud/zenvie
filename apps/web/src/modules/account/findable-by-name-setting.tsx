@@ -8,6 +8,7 @@ import { api } from "#/lib/api.ts";
 import { toastingFailure } from "#/lib/invalidate.ts";
 import { AccountSetting } from "#/modules/account/account-setting.tsx";
 import { useUpdateCurrentUser } from "#/modules/auth/current-user.ts";
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
 
 /** Let others find me by name: off, User search finds the User by their exact Handle alone. */
 export const FindableByNameSetting = ({
@@ -35,14 +36,18 @@ export const FindableByNameSetting = ({
       description={m.account_findable_description()}
       label={m.account_findable_label()}
     >
-      <Switch
-        aria-label={m.account_findable_label()}
-        checked={checked}
-        disabled={set.isPending}
-        onCheckedChange={(next) => {
-          set.mutate({ payload: { findableByName: next } });
-        }}
-      />
+      <OnlineOnly>
+        {(offline) => (
+          <Switch
+            aria-label={m.account_findable_label()}
+            checked={checked}
+            disabled={set.isPending || offline}
+            onCheckedChange={(next) => {
+              set.mutate({ payload: { findableByName: next } });
+            }}
+          />
+        )}
+      </OnlineOnly>
     </AccountSetting>
   );
 };
