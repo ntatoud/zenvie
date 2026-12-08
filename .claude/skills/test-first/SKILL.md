@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Test-Driven Development
 
-TDD is the red → green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, and the rules of the loop. Every section applies on every cycle: consult them before and during the loop, not after.
+TDD is the red → green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, and the rules of the loop.
 
 When exploring the codebase, name tests and interfaces in the project's domain language, as the `AGENTS.md` files and the issue use it.
 
@@ -32,6 +32,6 @@ The repo already names its seams: a server module is tested through its endpoint
 
 ## Rules of the loop
 
-- **Red before green.** Write the failing test first, then only enough code to pass it. Don't anticipate future tests or add speculative features.
+- **Red before green.** Write the failing test first, then only enough code to pass it: a test never seen failing may pass by construction. Don't anticipate future tests or add speculative features.
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
 - **Refactoring is not part of the loop.** Refactor once the slices are green; the Review run then judges the structure.
