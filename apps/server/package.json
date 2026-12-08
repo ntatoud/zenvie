@@ -8,7 +8,8 @@
     "#/*": "./src/*"
   },
   "exports": {
-    "./handler": "./src/handler.ts"
+    "./handler": "./src/handler.ts",
+    "./sweep-pictures": "./src/sweep-pictures.ts"
   },
   "scripts": {
     "test": "vp test --passWithNoTests",
