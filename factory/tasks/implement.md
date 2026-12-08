@@ -11,7 +11,7 @@ The thread stays open after you end: Review runs send it their findings, the PR 
 1. Link the issue to this thread (`link_issue` with URL), and put this thread in the issue's [thread group](../README.md#thread-group). Run `vp install` when `node_modules` is missing.
 2. When the issue changes a screen that exists, [capture](#capture-the-ui) it now, before you change any code: that is the Before.
 3. Follow [implement-issue](../../.claude/skills/implement-issue/SKILL.md).
-4. Run the checks: `vp run ready` from the repo root, the command CI runs (format, lint, typecheck, test, build). Done when it exits 0. Never loosen a check to pass it: no lint rule turned off, no `oxlint-disable`, no test skipped; when only a looser config would pass, say so in the PR body and leave it for the human. Give yourself at most 3 rounds of fixes after the first full run, then hand off. When the diff adds or changes a migration, run `vp run db:gen` too and commit the regenerated `db.gen.ts`.
+4. Run the checks: `vp run ready` from the repo root, the command CI runs (format, lint, typecheck, test, build). Done when it exits 0. Never loosen a check to pass it: no lint rule turned off, no `oxlint-disable`, no test skipped; when only a looser config would pass, say so in the PR body and leave it for the human. Give yourself at most 3 rounds of fixes after the first full run, then hand off. When the diff adds or changes a migration, run `vp run db:gen` too and commit the regenerated `db.gen.ts`. When the diff touches SQL, a lock, a migration or a trigger under `apps/server/src`, run `vp run race` too: `vp run ready` skips every race test.
 5. When the diff changes what a screen shows or does (`apps/web/src`, `packages/ui/src`, outside tests), [capture](#capture-the-ui) the After. Tests do not replace it: they prove the behaviour, the capture shows the human what changed. Done when you hold an After file, and a Before file unless the screen is new.
 6. Open the PR against `main`, ready for review, with `pull_request_create` (`base` `main`): it pushes BRANCH and links the PR to this thread.
    - title `<type>(<scope>): <summary> (#ISSUE)`;
@@ -31,6 +31,8 @@ A Review run sends you the PR, the commit it reviewed, its review, its round, ho
 3. For each blocking finding, either:
    - **fix** it, or
    - **contest** it, when the code proves it wrong: reply under its comment with the evidence, a `path:line`, a test, or the rule it misreads. Find its review thread in `pull_request_read` with `include: ["threads"]`, by the ID that opens its first comment, and reply with `pull_request_respond` (`reviewThreadId`, `body`). A finding with no comment lives in the review's body: answer it in one PR comment, by its ID (`pull_request_respond` with `body` alone).
+
+   A `bug` finding names one input; fix the class it belongs to. Name the class (every separator, every Unicode case, every interleaving of the paths ADR 0022 orders), test it with a table of cases or a race test per path pair, and fix every member, so the next round finds none of them.
 
    Fix a non-blocking finding when the fix is small, or leave it. Name a finding by its ID as the review writes it, round included: `R2-BUG-1`. Write every reply and comment as [adhd-writing](../../.claude/skills/adhd-writing/SKILL.md) says.
 

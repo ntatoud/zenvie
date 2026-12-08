@@ -93,6 +93,22 @@ const relativeImport = {
     "Use the #/ subpath import (package.json `imports`), not a relative path.",
 };
 
+const webRestrictedImports = [
+  {
+    importNames: ["ResponsiveDialogFooter"],
+    message:
+      "Use form.DialogFooter: it shows why a submit failed above the footer.",
+    name: "@zenvie/ui/responsive-dialog",
+  },
+];
+
+const signedInGuardImport = {
+  importNames: ["assertSignedIn"],
+  message:
+    "A page only a signed-in User reaches goes under routes/_authenticated/, whose route already guards it.",
+  name: "#/modules/auth/guard.ts",
+};
+
 export default defineConfig({
   env: core.env,
   extends: [core, vitest, jsPlugins, shadcn, antiSlop],
@@ -118,16 +134,41 @@ export default defineConfig({
         "no-restricted-imports": [
           "error",
           {
-            paths: [
-              {
-                importNames: ["ResponsiveDialogFooter"],
-                message:
-                  "Use form.DialogFooter: it shows why a submit failed above the footer.",
-                name: "@zenvie/ui/responsive-dialog",
-              },
-            ],
+            paths: [...webRestrictedImports, signedInGuardImport],
             patterns: [relativeImport],
           },
+        ],
+        "zenvie/prefer-shared-helpers": [
+          "error",
+          {
+            calls: [
+              {
+                pattern: String.raw`^createOptimisticAction\(`,
+                use: "optimistically (src/lib/optimistic-change.ts)",
+              },
+              {
+                pattern: String.raw`^[\w$]+\.invalidateQueries\(`,
+                use: "invalidate (src/lib/invalidate.ts)",
+              },
+            ],
+            helpers: [
+              "apps/web/src/lib/invalidate.ts",
+              "apps/web/src/lib/local-database.ts",
+              "apps/web/src/lib/optimistic-change.ts",
+            ],
+          },
+        ],
+      },
+    },
+    {
+      files: [
+        "apps/web/src/routes/_authenticated/route.tsx",
+        "apps/web/src/modules/auth/guard.test.ts",
+      ],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          { paths: webRestrictedImports, patterns: [relativeImport] },
         ],
       },
     },
@@ -195,7 +236,7 @@ export default defineConfig({
                 use: "testApp",
               },
             ],
-            helpers: "apps/server/src/test/harness.ts",
+            helpers: ["apps/server/src/test/harness.ts"],
           },
         ],
       },
@@ -213,7 +254,7 @@ export default defineConfig({
                 use: "stubApi",
               },
             ],
-            helpers: "apps/web/src/lib/test-utils.tsx",
+            helpers: ["apps/web/src/lib/test-utils.tsx"],
           },
         ],
       },

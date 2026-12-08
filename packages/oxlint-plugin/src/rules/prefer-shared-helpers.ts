@@ -11,7 +11,7 @@ interface Call {
 
 interface Options {
   readonly calls?: readonly Call[];
-  readonly helpers?: string;
+  readonly helpers?: readonly string[];
 }
 
 const isOptions = (value: unknown): value is Options =>
@@ -87,19 +87,23 @@ export const preferSharedHelpers = defineRule({
   create(context) {
     const filename = context.filename.replaceAll("\\", "/");
     const [options] = context.options;
-    const { calls = [], helpers } = isOptions(options) ? options : {};
+    const { calls = [], helpers = [] } = isOptions(options) ? options : {};
 
-    const helpersFile =
-      helpers === undefined ? undefined : findUp(filename, helpers);
+    const helperFiles = helpers.flatMap((path) => {
+      const file = findUp(filename, path);
 
-    if (helpersFile === filename) {
+      return file === undefined ? [] : [{ file, path }];
+    });
+
+    if (helperFiles.some(({ file }) => file === filename)) {
       return {};
     }
 
-    const shared =
-      helpersFile === undefined
-        ? new Set<string>()
-        : exportedNames(helpersFile);
+    const shared = new Map(
+      helperFiles.flatMap(({ file, path }) =>
+        [...exportedNames(file)].map((name) => [name, path] as const)
+      )
+    );
 
     const patterns = calls.map(({ pattern, use }) => ({
       pattern: new RegExp(pattern, "u"),
@@ -127,9 +131,12 @@ export const preferSharedHelpers = defineRule({
       },
       Program(program) {
         for (const id of program.body.flatMap(declaredNames)) {
-          if (id.type === "Identifier" && shared.has(id.name)) {
+          const path =
+            id.type === "Identifier" ? shared.get(id.name) : undefined;
+
+          if (id.type === "Identifier" && path !== undefined) {
             context.report({
-              message: `\`${id.name}\` is a shared helper of ${helpers}: import it instead of declaring your own.`,
+              message: `\`${id.name}\` is a shared helper of ${path}: import it instead of declaring your own.`,
               node: id,
             });
           }
@@ -158,7 +165,7 @@ export const preferSharedHelpers = defineRule({
             },
             type: "array",
           },
-          helpers: { type: "string" },
+          helpers: { items: { type: "string" }, type: "array" },
         },
         type: "object",
       },

@@ -11,9 +11,13 @@ const options = [
       { pattern: String.raw`^HttpRouter\.toWebHandler\(`, use: "testApp" },
       { pattern: String.raw`^vi\.stubGlobal\("fetch"`, use: "stubApi" },
     ],
-    helpers,
+    helpers: [helpers],
   },
 ];
+
+const boundaries = "src/rules/module-boundaries.ts";
+
+const severalHelpers = [{ helpers: [helpers, boundaries] }];
 
 const fails = (code: string, message: string) => ({
   code,
@@ -42,6 +46,16 @@ new RuleTester().run("prefer-shared-helpers", rule, {
       "export function preferSharedHelpers() {}",
       `\`preferSharedHelpers\` is a shared helper of ${helpers}: import it instead of declaring your own.`
     ),
+    {
+      code: "const moduleBoundaries = () => 1;",
+      errors: [
+        {
+          message: `\`moduleBoundaries\` is a shared helper of ${boundaries}: import it instead of declaring your own.`,
+        },
+      ],
+      filename,
+      options: severalHelpers,
+    },
   ],
   valid: [
     passes(`vi.stubGlobal("navigator", stub);`),
@@ -53,6 +67,11 @@ new RuleTester().run("prefer-shared-helpers", rule, {
       code: "export const preferSharedHelpers = 1;",
       filename: `${import.meta.dirname.replaceAll("\\", "/")}/prefer-shared-helpers.ts`,
       options,
+    },
+    {
+      code: "export const moduleBoundaries = 1;",
+      filename: `${import.meta.dirname.replaceAll("\\", "/")}/module-boundaries.ts`,
+      options: severalHelpers,
     },
   ],
 });

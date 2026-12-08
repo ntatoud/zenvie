@@ -16,6 +16,16 @@ Every change waited for the server before it showed, and the app showed nothing 
 - **No Feature flag.** Collections replace queries module by module, one PR each.
 - `@tanstack/db`, `@tanstack/react-db` and `@tanstack/browser-db-sqlite-persistence` are release candidates, pinned to an exact version.
 
+## Traps
+
+Each one failed a Review of a collection PR (#408, #417, #419, #420). A new collection checks every one with a test.
+
+- **A read lands after the confirmation.** A list read started before the save, and answered after it, turns the row back, or has already dropped it so the confirming write throws. Confirm with `writeUpsert`, or `unlessGone` around `writeUpdate` and `writeDelete` (`src/lib/optimistic-change.ts`), and cancel the list query before the save or invalidate it once after, so no older read lands last.
+- **A new row carries a temporary id until the server answers.** An edit, an archive or a delete sent in that window names an id the server never saw, and an open detail closes when the saved row replaces it. Disable changes to a row until its add settles, and move an open detail from the temporary id to the saved one.
+- **A new row shows twice.** The confirming write puts the saved row in while the temporary one still shows. Make it the last step of the save, and read counts again only once the transaction settles.
+- **The last User's copy outlives them.** A collection made outside `collectionPerClient` (`src/lib/local-database.ts`) is not erased on a switch of User. Another tab erases a copy only when it belongs to the User whose Session ended, and every erase is broadcast, a sign-in with no copy open included.
+- **A field the server derives never refreshes.** The collection's one observer stays subscribed across pages, so a list no longer reads again on mount. A change that moves a derived field (a Wishlist's Wish count) invalidates the list it comes from.
+
 ## Considered Options
 
 - TanStack Query with `persistQueryClient` and optimistic `onMutate`: less to change now, but a queue of offline writes would need a store of its own; `@tanstack/offline-transactions` adds that queue on top of collection mutations.
