@@ -25,7 +25,7 @@ const makeWishlistsCollection = (queryClient: QueryClient) =>
     })
   );
 
-export type WishlistsCollection = ReturnType<typeof makeWishlistsCollection>;
+type WishlistsCollection = ReturnType<typeof makeWishlistsCollection>;
 
 const collections = new WeakMap<QueryClient, WishlistsCollection>();
 

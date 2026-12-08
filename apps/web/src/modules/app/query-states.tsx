@@ -180,13 +180,6 @@ const liveState = <Data,>(read: LiveRead<Data>) => {
   );
 };
 
-const liveLoadingCases = <Data,>({
-  messages,
-  onRetry,
-  skeleton,
-}: LiveProps<Data>) =>
-  loadingCases({ isRetrying: false, messages, onRetry, skeleton });
-
 /** `QueryStates` for a live query over a collection: a failed refresh keeps the rows on screen. */
 export const LiveStates = <Data,>({
   children,
@@ -195,7 +188,7 @@ export const LiveStates = <Data,>({
   readonly children: (data: Data) => ReactElement;
 }) =>
   UiState.match(liveState(props.read), {
-    ...liveLoadingCases(props),
+    ...loadingCases({ ...props, isRetrying: false }),
     Success: ({ data, refreshError }) => (
       <Refreshed
         className={props.className}
@@ -214,16 +207,8 @@ export const LiveListStates = <Item,>({
 }: LiveProps<readonly Item[]> & {
   readonly children: (items: Arr.NonEmptyReadonlyArray<Item>) => ReactElement;
   readonly empty: ReactElement;
-}) =>
-  UiState.match(liveState(props.read), {
-    ...liveLoadingCases(props),
-    Success: ({ data, refreshError }) => (
-      <Refreshed
-        className={props.className}
-        error={refreshError}
-        message={props.messages.refreshFailed?.()}
-      >
-        {Arr.isReadonlyArrayNonEmpty(data) ? children(data) : empty}
-      </Refreshed>
-    ),
-  });
+}) => (
+  <LiveStates {...props}>
+    {(items) => (Arr.isReadonlyArrayNonEmpty(items) ? children(items) : empty)}
+  </LiveStates>
+);
