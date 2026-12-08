@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
-import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import {
+  calls,
+  renderRoutes,
+  requestsSent,
+  stubApi,
+} from "#/lib/test-utils.tsx";
 import type { ErrorBody } from "#/lib/test-utils.tsx";
 import { FriendsPage } from "#/modules/friends/friends-page.tsx";
 import { ALICE } from "#/modules/friends/test-utils.tsx";
@@ -34,8 +39,49 @@ const profilePictureOf = (name: string) =>
     .element()
     .querySelector('img[src^="/pictures/"]');
 
-const serve = (body: readonly FriendJson[] | ErrorBody, status = 200) =>
-  stubApi(() => ({ body, status }));
+interface RequestJson {
+  readonly displayName: string;
+  readonly handle: string;
+  readonly id: string;
+  readonly pictureUrl: string | null;
+  readonly sentAt: string;
+}
+
+interface RequestsJson {
+  readonly received: readonly RequestJson[];
+  readonly sent: readonly RequestJson[];
+}
+
+const NO_REQUESTS: RequestsJson = { received: [], sent: [] };
+
+const carla: RequestJson = {
+  displayName: "Carla",
+  handle: "carla",
+  id: "0196f0c4-0000-7000-8000-0000000000ca",
+  pictureUrl: null,
+  sentAt: "2026-12-01T10:00:00.000Z",
+};
+
+const dan: RequestJson = {
+  displayName: "Dan",
+  handle: "dan",
+  id: "0196f0c4-0000-7000-8000-0000000000da",
+  pictureUrl: null,
+  sentAt: "2026-12-02T10:00:00.000Z",
+};
+
+const serve = (
+  body: readonly FriendJson[] | ErrorBody,
+  status = 200,
+  requests = NO_REQUESTS
+) =>
+  stubApi(({ method, path }) => {
+    if (path === "/api/friend-requests") {
+      return { body: requests, status: 200 };
+    }
+
+    return method === "GET" ? { body, status } : { status: 204 };
+  });
 
 const renderPage = async () =>
   await renderRoutes(
@@ -117,5 +163,72 @@ describe("the Friends page", () => {
     await expect
       .element(page.getByRole("button", { name: "Try again" }))
       .toBeVisible();
+  });
+
+  describe("with Friend requests", () => {
+    it("shows the received ones first, each with Accept and Decline", async () => {
+      const sent = serve([alice], 200, { received: [carla], sent: [] });
+
+      await renderPage();
+
+      await expect
+        .element(page.getByRole("heading", { name: "Friend requests" }))
+        .toBeVisible();
+      await expect
+        .element(page.getByText("Wants to be your Friend"))
+        .toBeVisible();
+      await page
+        .getByRole("button", { name: "Accept Carla's Friend request" })
+        .click();
+      await page
+        .getByRole("button", { name: "Decline Carla's Friend request" })
+        .click();
+
+      await expect
+        .poll(async () => calls(await requestsSent(sent, 2)))
+        .toStrictEqual([
+          "POST /api/friend-requests/carla/accept",
+          "POST /api/friend-requests/carla/decline",
+        ]);
+    });
+
+    it("shows the sent ones as Friend rows marked Pending, opening nothing, with Cancel request in its menu", async () => {
+      const sent = serve([alice], 200, { received: [], sent: [dan] });
+
+      await renderPage();
+
+      await expect.element(page.getByText("Pending")).toBeVisible();
+      expect(page.getByRole("link", { name: /Dan/u }).query()).toBeNull();
+      await page.getByRole("button", { name: "Actions for Dan" }).click();
+      await page.getByRole("menuitem", { name: "Cancel request" }).click();
+
+      await expect
+        .poll(async () => calls(await requestsSent(sent, 1)))
+        .toStrictEqual(["DELETE /api/friend-requests/dan"]);
+    });
+
+    it("shows a sent one instead of the empty state", async () => {
+      serve([], 200, { received: [], sent: [dan] });
+
+      await renderPage();
+
+      await expect.element(page.getByText("@dan")).toBeVisible();
+      await expect
+        .element(page.getByText("No Friends yet"))
+        .not.toBeInTheDocument();
+    });
+
+    it("shows no section without a received one", async () => {
+      serve([alice]);
+
+      await renderPage();
+
+      await expect
+        .element(page.getByRole("link", { name: /Alice/u }))
+        .toBeVisible();
+      await expect
+        .element(page.getByRole("heading", { name: "Friend requests" }))
+        .not.toBeInTheDocument();
+    });
   });
 });

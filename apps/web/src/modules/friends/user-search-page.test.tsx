@@ -5,7 +5,12 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import type { UserSearch } from "@zenvie/contracts/friends/user-search";
 
-import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import {
+  calls,
+  renderRoutes,
+  requestsSent,
+  stubApi,
+} from "#/lib/test-utils.tsx";
 import type { ErrorBody, SentRequest } from "#/lib/test-utils.tsx";
 import { ALICE } from "#/modules/friends/test-utils.tsx";
 import { UserSearchPage } from "#/modules/friends/user-search-page.tsx";
@@ -13,27 +18,38 @@ import { UserSearchParams } from "#/modules/friends/user-search-params.ts";
 
 type UserSearchJson = typeof UserSearch.Encoded;
 
-const alice = {
+type FoundJson = UserSearchJson["users"][number];
+
+const alice: FoundJson = {
   ...ALICE,
-  isFriend: true,
   pictureUrl: "/pictures/0123abcd.webp",
+  relation: "friend",
 };
 
-const bruno = {
+const bruno: FoundJson = {
   displayName: "Bruno Alivier",
   handle: "bruno",
   id: "0196f0c4-0000-7000-8000-000000000b70",
-  isFriend: false,
   pictureUrl: null,
+  relation: "none",
 };
 
-const serve = (body: UserSearchJson | ErrorBody, status = 200) => {
+const serveSent = (body: UserSearchJson | ErrorBody, status = 200) => {
   const reads: SentRequest[] = [];
 
-  stubApi(() => ({ body, status }), { reads });
+  const sent = stubApi(
+    ({ method }) =>
+      method === "GET"
+        ? { body, status }
+        : { body: { status: "pending" }, status: 200 },
+    { reads }
+  );
 
-  return reads;
+  return { reads, sent };
 };
+
+const serve = (body: UserSearchJson | ErrorBody, status = 200) =>
+  serveSent(body, status).reads;
 
 const SearchRoute = () => {
   const { q = "" } = Schema.decodeUnknownSync(UserSearchParams)(
@@ -94,7 +110,7 @@ describe("the User search page", () => {
 
     await expect
       .element(page.getByRole("link", { name: /Alice/u }))
-      .toHaveTextContent("Alice@alice");
+      .toHaveTextContent("Alice@aliceFriend");
     await expect.element(page.getByText("Bruno Alivier")).toBeVisible();
     await expect.element(page.getByText("@bruno")).toBeVisible();
     expect(
@@ -104,7 +120,7 @@ describe("the User search page", () => {
     ).toStrictEqual([{ query: "alice" }]);
   });
 
-  it("opens a Friend's Wishlists, and offers nothing for anyone else", async () => {
+  it("marks a Friend as such, opening their Wishlists, and links to no one else", async () => {
     serve({ hasMore: false, users: [alice, bruno] });
 
     await renderPage();
@@ -113,7 +129,69 @@ describe("the User search page", () => {
     await expect
       .element(page.getByRole("link", { name: /Alice/u }))
       .toHaveAttribute("href", "/friends/alice");
+    await expect
+      .element(page.getByRole("link", { name: /Alice/u }))
+      .toHaveTextContent("Alice@aliceFriend");
     expect(page.getByRole("link", { name: /Bruno/u }).query()).toBeNull();
+  });
+
+  it("sends a Friend request to someone who is not a Friend", async () => {
+    const { sent } = serveSent({ hasMore: false, users: [bruno] });
+
+    await renderPage();
+    await type("bru");
+    await page
+      .getByRole("button", { name: "Send Friend request to Bruno Alivier" })
+      .click();
+
+    await expect
+      .poll(async () => calls(await requestsSent(sent, 1)))
+      .toStrictEqual(["POST /api/friend-requests/bruno"]);
+  });
+
+  it("shows a request the searcher sent as pending, with Cancel request", async () => {
+    const { sent } = serveSent({
+      hasMore: false,
+      users: [{ ...bruno, relation: "sent" }],
+    });
+
+    await renderPage();
+    await type("bru");
+
+    await expect.element(page.getByText("Pending")).toBeVisible();
+    expect(
+      page.getByRole("button", { name: /Send Friend request/u }).query()
+    ).toBeNull();
+    await page
+      .getByRole("button", { name: "Cancel request to Bruno Alivier" })
+      .click();
+
+    await expect
+      .poll(async () => calls(await requestsSent(sent, 1)))
+      .toStrictEqual(["DELETE /api/friend-requests/bruno"]);
+  });
+
+  it("offers Accept and Decline for a request the searcher received", async () => {
+    const { sent } = serveSent({
+      hasMore: false,
+      users: [{ ...bruno, relation: "received" }],
+    });
+
+    await renderPage();
+    await type("bru");
+    await page
+      .getByRole("button", { name: "Accept Bruno Alivier's Friend request" })
+      .click();
+    await page
+      .getByRole("button", { name: "Decline Bruno Alivier's Friend request" })
+      .click();
+
+    await expect
+      .poll(async () => calls(await requestsSent(sent, 2)))
+      .toStrictEqual([
+        "POST /api/friend-requests/bruno/accept",
+        "POST /api/friend-requests/bruno/decline",
+      ]);
   });
 
   it("shows each User's Profile picture, the generated one without", async () => {

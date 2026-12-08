@@ -187,24 +187,24 @@ describe("/api/user-search", () => {
     const { users } = await found("frx", searcher);
 
     expect(
-      users.map(({ displayName, handle, isFriend, pictureUrl }) => ({
+      users.map(({ displayName, handle, pictureUrl, relation }) => ({
         displayName,
         handle,
-        isFriend,
         pictureUrl,
+        relation,
       }))
     ).toStrictEqual([
       {
         displayName: "Friend",
         handle: "frx_friend",
-        isFriend: true,
         pictureUrl: null,
+        relation: "friend",
       },
       {
         displayName: "Stranger",
         handle: "frx_stranger",
-        isFriend: false,
         pictureUrl: null,
+        relation: "none",
       },
     ]);
   });

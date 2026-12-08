@@ -15,6 +15,12 @@ export const FriendsHandlers = HttpApiBuilder.group(
     return handlers.handleAll({
       accept: ({ params }) =>
         CurrentUser.use(({ id }) => friends.accept(id, params.token)),
+      acceptRequest: ({ params }) =>
+        CurrentUser.use(({ id }) => friends.acceptRequest(id, params.handle)),
+      cancelRequest: ({ params }) =>
+        CurrentUser.use(({ id }) => friends.cancelRequest(id, params.handle)),
+      declineRequest: ({ params }) =>
+        CurrentUser.use(({ id }) => friends.declineRequest(id, params.handle)),
       friend: ({ params }) =>
         CurrentUser.use(({ id }) => friends.friend(id, params.handle)),
       invite: ({ params }) => friends.invite(params.token),
@@ -26,8 +32,11 @@ export const FriendsHandlers = HttpApiBuilder.group(
         CurrentUser.use(({ id }) => friends.removal(id, params.handle)),
       remove: ({ params }) =>
         CurrentUser.use(({ id }) => friends.remove(id, params.handle)),
+      requests: () => CurrentUser.use(({ id }) => friends.requests(id)),
       search: ({ query }) =>
         CurrentUser.use(({ id }) => friends.search(id, query.query)),
+      sendRequest: ({ params }) =>
+        CurrentUser.use(({ id }) => friends.sendRequest(id, params.handle)),
     });
   })
 );

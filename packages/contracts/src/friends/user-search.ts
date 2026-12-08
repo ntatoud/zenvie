@@ -20,15 +20,27 @@ export const UserSearchQuery = Schema.String.pipe(
 );
 
 /**
+ * How a found User stands with the searcher: `friend`; `sent`, a Friend
+ * request the searcher sent them; `received`, one they sent the searcher, who
+ * has not declined it; `none` otherwise.
+ */
+export const UserRelation = Schema.Literals([
+  "none",
+  "friend",
+  "sent",
+  "received",
+]);
+
+/**
  * A User a User search found, with the URL of their Profile picture (`null`
- * for none), and whether they are the searcher's Friend.
+ * for none), and how they stand with the searcher.
  */
 export const FoundUser = Schema.Struct({
   displayName: Schema.String,
   handle: Schema.String,
   id: Schema.String,
-  isFriend: Schema.Boolean,
   pictureUrl: PictureUrl,
+  relation: UserRelation,
 });
 
 /**

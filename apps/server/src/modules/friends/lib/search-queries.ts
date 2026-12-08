@@ -3,7 +3,10 @@ import { SqlSchema } from "effect/sql";
 import { sql } from "kysely";
 import type { Expression, ExpressionBuilder, Kysely } from "kysely";
 
-import { USER_SEARCH_MIN_LENGTH } from "@zenvie/contracts/friends/user-search";
+import {
+  USER_SEARCH_MIN_LENGTH,
+  UserRelation,
+} from "@zenvie/contracts/friends/user-search";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
@@ -46,6 +49,31 @@ const sharedFriends =
       .select((count) => count.fn.countAll().as("shared"))
       .where("theirs.friendId", "in", friendIdsOf(userId));
 
+const requestsFrom = (requesterId: string | Expression<string>) =>
+  db
+    .selectFrom("friendRequests")
+    .select("friendRequests.recipientId")
+    .where("friendRequests.requesterId", "=", requesterId);
+
+const relationTo =
+  (userId: string) => (eb: ExpressionBuilder<Tables, "users">) =>
+    eb
+      .case()
+      .when("users.id", "in", friendIdsOf(userId))
+      .then(sql.lit("friend"))
+      .when("users.id", "in", requestsFrom(userId))
+      .then(sql.lit("sent"))
+      .when(
+        eb.exists(
+          requestsFrom(eb.ref("users.id"))
+            .where("friendRequests.recipientId", "=", userId)
+            .where("friendRequests.declinedAt", "is", null)
+        )
+      )
+      .then(sql.lit("received"))
+      .else(sql.lit("none"))
+      .end();
+
 const SearchRequest = Schema.Struct({
   limit: Schema.Int,
   query: Schema.String,
@@ -56,8 +84,8 @@ const FoundUserRow = Schema.Struct({
   displayName: Schema.String,
   handle: Schema.String,
   id: Schema.String,
-  isFriend: Schema.Boolean,
   pictureHash: Schema.NullOr(Schema.String),
+  relation: UserRelation,
 });
 
 /** The query of User search. A SqlError, or a row that does not decode, is a defect. */
@@ -79,7 +107,7 @@ export const makeSearchQueries = Effect.gen(function* makeSearchQueries() {
             "users.displayName",
             "users.handle",
             "users.pictureHash",
-            eb("users.id", "in", friendIdsOf(userId)).as("isFriend"),
+            relationTo(userId)(eb).as("relation"),
           ])
           .where("users.id", "!=", userId)
           .where((eb) =>
