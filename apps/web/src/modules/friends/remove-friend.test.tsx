@@ -204,7 +204,7 @@ const serveHeld = (gate: Promise<undefined>, answer: Answer) => {
 
     await gate;
 
-    if (answer.status < 500) {
+    if ("status" in answer && answer.status < 500) {
       listed = [];
     }
 
