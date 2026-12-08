@@ -9,8 +9,7 @@ import { Button } from "@zenvie/ui/button";
 import { archivedBecause } from "#/modules/wishlists/archive-reasons.ts";
 import { WishCard } from "#/modules/wishlists/wish-card-body.tsx";
 import {
-  useShownWish,
-  WishDetail,
+  OwnWishDetail,
   WishDetailActions,
   WishLinkButton,
 } from "#/modules/wishlists/wish-detail.tsx";
@@ -72,40 +71,28 @@ export const HistoryWishDetail = ({
   readonly detail: WishDetailState;
   readonly onRestore: Restore;
   readonly wishes: readonly ArchivedWish[];
-}) => {
-  const { open, wish } = useShownWish(wishes, detail.openId);
-
-  return (
-    <WishDetail
-      currency={currency}
-      noteLabel={() => m.wishes_detail_note()}
-      onClose={() => {
-        detail.onOpenChange(null);
-      }}
-      open={open}
-      wish={wish}
-    >
-      {wish !== undefined && (
-        <>
-          <div className="bg-muted/60 text-muted-foreground rounded-lg px-4 py-3 text-sm font-semibold">
-            {archivedOn(wish)}
-          </div>
-          <WishDetailActions>
-            <Button
-              onClick={async () => {
-                await onRestore(wish.id);
-              }}
-              size="lg"
-            >
-              <RiResetLeftLine aria-hidden />
-              {m.wishes_restore()}
-            </Button>
-            {wish.url !== null && (
-              <WishLinkButton primary={false} url={wish.url} />
-            )}
-          </WishDetailActions>
-        </>
-      )}
-    </WishDetail>
-  );
-};
+}) => (
+  <OwnWishDetail currency={currency} detail={detail} wishes={wishes}>
+    {(wish) => (
+      <>
+        <div className="bg-muted/60 text-muted-foreground rounded-lg px-4 py-3 text-sm font-semibold">
+          {archivedOn(wish)}
+        </div>
+        <WishDetailActions>
+          <Button
+            onClick={async () => {
+              await onRestore(wish.id);
+            }}
+            size="lg"
+          >
+            <RiResetLeftLine aria-hidden />
+            {m.wishes_restore()}
+          </Button>
+          {wish.url !== null && (
+            <WishLinkButton primary={false} url={wish.url} />
+          )}
+        </WishDetailActions>
+      </>
+    )}
+  </OwnWishDetail>
+);

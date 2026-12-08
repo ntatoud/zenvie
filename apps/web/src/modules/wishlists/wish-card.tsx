@@ -5,8 +5,7 @@ import { ResponsiveDialogTrigger } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import {
-  useShownWish,
-  WishDetail,
+  OwnWishDetail,
   WishDetailActions,
   WishLinkButton,
 } from "#/modules/wishlists/wish-detail.tsx";
@@ -28,49 +27,35 @@ export const OwnedWishDetail = ({
   readonly currency: string;
   readonly detail: WishDetailState;
   readonly wishes: readonly OwnedWish[];
-}) => {
-  const { open, wish } = useShownWish(wishes, detail.openId);
-
-  return (
-    <WishDetail
-      currency={currency}
-      noteLabel={() => m.wishes_detail_note()}
-      onClose={() => {
-        detail.onOpenChange(null);
-      }}
-      open={open}
-      wish={wish}
-    >
-      {wish !== undefined && (
-        <WishDetailActions>
-          <ResponsiveDialogTrigger
-            className={buttonVariants({ size: "lg" })}
-            controller={actions.edit}
-            payload={wish}
-          >
-            {m.wishes_edit()}
-          </ResponsiveDialogTrigger>
-          {wish.url !== null && (
-            <WishLinkButton primary={false} url={wish.url} />
-          )}
-          <ResponsiveDialogTrigger
-            className={buttonVariants({ size: "lg", variant: "secondary" })}
-            controller={actions.archive}
-            payload={wish}
-          >
-            {m.wishes_archive()}
-          </ResponsiveDialogTrigger>
-          <Button
-            onClick={async () => {
-              await actions.remove(wish);
-            }}
-            size="lg"
-            variant="destructive"
-          >
-            {m.wishes_delete()}
-          </Button>
-        </WishDetailActions>
-      )}
-    </WishDetail>
-  );
-};
+}) => (
+  <OwnWishDetail currency={currency} detail={detail} wishes={wishes}>
+    {(wish) => (
+      <WishDetailActions>
+        <ResponsiveDialogTrigger
+          className={buttonVariants({ size: "lg" })}
+          controller={actions.edit}
+          payload={wish}
+        >
+          {m.wishes_edit()}
+        </ResponsiveDialogTrigger>
+        {wish.url !== null && <WishLinkButton primary={false} url={wish.url} />}
+        <ResponsiveDialogTrigger
+          className={buttonVariants({ size: "lg", variant: "secondary" })}
+          controller={actions.archive}
+          payload={wish}
+        >
+          {m.wishes_archive()}
+        </ResponsiveDialogTrigger>
+        <Button
+          onClick={async () => {
+            await actions.remove(wish);
+          }}
+          size="lg"
+          variant="destructive"
+        >
+          {m.wishes_delete()}
+        </Button>
+      </WishDetailActions>
+    )}
+  </OwnWishDetail>
+);

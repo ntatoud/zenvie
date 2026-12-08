@@ -32,7 +32,7 @@ export const christmas: ListedWishlistJson = {
 
 export const CREATED_ID = "0196f0c4-0000-7000-8000-00000000000d";
 
-export interface OwnedWishJson {
+interface OwnedWishJson {
   readonly contentUpdatedAt: string;
   readonly createdAt: string;
   readonly id: string;

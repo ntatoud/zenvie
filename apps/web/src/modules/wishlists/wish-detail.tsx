@@ -161,6 +161,40 @@ export const WishDetail = <Wish extends WishContent>({
   </ResponsiveDialog>
 );
 
+/**
+ * The detail of one of the Owner's own Wishes, open while `detail` names one
+ * of `wishes`: `children` draws what follows its note.
+ */
+export const OwnWishDetail = <
+  Wish extends WishContent & { readonly id: string },
+>({
+  children,
+  currency,
+  detail,
+  wishes,
+}: {
+  readonly children: (wish: Wish) => ReactNode;
+  readonly currency: string;
+  readonly detail: WishDetailState;
+  readonly wishes: readonly Wish[];
+}) => {
+  const { open, wish } = useShownWish(wishes, detail.openId);
+
+  return (
+    <WishDetail
+      currency={currency}
+      noteLabel={() => m.wishes_detail_note()}
+      onClose={() => {
+        detail.onOpenChange(null);
+      }}
+      open={open}
+      wish={wish}
+    >
+      {wish !== undefined && children(wish)}
+    </WishDetail>
+  );
+};
+
 export const WishDetailActions = ({
   children,
 }: {
