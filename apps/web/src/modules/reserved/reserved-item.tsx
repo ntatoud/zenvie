@@ -96,7 +96,7 @@ const PicturedItem = ({
   readonly reservation: Reservation;
 }) => (
   <li className="flex gap-3 p-3">
-    <WishImage wish={{ imageUrl: null, pictureUrl: reservation.pictureUrl }} />
+    <WishImage wish={{ pictureUrl: reservation.pictureUrl }} />
     <div className="flex min-w-0 flex-1 flex-col gap-1">{children}</div>
   </li>
 );

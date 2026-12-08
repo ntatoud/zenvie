@@ -34,7 +34,6 @@ const wish = (price: number | null) =>
     contentUpdatedAt: new Date(),
     createdAt: new Date(),
     id: "0196f0c4-0000-7000-8000-000000000001",
-    imageUrl: "https://example.com/bike.jpg",
     note: "The blue one",
     pictureUrl: null,
     price,

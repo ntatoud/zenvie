@@ -24,3 +24,5 @@ export { checkWebp } from "#/modules/files/lib/check-webp.ts";
 export { limitBodyTo } from "#/modules/files/lib/body-limit.ts";
 
 export { PictureCopier } from "#/modules/files/lib/picture-copier.ts";
+
+export { PictureCopyFailed } from "#/modules/files/lib/picture-copy-failed.ts";

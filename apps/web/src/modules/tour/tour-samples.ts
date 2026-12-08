@@ -30,7 +30,6 @@ const wish = (id: string, title: string, price: number | null) => ({
   contentUpdatedAt: CREATED_AT,
   createdAt: CREATED_AT,
   id,
-  imageUrl: null,
   note: null,
   pictureUrl: null,
   price,

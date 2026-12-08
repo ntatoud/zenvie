@@ -24,7 +24,6 @@ const scarf: SecretWishJson = {
   contentUpdatedAt: new Date("2026-11-30T10:00:00.000Z"),
   createdAt: new Date("2026-11-30T10:00:00.000Z"),
   id: "0196f0c4-0000-7000-8000-000000000c01",
-  imageUrl: null,
   isMine: true,
   note: "The red one she saw",
   pictureUrl: null,

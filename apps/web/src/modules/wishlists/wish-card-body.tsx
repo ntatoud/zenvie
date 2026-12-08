@@ -10,7 +10,6 @@ import { WishImage } from "#/modules/wishlists/wish-image.tsx";
 
 export interface WishContent {
   readonly id: string;
-  readonly imageUrl: string | null;
   readonly note: string | null;
   readonly pictureUrl: string | null;
   readonly price: number | null;
@@ -30,7 +29,6 @@ const WIDE_NOTE = 60;
 
 const isWide = (wish: WishContent) =>
   wish.pictureUrl !== null ||
-  wish.imageUrl !== null ||
   wish.title.length > WIDE_TITLE ||
   (wish.note?.length ?? 0) > WIDE_NOTE;
 

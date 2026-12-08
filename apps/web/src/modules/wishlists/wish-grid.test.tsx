@@ -8,7 +8,6 @@ import type { WishContent } from "#/modules/wishlists/wish-card-body.tsx";
 const wish = (id: string, title: string) =>
   ({
     id,
-    imageUrl: null,
     note: null,
     pictureUrl: null,
     price: null,

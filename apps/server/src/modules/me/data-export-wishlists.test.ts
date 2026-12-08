@@ -163,7 +163,6 @@ describe("exporting one's Wishlists and Circles", () => {
     ]);
     expect(book).toMatchObject({
       archived: null,
-      imageUrl: null,
       note: "The blue cover",
       price: 2500,
       title: "Book",
@@ -171,7 +170,6 @@ describe("exporting one's Wishlists and Circles", () => {
     });
     expect(lamp).toMatchObject({
       archived: { reason: "Received" },
-      imageUrl: null,
       note: null,
       price: null,
       url: null,

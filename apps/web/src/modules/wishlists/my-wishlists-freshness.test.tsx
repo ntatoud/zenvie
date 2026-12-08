@@ -13,7 +13,6 @@ const kite = {
   contentUpdatedAt: "2026-11-30T10:00:00.000Z",
   createdAt: "2026-11-30T10:00:00.000Z",
   id: "0196f0c4-0000-7000-8000-000000000b02",
-  imageUrl: null,
   note: null,
   pictureUrl: null,
   price: null,

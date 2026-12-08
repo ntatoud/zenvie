@@ -10,6 +10,8 @@
     "scripts/deploy-prod.ts",
     // `apps/web/scripts/build-deploy-preview.sh` runs it (ADR 0006).
     "apps/server/src/reset-preview-main.ts",
+    // A human runs it against production before #376 merges (`vpr @zenvie/server#wish-pictures:copy-image-urls -- --dry-run`, then without the flag).
+    "apps/server/src/copy-image-urls-main.ts",
     // Neon's config, read by `neon` (ADR 0007).
     "neon.ts",
     // Read by the Paraglide compile script and the Vite plugin of apps/web.

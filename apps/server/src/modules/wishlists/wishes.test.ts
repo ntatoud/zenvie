@@ -1,5 +1,7 @@
-import { Schema } from "effect";
+import { Effect, Layer, ManagedRuntime, Schema } from "effect";
+import { SqlClient } from "effect/sql";
 import {
+  afterAll,
   afterEach,
   beforeEach,
   describe,
@@ -19,10 +21,27 @@ import {
   statusOf,
   tagOf,
   testApp,
+  TestDatabase,
 } from "#/test/harness.ts";
 import type { ApiBody, TestUser } from "#/test/harness.ts";
 
-const handler = testApp();
+const memoMap = Layer.makeMemoMapUnsafe();
+
+const handler = testApp(TestDatabase, { memoMap });
+
+const database = ManagedRuntime.make(TestDatabase, { memoMap });
+
+const storedImageAddressOf = async (wishId: string) =>
+  await database.runPromise(
+    Effect.gen(function* readImageAddress() {
+      const sql = yield* SqlClient.SqlClient;
+
+      const [row] = yield* sql<{ readonly address: string | null }>`
+        SELECT image_url AS address FROM wishes WHERE id = ${wishId}`;
+
+      return row?.address;
+    }).pipe(Effect.orDie)
+  );
 
 const NO_ID = "0190a0a0-0000-7000-8000-000000000000";
 
@@ -125,7 +144,6 @@ describe("/api/wishlists/:id/wishes, reading Wishes", () => {
       "contentUpdatedAt",
       "createdAt",
       "id",
-      "imageUrl",
       "note",
       "pictureUrl",
       "price",
@@ -160,6 +178,10 @@ describe("/api/wishlists/:id/wishes, editing a Wish", () => {
     vi.useRealTimers();
   });
 
+  afterAll(async () => {
+    await database.dispose();
+  });
+
   it("edits a Wish, which moves its contentUpdatedAt", async () => {
     const { user, wishlistId } = await owner();
     const added = await addOne(user, wishlistId, bike);
@@ -177,14 +199,20 @@ describe("/api/wishlists/:id/wishes, editing a Wish", () => {
     expect(listed?.title).toBe("A red bike");
   });
 
-  it("writes no image link, on an add or an edit", async () => {
+  it("ignores the image address an older client still sends, on an add or an edit", async () => {
     const { user, wishlistId } = await owner();
     const imageUrl = "https://example.com/bike.jpg";
     const added = await addOne(user, wishlistId, { ...bike, imageUrl });
 
-    const edited = await editOne(user, added.id, { ...bike, imageUrl });
+    const edited = await editOne(user, added.id, {
+      ...bike,
+      imageUrl,
+      title: "A red bike",
+    });
 
-    expect([added.imageUrl, edited.imageUrl]).toStrictEqual([null, null]);
+    expect(edited.title).toBe("A red bike");
+    await expect(storedImageAddressOf(added.id)).resolves.toBeNull();
+    await expect(fieldsOf(user, wishlistId)).resolves.not.toContain("imageUrl");
   });
 });
 
@@ -196,7 +224,6 @@ describe("/api/wishes/:id, edits that change nothing", () => {
     const edited = await editOne(user, added.id, { ...book, title: "A bike" });
 
     expect(edited).toMatchObject({
-      imageUrl: null,
       note: null,
       price: null,
       url: null,
