@@ -180,7 +180,7 @@ _French_: lien d'invitation
 
 ## User search
 
-How a signed-in User finds other Users by name: what they type, three characters at least, matches the start of a Handle or of any word of a display name, regardless of letter case and accents. It answers at most twenty Users, an exact Handle first, then those who share the most Friends with the searcher, never saying how many; the searcher never appears. A Friend found opens their Wishlists.
+How a signed-in User finds other Users by name: what they type, three characters at least, matches the start of a Handle or of any word of a display name, regardless of letter case and accents. It answers at most twenty Users, an exact Handle first, then those who share the most Friends with the searcher, never saying how many; the searcher never appears. A User who turns off Let others find me by name, an Account setting on by default, is found by their exact Handle alone. A Friend found opens their Wishlists.
 
 _Avoid_: user lookup, directory, find friends
 
