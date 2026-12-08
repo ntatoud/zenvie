@@ -58,7 +58,10 @@ const shellOrNetwork = async (request = new Request(SHELL_URL)) => {
 };
 
 const precachedOrNetwork = async (request = new Request(SHELL_URL)) => {
-  const cached = await caches.match(request, { cacheName: SHELL_CACHE });
+  const cached = await caches.match(request, {
+    cacheName: SHELL_CACHE,
+    ignoreVary: true,
+  });
 
   return cached ?? (await fetch(request));
 };
