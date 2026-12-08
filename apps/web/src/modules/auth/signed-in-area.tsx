@@ -5,7 +5,7 @@ import type {
 } from "@tanstack/react-query";
 import { Outlet } from "@tanstack/react-router";
 import { Schema } from "effect";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 import { SignedOut } from "@zenvie/contracts/auth/authenticated";
 
@@ -27,23 +27,27 @@ export const useLeaveEndedSession = () => {
   const queryClient = useQueryClient();
   const switchUser = useSwitchUser();
 
+  const leave = useEffectEvent(() => {
+    switchUser("/sign-in").catch(reportError);
+  });
+
   useEffect(() => {
     let left = false;
 
-    const leave = () => {
+    const leaveOnce = () => {
       if (!left) {
         left = true;
-        switchUser("/sign-in").catch(reportError);
+        leave();
       }
     };
 
-    const stopTabs = onLocalCopyErasedElsewhere(queryClient, leave);
+    const stopTabs = onLocalCopyErasedElsewhere(queryClient, leaveOnce);
 
     const onEvent = (
       event: MutationCacheNotifyEvent | QueryCacheNotifyEvent
     ) => {
       if (endsSession(event)) {
-        leave();
+        leaveOnce();
       }
     };
 
@@ -55,7 +59,7 @@ export const useLeaveEndedSession = () => {
       stopQueries();
       stopMutations();
     };
-  }, [queryClient, switchUser]);
+  }, [queryClient]);
 };
 
 /** The pages only a signed-in User reaches, which leave once the Session ended. */
