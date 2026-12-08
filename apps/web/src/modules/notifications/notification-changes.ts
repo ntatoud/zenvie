@@ -3,10 +3,14 @@ import { useMutation } from "@tanstack/react-query";
 import { m } from "@zenvie/i18n/messages";
 
 import { api } from "#/lib/api.ts";
+import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import { optimistically, unlessGone } from "#/lib/optimistic-change.ts";
 import { useNotificationsCollection } from "#/modules/notifications/notifications-collection.ts";
 
 const failed = () => m.notifications_update_failed();
+
+// WARNING: a list read still in flight would land after the confirmed change; invalidating cancels it.
+const readListAgain = invalidateOnSuccess(api.notifications.list.key());
 
 const confirmEach = async (
   ids: readonly string[],
@@ -33,16 +37,21 @@ const idsWhere = (
  */
 export const useNotificationChanges = () => {
   const collection = useNotificationsCollection();
-  const markRead = useMutation(api.notifications.markRead.mutationOptions());
 
-  const markAllRead = useMutation(
-    api.notifications.markAllRead.mutationOptions()
+  const markRead = useMutation(
+    api.notifications.markRead.mutationOptions(readListAgain)
   );
 
-  const remove = useMutation(api.notifications.remove.mutationOptions());
+  const markAllRead = useMutation(
+    api.notifications.markAllRead.mutationOptions(readListAgain)
+  );
+
+  const remove = useMutation(
+    api.notifications.remove.mutationOptions(readListAgain)
+  );
 
   const removeRead = useMutation(
-    api.notifications.removeRead.mutationOptions()
+    api.notifications.removeRead.mutationOptions(readListAgain)
   );
 
   const markReadOnes = (ids: readonly string[]) => {

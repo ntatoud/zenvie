@@ -10,6 +10,7 @@ import {
   requestsSent,
   stubApi,
 } from "#/lib/test-utils.tsx";
+import type { SentRequest } from "#/lib/test-utils.tsx";
 import { NotificationsBell } from "#/modules/notifications/notifications-bell.tsx";
 import { NotificationsPage } from "#/modules/notifications/notifications-page.tsx";
 
@@ -499,6 +500,55 @@ describe("a change to my Notifications shows at once", () => {
     await expect.element(item("@bob")).not.toBeInTheDocument();
     await expect.element(item("@alice")).toBeVisible();
     await requestsSent(sent, 1);
+  });
+});
+
+describe("a change to my Notifications the server confirmed", () => {
+  it("stays when a list read the server answered before it lands after", async () => {
+    const reads: SentRequest[] = [];
+    const late = Effect.runSync(Deferred.make<undefined>());
+    const readAgain = Effect.runSync(Deferred.make<undefined>());
+    onTestFinished(() => {
+      Effect.runSync(Deferred.succeed(late, undefined));
+    });
+    const opening = { firstRead: -1, read: false };
+    stubApi(
+      async ({ method }) => {
+        if (method !== "GET") {
+          opening.read = true;
+
+          return { status: 204 };
+        }
+
+        if (reads.length - 1 === opening.firstRead) {
+          await Effect.runPromise(Deferred.await(late));
+
+          return { body: [newFriend("alice")], status: 200 };
+        }
+
+        if (opening.firstRead >= 0) {
+          Effect.runSync(Deferred.succeed(readAgain, undefined));
+        }
+
+        return {
+          body: [newFriend("alice", { read: opening.read })],
+          status: 200,
+        };
+      },
+      { reads }
+    );
+    await renderPage();
+    await expect.element(bell(" 1 unread")).toBeVisible();
+
+    opening.firstRead = reads.length;
+    await item("@alice").getByRole("link").click();
+    await expect.element(bell("")).toBeVisible();
+    await Effect.runPromise(Deferred.await(readAgain));
+    Effect.runSync(Deferred.succeed(late, undefined));
+
+    await expect(
+      expect.element(bell(" 1 unread"), { timeout: 500 }).toBeVisible()
+    ).rejects.toThrow(/Cannot find element|resolve in time/u);
   });
 });
 
