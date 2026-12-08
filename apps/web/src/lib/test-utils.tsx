@@ -253,3 +253,9 @@ export const fileInputOf = (trigger: Locator) =>
         ?.querySelector(":scope > input[data-slot=file-input-input]")
     )
   );
+
+const DEVICE_ID_LENGTH = 8;
+
+/** A database no other test opens, for `openLocalCopy`: short, as a database path holds 64 characters at most. */
+export const newDevice = () =>
+  `d-${crypto.randomUUID().slice(0, DEVICE_ID_LENGTH)}.sqlite`;

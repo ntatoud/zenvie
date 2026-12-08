@@ -5,7 +5,10 @@ import type { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
 import type { LiveRead } from "#/modules/app/query-states.tsx";
-import { useWishlistsCollection } from "#/modules/wishlists/wishlists-collection.ts";
+import {
+  readWishlist,
+  useWishlistsCollection,
+} from "#/modules/wishlists/wishlists-collection.ts";
 
 const UPCOMING = 0;
 const UNDATED = 1;
@@ -66,7 +69,7 @@ export const useMyWishlists = () => {
 
   const read: LiveRead<readonly ListedWishlist[]> = {
     data: inServerOrder(
-      data ?? [],
+      (data ?? []).map((stored) => readWishlist(stored)),
       DateTime.formatIsoDateUtc(DateTime.nowUnsafe())
     ),
     isLoadingError,
