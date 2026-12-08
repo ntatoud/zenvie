@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 
 import { withFieldGroup } from "@zenvie/form";
@@ -6,10 +5,11 @@ import { m } from "@zenvie/i18n/messages";
 import { UiState } from "@zenvie/ui-state";
 import { Skeleton } from "@zenvie/ui/skeleton";
 
-import { api } from "#/lib/api.ts";
 import { RetryAlert } from "#/modules/app/retry-alert.tsx";
 import { circleOption } from "#/modules/circles/circle-option.ts";
+import { useSavedCircles } from "#/modules/circles/circles-collection.ts";
 import { friendOption } from "#/modules/friends/friend-option.tsx";
+import { useMyFriends } from "#/modules/friends/friends-collection.ts";
 import { ALL_FRIENDS_DRAFT } from "#/modules/wishlists/audience-draft.ts";
 
 const kindOptions = () => [
@@ -24,33 +24,35 @@ interface Choices {
 }
 
 const useChoices = () => {
-  const circles = useQuery(api.circles.list.queryOptions());
-  const friends = useQuery(api.friends.list.queryOptions());
+  const circles = useSavedCircles();
+  const friends = useMyFriends();
 
   const retry = async () => {
-    await Promise.all([circles.refetch(), friends.refetch()]);
+    await Promise.all([circles.onRetry(), friends.onRetry()]);
   };
 
   const state = (() => {
-    if (circles.isLoadingError || friends.isLoadingError) {
-      return UiState.error(circles.error ?? friends.error);
+    if (circles.read.isLoadingError || friends.read.isLoadingError) {
+      return UiState.error(true);
     }
 
-    if (circles.data === undefined || friends.data === undefined) {
+    if (!circles.read.isReady || !friends.read.isReady) {
       return UiState.pending();
     }
 
-    if (circles.data.length + friends.data.length === 0) {
+    if (circles.read.data.length + friends.read.data.length === 0) {
       return UiState.empty();
     }
 
     return UiState.success<Choices, unknown>({
-      circles: circles.data.map(circleOption),
-      friends: friends.data.map((friend) => friendOption(friend, friend.id)),
+      circles: circles.read.data.map(circleOption),
+      friends: friends.read.data.map((friend) =>
+        friendOption(friend, friend.id)
+      ),
     });
   })();
 
-  return { isFetching: circles.isFetching || friends.isFetching, retry, state };
+  return { retry, state };
 };
 
 const SomeChoices = ({
@@ -58,7 +60,7 @@ const SomeChoices = ({
 }: {
   readonly children: (choices: Choices) => ReactElement;
 }) => {
-  const { isFetching, retry, state } = useChoices();
+  const { retry, state } = useChoices();
 
   return UiState.match(state, {
     Empty: () => (
@@ -68,7 +70,7 @@ const SomeChoices = ({
     ),
     Error: () => (
       <RetryAlert
-        isRetrying={isFetching}
+        isRetrying={false}
         message={m.wishlists_audience_load_failed()}
         onRetry={retry}
       />

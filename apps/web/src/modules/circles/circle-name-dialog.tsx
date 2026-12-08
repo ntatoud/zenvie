@@ -1,14 +1,7 @@
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 
-import type { Circle } from "@zenvie/contracts/circles/circle";
-import { CircleInput, MAX_CIRCLES } from "@zenvie/contracts/circles/circle";
-import type { ProcedureFailure } from "@zenvie/effect-query";
-import {
-  FieldRefusedError,
-  schemaFormOptions,
-  failSubmit,
-  useAppForm,
-} from "@zenvie/form";
+import { CircleInput } from "@zenvie/contracts/circles/circle";
+import { FieldRefusedError, schemaFormOptions, useAppForm } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 import {
   ResponsiveDialog,
@@ -18,63 +11,51 @@ import {
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
-import type { api } from "#/lib/api.ts";
+import { refusalOnDevice } from "#/modules/circles/circle-refusals.ts";
+import { useMyCircles } from "#/modules/circles/circles-collection.ts";
 
 const decodeCircleInput = Schema.decodeSync(CircleInput);
 
-type SaveFailure =
-  | ProcedureFailure<typeof api.circles.create>
-  | ProcedureFailure<typeof api.circles.rename>;
+const useRefusalOf = (circleId: string | undefined) => {
+  const circles = useMyCircles().read.data;
+
+  return (name: string) => refusalOnDevice(circles, name, circleId);
+};
 
 /**
- * A form for a Circle's name, in a dialog, or a sheet on a phone: `save`
- * sends it, and `failed` is what any refusal not about the name says.
+ * A form for a Circle's name, in a dialog, or a sheet on a phone: it closes
+ * on submit and `save` sends it, unless the Circles on the device already
+ * refuse the name. `circleId` is the Circle renamed, none for a new one.
  */
 export const CircleNameDialog = ({
+  circleId,
   controller,
-  failed,
   initialName,
   save,
   submitLabel,
   title,
 }: {
+  readonly circleId?: string;
   readonly controller: ResponsiveDialogController;
-  readonly failed: string;
   readonly initialName: string;
-  readonly save: (
-    input: typeof CircleInput.Type
-  ) => Effect.Effect<Circle, SaveFailure>;
+  readonly save: (input: typeof CircleInput.Type) => Promise<boolean>;
   readonly submitLabel: string;
   readonly title: string;
 }) => {
+  const refusalOf = useRefusalOf(circleId);
+
   const form = useAppForm({
     ...schemaFormOptions(CircleInput, { name: initialName }),
     onSubmit: async ({ value }) => {
-      await Effect.runPromise(
-        save(decodeCircleInput(value)).pipe(
-          Effect.catchTags(
-            {
-              CircleLimitReached: (cause) =>
-                Effect.fail(
-                  new FieldRefusedError(
-                    "name",
-                    m.circles_limit_reached({ limit: MAX_CIRCLES }),
-                    { cause }
-                  )
-                ),
-              CircleNameTaken: (cause) =>
-                Effect.fail(
-                  new FieldRefusedError("name", m.circles_name_taken(), {
-                    cause,
-                  })
-                ),
-              CircleNotFound: failSubmit(m.circles_gone()),
-            },
-            failSubmit(failed)
-          )
-        )
-      );
+      const input = decodeCircleInput(value);
+      const refusal = refusalOf(input.name);
+
+      if (refusal !== undefined) {
+        throw new FieldRefusedError("name", refusal);
+      }
+
       controller.close();
+      await save(input);
     },
   });
 

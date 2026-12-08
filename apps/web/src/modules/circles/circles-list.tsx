@@ -6,12 +6,12 @@ import { ListCard } from "@zenvie/ui/list-card";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import { Skeleton } from "@zenvie/ui/skeleton";
 
-import { api } from "#/lib/api.ts";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
-import { ListQueryStates } from "#/modules/app/query-states.tsx";
+import { LiveListStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import { CircleFriendsDialog } from "#/modules/circles/circle-friends-dialog.tsx";
 import { CircleMenu } from "#/modules/circles/circle-menu.tsx";
+import { useMyCircles } from "#/modules/circles/circles-collection.ts";
 import { friendCount } from "#/modules/circles/friend-count.ts";
 import { NewCircleButton } from "#/modules/circles/new-circle-button.tsx";
 import { OnlineOnly } from "#/modules/offline/online-only.tsx";
@@ -22,7 +22,13 @@ const MESSAGES = {
   refreshFailed: m.circles_refresh_failed,
 } satisfies QueryMessages;
 
-const CircleRow = ({ circle }: { readonly circle: Circle }) => {
+const CircleRow = ({
+  circle,
+  unsaved,
+}: {
+  readonly circle: Circle;
+  readonly unsaved: boolean;
+}) => {
   const friends = useResponsiveDialogController();
 
   return (
@@ -31,7 +37,7 @@ const CircleRow = ({ circle }: { readonly circle: Circle }) => {
         {(offline) => (
           <button
             className="hover:bg-muted dark:hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-0.5 rounded-xl border border-transparent px-3 py-1.5 text-left transition-colors outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50"
-            disabled={offline}
+            disabled={offline || unsaved}
             onClick={() => {
               void friends.open();
             }}
@@ -46,7 +52,7 @@ const CircleRow = ({ circle }: { readonly circle: Circle }) => {
           </button>
         )}
       </OnlineOnly>
-      <CircleMenu circle={circle} />
+      <CircleMenu circle={circle} disabled={unsaved} />
       <CircleFriendsDialog circle={circle} controller={friends} />
     </li>
   );
@@ -71,19 +77,28 @@ const CirclesSkeleton = () => (
   </div>
 );
 
-export const CirclesList = () => (
-  <ListQueryStates
-    empty={<NoCircles />}
-    messages={MESSAGES}
-    options={api.circles.list.queryOptions()}
-    skeleton={<CirclesSkeleton />}
-  >
-    {(circles) => (
-      <ListCard aria-label={m.circles_title()}>
-        {circles.map((circle) => (
-          <CircleRow circle={circle} key={circle.id} />
-        ))}
-      </ListCard>
-    )}
-  </ListQueryStates>
-);
+export const CirclesList = () => {
+  const { onRetry, unsaved, read } = useMyCircles();
+
+  return (
+    <LiveListStates
+      empty={<NoCircles />}
+      messages={MESSAGES}
+      onRetry={onRetry}
+      read={read}
+      skeleton={<CirclesSkeleton />}
+    >
+      {(circles) => (
+        <ListCard aria-label={m.circles_title()}>
+          {circles.map((circle) => (
+            <CircleRow
+              circle={circle}
+              key={circle.id}
+              unsaved={unsaved.has(circle.id)}
+            />
+          ))}
+        </ListCard>
+      )}
+    </LiveListStates>
+  );
+};

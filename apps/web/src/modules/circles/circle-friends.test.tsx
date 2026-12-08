@@ -1,7 +1,13 @@
+import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { calls, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import {
+  calls,
+  holdAnswers,
+  renderRoutes,
+  stubApi,
+} from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { CirclesList } from "#/modules/circles/circles-list.tsx";
 
@@ -34,15 +40,17 @@ type Friend = ReturnType<typeof friendOf>;
 const serve = ({
   failWith,
   friends = [alice, bob, carol],
+  held = Promise.resolve(undefined),
   members: initial,
 }: {
   readonly failWith?: Answer;
   readonly friends?: readonly Friend[];
+  readonly held?: Promise<undefined>;
   readonly members: readonly Friend[];
 }) => {
   const members = new Set(initial.map(({ handle }) => handle));
 
-  return stubApi(({ method, path }) => {
+  return stubApi(async ({ method, path }) => {
     if (method === "GET") {
       if (path === "/api/friends") {
         return { body: friends, status: 200 };
@@ -68,6 +76,8 @@ const serve = ({
       };
     }
 
+    await held;
+
     if (failWith !== undefined) {
       return failWith;
     }
@@ -84,8 +94,20 @@ const serve = ({
   });
 };
 
+const APP_STALE_TIME = 30_000;
+
 const renderList = async () =>
-  await renderRoutes({ "/": CirclesList }, { toasts: true });
+  await renderRoutes(
+    { "/": CirclesList },
+    {
+      client: new QueryClient({
+        defaultOptions: {
+          queries: { retryDelay: 0, staleTime: APP_STALE_TIME },
+        },
+      }),
+      toasts: true,
+    }
+  );
 
 const dialog = () => page.getByRole("dialog");
 
@@ -190,20 +212,62 @@ describe("a Circle, opened from the Circles page", () => {
     expect(sent).toStrictEqual([]);
   });
 
-  it("says so and stays open when a save fails", async () => {
-    serve({ failWith: { status: 500 }, members: [] });
+  it("counts and ticks the Friend at once, before the server answers", async () => {
+    const { answer, held } = holdAnswers();
+    serve({ held, members: [alice] });
+    await renderList();
+
+    await openFamily();
+    await box("Bob").click();
+    await save();
+
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await expect.element(family()).toHaveTextContent("Family2 Friends");
+    await openFamily();
+    await expect.element(box("Bob")).toBeChecked();
+    await userEvent.keyboard("{Escape}");
+    answer();
+    await expect
+      .element(
+        page
+          .getByRole("region", { name: "Notifications" })
+          .getByText("Family is saved.")
+      )
+      .toBeVisible();
+  });
+
+  it("counts and ticks as before, with a message, when a save fails", async () => {
+    const { answer, held } = holdAnswers();
+    serve({ failWith: { status: 500 }, held, members: [] });
     await renderList();
 
     await openFamily();
     await box("Alice").click();
     await save();
+    await expect.element(family()).toHaveTextContent("Family1 Friend");
+    answer();
 
     await expect
-      .element(
-        page.getByText("Could not save who is in Family. Try again.").first()
-      )
+      .element(page.getByText("Could not save who is in Family. Try again."))
       .toBeVisible();
-    await expect.element(box("Alice")).toBeChecked();
+    await expect.element(family()).toHaveTextContent("FamilyNo Friend yet");
+  });
+
+  it("uncounts the Friend at once, and counts them again with a message when the save fails", async () => {
+    const { answer, held } = holdAnswers();
+    serve({ failWith: { status: 500 }, held, members: [alice] });
+    await renderList();
+
+    await openFamily();
+    await box("Alice").click();
+    await save();
+    await expect.element(family()).toHaveTextContent("FamilyNo Friend yet");
+    answer();
+
+    await expect
+      .element(page.getByText("Could not save who is in Family. Try again."))
+      .toBeVisible();
+    await expect.element(family()).toHaveTextContent("Family1 Friend");
   });
 
   it("closes and says so when the Circle was deleted elsewhere", async () => {

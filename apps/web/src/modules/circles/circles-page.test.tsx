@@ -2,7 +2,12 @@ import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
-import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import {
+  holdAnswers,
+  renderRoutes,
+  requestsSent,
+  stubApi,
+} from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { CirclesPage } from "#/modules/circles/circles-page.tsx";
 
@@ -33,21 +38,25 @@ const decodeInput = Schema.decodeUnknownSync(
 
 const serve = ({
   circles: initial,
+  held = Promise.resolve(undefined),
   loadFails = false,
   refusal,
 }: {
   readonly circles: readonly WireCircle[];
+  readonly held?: Promise<undefined>;
   readonly loadFails?: boolean;
   readonly refusal?: Answer;
 }) => {
   let circles = [...initial];
 
-  return stubApi(({ body, method, path }) => {
+  return stubApi(async ({ body, method, path }) => {
     if (method === "GET") {
       return loadFails
         ? { body: { message: "down" }, status: 500 }
         : { body: circles, status: 200 };
     }
+
+    await held;
 
     if (refusal !== undefined) {
       return refusal;
@@ -145,7 +154,7 @@ describe("the Circles page, its list", () => {
     await dialog().getByRole("button", { name: "Create" }).click();
 
     await expect.poll(rows).toStrictEqual(["FamilyNo Friend yet"]);
-    expect(sent).toStrictEqual([
+    await expect(requestsSent(sent, 1)).resolves.toStrictEqual([
       { body: { name: "Family" }, method: "POST", path: "/api/circles" },
     ]);
   });
@@ -163,6 +172,14 @@ describe("the Circles page, its list", () => {
   });
 });
 
+const confirmDelete = async () => {
+  await openFamilyAction("Delete");
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete" })
+    .click();
+};
+
 describe("creating a Circle", () => {
   it("sends the trimmed name and shows the new Circle", async () => {
     const sent = serve({ circles: [work] });
@@ -173,10 +190,26 @@ describe("creating a Circle", () => {
     await expect.element(dialog()).not.toBeInTheDocument();
     await expect
       .poll(rows)
-      .toStrictEqual(["Work1 Friend", "FamilyNo Friend yet"]);
-    expect(sent).toStrictEqual([
+      .toStrictEqual(["FamilyNo Friend yet", "Work1 Friend"]);
+    await expect(requestsSent(sent, 1)).resolves.toStrictEqual([
       { body: { name: "Family" }, method: "POST", path: "/api/circles" },
     ]);
+  });
+
+  it("shows the new Circle before the server answers, and opens it only once saved", async () => {
+    const { answer, held } = holdAnswers();
+    serve({ circles: [work], held });
+    await renderPage();
+
+    await createCircle("Family");
+
+    await expect
+      .poll(rows)
+      .toStrictEqual(["FamilyNo Friend yet", "Work1 Friend"]);
+    const actions = page.getByRole("button", { name: "Actions for Family" });
+    await expect.element(actions).toBeDisabled();
+    answer();
+    await expect.element(actions).toBeEnabled();
   });
 
   it("refuses an empty name without sending it", async () => {
@@ -186,6 +219,44 @@ describe("creating a Circle", () => {
     await createCircle("   ");
 
     await expect.element(dialog().getByText("Enter a name.")).toBeVisible();
+    expect(sent).toStrictEqual([]);
+  });
+
+  it("says on the field, sending nothing, when one of the Circles has the name", async () => {
+    const sent = serve({ circles: [family] });
+    await renderPage();
+
+    await createCircle("family");
+
+    await expect
+      .element(dialog().getByText("You already have a Circle with this name."))
+      .toBeVisible();
+    await expect.element(nameField()).toHaveAttribute("aria-invalid", "true");
+    expect(sent).toStrictEqual([]);
+  });
+
+  it("says on the field, sending nothing, when the User holds 20 Circles", async () => {
+    const sent = serve({
+      circles: Array.from({ length: 20 }, (_, index) =>
+        circleOf(
+          `Circle ${index}`,
+          0,
+          `0196f0c4-0000-7000-8000-0000000001${String(index).padStart(2, "0")}`
+        )
+      ),
+    });
+
+    await renderPage();
+
+    await createCircle("Neighbours");
+
+    await expect
+      .element(
+        dialog().getByText(
+          "You already have 20 Circles, the most you can own. Delete one to create another."
+        )
+      )
+      .toBeVisible();
     expect(sent).toStrictEqual([]);
   });
 
@@ -200,18 +271,28 @@ describe("creating a Circle", () => {
       "CircleLimitReached",
       "You already have 20 Circles, the most you can own. Delete one to create another.",
     ],
-  ])("says on the field when %s", async (_case, tag, message) => {
-    serve({
-      circles: [family],
-      refusal: { body: { _tag: tag }, status: 409 },
-    });
-    await renderPage();
+    ["it fails", "Unexpected", "Could not create your Circle. Try again."],
+  ])(
+    "takes the new Circle back out and says why when the server refuses it: %s",
+    async (_case, tag, message) => {
+      const { answer, held } = holdAnswers();
+      serve({
+        circles: [work],
+        held,
+        refusal: { body: { _tag: tag }, status: 409 },
+      });
+      await renderPage();
 
-    await createCircle("Neighbours");
+      await createCircle("Neighbours");
+      await expect
+        .poll(rows)
+        .toStrictEqual(["NeighboursNo Friend yet", "Work1 Friend"]);
+      answer();
 
-    await expect.element(dialog().getByText(message)).toBeVisible();
-    await expect.element(nameField()).toHaveAttribute("aria-invalid", "true");
-  });
+      await expect.element(page.getByText(message)).toBeVisible();
+      await expect.poll(rows).toStrictEqual(["Work1 Friend"]);
+    }
+  );
 });
 
 describe("renaming a Circle", () => {
@@ -226,7 +307,7 @@ describe("renaming a Circle", () => {
 
     await expect.element(dialog()).not.toBeInTheDocument();
     await expect.poll(rows).toStrictEqual(["Close family3 Friends"]);
-    expect(sent).toStrictEqual([
+    await expect(requestsSent(sent, 1)).resolves.toStrictEqual([
       {
         body: { name: "Close family" },
         method: "PUT",
@@ -235,11 +316,18 @@ describe("renaming a Circle", () => {
     ]);
   });
 
-  it("says on the field when the name is taken", async () => {
-    serve({
-      circles: [family, work],
-      refusal: { body: { _tag: "CircleNameTaken" }, status: 409 },
-    });
+  it("shows the new name before the server answers", async () => {
+    const { held } = holdAnswers();
+    serve({ circles: [family], held });
+    await renderPage();
+
+    await renameFamily("Close family");
+
+    await expect.poll(rows).toStrictEqual(["Close family3 Friends"]);
+  });
+
+  it("says on the field, sending nothing, when another Circle has the name", async () => {
+    const sent = serve({ circles: [family, work] });
     await renderPage();
 
     await renameFamily("work");
@@ -248,21 +336,41 @@ describe("renaming a Circle", () => {
       .element(dialog().getByText("You already have a Circle with this name."))
       .toBeVisible();
     await expect.element(nameField()).toHaveAttribute("aria-invalid", "true");
+    expect(sent).toStrictEqual([]);
   });
 
-  it("says so when the Circle no longer exists", async () => {
-    serve({
-      circles: [family],
-      refusal: { body: { _tag: "CircleNotFound" }, status: 404 },
-    });
-    await renderPage();
+  it.each([
+    [
+      "the name is taken",
+      "CircleNameTaken",
+      409,
+      "You already have a Circle with this name.",
+    ],
+    [
+      "the Circle no longer exists",
+      "CircleNotFound",
+      404,
+      "This Circle no longer exists.",
+    ],
+  ])(
+    "brings the old name back and says why when %s",
+    async (_case, tag, status, message) => {
+      const { answer, held } = holdAnswers();
+      serve({
+        circles: [family],
+        held,
+        refusal: { body: { _tag: tag }, status },
+      });
+      await renderPage();
 
-    await renameFamily("Close family");
+      await renameFamily("Close family");
+      await expect.poll(rows).toStrictEqual(["Close family3 Friends"]);
+      answer();
 
-    await expect
-      .element(dialog().getByText("This Circle no longer exists.").first())
-      .toBeVisible();
-  });
+      await expect.element(page.getByText(message)).toBeVisible();
+      await expect.poll(rows).toStrictEqual(["Family3 Friends"]);
+    }
+  );
 });
 
 describe("deleting a Circle", () => {
@@ -291,9 +399,32 @@ describe("deleting a Circle", () => {
 
     await expect.element(page.getByText("Family is deleted.")).toBeVisible();
     await expect.poll(rows).toStrictEqual(["Work1 Friend"]);
-    expect(sent).toStrictEqual([
+    await expect(requestsSent(sent, 1)).resolves.toStrictEqual([
       { method: "DELETE", path: `/api/circles/${FAMILY_ID}` },
     ]);
+  });
+
+  it("takes the Circle out before the server answers", async () => {
+    const { held } = holdAnswers();
+    serve({ circles: [family, work], held });
+    await renderPage();
+
+    await confirmDelete();
+
+    await expect.element(page.getByRole("alertdialog")).not.toBeInTheDocument();
+    await expect.poll(rows).toStrictEqual(["Work1 Friend"]);
+  });
+
+  it("counts a Circle deleted elsewhere as deleted", async () => {
+    serve({
+      circles: [family, work],
+      refusal: { body: { _tag: "CircleNotFound" }, status: 404 },
+    });
+    await renderPage();
+
+    await confirmDelete();
+
+    await expect.element(page.getByText("Family is deleted.")).toBeVisible();
   });
 
   it("deletes nothing when the User cancels", async () => {
@@ -307,19 +438,22 @@ describe("deleting a Circle", () => {
     expect(sent).toStrictEqual([]);
   });
 
-  it("stays open with an error when the delete fails", async () => {
-    serve({ circles: [family], refusal: { body: {}, status: 500 } });
+  it("brings the Circle back and says so when the delete fails", async () => {
+    const { answer, held } = holdAnswers();
+    serve({
+      circles: [family, work],
+      held,
+      refusal: { body: {}, status: 500 },
+    });
     await renderPage();
 
-    await openFamilyAction("Delete");
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Delete" })
-      .click();
+    await confirmDelete();
+    await expect.poll(rows).toStrictEqual(["Work1 Friend"]);
+    answer();
 
     await expect
       .element(page.getByText("Could not delete Family. Try again."))
       .toBeVisible();
-    await expect.element(page.getByRole("alertdialog")).toBeVisible();
+    await expect.poll(rows).toStrictEqual(["Family3 Friends", "Work1 Friend"]);
   });
 });

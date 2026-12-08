@@ -1,7 +1,5 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { Effect } from "effect";
+import { useQueries } from "@tanstack/react-query";
 
-import { failSubmit } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 import { UiState } from "@zenvie/ui-state";
 import {
@@ -12,55 +10,54 @@ import {
   ResponsiveDialogTitle,
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
-import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
 import { circleOption } from "#/modules/circles/circle-option.ts";
+import { useSavedCircles } from "#/modules/circles/circles-collection.ts";
 import { MembershipsBody } from "#/modules/circles/memberships-dialog.tsx";
 import type { MembershipsLoaded } from "#/modules/circles/memberships-dialog.tsx";
 import { useSaveMemberships } from "#/modules/circles/save-memberships.ts";
 import type { NamedFriend } from "#/modules/friends/named-friend.ts";
 
 const useMemberships = (handle: string) => {
-  const circles = useQuery(api.circles.list.queryOptions());
+  const circles = useSavedCircles();
 
   const members = useQueries({
-    queries: (circles.data ?? []).map((circle) =>
+    queries: circles.read.data.map((circle) =>
       api.circles.friends.queryOptions({ input: { params: { id: circle.id } } })
     ),
   });
 
   const retry = async () => {
     await Promise.all([
-      circles.refetch(),
+      circles.onRetry(),
       ...members.map(async (query) => await query.refetch()),
     ]);
   };
 
-  const isFetching =
-    circles.isFetching || members.some((query) => query.isFetching);
+  const isFetching = members.some((query) => query.isFetching);
 
   const state = (() => {
-    if (circles.isLoadingError || members.some((q) => q.isLoadingError)) {
-      return UiState.error(circles.error);
+    if (circles.read.isLoadingError || members.some((q) => q.isLoadingError)) {
+      return UiState.error(true);
     }
 
-    if (circles.data === undefined || members.some((q) => q.isPending)) {
+    if (!circles.read.isReady || members.some((q) => q.isPending)) {
       return UiState.pending();
     }
 
-    if (circles.data.length === 0) {
+    if (circles.read.data.length === 0) {
       return UiState.empty();
     }
 
-    const ticked = circles.data.flatMap((circle, index) =>
+    const ticked = circles.read.data.flatMap((circle, index) =>
       members[index]?.data?.some((friend) => friend.handle === handle) === true
         ? [circle.id]
         : []
     );
 
     return UiState.success<MembershipsLoaded, unknown>({
-      options: circles.data.map(circleOption),
+      options: circles.read.data.map(circleOption),
       ticked,
     });
   })();
@@ -85,12 +82,10 @@ const FriendCirclesBody = ({
   const name = friend.displayName;
 
   const save = async (before: readonly string[], wanted: readonly string[]) => {
-    await Effect.runPromise(
-      saveMemberships(before, wanted).pipe(
-        Effect.catch(failSubmit(m.friends_circles_failed({ name })))
-      )
-    );
-    toast.success(m.friends_circles_saved({ name }));
+    await saveMemberships(before, wanted, {
+      failed: () => m.friends_circles_failed({ name }),
+      saved: m.friends_circles_saved({ name }),
+    });
   };
 
   return (

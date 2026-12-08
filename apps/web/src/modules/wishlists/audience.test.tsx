@@ -6,6 +6,7 @@ import { SetAudience } from "@zenvie/contracts/wishlists/audience";
 import { NewWishlist } from "@zenvie/contracts/wishlists/wishlist";
 
 import {
+  holdAnswers,
   bodies,
   renderRoutes,
   requestsSent,
@@ -284,5 +285,44 @@ describe("who sees a Wishlist of mine", () => {
     expect(bodies(await requestsSent(sent, 1))).toStrictEqual([
       { audience: { circleIds: [FAMILY], friendIds: [], kind: "some" } },
     ]);
+  });
+});
+
+describe("the Audience choices, when they fail to load", () => {
+  it("disables Try again while it reads them again, then lists them", async () => {
+    const { answer, held } = holdAnswers();
+    let failing = true;
+    stubApi(async ({ path }) => {
+      if (path === "/api/wishlists") {
+        return { body: [], status: 200 };
+      }
+
+      if (failing) {
+        return { status: 503 };
+      }
+
+      await held;
+
+      return {
+        body: path === "/api/circles" ? circles : friends,
+        status: 200,
+      };
+    });
+
+    await renderAt("/");
+    await fillCreate();
+    await chooseAudience("Some");
+    await expect
+      .element(page.getByText("Could not load your Circles and Friends."))
+      .toBeVisible();
+    failing = false;
+    const tryAgain = dialog().getByRole("button", { name: "Try again" });
+    await tryAgain.click();
+
+    await expect.element(tryAgain).toBeDisabled();
+    answer();
+    await expect
+      .element(dialog().getByRole("checkbox", { name: "Family" }))
+      .toBeVisible();
   });
 });

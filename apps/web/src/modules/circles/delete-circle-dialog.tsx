@@ -1,9 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
-import { Schema } from "effect";
-
 import type { Circle } from "@zenvie/contracts/circles/circle";
-import { CircleNotFound } from "@zenvie/contracts/circles/circle";
 import { m } from "@zenvie/i18n/messages";
 import {
   AlertDialog,
@@ -15,47 +10,29 @@ import {
   AlertDialogTitle,
 } from "@zenvie/ui/alert-dialog";
 import type { AlertDialogController } from "@zenvie/ui/alert-dialog";
-import { toast } from "@zenvie/ui/toast";
 
-import { api } from "#/lib/api.ts";
-import { invalidate } from "#/lib/invalidate.ts";
+import { useDeleteCircle } from "#/modules/circles/circle-changes.ts";
 import { WriteAlertDialogAction } from "#/modules/offline/write-alert-dialog.tsx";
-
-const isNotFound = Schema.is(CircleNotFound);
 
 /**
  * Asks before deleting the Circle, saying that its Friends stay and that a
- * Wishlist shared with it alone becomes Only me.
+ * Wishlist shared with it alone becomes Only me. It goes at once; a refusal
+ * brings it back.
  */
 export const DeleteCircleDialog = ({
-  circle: { id, name },
+  circle,
   controller,
 }: {
   readonly circle: Circle;
   readonly controller: AlertDialogController;
 }) => {
-  const settle = async (context: { readonly client: QueryClient }) => {
+  const remove = useDeleteCircle();
+  const { name } = circle;
+
+  const confirm = async () => {
     controller.close();
-    toast.success(m.circles_deleted({ name }));
-    await invalidate(context, api.circles.key());
+    await remove(circle);
   };
-
-  const remove = useMutation(
-    api.circles.delete.mutationOptions({
-      onError: async (error, _variables, _onMutateResult, context) => {
-        if (isNotFound(error)) {
-          await settle(context);
-
-          return;
-        }
-
-        toast.error(m.circles_delete_failed({ name }));
-      },
-      onSuccess: async (_data, _variables, _onMutateResult, context) => {
-        await settle(context);
-      },
-    })
-  );
 
   return (
     <AlertDialog controller={controller}>
@@ -71,13 +48,7 @@ export const DeleteCircleDialog = ({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
-          <WriteAlertDialogAction
-            disabled={remove.isPending}
-            onClick={() => {
-              remove.mutate({ params: { id } });
-            }}
-            variant="destructive"
-          >
+          <WriteAlertDialogAction onClick={confirm} variant="destructive">
             {m.circles_delete()}
           </WriteAlertDialogAction>
         </AlertDialogFooter>

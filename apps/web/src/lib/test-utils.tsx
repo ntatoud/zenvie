@@ -10,7 +10,7 @@ import {
 import { Deferred, Effect } from "effect";
 import { http, passthrough } from "msw";
 import type { ReactNode } from "react";
-import { onTestFinished } from "vite-plus/test";
+import { expect, onTestFinished } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
@@ -98,6 +98,22 @@ const releaseWaiters = (sent: readonly SentRequest[]) => {
   }
 };
 
+/**
+ * A gate for a stub to await before it answers: `answer` opens it, and so
+ * does the end of the test, so no request outlives it.
+ */
+export const holdAnswers = () => {
+  const gate = Effect.runSync(Deferred.make<undefined>());
+
+  const answer = () => {
+    Effect.runSync(Deferred.succeed(gate, undefined));
+  };
+
+  onTestFinished(answer);
+
+  return { answer, held: Effect.runPromise(Deferred.await(gate)) };
+};
+
 /** A one-pixel PNG, as the image at `url`: a page's image no real server hosts. */
 export const serveImage = (url: string) => {
   const png = Uint8Array.from(
@@ -180,6 +196,8 @@ export const stubApi = (
   return sent;
 };
 
+const TOAST_EXIT_WAIT_MS = 5000;
+
 /**
  * Mounts `routes` (a component per path) under a memory router at `at`, with the
  * Toaster when `toasts`, and returns the router. No delay before a retry.
@@ -209,16 +227,22 @@ export const renderRoutes = async (
     ),
   });
 
+  // WARNING: every test shares one store of toasts; one left over covers the next page and takes its clicks.
+  onTestFinished(async () => {
+    toast.dismiss();
+    await expect
+      .poll(() => document.querySelector("[data-slot=toast]"), {
+        timeout: TOAST_EXIT_WAIT_MS,
+      })
+      .toBeNull();
+  });
+
   await render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
       {toasts ? <Toaster /> : null}
     </QueryClientProvider>
   );
-  // WARNING: the toast queue outlives the Toaster; a toast left in it hides the next test's.
-  onTestFinished(() => {
-    toast.dismiss();
-  });
 
   return router;
 };
