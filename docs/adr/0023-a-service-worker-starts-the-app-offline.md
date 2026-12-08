@@ -8,7 +8,7 @@ Without a service worker, the device's copy (ADR 0019) only helped a tab left op
 
 - **The build writes `/sw.js`** (`src/modules/pwa/service-worker-plugin.ts`) from `sw.js` and the client bundle: it precaches every file under `/assets/` and the document shell of `/`, in a cache named for the build. A deploy installs a new worker, which takes over once every tab of the last one is closed, and drops the last cache.
 - **Offline, any navigation gets that shell.** The server renders no page (ADR 0020), so the shell of `/` is the shell of every path and holds no User's data. Online, a navigation goes to the network and is never cached.
-- **Pictures seen are kept, 300 at most**, only while the Cache Storage `zenvie-pictures` exists: the page opens it with a User's copy and deletes it when the copy is erased, so a visitor keeps none.
+- **Pictures seen are kept, 100 at most**: images from another origin (R2, ADR 0018) or under `/pictures/`. The network answers first and the kept copy only when it fails, since R2's answers to an `<img>` are opaque and may hide an error: a broken answer is replaced by the next good one. They are kept only while the Cache Storage `zenvie-pictures` exists: the page opens it with a User's copy and deletes it when the copy is erased, so a visitor keeps none.
 - **The current User starts from the copy.** The copy's label keeps the signed-in User; a load that cannot reach the server starts as them while the copy would open (same schema version, synced within 7 days). The Feature flags start off.
 - **Only a production build registers it.**
 

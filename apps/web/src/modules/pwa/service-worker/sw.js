@@ -14,7 +14,7 @@ const PICTURE_CACHE = "__PICTURE_CACHE__";
 
 const SHELL_CACHE = `zenvie-shell-${VERSION}`;
 const SHELL_URL = "/";
-const MAX_PICTURES = 300;
+const MAX_PICTURES = 100;
 
 const precached = new Set(PRECACHE);
 
@@ -47,99 +47,98 @@ worker.addEventListener("activate", (event) => {
   );
 });
 
-const shellOrNetwork = async (request = new Request(SHELL_URL)) => {
-  try {
-    return await fetch(request);
-  } catch {
-    const shell = await caches.match(SHELL_URL, { cacheName: SHELL_CACHE });
-
-    return shell ?? Response.error();
-  }
-};
-
-const precachedOrNetwork = async (request = new Request(SHELL_URL)) => {
-  const cached = await caches.match(request, {
-    cacheName: SHELL_CACHE,
-    ignoreVary: true,
-  });
-
-  return cached ?? (await fetch(request));
-};
-
-const keepPicture = async (request = new Request(SHELL_URL)) => {
-  const cached = await caches.match(request, { cacheName: PICTURE_CACHE });
-
-  if (cached !== undefined) {
-    return { response: cached, saved: Promise.resolve() };
-  }
-
-  const response = await fetch(request);
-  const keeps = response.ok || response.type === "opaque";
-  const kept = response.clone();
-
-  const save = async () => {
-    if (!keeps || !(await caches.has(PICTURE_CACHE))) {
-      return;
-    }
-
-    const cache = await caches.open(PICTURE_CACHE);
-    await cache.put(request, kept);
-    const keys = await cache.keys();
-    await Promise.all(
-      keys.slice(0, -MAX_PICTURES).map(async (key) => await cache.delete(key))
-    );
-  };
-
-  return { response, saved: save() };
-};
-
-const isOwn = (url = new URL(SHELL_URL, worker.location.origin)) =>
-  url.origin === worker.location.origin;
-
-const navigationStrategy = (url = new URL(SHELL_URL, worker.location.origin)) =>
-  isOwn(url) && !url.pathname.startsWith("/api/") ? "shell" : "network";
-
-const resourceStrategy = (
-  request = new Request(SHELL_URL),
-  url = new URL(SHELL_URL, worker.location.origin)
-) => {
-  if (isOwn(url) && precached.has(url.pathname)) {
-    return "precached";
-  }
-
-  return request.destination === "image" ? "picture" : "network";
-};
-
-const strategyOf = (request = new Request(SHELL_URL)) => {
-  const url = new URL(request.url);
-
-  if (request.method !== "GET") {
-    return "network";
-  }
-
-  return request.mode === "navigate"
-    ? navigationStrategy(url)
-    : resourceStrategy(request, url);
+const trimPictures = async () => {
+  const cache = await caches.open(PICTURE_CACHE);
+  const keys = await cache.keys();
+  await Promise.all(
+    keys.slice(0, -MAX_PICTURES).map(async (key) => await cache.delete(key))
+  );
 };
 
 worker.addEventListener("fetch", (event) => {
   const { request } = event;
+  const url = new URL(request.url);
+  const own = url.origin === worker.location.origin;
 
-  const picture = async () => {
-    const { response, saved } = await keepPicture(request);
-    event.waitUntil(saved.catch(() => null));
+  const shellOrNetwork = async () => {
+    try {
+      return await fetch(request);
+    } catch {
+      const shell = await caches.match(SHELL_URL, { cacheName: SHELL_CACHE });
 
-    return response;
+      return shell ?? Response.error();
+    }
+  };
+
+  const precachedOrNetwork = async () => {
+    const cached = await caches.match(request, {
+      cacheName: SHELL_CACHE,
+      ignoreVary: true,
+    });
+
+    return cached ?? (await fetch(request));
+  };
+
+  const pictureOrKept = async () => {
+    try {
+      const response = await fetch(request);
+      const copy = response.clone();
+
+      const save = async () => {
+        const usable = copy.ok || copy.type === "opaque";
+
+        if (!usable || !(await caches.has(PICTURE_CACHE))) {
+          return;
+        }
+
+        const cache = await caches.open(PICTURE_CACHE);
+        await cache.put(request, copy);
+        await trimPictures();
+      };
+
+      event.waitUntil(save().catch(() => null));
+
+      return response;
+    } catch {
+      const kept = await caches.match(request, { cacheName: PICTURE_CACHE });
+
+      return kept ?? Response.error();
+    }
+  };
+
+  const isPicture = () =>
+    request.destination === "image" &&
+    (!own || url.pathname.startsWith("/pictures/"));
+
+  const navigationStrategy = () =>
+    own && !url.pathname.startsWith("/api/") ? "shell" : "network";
+
+  const resourceStrategy = () => {
+    if (own && precached.has(url.pathname)) {
+      return "precached";
+    }
+
+    return isPicture() ? "picture" : "network";
+  };
+
+  const strategy = () => {
+    if (request.method !== "GET") {
+      return "network";
+    }
+
+    return request.mode === "navigate"
+      ? navigationStrategy()
+      : resourceStrategy();
   };
 
   const answers = {
     network: undefined,
-    picture,
-    precached: async () => await precachedOrNetwork(request),
-    shell: async () => await shellOrNetwork(request),
+    picture: pictureOrKept,
+    precached: precachedOrNetwork,
+    shell: shellOrNetwork,
   };
 
-  const answer = answers[strategyOf(request)];
+  const answer = answers[strategy()];
 
   if (answer !== undefined) {
     event.respondWith(answer());
