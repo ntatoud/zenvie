@@ -4,7 +4,9 @@ export {
   placeholderStore,
 } from "#/modules/files/lib/service.ts";
 
-export { makeR2Store } from "#/modules/files/lib/r2.ts";
+export { makeR2Listing, makeR2Store } from "#/modules/files/lib/r2.ts";
+
+export type { ListedFile } from "#/modules/files/lib/listing.ts";
 
 export { FileNotDeleted } from "#/modules/files/lib/file-not-deleted.ts";
 

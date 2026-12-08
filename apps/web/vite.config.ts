@@ -13,6 +13,7 @@ import type { Plugin } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
 import lint from "./oxlint.config.ts";
+import { pictureSweepFunction } from "./src/modules/picture-sweep/netlify-function.ts";
 import { versionDefines } from "./src/modules/version/version-defines.ts";
 
 if (process.env.PORTLESS_URL !== undefined) {
@@ -121,6 +122,7 @@ export default defineConfig({
     }),
     viteReact({ compiler: true }),
     onNetlify ? netlify() : null,
+    onNetlify ? pictureSweepFunction() : null,
   ],
   resolve: { tsconfigPaths: true },
   server: { port: 3000, strictPort: process.env.VITEST === undefined },

@@ -29,6 +29,7 @@ TanStack Start (React 19, Tailwind v4). It also serves `apps/server`: every `/ap
 - Build screens from `@zenvie/ui/*` before writing markup of your own. Show a toast with `toast` from `@zenvie/ui/toast`.
 - Every word the User reads comes from `m` of `@zenvie/i18n/messages`, in English and French (`packages/i18n/messages/*.json`), named `<module>_<what>`; never a literal, `toLocaleString` or a hand-built date (ADR 0004). Call `m` at render time, not at module level: the Language is per request on the server.
 - The app is an installable PWA (`src/modules/pwa/`) without a service worker (ADR 0021). A file the browser fetches with words in it (the manifest) is a server route, so it follows the Language; `public/` holds only images.
+- A Netlify function besides the server (a scheduled job) is written by a Vite plugin to `.netlify/v1/functions/`, importing its code from the server bundle as `src/modules/picture-sweep/netlify-function.ts` does, never a file in `netlify/functions/`: Netlify traces that one with nft, which ships a workspace package without the packages it imports, so it fails at runtime.
 - `README.md` here is the TanStack template's; the repo root README and `vp` commands are the source of truth.
 
 ## Forms

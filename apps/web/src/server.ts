@@ -5,6 +5,8 @@ import { paraglideMiddleware } from "@zenvie/i18n/server";
 import { X_ROBOTS_TAG } from "#/modules/crawlers/robots.ts";
 import { defineLinkLanguageStrategy } from "#/modules/preferences/link-language.ts";
 
+export { sweepPictures } from "@zenvie/server/sweep-pictures";
+
 defineLinkLanguageStrategy();
 
 /**
