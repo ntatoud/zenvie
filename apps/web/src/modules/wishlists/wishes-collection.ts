@@ -15,6 +15,7 @@ import { onEraseLocalCopy } from "#/lib/local-database.ts";
 
 const KeptWishSchema = Schema.Struct({
   ...OwnedWish.fields,
+  addedAs: Schema.NullOr(Schema.String),
   archiveReason: Schema.NullOr(ArchiveReason),
   archivedAt: Schema.NullOr(Schema.DateTimeUtcFromDate),
   saved: Schema.Boolean,
@@ -24,6 +25,7 @@ const KeptWishSchema = Schema.Struct({
  * A Wish of the Owner as the collection keeps it: live, or archived with its
  * reason and time, so archiving or restoring it is a change of one row.
  * `saved` is false while the server has not added it: its id is temporary.
+ * `addedAs` is that temporary id once the server added it, until read again.
  */
 export type KeptWish = typeof KeptWishSchema.Type;
 
@@ -46,6 +48,7 @@ const ownedFields = (wish: WishFields) => ({
 export const keptLive = (wish: WishFields) =>
   ({
     ...ownedFields(wish),
+    addedAs: null,
     archiveReason: null,
     archivedAt: null,
     saved: true,
@@ -57,6 +60,7 @@ export const keptUnsaved = (wish: WishFields) =>
 export const keptArchived = (wish: ArchivedWish) =>
   ({
     ...ownedFields(wish),
+    addedAs: null,
     archiveReason: wish.archiveReason,
     archivedAt: wish.archivedAt,
     saved: true,

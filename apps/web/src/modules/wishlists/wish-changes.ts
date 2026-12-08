@@ -55,6 +55,7 @@ export const useAddWish = (wishlistId: string) => {
 
   return async (payload: Payload) => {
     const now = DateTime.nowUnsafe();
+    const unsavedId = crypto.randomUUID();
     let savedId: string | undefined;
 
     const refusal = await settleOptimistically({
@@ -64,7 +65,7 @@ export const useAddWish = (wishlistId: string) => {
             ...payload,
             contentUpdatedAt: now,
             createdAt: now,
-            id: crypto.randomUUID(),
+            id: unsavedId,
             imageUrl: null,
             pictureUrl: null,
           })
@@ -78,7 +79,10 @@ export const useAddWish = (wishlistId: string) => {
         });
 
         savedId = saved.id;
-        await wishes.utils.writeUpsert(keptLive(saved));
+        await wishes.utils.writeUpsert({
+          ...keptLive(saved),
+          addedAs: unsavedId,
+        });
       },
     });
 

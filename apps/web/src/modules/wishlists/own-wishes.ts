@@ -64,7 +64,10 @@ const useKeptWishes = <Wish>(
     data.flatMap(({ id, saved }) => (saved ? [] : [id]))
   );
 
-  return { onRetry, read, unsavedIds };
+  const followSaved = (id: string) =>
+    data.find(({ addedAs }) => addedAs === id)?.id;
+
+  return { followSaved, onRetry, read, unsavedIds };
 };
 
 /**

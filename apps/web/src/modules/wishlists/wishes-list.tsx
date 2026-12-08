@@ -14,6 +14,7 @@ import type { WishActions } from "#/modules/wishlists/wish-card.tsx";
 import { WishCardsSkeleton } from "#/modules/wishlists/wish-cards-skeleton.tsx";
 import {
   useCloseUnknownWish,
+  useFollowSavedWish,
   useWishDetail,
 } from "#/modules/wishlists/wish-detail.tsx";
 import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
@@ -49,8 +50,9 @@ export const WishesList = ({
   readonly wishlist: Wishlist;
   readonly onAdd: () => Promise<void>;
 }) => {
-  const detail = useWishDetail(pageDetail);
-  const { onRetry, read, unsavedIds } = useLiveWishes(wishlist.id);
+  const { followSaved, onRetry, read, unsavedIds } = useLiveWishes(wishlist.id);
+
+  const detail = useFollowSavedWish(useWishDetail(pageDetail), followSaved);
 
   useCloseUnknownWish(detail, read.isReady ? read.data : undefined);
 

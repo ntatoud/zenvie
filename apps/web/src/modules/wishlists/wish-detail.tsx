@@ -30,6 +30,29 @@ export const useWishDetail = (state?: WishDetailState) => {
 };
 
 /**
+ * The detail moved to the id the server gave its Wish, when `savedIdOf`
+ * knows one: a Wish opened before the server added it stays open.
+ */
+export const useFollowSavedWish = (
+  detail: WishDetailState,
+  savedIdOf: (id: string) => string | undefined
+) => {
+  const savedId = detail.openId === null ? undefined : savedIdOf(detail.openId);
+
+  const follow = useEffectEvent((id: string) => {
+    detail.onOpenChange(id);
+  });
+
+  useEffect(() => {
+    if (savedId !== undefined) {
+      follow(savedId);
+    }
+  }, [savedId]);
+
+  return savedId === undefined ? detail : { ...detail, openId: savedId };
+};
+
+/**
  * Closes the detail when its Wish is not among the page's `wishes` once they
  * have loaded: deleted, archived, or a stale link. The page's URL is cleaned
  * up with it, so the next detail opened adds a history entry again.

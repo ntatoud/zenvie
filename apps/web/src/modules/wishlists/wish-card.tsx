@@ -32,36 +32,42 @@ export const OwnedWishDetail = ({
   readonly wishes: readonly OwnedWish[];
 }) => (
   <OwnWishDetail currency={currency} detail={detail} wishes={wishes}>
-    {(wish) => (
-      <WishDetailActions>
-        <ResponsiveDialogTrigger
-          className={buttonVariants({ size: "lg" })}
-          controller={actions.edit}
-          disabled={unsavedIds.has(wish.id)}
-          payload={wish}
-        >
-          {m.wishes_edit()}
-        </ResponsiveDialogTrigger>
-        {wish.url !== null && <WishLinkButton primary={false} url={wish.url} />}
-        <ResponsiveDialogTrigger
-          className={buttonVariants({ size: "lg", variant: "secondary" })}
-          controller={actions.archive}
-          disabled={unsavedIds.has(wish.id)}
-          payload={wish}
-        >
-          {m.wishes_archive()}
-        </ResponsiveDialogTrigger>
-        <Button
-          disabled={unsavedIds.has(wish.id)}
-          onClick={async () => {
-            await actions.remove(wish);
-          }}
-          size="lg"
-          variant="destructive"
-        >
-          {m.wishes_delete()}
-        </Button>
-      </WishDetailActions>
-    )}
+    {(wish) => {
+      const unsaved = unsavedIds.has(wish.id);
+
+      return (
+        <WishDetailActions>
+          <ResponsiveDialogTrigger
+            className={buttonVariants({ size: "lg" })}
+            controller={actions.edit}
+            disabled={unsaved}
+            payload={wish}
+          >
+            {m.wishes_edit()}
+          </ResponsiveDialogTrigger>
+          {wish.url !== null && (
+            <WishLinkButton primary={false} url={wish.url} />
+          )}
+          <ResponsiveDialogTrigger
+            className={buttonVariants({ size: "lg", variant: "secondary" })}
+            controller={actions.archive}
+            disabled={unsaved}
+            payload={wish}
+          >
+            {m.wishes_archive()}
+          </ResponsiveDialogTrigger>
+          <Button
+            disabled={unsaved}
+            onClick={async () => {
+              await actions.remove(wish);
+            }}
+            size="lg"
+            variant="destructive"
+          >
+            {m.wishes_delete()}
+          </Button>
+        </WishDetailActions>
+      );
+    }}
   </OwnWishDetail>
 );

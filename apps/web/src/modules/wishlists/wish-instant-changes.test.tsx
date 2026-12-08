@@ -273,6 +273,26 @@ describe("a new Wish, before the server confirms it", () => {
     );
   });
 
+  it("keeps the new Wish's detail open once the server saves it, its changes offered", async () => {
+    const { answer } = serve();
+
+    await renderAt();
+    await add();
+    await card("A kite").click();
+    answer();
+
+    await expect
+      .element(dialog().getByRole("button", { exact: true, name: "Edit" }))
+      .toBeEnabled();
+    await expect(
+      expect
+        .element(page.getByRole("dialog", { name: "A kite" }), {
+          timeout: 1000,
+        })
+        .not.toBeInTheDocument()
+    ).rejects.toThrow(/Matcher did not succeed|found/u);
+  });
+
   it("shows the saved Wish once, while My Wishlists counts are read again", async () => {
     const reads: SentRequest[] = [];
     const { answer } = serve({ holdCounts: true, reads });
