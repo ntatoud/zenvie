@@ -271,6 +271,30 @@ describe("a Wish picture, from the Wish form", () => {
       .toBeDefined();
   });
 
+  it("removes the picture on Save when Remove follows a pasted address", async () => {
+    const sent = serve([kite]);
+    await renderSection();
+
+    await page.getByRole("button", { name: "A kite" }).click();
+    await dialog().getByRole("button", { exact: true, name: "Edit" }).click();
+
+    const address = dialog().getByRole("textbox", {
+      name: "Or its address on the web (optional)",
+    });
+
+    await address.fill(BIKE_ADDRESS);
+    await dialog().getByRole("button", { name: "Remove" }).click();
+    await expect.element(address).toHaveValue("");
+    await dialog().getByRole("button", { name: "Save" }).click();
+
+    await expect
+      .poll(() => sent.at(-1))
+      .toMatchObject({
+        method: "DELETE",
+        path: `/api/wishes/${kite.id}/picture`,
+      });
+  });
+
   it("sends no picture request when the picture is left as it is", async () => {
     const sent = serve([kite]);
     await renderSection();

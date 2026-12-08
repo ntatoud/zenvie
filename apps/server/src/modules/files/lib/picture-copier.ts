@@ -5,6 +5,7 @@ import { PictureNotCopied } from "@zenvie/contracts/wishlists/wish-picture";
 import { fetchPicture } from "#/modules/files/lib/fetch-picture.ts";
 import type { PictureNotFetched } from "#/modules/files/lib/fetch-picture.ts";
 import { fitToWebp } from "#/modules/files/lib/fit-to-webp.ts";
+import type { PictureLimits } from "#/modules/files/lib/fit-to-webp.ts";
 
 const MAX_FETCHED_BYTES = 5_242_880;
 
@@ -15,10 +16,7 @@ const logReason = ({ reason }: PictureNotFetched) =>
 
 const makePictureCopier = (timeout: Duration.Input) =>
   Effect.succeed({
-    copy: (
-      address: string,
-      limits: { readonly maxBytes: number; readonly maxSide: number }
-    ) =>
+    copy: (address: string, limits: PictureLimits) =>
       fetchPicture(address, { maxBytes: MAX_FETCHED_BYTES, timeout }).pipe(
         Effect.flatMap((fetched) => fitToWebp(fetched, limits)),
         Effect.tapError(logReason),
@@ -39,10 +37,7 @@ export class PictureCopier extends Context.Service<PictureCopier>()(
     make: makePictureCopier(FETCH_TIMEOUT),
   }
 ) {
-  static readonly layer = Layer.effect(
-    PictureCopier,
-    makePictureCopier(FETCH_TIMEOUT)
-  );
+  static readonly layer = Layer.effect(PictureCopier, PictureCopier.make);
 
   /** One that gives up on a source after `timeout`, for a test of a slow one. */
   static readonly within = (timeout: Duration.Input) =>

@@ -11,7 +11,7 @@ const QUALITY_STEP = 20;
 
 const MAX_INPUT_PIXELS = 50_000_000;
 
-interface Limits {
+export interface PictureLimits {
   readonly maxBytes: number;
   readonly maxSide: number;
 }
@@ -39,7 +39,7 @@ const encode = (bytes: Uint8Array, maxSide: number, quality: number) =>
 
 const firstFitting = (
   bytes: Uint8Array,
-  limits: Limits,
+  limits: PictureLimits,
   quality: number
 ): Effect.Effect<Uint8Array, PictureNotFetched> =>
   quality < LOWEST_QUALITY
@@ -58,5 +58,5 @@ const firstFitting = (
  * inside `maxSide`×`maxSide` and encoded as a WebP of at most `maxBytes`, at
  * the best quality that fits.
  */
-export const fitToWebp = (bytes: Uint8Array, limits: Limits) =>
+export const fitToWebp = (bytes: Uint8Array, limits: PictureLimits) =>
   firstFitting(bytes, limits, BEST_QUALITY);

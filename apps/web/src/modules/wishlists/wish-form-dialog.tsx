@@ -169,7 +169,7 @@ const WishForm = ({
             onChange={(draft) => {
               setPicture(draft);
 
-              if (draft.kind === "set") {
+              if (draft.kind !== "keep") {
                 form.setFieldValue("pictureAddress", "");
               }
             }}

@@ -1,18 +1,23 @@
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { readdir, readFile } from "node:fs/promises";
-import { get } from "node:http";
+import { createServer } from "node:http";
 import path from "node:path";
 
-import { Effect, Exit, Redacted } from "effect";
+import { Effect, Exit, Redacted, Schema } from "effect";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {
+  WISH_PICTURE_MAX_BYTES,
+  WISH_PICTURE_MAX_SIDE,
+} from "@zenvie/contracts/wishlists/wish-picture";
+
+import {
   makeR2Store,
   placeholderStore,
-  publicLookup,
+  PictureCopier,
   STATIC_PICTURES,
 } from "#/modules/files/index.ts";
 
@@ -148,14 +153,36 @@ describe("the placeholder file store", () => {
   });
 });
 
-describe("the lookup of a picture's address", () => {
-  it("refuses a host that resolves to a loopback address before connecting", async () => {
-    const request = get("http://localhost:9/bike.png", {
-      lookup: publicLookup,
+describe("the copy of a picture from an address", () => {
+  it("never connects to a host whose name resolves to a loopback address", async () => {
+    let hits = 0;
+
+    const local = createServer((_request, response) => {
+      hits += 1;
+      response.writeHead(200, { "content-type": "image/png" }).end();
     });
 
-    const errors: unknown[] = await once(request, "error");
+    local.listen(0, "127.0.0.1");
+    await once(local, "listening");
 
-    expect(errors[0]).toMatchObject({ code: "ENOTPUBLIC" });
+    const { port } = Schema.decodeUnknownSync(
+      Schema.Struct({ port: Schema.Finite })
+    )(local.address());
+
+    const exit = await Effect.runPromiseExit(
+      PictureCopier.use(({ copy }) =>
+        copy(`http://localhost:${port}/bike.png`, {
+          maxBytes: WISH_PICTURE_MAX_BYTES,
+          maxSide: WISH_PICTURE_MAX_SIDE,
+        })
+      ).pipe(Effect.provide(PictureCopier.layer))
+    );
+
+    local.close();
+
+    expect(Exit.isFailure(exit) && exit.cause.reasons[0]).toMatchObject({
+      error: { _tag: "PictureNotCopied" },
+    });
+    expect(hits).toBe(0);
   });
 });
