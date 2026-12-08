@@ -17,6 +17,12 @@ const PictureHashRow = Schema.Struct({
   pictureHash: Schema.NullOr(Schema.String),
 });
 
+/** A Wish's picture: the key's parts of its object. */
+export const Picture = Schema.Struct({
+  id: Schema.String,
+  pictureHash: Schema.String,
+});
+
 const hashOf = ({ pictureHash }: typeof PictureHashRow.Type) =>
   Option.fromNullOr(pictureHash);
 
@@ -78,26 +84,54 @@ export const makeWishPictureQueries = Effect.gen(
         ),
     });
 
-    const ofUser = SqlSchema.findAll({
+    const pictured = db
+      .selectFrom("wishes")
+      .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+      .select(["wishes.id", "wishes.pictureHash"])
+      .where("wishes.pictureHash", "is not", null)
+      .forUpdate("wishes");
+
+    const picturedOfUser = SqlSchema.findAll({
       Request: Schema.String,
-      Result: Schema.Struct({ id: Schema.String, pictureHash: Schema.String }),
+      Result: Picture,
       execute: (userId) =>
         execute(
+          pictured.where((eb) =>
+            eb.or([
+              eb("wishlists.ownerId", "=", userId),
+              eb("wishes.addedById", "=", userId),
+            ])
+          )
+        ),
+    });
+
+    const picturedOfWishlist = SqlSchema.findAll({
+      Request: Schema.String,
+      Result: Picture,
+      execute: (wishlistId) =>
+        execute(pictured.where("wishes.wishlistId", "=", wishlistId)),
+    });
+
+    const picturedAmong = SqlSchema.findAll({
+      Request: Schema.NonEmptyArray(Schema.String),
+      Result: Picture,
+      execute: (wishIds) => execute(pictured.where("wishes.id", "in", wishIds)),
+    });
+
+    const clearHashes = SqlSchema.void({
+      Request: Schema.NonEmptyArray(Schema.String),
+      execute: (wishIds) =>
+        execute(
           db
-            .selectFrom("wishes")
-            .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
-            .select(["wishes.id", "wishes.pictureHash"])
-            .where("wishes.pictureHash", "is not", null)
-            .where((eb) =>
-              eb.or([
-                eb("wishlists.ownerId", "=", userId),
-                eb("wishes.addedById", "=", userId),
-              ])
-            )
+            .updateTable("wishes")
+            .set({ pictureHash: null })
+            .where("id", "in", wishIds)
         ),
     });
 
     return {
+      clearHashes: (wishIds: readonly [string, ...string[]]) =>
+        clearHashes(wishIds).pipe(Effect.orDie),
       heldBy: (holder: typeof Holder.Type) =>
         heldBy(holder).pipe(Effect.map(Option.map(hashOf)), Effect.orDie),
       lockedHash: (wishId: string) =>
@@ -105,7 +139,12 @@ export const makeWishPictureQueries = Effect.gen(
           Effect.map(Option.flatMap(hashOf)),
           Effect.orDie
         ),
-      ofUser: (userId: string) => ofUser(userId).pipe(Effect.orDie),
+      picturedAmong: (wishIds: readonly [string, ...string[]]) =>
+        picturedAmong(wishIds).pipe(Effect.orDie),
+      picturedOfUser: (userId: string) =>
+        picturedOfUser(userId).pipe(Effect.orDie),
+      picturedOfWishlist: (wishlistId: string) =>
+        picturedOfWishlist(wishlistId).pipe(Effect.orDie),
       setHash: (wishId: string, pictureHash: string | null) =>
         setHash({ pictureHash, wishId }).pipe(Effect.orDie),
     };

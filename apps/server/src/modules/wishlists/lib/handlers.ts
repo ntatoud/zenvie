@@ -4,11 +4,11 @@ import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "@zenvie/contracts/api";
 import { CurrentUser } from "@zenvie/contracts/auth/current-user";
 
+import { WishPictures } from "#/modules/wish-pictures/index.ts";
 import { FriendWishlists } from "#/modules/wishlists/lib/friend-wishlists.ts";
 import { Reservations } from "#/modules/wishlists/lib/reservations.ts";
 import { SecretWishes } from "#/modules/wishlists/lib/secret-wishes.ts";
 import { Wishlists } from "#/modules/wishlists/lib/service.ts";
-import { WishPictures } from "#/modules/wish-pictures/index.ts";
 import { Wishes } from "#/modules/wishlists/lib/wishes.ts";
 
 const asUser = <A, E, R>(run: (id: string) => Effect.Effect<A, E, R>) =>

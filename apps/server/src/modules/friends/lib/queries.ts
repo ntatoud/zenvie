@@ -252,8 +252,9 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
   });
 
   // WARNING: soft, as the trigger `wishes_delete_orphaned_secret` does on a creator's delete (ADR 0011).
-  const deleteSecretWishesBetween = SqlSchema.void({
+  const deleteSecretWishesBetween = SqlSchema.findAll({
     Request: Pair,
+    Result: Schema.Struct({ id: Schema.String }),
     execute: ({ firstUserId, secondUserId }) => {
       const now = new Date();
 
@@ -277,6 +278,7 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
               ]),
             ])
           )
+          .returning("wishes.id")
       );
     },
   });
@@ -289,7 +291,10 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
     deleteFriendship: (pair: typeof Pair.Type) =>
       deleteFriendship(pair).pipe(Effect.map(Option.isSome), Effect.orDie),
     deleteSecretWishesBetween: (pair: typeof Pair.Type) =>
-      deleteSecretWishesBetween(pair).pipe(Effect.orDie),
+      deleteSecretWishesBetween(pair).pipe(
+        Effect.map((rows) => rows.map(({ id }) => id)),
+        Effect.orDie
+      ),
     insertFriendship: (pair: typeof Pair.Type) =>
       insertFriendship(pair).pipe(Effect.map(Option.isSome), Effect.orDie),
   };

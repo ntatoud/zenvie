@@ -11,12 +11,12 @@ import type { WishInput } from "@zenvie/contracts/wishlists/wish";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
+import { makeWishPictureUrl } from "#/modules/wish-pictures/index.ts";
 import {
   OwnedBy,
   deletedNow,
   makeSoftDelete,
 } from "#/modules/wishlists/lib/owned.ts";
-import { makeWishPictureUrl } from "#/modules/wish-pictures/index.ts";
 import { WishRow } from "#/modules/wishlists/lib/wish-row.ts";
 
 export const wishColumns = [

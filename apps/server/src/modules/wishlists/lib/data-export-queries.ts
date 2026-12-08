@@ -19,8 +19,8 @@ import {
   groupBy,
   toFriendName,
 } from "#/modules/database/index.ts";
-import { eventDateColumn } from "#/modules/wishlists/lib/queries.ts";
 import { makeWishPictureUrl } from "#/modules/wish-pictures/index.ts";
+import { eventDateColumn } from "#/modules/wishlists/lib/queries.ts";
 
 const WishlistRow = Schema.Struct({
   audience: AudienceKind,

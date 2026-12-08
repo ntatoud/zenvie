@@ -39,12 +39,16 @@ const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
       });
     }
 
+    const dropped = yield* wishPictures.dropOfUser(user.id);
+
     yield* accounts.deleteUser(user.id);
+
+    return dropped;
   }).pipe(inTransaction(sql));
 
   yield* pictures.deleteWithUser(
     user.id,
-    wishPictures.deleteWithUser(user.id, leaveAndDelete)
+    leaveAndDelete.pipe(Effect.flatMap(wishPictures.deleteAll))
   );
 
   yield* accounts.signOut;

@@ -9,12 +9,12 @@ import {
   makeReservationQueries,
   makeReserverQueries,
 } from "#/modules/reservations/index.ts";
+import { makeWishPictureUrl } from "#/modules/wish-pictures/index.ts";
 import {
   SecretWishRow,
   secretWishesWithReservation,
 } from "#/modules/wishlists/lib/friend-wishlist-queries.ts";
 import { deletedNow } from "#/modules/wishlists/lib/owned.ts";
-import { makeWishPictureUrl } from "#/modules/wish-pictures/index.ts";
 import {
   Content,
   contentChange,
