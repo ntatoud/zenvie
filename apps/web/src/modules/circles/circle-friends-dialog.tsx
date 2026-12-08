@@ -13,6 +13,7 @@ import {
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
+import { circleRefusal } from "#/modules/circles/circle-refusals.ts";
 import { MembershipsBody } from "#/modules/circles/memberships-dialog.tsx";
 import type { MembershipsLoaded } from "#/modules/circles/memberships-dialog.tsx";
 import { useSaveMemberships } from "#/modules/circles/save-memberships.ts";
@@ -73,9 +74,8 @@ const CircleFriendsBody = ({
   const save = async (before: readonly string[], wanted: readonly string[]) => {
     await saveMemberships(before, wanted, {
       failed: (refusalTag) =>
-        refusalTag === "CircleNotFound"
-          ? m.circles_gone()
-          : m.circles_members_failed({ name }),
+        (refusalTag === undefined ? undefined : circleRefusal(refusalTag)) ??
+        m.circles_members_failed({ name }),
       saved: m.circles_members_saved({ name }),
     });
   };

@@ -102,6 +102,21 @@ describe("/api/circles", () => {
       await expect(tagOf(response)).resolves.toBe("CircleNameTaken");
     });
 
+    it.each([
+      ["Family", "family", 409],
+      ["Été", "été", 409],
+      ["ΑΣ", "ασ", 409],
+      ["ΑΣ", "ας", 201],
+    ])(
+      "with a Circle %s, answers a new %s with %i, as the device's fold expects",
+      async (held, asked, status) => {
+        const other = await signUp();
+        await newCircle(other, held);
+
+        await expect(statusOf(create(other, asked))).resolves.toBe(status);
+      }
+    );
+
     it("lets two Owners hold a Circle of the same name", async () => {
       const other = await signUp();
 
