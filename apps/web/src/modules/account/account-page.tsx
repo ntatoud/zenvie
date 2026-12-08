@@ -9,6 +9,7 @@ import { AccountSetting } from "#/modules/account/account-setting.tsx";
 import { DataExportSetting } from "#/modules/account/data-export-setting.tsx";
 import { DeleteMeSetting } from "#/modules/account/delete-me-setting.tsx";
 import { DisplayNameSetting } from "#/modules/account/display-name-setting.tsx";
+import { FindableByNameSetting } from "#/modules/account/findable-by-name-setting.tsx";
 import { HandleSetting } from "#/modules/account/handle-setting.tsx";
 import { InstallAppSetting } from "#/modules/account/install-app-setting.tsx";
 import { ProfilePictureSetting } from "#/modules/account/profile-picture-setting.tsx";
@@ -60,6 +61,7 @@ export const AccountPage = ({ user }: { readonly user: typeof User.Type }) => (
         </WithRole>
       </AccountSection>
       <AccountSection title={m.account_privacy_title()}>
+        <FindableByNameSetting />
         <DataExportSetting />
       </AccountSection>
       <AccountSection danger title={m.account_danger_title()}>

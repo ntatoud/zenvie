@@ -66,6 +66,7 @@ export const ADA_EXPORT = {
   user: {
     displayName: "Ada",
     email: "ada@example.com",
+    findableByName: true,
     handle: "ada",
     id: "user-1",
     role: null,
