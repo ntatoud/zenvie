@@ -29,6 +29,10 @@ catalog:
   kysely-codegen: 0.20.0
   pg: 8.23.1
   "@tanstack/react-query": 5.108.4
+  # Release candidates (ADR 0019): exact versions only.
+  "@tanstack/db": 1.0.0-rc.1.7
+  "@tanstack/react-db": 1.0.0-rc.1.7
+  "@tanstack/query-db-collection": 1.5.4
   "@tailwindcss/vite": 4.3.5
   "@types/react": ~19.3.3
   "@types/react-dom": ~19.3.0
