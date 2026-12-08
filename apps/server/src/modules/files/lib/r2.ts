@@ -18,12 +18,7 @@ const R2_RETRIES = 2;
 
 const timedOut = new Error("R2 timed out");
 
-/**
- * The file store on R2, through its S3 API. Objects are written cached
- * forever, since their key changes with their bytes and `r2.dev` has no CDN
- * cache (ADR 0018).
- */
-export const makeR2Store = (r2: R2Config) => {
+const connect = (r2: R2Config) => {
   const client = new AwsClient({
     accessKeyId: r2.accessKeyId,
     region: "auto",
@@ -33,13 +28,8 @@ export const makeR2Store = (r2: R2Config) => {
   });
 
   const bucketUrl = `${withoutTrailingSlash(r2.endpoint)}/${r2.bucket}`;
-  const publicUrl = withoutTrailingSlash(r2.publicUrl);
 
-  const send = <E>(
-    path: string,
-    init: RequestInit,
-    failure: (cause: unknown) => E
-  ) =>
+  return <E>(path: string, init: RequestInit, failure: (cause: unknown) => E) =>
     Effect.tryPromise({
       catch: failure,
       try: async (signal) => {
@@ -60,35 +50,18 @@ export const makeR2Store = (r2: R2Config) => {
         orElse: () => Effect.fail(failure(timedOut)),
       })
     );
+};
 
-  const listPage = (prefix: string, token: string | undefined) => {
-    const query = new URLSearchParams({ "list-type": "2", prefix });
-
-    if (token !== undefined) {
-      query.set("continuation-token", token);
-    }
-
-    return send(
-      `?${query.toString()}`,
-      { method: "GET" },
-      (cause) => new FilesNotListed({ cause, prefix })
-    ).pipe(Effect.map(parseListing));
-  };
+/**
+ * The file store on R2, through its S3 API. Objects are written cached
+ * forever, since their key changes with their bytes and `r2.dev` has no CDN
+ * cache (ADR 0018).
+ */
+export const makeR2Store = (r2: R2Config) => {
+  const send = connect(r2);
+  const publicUrl = withoutTrailingSlash(r2.publicUrl);
 
   return {
-    list: Effect.fn("FileStore.list")(function* list(prefix: string) {
-      const files: ListedFile[] = [];
-      let token: string | undefined;
-
-      do {
-        const page = yield* listPage(prefix, token);
-
-        files.push(...page.files);
-        token = page.nextToken;
-      } while (token !== undefined);
-
-      return files;
-    }),
     put: (key: string, { bytes, contentType }: StoredFile) =>
       send(
         `/${key}`,
@@ -107,4 +80,37 @@ export const makeR2Store = (r2: R2Config) => {
       ).pipe(Effect.asVoid, Effect.withSpan("FileStore.remove")),
     urlOf: (key: string) => `${publicUrl}/${key}`,
   };
+};
+
+/** Lists the objects of the R2 bucket whose key starts with a prefix, page after page. */
+export const makeR2Listing = (r2: R2Config) => {
+  const send = connect(r2);
+
+  const listPage = (prefix: string, token: string | undefined) => {
+    const query = new URLSearchParams({ "list-type": "2", prefix });
+
+    if (token !== undefined) {
+      query.set("continuation-token", token);
+    }
+
+    return send(
+      `?${query.toString()}`,
+      { method: "GET" },
+      (cause) => new FilesNotListed({ cause, prefix })
+    ).pipe(Effect.map(parseListing));
+  };
+
+  return Effect.fn("FileStore.list")(function* list(prefix: string) {
+    const files: ListedFile[] = [];
+    let token: string | undefined;
+
+    do {
+      const page = yield* listPage(prefix, token);
+
+      files.push(...page.files);
+      token = page.nextToken;
+    } while (token !== undefined);
+
+    return files;
+  });
 };

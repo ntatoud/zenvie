@@ -1,7 +1,7 @@
 import { Clock, Duration, Effect, Option } from "effect";
 
 import { r2In } from "#/env.ts";
-import { makeR2Store } from "#/modules/files/index.ts";
+import { makeR2Listing, makeR2Store } from "#/modules/files/index.ts";
 import type { ListedFile } from "#/modules/files/index.ts";
 import { referencedKeys } from "#/modules/picture-sweep/lib/referenced.ts";
 
@@ -32,9 +32,10 @@ export const sweepPicturesIn = Effect.fn("PictureSweep")(
     }
 
     const files = makeR2Store(r2.value);
+    const list = makeR2Listing(r2.value);
 
     const listed = yield* Effect.all(
-      PICTURE_PREFIXES.map((prefix) => files.list(prefix))
+      PICTURE_PREFIXES.map((prefix) => list(prefix))
     );
 
     const referenced = yield* referencedKeys;
