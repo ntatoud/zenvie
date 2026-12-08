@@ -65,9 +65,9 @@ const closeTabs = async () => {
   await Promise.all(openTabs.splice(0).map(closeLocalCopy));
 };
 
-const openMyWishlists = async (device?: string) => {
+const openMyWishlists = async (device?: string, retry = 3) => {
   const client = new QueryClient({
-    defaultOptions: { queries: { retryDelay: 0 } },
+    defaultOptions: { queries: { retry, retryDelay: 0 } },
   });
 
   openTabs.push(client);
@@ -158,7 +158,7 @@ describe("My Wishlists, offline", () => {
     const api = stubWishlists();
     api.reachable = false;
 
-    await openMyWishlists(newDevice());
+    await openMyWishlists(newDevice(), 0);
     await expect.element(page.getByText("Not available offline")).toBeVisible();
     api.reachable = true;
     await page.getByRole("button", { name: "Try again" }).click();
