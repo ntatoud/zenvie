@@ -75,18 +75,21 @@ const invite = Effect.fn("Friends.invite")(function* invite(
   return Invite.make({ inviter: yield* inviterWithToken(queries, token) });
 });
 
+type Befriending = "new-friend" | "friend-request-accepted";
+
 const befriend = Effect.fn("Friends.befriend")(function* befriend(
   queries: Queries,
   notifications: Notifications["Service"],
   userId: string,
-  otherId: string
+  otherId: string,
+  kind: Befriending = "new-friend"
 ) {
   yield* queries.deleteRequestsBetween(userId, otherId);
 
   if (yield* queries.insertFriendship(pairOf(userId, otherId))) {
     yield* notifications.leave({
       causedBy: userId,
-      kind: "new-friend",
+      kind,
       subjectId: userId,
       userId: otherId,
     });
@@ -154,7 +157,13 @@ const befriendIfAsked = Effect.fn("Friends.befriendIfAsked")(
     });
 
     if (asked) {
-      yield* befriend(queries, notifications, userId, otherId);
+      yield* befriend(
+        queries,
+        notifications,
+        userId,
+        otherId,
+        "friend-request-accepted"
+      );
     }
 
     return asked;
@@ -185,6 +194,15 @@ const sendRequest = Effect.fn("Friends.sendRequest")(function* sendRequest(
     requesterId: userId,
   });
 
+  if (sent) {
+    yield* notifications.leave({
+      causedBy: userId,
+      kind: "friend-request",
+      subjectId: userId,
+      userId: other.id,
+    });
+  }
+
   // WARNING: a send that lost a race to the other's lands on the pair's unique index; look for theirs once more.
   return sent || !(yield* askedBack) ? PENDING : FRIENDS;
 });
@@ -205,7 +223,13 @@ const acceptRequest = Effect.fn("Friends.acceptRequest")(
       })
     );
 
-    yield* befriend(queries, notifications, userId, other.id);
+    yield* befriend(
+      queries,
+      notifications,
+      userId,
+      other.id,
+      "friend-request-accepted"
+    );
 
     return yield* friend(queries, userId, other.handle).pipe(Effect.orDie);
   }
