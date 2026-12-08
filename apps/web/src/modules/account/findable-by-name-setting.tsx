@@ -52,7 +52,9 @@ export const FindableByNameSetting = () => (
     <QueryStates
       messages={MESSAGES}
       options={api.me.findableByName.queryOptions()}
-      skeleton={<Skeleton aria-hidden="true" className="h-5 w-11 rounded-full" />}
+      skeleton={
+        <Skeleton aria-hidden="true" className="h-5 w-11 rounded-full" />
+      }
     >
       {({ findableByName }) => (
         <FindableByNameSwitch findableByName={findableByName} />

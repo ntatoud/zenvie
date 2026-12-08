@@ -118,7 +118,7 @@ describe("exporting one's data", () => {
       exportData(hidden, TEST_PASSWORD)
     );
 
-    expect(user.findableByName).toBe(false);
+    expect(user).toMatchObject({ findableByName: false });
   });
 
   it("holds each of the User's Sessions with their dates", () => {

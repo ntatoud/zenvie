@@ -21,7 +21,7 @@ const findableByNameOf = async (user: TestUser) =>
 
 const setFindableByName = async (
   user: TestUser | undefined,
-  findableByName: unknown
+  findableByName: boolean | string
 ) =>
   await callAs(handler, user, "PUT", "/me/findable-by-name", {
     findableByName,

@@ -54,9 +54,7 @@ describe("Let others find me by name", () => {
     await expect.element(toggle()).not.toBeChecked();
     await expect
       .element(
-        page.getByText(
-          "Off, people find you only by typing your exact handle."
-        )
+        page.getByText("Off, people find you only by typing your exact handle.")
       )
       .toBeVisible();
   });
