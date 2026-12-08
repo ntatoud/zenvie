@@ -1,9 +1,11 @@
+import { QueryClient } from "@tanstack/react-query";
 import { Deferred, Effect, Schema } from "effect";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { Audience } from "@zenvie/contracts/wishlists/audience";
 
+import { api } from "#/lib/api.ts";
 import {
   bodies,
   renderRoutes,
@@ -55,9 +57,14 @@ const refusal = ({ method }: SentRequest) =>
     : { body: { _tag: "WishlistNotFound" }, status: 404 };
 
 const serve = ({
+  listed = () => [birthday, christmas],
   reads,
   refuse = false,
-}: { readonly reads?: SentRequest[]; readonly refuse?: boolean } = {}) => {
+}: {
+  readonly listed?: () => readonly object[];
+  readonly reads?: SentRequest[];
+  readonly refuse?: boolean;
+} = {}) => {
   const held = Effect.runSync(Deferred.make<undefined>());
 
   const answer = () => {
@@ -68,7 +75,7 @@ const serve = ({
     async (request) => {
       if (request.method === "GET") {
         return {
-          body: request.path === "/api/wishlists" ? [birthday, christmas] : [],
+          body: request.path === "/api/wishlists" ? listed() : [],
           status: 200,
         };
       }
@@ -85,14 +92,30 @@ const serve = ({
   return { answer, sent };
 };
 
-const renderAt = async (at: string) =>
+const renderAt = async (at: string, client?: QueryClient) =>
   await renderRoutes(
     {
       "/": MyWishlistsPage,
       "/wishlists/$id": () => <WishlistById id={BIRTHDAY_ID} />,
     },
-    { at, toasts: true }
+    { at, client, toasts: true }
   );
+
+const readListAgain = async (client: QueryClient) => {
+  await client.refetchQueries({ queryKey: api.wishlists.list.key() });
+};
+
+const NOT_SHOWN = "Cannot find element with locator";
+
+const shownSoon = async (message: string) => {
+  await expect.element(page.getByText(message), { timeout: 500 }).toBeVisible();
+};
+
+const create = async (name: string) => {
+  await page.getByRole("button", { name: "Create a Wishlist" }).click();
+  await dialog().getByRole("textbox", { name: "Name" }).fill(name);
+  await dialog().getByRole("button", { exact: true, name: "Create" }).click();
+};
 
 const heading = () => page.getByRole("heading", { level: 1 });
 
@@ -229,6 +252,54 @@ describe("a change to a Wishlist of mine shows at once", () => {
       .poll(() => router.state.location.pathname)
       .toBe(`/wishlists/${CREATED_ID}`);
   });
+});
+
+describe("a change confirmed after My Wishlists was read again stays saved", () => {
+  it("opens a created Wishlist the list read again already holds", async () => {
+    const client = new QueryClient();
+    let listed: readonly object[] = [birthday, christmas];
+    const { answer, sent } = serve({ listed: () => listed });
+
+    const router = await renderAt("/", client);
+    await create("Housewarming");
+    await requestsSent(sent, 1);
+    listed = [
+      ...listed,
+      { ...birthday, eventDate: null, id: CREATED_ID, name: "Housewarming" },
+    ];
+    await readListAgain(client);
+
+    answer();
+
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe(`/wishlists/${CREATED_ID}`);
+    await expect(
+      shownSoon("Could not create your Wishlist. Try again.")
+    ).rejects.toThrow(NOT_SHOWN);
+  });
+
+  it.each([
+    ["rename", rename, "Could not rename your Wishlist. Try again."],
+    ["deletion", remove, "Could not delete your Wishlist. Try again."],
+  ])(
+    "keeps a %s saved while the list read again no longer holds the Wishlist",
+    async (_change, change, message) => {
+      const client = new QueryClient();
+      let listed: readonly object[] = [birthday, christmas];
+      const { answer, sent } = serve({ listed: () => listed });
+
+      await renderAt(`/wishlists/${BIRTHDAY_ID}`, client);
+      await change();
+      await requestsSent(sent, 1);
+      listed = [christmas];
+      await readListAgain(client);
+
+      answer();
+
+      await expect(shownSoon(message)).rejects.toThrow(NOT_SHOWN);
+    }
+  );
 });
 
 describe("a change the server refuses is undone, and says why", () => {

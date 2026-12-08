@@ -1,5 +1,10 @@
+import {
+  DeleteOperationItemNotFoundError,
+  UpdateOperationItemNotFoundError,
+} from "@tanstack/query-db-collection";
 import { createOptimisticAction } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
+import type { UseMutationOptions } from "@tanstack/react-query";
 import { DateTime, Option, Schema } from "effect";
 
 import type { Audience } from "@zenvie/contracts/wishlists/audience";
@@ -28,6 +33,20 @@ const confirmedFields = (saved: Wishlist) => ({
   isPast: isPastOn(saved.eventDate, today()),
   name: saved.name,
 });
+
+const isGone = (error: Error) =>
+  error instanceof UpdateOperationItemNotFoundError ||
+  error instanceof DeleteOperationItemNotFoundError;
+
+const unlessGone = async (write: Promise<void>) => {
+  try {
+    await write;
+  } catch (error) {
+    if (!(error instanceof Error && isGone(error))) {
+      throw error;
+    }
+  }
+};
 
 const decodeRefusal = Schema.decodeUnknownOption(
   Schema.Struct({ _tag: Schema.String })
@@ -68,12 +87,17 @@ const optimistically = async ({
   }
 };
 
-const useWishlistChange = <Payload>(
-  save: (id: string, payload: Payload) => Promise<Wishlist>,
+const useWishlistChange = <Payload, Failure>(
+  options: UseMutationOptions<
+    Wishlist,
+    Failure,
+    { readonly params: { readonly id: string }; readonly payload: Payload }
+  >,
   apply: (draft: Draft, payload: Payload) => void,
   failed: () => string
 ) => {
   const collection = useWishlistsCollection();
+  const { mutateAsync } = useMutation(options);
 
   return async (id: string, payload: Payload) =>
     await optimistically({
@@ -84,76 +108,53 @@ const useWishlistChange = <Payload>(
       },
       failed,
       save: async () => {
-        await collection.utils.writeUpdate(
-          confirmedFields(await save(id, payload))
-        );
+        const saved = await mutateAsync({ params: { id }, payload });
+        await unlessGone(collection.utils.writeUpdate(confirmedFields(saved)));
       },
     });
 };
 
-export const useRenameWishlist = () => {
-  const { mutateAsync } = useMutation(api.wishlists.rename.mutationOptions());
-
-  return useWishlistChange(
-    async (id, payload: { readonly name: string }) =>
-      await mutateAsync({ params: { id }, payload }),
+export const useRenameWishlist = () =>
+  useWishlistChange(
+    api.wishlists.rename.mutationOptions(),
     (draft, { name }) => {
       draft.name = name;
     },
     m.wishlists_rename_failed
   );
-};
 
-export const useChangeCurrency = () => {
-  const { mutateAsync } = useMutation(
-    api.wishlists.changeCurrency.mutationOptions()
-  );
-
-  return useWishlistChange(
-    async (id, payload: { readonly currency: string }) =>
-      await mutateAsync({ params: { id }, payload }),
+export const useChangeCurrency = () =>
+  useWishlistChange(
+    api.wishlists.changeCurrency.mutationOptions(),
     (draft, { currency }) => {
       draft.currency = currency;
     },
     m.wishlists_currency_failed
   );
-};
 
-export const useSetEventDate = () => {
-  const { mutateAsync } = useMutation(
-    api.wishlists.setEventDate.mutationOptions()
-  );
-
-  return useWishlistChange(
-    async (id, payload: { readonly eventDate: string | null }) =>
-      await mutateAsync({ params: { id }, payload }),
+export const useSetEventDate = () =>
+  useWishlistChange(
+    api.wishlists.setEventDate.mutationOptions(),
     (draft, { eventDate }) => {
       draft.eventDate = eventDate;
       draft.isPast = isPastOn(eventDate, today());
     },
     m.wishlists_event_date_failed
   );
-};
 
 const ownedAudienceOf = (audience: typeof Audience.Type) =>
   audience.kind === "some"
     ? { ...audience, friendCount: new Set(audience.friendIds).size }
     : audience;
 
-export const useSetAudience = () => {
-  const { mutateAsync } = useMutation(
-    api.wishlists.setAudience.mutationOptions()
-  );
-
-  return useWishlistChange(
-    async (id, payload: { readonly audience: typeof Audience.Type }) =>
-      await mutateAsync({ params: { id }, payload }),
+export const useSetAudience = () =>
+  useWishlistChange(
+    api.wishlists.setAudience.mutationOptions(),
     (draft, { audience }) => {
       draft.audience = ownedAudienceOf(audience);
     },
     m.wishlists_audience_failed
   );
-};
 
 export const useDeleteWishlist = () => {
   const collection = useWishlistsCollection();
@@ -167,7 +168,7 @@ export const useDeleteWishlist = () => {
       failed: () => m.wishlists_delete_failed(),
       save: async () => {
         await mutateAsync({ params: { id } });
-        await collection.utils.writeDelete(id);
+        await unlessGone(collection.utils.writeDelete(id));
       },
     });
 };
@@ -216,7 +217,7 @@ export const useCreateWishlist = () => {
       save: async () => {
         const saved = await mutateAsync({ payload });
         createdId = saved.id;
-        await collection.utils.writeInsert(listed(saved, 0));
+        await collection.utils.writeUpsert(listed(saved, 0));
       },
     });
 
