@@ -1,6 +1,4 @@
 import { RiGiftLine } from "@remixicon/react";
-import { useQuery } from "@tanstack/react-query";
-import type { Option } from "effect";
 import { useId } from "react";
 
 import type {
@@ -8,24 +6,24 @@ import type {
   OpenedFriendWishlist,
 } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { m } from "@zenvie/i18n/messages";
-import { matchQuery } from "@zenvie/ui-state";
 import { Skeleton } from "@zenvie/ui/skeleton";
 
 import { BackButton } from "#/modules/app/back-button.tsx";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
-import { FriendLoadError } from "#/modules/friends/friend-load-error.tsx";
+import { LiveStates } from "#/modules/app/query-states.tsx";
+import { usePageTitle } from "#/modules/app/use-page-title.ts";
 import { FriendPageFrame } from "#/modules/friends/friend-page-frame.tsx";
-import { FriendPagePending } from "#/modules/friends/friend-page-pending.tsx";
+import { FriendPageSkeleton } from "#/modules/friends/friend-page-skeleton.tsx";
 import {
   FriendWishCard,
   FriendWishDetail,
 } from "#/modules/friends/friend-wish-card.tsx";
 import {
   friendWishlistHeading,
-  friendWishlistQuery,
   isWishlistId,
   splitByReservation,
 } from "#/modules/friends/friend-wishes.ts";
+import { useOpenedFriendWishlist } from "#/modules/friends/friend-wishlists-reads.ts";
 import { NotAFriend } from "#/modules/friends/not-a-friend.tsx";
 import { NotSharedWithAll } from "#/modules/friends/not-shared-with-all.tsx";
 import { SecretWishes } from "#/modules/friends/secret-wishes.tsx";
@@ -134,27 +132,27 @@ const Wishes = ({
   );
 };
 
-const FriendWishlistPending = () => (
-  <FriendPagePending label={m.friends_wishlist_loading()}>
+const FriendWishlistSkeleton = () => (
+  <FriendPageSkeleton>
     <div className="flex flex-col gap-3">
       <Skeleton className="h-6 w-32 rounded-full" />
       <WishCardsSkeleton withAction />
     </div>
-  </FriendPagePending>
+  </FriendPageSkeleton>
 );
 
 const FriendWishlistLoaded = ({
   data,
   detail: pageDetail,
-  refreshError,
 }: {
   readonly data: typeof OpenedFriendWishlist.Type;
   readonly detail: WishDetailState | undefined;
-  readonly refreshError: Option.Option<unknown>;
 }) => {
   const { owner, wishlist } = data;
   const name = owner.displayName;
   const { subtitle, title } = friendWishlistHeading(data);
+
+  usePageTitle(title, m.friends_title());
   const detail = useWishDetail(pageDetail);
 
   useCloseUnknownWish(detail, [...wishlist.wishes, ...wishlist.secretWishes]);
@@ -169,8 +167,6 @@ const FriendWishlistLoaded = ({
         />
       }
       description={subtitle}
-      refreshError={refreshError}
-      refreshFailed={m.friends_wishlist_refresh_failed()}
       title={title}
     >
       {wishlist.sharedWithAllFriends ? null : (
@@ -205,30 +201,29 @@ const OpenFriendWishlist = ({
   readonly handle: string;
   readonly wishlistId: string;
 }) => {
-  const friendWishlist = useQuery(friendWishlistQuery(handle, wishlistId));
+  const { onRetry, read } = useOpenedFriendWishlist(handle, wishlistId);
 
-  const retry = async () => {
-    await friendWishlist.refetch();
-  };
-
-  return matchQuery(friendWishlist, {
-    Error: ({ error }) => (
-      <FriendLoadError
-        error={error}
-        isRetrying={friendWishlist.isFetching}
-        message={m.friends_wishlist_load_failed()}
-        onRetry={retry}
-      />
-    ),
-    Pending: () => <FriendWishlistPending />,
-    Success: ({ data, refreshError }) => (
-      <FriendWishlistLoaded
-        data={data}
-        detail={detail}
-        refreshError={refreshError}
-      />
-    ),
-  });
+  return (
+    <LiveStates
+      className="flex flex-1 flex-col gap-6"
+      messages={{
+        loadFailed: m.friends_wishlist_load_failed,
+        loading: m.friends_wishlist_loading,
+        refreshFailed: m.friends_wishlist_refresh_failed,
+      }}
+      onRetry={onRetry}
+      read={read}
+      skeleton={<FriendWishlistSkeleton />}
+    >
+      {(data) =>
+        data === null ? (
+          <NotAFriend />
+        ) : (
+          <FriendWishlistLoaded data={data} detail={detail} />
+        )
+      }
+    </LiveStates>
+  );
 };
 
 /**

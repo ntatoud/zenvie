@@ -3,7 +3,6 @@ import type { MutationFunctionContext } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
 
-import { FriendNotFound } from "@zenvie/contracts/friends/friend";
 import type {
   FriendWish,
   OpenedFriendWishlist,
@@ -26,30 +25,11 @@ export const splitByReservation = (wishes: readonly FriendWish[]) => ({
   reserved: wishes.filter(({ reservation }) => reservation !== null),
 });
 
-const isFriendNotFound = Schema.is(FriendNotFound);
-
-const MAX_RETRIES = 3;
-
-export const friendWishlistsQuery = (handle: string) =>
-  api.wishlists.friendWishlists.queryOptions({
-    input: { params: { handle } },
-    retry: (failures, error) =>
-      !isFriendNotFound(error) && failures < MAX_RETRIES,
-  });
-
 /**
  * Whether a Wishlist id from the URL can name one. One that cannot is not
  * asked for: the client would refuse to encode it, never a 404.
  */
 export const isWishlistId = Schema.is(WishlistId);
-
-export const friendWishlistQuery = (handle: string, wishlistId: string) =>
-  api.wishlists.openFriendWishlist.queryOptions({
-    enabled: isWishlistId(wishlistId),
-    input: { params: { handle, id: wishlistId } },
-    retry: (failures, error) =>
-      !isFriendNotFound(error) && failures < MAX_RETRIES,
-  });
 
 export const friendWishlistHeading = ({
   owner,
