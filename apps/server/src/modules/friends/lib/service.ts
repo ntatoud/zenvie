@@ -108,25 +108,58 @@ const accept = Effect.fn("Friends.accept")(function* accept(
   return AcceptedInvite.make({ inviterHandle: inviter.handle });
 });
 
-const otherUser = <E>(
-  queries: Queries,
-  userId: string,
+const withHandle = <A, E>(
   handle: string,
+  lookup: (lowercased: string) => Effect.Effect<Option.Option<A>>,
   notFound: () => E
 ) => {
   const lowercased = handle.toLowerCase();
 
   return (
-    HANDLE_PATTERN.test(lowercased)
-      ? queries.otherUserWithHandle(userId, lowercased)
-      : Effect.succeedNone
+    HANDLE_PATTERN.test(lowercased) ? lookup(lowercased) : Effect.succeedNone
   ).pipe(Effect.flatMap(Effect.fromOption(notFound)));
 };
+
+const otherUser = <E>(
+  queries: Queries,
+  userId: string,
+  handle: string,
+  notFound: () => E
+) =>
+  withHandle(
+    handle,
+    (lowercased) => queries.otherUserWithHandle(userId, lowercased),
+    notFound
+  );
 
 const requestNotFound = () => FriendRequestNotFound.make({});
 
 const orRequestNotFound = (found: boolean) =>
   found ? Effect.void : Effect.fail(requestNotFound());
+
+const FRIENDS = SentFriendRequest.make({ status: "friends" });
+
+const PENDING = SentFriendRequest.make({ status: "pending" });
+
+const befriendIfAsked = Effect.fn("Friends.befriendIfAsked")(
+  function* befriendIfAsked(
+    queries: Queries,
+    notifications: Notifications["Service"],
+    userId: string,
+    otherId: string
+  ) {
+    const asked = yield* queries.deleteRequest({
+      recipientId: userId,
+      requesterId: otherId,
+    });
+
+    if (asked) {
+      yield* befriend(queries, notifications, userId, otherId);
+    }
+
+    return asked;
+  }
+);
 
 const sendRequest = Effect.fn("Friends.sendRequest")(function* sendRequest(
   queries: Queries,
@@ -138,27 +171,13 @@ const sendRequest = Effect.fn("Friends.sendRequest")(function* sendRequest(
     UserNotFound.make({})
   );
 
-  const theirs = { recipientId: userId, requesterId: other.id };
-  const friends = SentFriendRequest.make({ status: "friends" });
+  const askedBack = befriendIfAsked(queries, notifications, userId, other.id);
 
-  const answerTheirs = Effect.gen(function* answerTheirs() {
-    if (yield* queries.deleteRequest(theirs)) {
-      yield* befriend(queries, notifications, userId, other.id);
-
-      return Option.some(friends);
-    }
-
-    return Option.none();
-  });
-
-  const answered = yield* answerTheirs;
-
-  if (Option.isSome(answered)) {
-    return answered.value;
-  }
-
-  if (Option.isSome(yield* queries.friendWithHandle(userId, other.handle))) {
-    return friends;
+  if (
+    (yield* askedBack) ||
+    Option.isSome(yield* queries.friendWithHandle(userId, other.handle))
+  ) {
+    return FRIENDS;
   }
 
   const sent = yield* queries.insertRequest({
@@ -166,11 +185,8 @@ const sendRequest = Effect.fn("Friends.sendRequest")(function* sendRequest(
     requesterId: userId,
   });
 
-  return sent
-    ? SentFriendRequest.make({ status: "pending" })
-    : Option.getOrElse(yield* answerTheirs, () =>
-        SentFriendRequest.make({ status: "pending" })
-      );
+  // WARNING: a send that lost a race to the other's lands on the pair's unique index; look for theirs once more.
+  return sent || !(yield* askedBack) ? PENDING : FRIENDS;
 });
 
 const acceptRequest = Effect.fn("Friends.acceptRequest")(
@@ -221,19 +237,12 @@ const cancelRequest = Effect.fn("Friends.cancelRequest")(
   }
 );
 
-const friend = Effect.fn("Friends.friend")(function* friend(
-  queries: Queries,
-  userId: string,
-  handle: string
-) {
-  const lowercased = handle.toLowerCase();
-
-  const found = HANDLE_PATTERN.test(lowercased)
-    ? yield* queries.friendWithHandle(userId, lowercased)
-    : Option.none();
-
-  return yield* Effect.fromOption(found, () => FriendNotFound.make({}));
-});
+const friend = (queries: Queries, userId: string, handle: string) =>
+  withHandle(
+    handle,
+    (lowercased) => queries.friendWithHandle(userId, lowercased),
+    () => FriendNotFound.make({})
+  ).pipe(Effect.withSpan("Friends.friend"));
 
 const removal = Effect.fn("Friends.removal")(function* removal(
   queries: Queries,

@@ -5,6 +5,7 @@ import { FriendRequest } from "@zenvie/contracts/friends/friend-request";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
+import { UserRow } from "#/modules/friends/lib/user-row.ts";
 import { makePictureUrls } from "#/modules/profile-pictures/index.ts";
 
 const Pending = Schema.Struct({
@@ -14,15 +15,8 @@ const Pending = Schema.Struct({
 
 const Requested = Schema.Struct({ requesterId: Schema.String });
 
-const OtherUserRow = Schema.Struct({
-  displayName: Schema.String,
-  handle: Schema.String,
-  id: Schema.String,
-  pictureHash: Schema.NullOr(Schema.String),
-});
-
 const RequestRow = Schema.Struct({
-  ...OtherUserRow.fields,
+  ...UserRow.fields,
   sentAt: Schema.DateTimeUtcFromDate,
 });
 
@@ -79,7 +73,7 @@ export const makeRequestQueries = Effect.gen(function* makeRequestQueries() {
 
   const otherUserWithHandle = SqlSchema.findOneOption({
     Request: Schema.Struct({ handle: Schema.String, userId: Schema.String }),
-    Result: OtherUserRow,
+    Result: UserRow,
     execute: ({ handle, userId }) =>
       execute(
         db

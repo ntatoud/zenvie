@@ -9,20 +9,14 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 import { db } from "#/modules/database/index.ts";
 import { makeRequestQueries } from "#/modules/friends/lib/request-queries.ts";
 import { makeSearchQueries } from "#/modules/friends/lib/search-queries.ts";
+import { UserRow } from "#/modules/friends/lib/user-row.ts";
 import { makePictureUrls } from "#/modules/profile-pictures/index.ts";
 import { makeReservationsBetweenQueries } from "#/modules/reservations/index.ts";
 
 const Token = Schema.Struct({ inviteToken: Schema.String });
 
-const InviterRow = Schema.Struct({
-  displayName: Schema.String,
-  handle: Schema.String,
-  id: Schema.String,
-  pictureHash: Schema.NullOr(Schema.String),
-});
-
 const FriendRow = Schema.Struct({
-  ...InviterRow.fields,
+  ...UserRow.fields,
   friendsSince: Schema.DateTimeUtcFromDate,
 });
 
@@ -84,7 +78,7 @@ const makeInviteQueries = Effect.gen(function* makeInviteQueries() {
 
   const inviterWithToken = SqlSchema.findOneOption({
     Request: Schema.String,
-    Result: InviterRow,
+    Result: UserRow,
     execute: (token) =>
       execute(
         db
