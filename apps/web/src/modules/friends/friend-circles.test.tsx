@@ -76,7 +76,7 @@ const serve = ({
 
 const renderList = async () =>
   await renderRoutes(
-    { "/friends": FriendsList },
+    { "/friends": () => <FriendsList /> },
     { at: "/friends", toasts: true }
   );
 

@@ -104,32 +104,26 @@ export const makeRequestQueries = Effect.gen(function* makeRequestQueries() {
       ),
   });
 
-  const deleteRequest = SqlSchema.findOneOption({
-    Request: Pending,
-    Result: Requested,
-    execute: ({ recipientId, requesterId }) =>
-      execute(
-        db
-          .deleteFrom("friendRequests")
-          .where("requesterId", "=", requesterId)
-          .where("recipientId", "=", recipientId)
-          .returning("requesterId")
-      ),
-  });
+  const deleteRequestOf = (declined: "any" | "undeclined") =>
+    SqlSchema.findOneOption({
+      Request: Pending,
+      Result: Requested,
+      execute: ({ recipientId, requesterId }) =>
+        execute(
+          db
+            .deleteFrom("friendRequests")
+            .where("requesterId", "=", requesterId)
+            .where("recipientId", "=", recipientId)
+            .$if(declined === "undeclined", (query) =>
+              query.where("declinedAt", "is", null)
+            )
+            .returning("requesterId")
+        ),
+    });
 
-  const deleteUndeclinedRequest = SqlSchema.findOneOption({
-    Request: Pending,
-    Result: Requested,
-    execute: ({ recipientId, requesterId }) =>
-      execute(
-        db
-          .deleteFrom("friendRequests")
-          .where("requesterId", "=", requesterId)
-          .where("recipientId", "=", recipientId)
-          .where("declinedAt", "is", null)
-          .returning("requesterId")
-      ),
-  });
+  const deleteRequest = deleteRequestOf("any");
+
+  const deleteUndeclinedRequest = deleteRequestOf("undeclined");
 
   const declineRequest = SqlSchema.findOneOption({
     Request: Pending,

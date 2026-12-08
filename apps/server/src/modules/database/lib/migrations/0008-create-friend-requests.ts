@@ -41,9 +41,10 @@ export const createFriendRequests = Effect.gen(
       schema
         .createIndex("friend_requests_pair")
         .on("friend_requests")
-        .expression(
-          sql`least(requester_id, recipient_id), greatest(requester_id, recipient_id)`
-        )
+        .columns([
+          sql`(least(requester_id, recipient_id))`,
+          sql`(greatest(requester_id, recipient_id))`,
+        ])
         .unique()
     );
 

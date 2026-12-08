@@ -9,6 +9,12 @@ import {
 import { Authenticated } from "#/auth/authenticated.ts";
 import { documented } from "#/auth/permissions.ts";
 import {
+  FriendRequestNotFound,
+  FriendRequests,
+  SentFriendRequest,
+  UserNotFound,
+} from "#/friends/friend-request.ts";
+import {
   AcceptedInvite,
   Friend,
   FriendNotFound,
@@ -17,12 +23,6 @@ import {
   InviteLink,
   InviteNotFound,
 } from "#/friends/friend.ts";
-import {
-  FriendRequestNotFound,
-  FriendRequests,
-  SentFriendRequest,
-  UserNotFound,
-} from "#/friends/friend-request.ts";
 import { UserSearch, UserSearchQuery } from "#/friends/user-search.ts";
 import { HTTP_NOT_FOUND } from "#/http-status.ts";
 
