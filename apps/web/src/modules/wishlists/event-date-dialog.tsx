@@ -1,14 +1,8 @@
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 
 import { EventDate } from "@zenvie/contracts/wishlists/wishlist";
 import type { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
-import { useMutation } from "@zenvie/effect-query/use-mutation";
-import {
-  failSubmit,
-  optionalText,
-  schemaFormOptions,
-  useAppForm,
-} from "@zenvie/form";
+import { optionalText, schemaFormOptions, useAppForm } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 import { Button } from "@zenvie/ui/button";
 import {
@@ -19,8 +13,7 @@ import {
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
-import { api } from "#/lib/api.ts";
-import { invalidateOnSuccess } from "#/lib/invalidate.ts";
+import { useSetEventDate } from "#/modules/wishlists/wishlist-changes.ts";
 
 const EventDateForm = Schema.Struct({ eventDate: optionalText(EventDate) });
 
@@ -34,24 +27,13 @@ const useEventDateForm = (
   wishlist: Wishlist,
   controller: ResponsiveDialogController
 ) => {
-  const setEventDate = useMutation(
-    api.wishlists.setEventDate.mutationOptions(
-      invalidateOnSuccess(api.wishlists.list.key())
-    )
-  );
+  const setEventDate = useSetEventDate();
 
   return useAppForm({
     ...schemaFormOptions(EventDateForm, valuesOf(wishlist)),
     onSubmit: async ({ value }) => {
-      await Effect.runPromise(
-        setEventDate
-          .mutate({
-            params: { id: wishlist.id },
-            payload: decode(value),
-          })
-          .pipe(Effect.catch(failSubmit(m.wishlists_event_date_failed())))
-      );
       controller.close();
+      await setEventDate(wishlist.id, decode(value));
     },
   });
 };

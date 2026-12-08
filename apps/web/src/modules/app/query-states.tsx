@@ -1,13 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import type {
-  QueryKey,
-  QueryObserverResult,
-  UseQueryOptions,
-} from "@tanstack/react-query";
-import type { Array as Arr, Option } from "effect";
+import type { QueryKey, UseQueryOptions } from "@tanstack/react-query";
+import { Array as Arr, Option } from "effect";
 import type { ReactElement, ReactNode } from "react";
 
-import { matchListQuery, matchQuery } from "@zenvie/ui-state";
+import { matchListQuery, matchQuery, UiState } from "@zenvie/ui-state";
 
 import { RefreshFailedAlert } from "#/modules/app/refresh-failed-alert.tsx";
 import { RetryAlert } from "#/modules/app/retry-alert.tsx";
@@ -19,9 +15,10 @@ export interface QueryMessages {
   readonly refreshFailed?: () => string;
 }
 
-interface StatesProps<Loaded, Failure> {
+interface LoadingProps {
+  readonly isRetrying: boolean;
   readonly messages: QueryMessages;
-  readonly query: QueryObserverResult<Loaded, Failure>;
+  readonly onRetry: () => Promise<void>;
   readonly skeleton: ReactNode;
 }
 
@@ -33,17 +30,18 @@ interface QueryProps<Fetched, Failure, Loaded, Key extends QueryKey> {
   readonly skeleton: ReactNode;
 }
 
-const loadingCases = <Loaded, Failure>({
+const loadingCases = ({
+  isRetrying,
   messages,
-  query,
+  onRetry,
   skeleton,
-}: StatesProps<Loaded, Failure>) => ({
+}: LoadingProps) => ({
   Error: () => (
     <RetryAlert
-      isRetrying={query.isFetching}
+      isRetrying={isRetrying}
       message={messages.loadFailed()}
       onRetry={async () => {
-        await query.refetch();
+        await onRetry();
       }}
     />
   ),
@@ -88,7 +86,14 @@ export const QueryStates = <Fetched, Failure, Loaded, Key extends QueryKey>({
   const query = useQuery(options);
 
   return matchQuery(query, {
-    ...loadingCases({ messages, query, skeleton }),
+    ...loadingCases({
+      isRetrying: query.isFetching,
+      messages,
+      onRetry: async () => {
+        await query.refetch();
+      },
+      skeleton,
+    }),
     Success: ({ data, refreshError }) => (
       <Refreshed
         className={className}
@@ -129,9 +134,96 @@ export const ListQueryStates = <Fetched, Failure, Item, Key extends QueryKey>({
   );
 
   return matchListQuery(query, {
-    ...loadingCases({ messages, query, skeleton }),
+    ...loadingCases({
+      isRetrying: query.isFetching,
+      messages,
+      onRetry: async () => {
+        await query.refetch();
+      },
+      skeleton,
+    }),
     Empty: ({ refreshError }) => refreshed(empty, refreshError),
     Success: ({ data, refreshError }) =>
       refreshed(children(data), refreshError),
   });
 };
+
+export interface LiveRead<Data> {
+  readonly data: Data;
+  readonly isLoadingError: boolean;
+  readonly isReady: boolean;
+  readonly isSyncError: boolean;
+}
+
+interface LiveProps<Data> {
+  readonly className?: string;
+  readonly messages: QueryMessages;
+  /** Reads the collection again, after a first read that failed. */
+  readonly onRetry: () => Promise<void>;
+  readonly read: LiveRead<Data>;
+  /** Stands in for the content while it loads; give its root `aria-hidden="true"`. */
+  readonly skeleton: ReactNode;
+}
+
+const liveState = <Data,>(read: LiveRead<Data>) => {
+  if (read.isLoadingError) {
+    return UiState.error(true);
+  }
+
+  if (!read.isReady) {
+    return UiState.pending();
+  }
+
+  return UiState.success(
+    read.data,
+    read.isSyncError ? Option.some(true) : Option.none()
+  );
+};
+
+const liveLoadingCases = <Data,>({
+  messages,
+  onRetry,
+  skeleton,
+}: LiveProps<Data>) =>
+  loadingCases({ isRetrying: false, messages, onRetry, skeleton });
+
+/** `QueryStates` for a live query over a collection: a failed refresh keeps the rows on screen. */
+export const LiveStates = <Data,>({
+  children,
+  ...props
+}: LiveProps<Data> & {
+  readonly children: (data: Data) => ReactElement;
+}) =>
+  UiState.match(liveState(props.read), {
+    ...liveLoadingCases(props),
+    Success: ({ data, refreshError }) => (
+      <Refreshed
+        className={props.className}
+        error={refreshError}
+        message={props.messages.refreshFailed?.()}
+      >
+        {children(data)}
+      </Refreshed>
+    ),
+  });
+
+export const LiveListStates = <Item,>({
+  children,
+  empty,
+  ...props
+}: LiveProps<readonly Item[]> & {
+  readonly children: (items: Arr.NonEmptyReadonlyArray<Item>) => ReactElement;
+  readonly empty: ReactElement;
+}) =>
+  UiState.match(liveState(props.read), {
+    ...liveLoadingCases(props),
+    Success: ({ data, refreshError }) => (
+      <Refreshed
+        className={props.className}
+        error={refreshError}
+        message={props.messages.refreshFailed?.()}
+      >
+        {Arr.isReadonlyArrayNonEmpty(data) ? children(data) : empty}
+      </Refreshed>
+    ),
+  });

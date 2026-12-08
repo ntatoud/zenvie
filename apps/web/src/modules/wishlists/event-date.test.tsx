@@ -4,7 +4,12 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { isPastOn, SetEventDate } from "@zenvie/contracts/wishlists/wishlist";
 
-import { bodies, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import {
+  bodies,
+  renderRoutes,
+  requestsSent,
+  stubApi,
+} from "#/lib/test-utils.tsx";
 import { WishlistById } from "#/modules/wishlists/wishlist-by-id.tsx";
 
 const decodeSetEventDate = Schema.decodeUnknownSync(SetEventDate);
@@ -71,7 +76,9 @@ describe("the event date of a Wishlist of mine", () => {
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect.element(shown("Dec 25, 2999")).toBeVisible();
-    expect(bodies(sent)).toStrictEqual([{ eventDate: "2999-12-25" }]);
+    expect(bodies(await requestsSent(sent, 1))).toStrictEqual([
+      { eventDate: "2999-12-25" },
+    ]);
     await expect.element(shown("Past")).not.toBeInTheDocument();
   });
 
@@ -86,7 +93,9 @@ describe("the event date of a Wishlist of mine", () => {
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect.element(shown("Jan 1, 3000")).toBeVisible();
-    expect(bodies(sent)).toStrictEqual([{ eventDate: "3000-01-01" }]);
+    expect(bodies(await requestsSent(sent, 1))).toStrictEqual([
+      { eventDate: "3000-01-01" },
+    ]);
   });
 
   it("picks the date in the calendar, and saves it as before", async () => {
@@ -102,7 +111,9 @@ describe("the event date of a Wishlist of mine", () => {
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect.element(shown("Dec 31, 2999")).toBeVisible();
-    expect(bodies(sent)).toStrictEqual([{ eventDate: "2999-12-31" }]);
+    expect(bodies(await requestsSent(sent, 1))).toStrictEqual([
+      { eventDate: "2999-12-31" },
+    ]);
   });
 
   it("saves nothing while the text is not a date, and says why", async () => {
@@ -130,7 +141,9 @@ describe("the event date of a Wishlist of mine", () => {
     await page.getByRole("button", { name: "Remove the date" }).click();
 
     await expect.element(shown("Dec 25, 2999")).not.toBeInTheDocument();
-    expect(bodies(sent)).toStrictEqual([{ eventDate: null }]);
+    expect(bodies(await requestsSent(sent, 1))).toStrictEqual([
+      { eventDate: null },
+    ]);
   });
 
   it("removes the date even while the text is not a date", async () => {

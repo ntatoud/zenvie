@@ -1,8 +1,7 @@
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 
 import type { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
-import { useMutation } from "@zenvie/effect-query/use-mutation";
-import { failSubmit, schemaFormOptions, useAppForm } from "@zenvie/form";
+import { schemaFormOptions, useAppForm } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 import {
   ResponsiveDialog,
@@ -13,8 +12,6 @@ import {
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
-import { api } from "#/lib/api.ts";
-import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import {
   AudienceDraft,
   audienceOf,
@@ -22,6 +19,7 @@ import {
   namesSomebody,
 } from "#/modules/wishlists/audience-draft.ts";
 import { AudienceFields } from "#/modules/wishlists/audience-fields.tsx";
+import { useSetAudience } from "#/modules/wishlists/wishlist-changes.ts";
 
 const AudienceForm = Schema.Struct({ audience: AudienceDraft }).check(
   namesSomebody
@@ -37,24 +35,15 @@ const useAudienceForm = (
   wishlist: Wishlist,
   controller: ResponsiveDialogController
 ) => {
-  const setAudience = useMutation(
-    api.wishlists.setAudience.mutationOptions(
-      invalidateOnSuccess(api.wishlists.list.key())
-    )
-  );
+  const setAudience = useSetAudience();
 
   return useAppForm({
     ...schemaFormOptions(AudienceForm, valuesOf(wishlist)),
     onSubmit: async ({ value }) => {
-      await Effect.runPromise(
-        setAudience
-          .mutate({
-            params: { id: wishlist.id },
-            payload: { audience: audienceOf(decode(value).audience) },
-          })
-          .pipe(Effect.catch(failSubmit(m.wishlists_audience_failed())))
-      );
       controller.close();
+      await setAudience(wishlist.id, {
+        audience: audienceOf(decode(value).audience),
+      });
     },
   });
 };

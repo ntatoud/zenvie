@@ -9,12 +9,12 @@ import { Button } from "@zenvie/ui/button";
 import { ListCard } from "@zenvie/ui/list-card";
 import { Skeleton } from "@zenvie/ui/skeleton";
 
-import { api } from "#/lib/api.ts";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { ListSkeleton } from "#/modules/app/list-skeleton.tsx";
-import { ListQueryStates } from "#/modules/app/query-states.tsx";
+import { LiveListStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import { AudienceLine } from "#/modules/wishlists/audience-line.tsx";
+import { useMyWishlists } from "#/modules/wishlists/my-wishlists.ts";
 import { WishCountLine } from "#/modules/wishlists/wish-count-line.tsx";
 
 const MESSAGES = {
@@ -89,19 +89,24 @@ export const WishlistsList = ({
   onCreate,
 }: {
   readonly onCreate: () => void;
-}) => (
-  <ListQueryStates
-    empty={<NoWishlists onCreate={onCreate} />}
-    messages={MESSAGES}
-    options={api.wishlists.list.queryOptions()}
-    skeleton={<WishlistsSkeleton />}
-  >
-    {(wishlists) => (
-      <ListCard>
-        {wishlists.map((wishlist) => (
-          <WishlistItem key={wishlist.id} wishlist={wishlist} />
-        ))}
-      </ListCard>
-    )}
-  </ListQueryStates>
-);
+}) => {
+  const { onRetry, read } = useMyWishlists();
+
+  return (
+    <LiveListStates
+      empty={<NoWishlists onCreate={onCreate} />}
+      messages={MESSAGES}
+      onRetry={onRetry}
+      read={read}
+      skeleton={<WishlistsSkeleton />}
+    >
+      {(wishlists) => (
+        <ListCard>
+          {wishlists.map((wishlist) => (
+            <WishlistItem key={wishlist.id} wishlist={wishlist} />
+          ))}
+        </ListCard>
+      )}
+    </LiveListStates>
+  );
+};
