@@ -220,5 +220,55 @@ describe.skipIf(!hasRacePostgres)(
       });
       expect([200, 404]).toContain(outcome.set);
     });
+
+    it("leaves no picture on a Secret Wish whose adder deletes themselves", async () => {
+      const owner = await signUpUser(handler, "race_adder_owner");
+      const adder = await signUpUser(handler, "race_adder_delete");
+      await befriendUsers(handler, owner, adder);
+      const wishlist = await createWishlist(handler, owner);
+
+      const secret = await bodyOf(
+        Schema.Struct({ id: Schema.String }),
+        callAs(
+          handler,
+          adder,
+          "POST",
+          `/friends/${owner.handle}/wishlists/${wishlist.id}/secret-wishes`,
+          {
+            imageUrl: null,
+            note: null,
+            price: null,
+            reserve: false,
+            title: "A secret",
+            url: null,
+          }
+        ),
+        201
+      );
+
+      const outcome = await race(
+        ["wishes", secret.id],
+        async () =>
+          await callAs(handler, adder, "POST", "/me/delete", {
+            password: TEST_PASSWORD,
+          }),
+        async () =>
+          await handler(
+            pictureRequest(
+              adder.cookie,
+              wishPicturePath(secret.id, true),
+              extendedWebp(800, 600)
+            )
+          ),
+        secret.id
+      );
+
+      expect(outcome).toMatchObject({
+        deleted: 204,
+        held: [],
+        referencedDeletes: [],
+      });
+      expect([200, 404]).toContain(outcome.set);
+    });
   }
 );

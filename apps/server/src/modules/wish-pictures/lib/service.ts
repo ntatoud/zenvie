@@ -122,12 +122,12 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
         .pipe(Effect.tap(() => queries.setHash(wishId, null))),
     dropAmong: (wishIds: readonly string[]) =>
       Arr.isReadonlyArrayNonEmpty(wishIds)
-        ? queries.picturedAmong(wishIds).pipe(Effect.flatMap(clear))
+        ? queries.lockPicturesAmong(wishIds).pipe(Effect.flatMap(clear))
         : Effect.succeed([]),
     dropOfUser: (userId: string) =>
-      queries.picturedOfUser(userId).pipe(Effect.flatMap(clear)),
+      queries.lockPicturesOfUser(userId).pipe(Effect.flatMap(clear)),
     dropOfWishlist: (wishlistId: string) =>
-      queries.picturedOfWishlist(wishlistId).pipe(Effect.flatMap(clear)),
+      queries.lockPicturesOfWishlist(wishlistId).pipe(Effect.flatMap(clear)),
     remove: (holder: Holder) =>
       swap(holder, null).pipe(Effect.withSpan("WishPictures.remove")),
     set,

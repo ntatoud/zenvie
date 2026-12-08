@@ -23,6 +23,16 @@ export const Picture = Schema.Struct({
   pictureHash: Schema.String,
 });
 
+const LockedWish = Schema.Struct({
+  id: Schema.String,
+  pictureHash: Schema.NullOr(Schema.String),
+});
+
+const picturedOnly = (wishes: readonly (typeof LockedWish.Type)[]) =>
+  wishes.flatMap(({ id, pictureHash }) =>
+    pictureHash === null ? [] : [{ id, pictureHash }]
+  );
+
 const hashOf = ({ pictureHash }: typeof PictureHashRow.Type) =>
   Option.fromNullOr(pictureHash);
 
@@ -117,21 +127,20 @@ export const makeWishPictureQueries = Effect.gen(
         ),
     });
 
-    // WARNING: in id order, as a Friendship's end locks its Secret Wishes, so the two never deadlock.
-    const pictured = db
+    // WARNING: every Wish, pictured or not, in id order: a set waiting on one lands before the read, and a Friendship's end locks in the same order.
+    const lockWishes = db
       .selectFrom("wishes")
       .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
       .select(["wishes.id", "wishes.pictureHash"])
-      .where("wishes.pictureHash", "is not", null)
       .orderBy("wishes.id")
       .forUpdate("wishes");
 
-    const picturedOfUser = SqlSchema.findAll({
+    const lockWishesOfUser = SqlSchema.findAll({
       Request: Schema.String,
-      Result: Picture,
+      Result: LockedWish,
       execute: (userId) =>
         execute(
-          pictured.where((eb) =>
+          lockWishes.where((eb) =>
             eb.or([
               eb("wishlists.ownerId", "=", userId),
               eb("wishes.addedById", "=", userId),
@@ -140,17 +149,18 @@ export const makeWishPictureQueries = Effect.gen(
         ),
     });
 
-    const picturedOfWishlist = SqlSchema.findAll({
+    const lockWishesOfWishlist = SqlSchema.findAll({
       Request: Schema.String,
-      Result: Picture,
+      Result: LockedWish,
       execute: (wishlistId) =>
-        execute(pictured.where("wishes.wishlistId", "=", wishlistId)),
+        execute(lockWishes.where("wishes.wishlistId", "=", wishlistId)),
     });
 
-    const picturedAmong = SqlSchema.findAll({
+    const lockWishesAmong = SqlSchema.findAll({
       Request: Schema.NonEmptyArray(Schema.String),
-      Result: Picture,
-      execute: (wishIds) => execute(pictured.where("wishes.id", "in", wishIds)),
+      Result: LockedWish,
+      execute: (wishIds) =>
+        execute(lockWishes.where("wishes.id", "in", wishIds)),
     });
 
     const clearHashes = SqlSchema.void({
@@ -178,20 +188,24 @@ export const makeWishPictureQueries = Effect.gen(
           Effect.map(Option.map(hashOf)),
           Effect.orDie
         ),
+      lockPicturesAmong: (wishIds: readonly [string, ...string[]]) =>
+        lockWishesAmong(wishIds).pipe(Effect.map(picturedOnly), Effect.orDie),
+      lockPicturesOfUser: (userId: string) =>
+        lockWishlistsOf(userId).pipe(
+          Effect.andThen(lockWishesOfUser(userId)),
+          Effect.map(picturedOnly),
+          Effect.orDie
+        ),
+      lockPicturesOfWishlist: (wishlistId: string) =>
+        lockWishesOfWishlist(wishlistId).pipe(
+          Effect.map(picturedOnly),
+          Effect.orDie
+        ),
       lockedHash: (wishId: string) =>
         lockedHash(wishId).pipe(
           Effect.map(Option.flatMap(hashOf)),
           Effect.orDie
         ),
-      picturedAmong: (wishIds: readonly [string, ...string[]]) =>
-        picturedAmong(wishIds).pipe(Effect.orDie),
-      picturedOfUser: (userId: string) =>
-        lockWishlistsOf(userId).pipe(
-          Effect.andThen(picturedOfUser(userId)),
-          Effect.orDie
-        ),
-      picturedOfWishlist: (wishlistId: string) =>
-        picturedOfWishlist(wishlistId).pipe(Effect.orDie),
       setHash: (wishId: string, pictureHash: string | null) =>
         setHash({ pictureHash, wishId }).pipe(Effect.orDie),
     };
