@@ -63,8 +63,15 @@ const NOT_A_FRIEND: Answer = { body: { _tag: "FriendNotFound" }, status: 404 };
 
 const DOWN: Answer = { status: 503 };
 
+const ALICE_HANDLE: string = ALICE.handle;
+
 const serve = (initial: { opened: Answer; wishlists: Answer }) => {
-  const api = { ...initial, reads: new Array<string>(), removed: false };
+  const api = {
+    ...initial,
+    handle: ALICE_HANDLE,
+    reads: new Array<string>(),
+    removed: false,
+  };
 
   stubApi(({ method, path }) => {
     if (method !== "GET") {
@@ -79,7 +86,13 @@ const serve = (initial: { opened: Answer; wishlists: Answer }) => {
       return {
         body: api.removed
           ? []
-          : [{ ...ALICE, friendsSince: "2026-11-30T10:00:00.000Z" }],
+          : [
+              {
+                ...ALICE,
+                friendsSince: "2026-11-30T10:00:00.000Z",
+                handle: api.handle,
+              },
+            ],
         status: 200,
       };
     }
@@ -250,7 +263,9 @@ describe("a Friend's Wishlists, kept on the device", () => {
   });
 });
 
-const OPENED_KEY = JSON.stringify(["alice", WISHLIST_ID]);
+const OPENED_ID = `friend:${JSON.stringify(["alice", WISHLIST_ID])}`;
+
+const LIST_ID = `friend:${JSON.stringify(["alice", null])}`;
 
 const savedRows = async (collectionId: string) => {
   const rows = await localPersistence(
@@ -266,15 +281,28 @@ const notShown = () =>
   page.getByText(/Could not load this Wishlist\.|No Friend here/u);
 
 describe("a Friend removed in a later visit", () => {
-  it.each(["alice", "Alice", "ALICE"])(
-    "leaves none of the Wishlists opened as %s on the device, even offline",
-    async (handle) => {
-      const api = serve({ opened: answering(birthday), wishlists: DOWN });
+  it.each([
+    ["alice", "alice"],
+    ["Alice", "alice"],
+    ["ALICE", "alice"],
+    ["alice", "alicia"],
+  ])(
+    "leaves none of the Wishlists opened as %s on the device, removed as %s, even offline",
+    async (handle, current) => {
+      const api = serve({
+        opened: answering(birthday),
+        wishlists: aliceWishlists,
+      });
+
       const device = newDevice();
+      await openWishlists(device, handle);
+      await expect.element(birthdayLink()).toBeVisible();
+      await closeTabs();
       await openWishlist(device, handle);
       await expect.element(wishCard("A lamp")).toBeVisible();
       expect(api.reads).toContain(OPENED_PATH);
       await closeTabs();
+      api.handle = current;
       api.opened = NOT_A_FRIEND;
       api.wishlists = NOT_A_FRIEND;
       await openOn(device, () => <FriendsList />);
@@ -282,17 +310,22 @@ describe("a Friend removed in a later visit", () => {
       await expect
         .element(page.getByText("Alice is no longer your Friend.").first())
         .toBeVisible();
-      await expect
-        .poll(async () => await savedRows(`friend-wishlist:${OPENED_KEY}`))
-        .toBe(0);
-      await expect.poll(async () => await savedRows("friends")).toBe(0);
+      await expect.poll(async () => await savedRows(OPENED_ID)).toBe(0);
+      await expect.poll(async () => await savedRows(LIST_ID)).toBe(0);
       await closeTabs();
       api.opened = DOWN;
+      api.wishlists = DOWN;
 
       await openWishlist(device, handle);
 
       await expect.element(notShown()).toBeVisible();
       expect(wishCard("A lamp").query()).toBeNull();
+      await closeTabs();
+      await openWishlists(device, handle);
+      await expect
+        .element(page.getByText(/Could not load|No Friend here/u))
+        .toBeVisible();
+      expect(birthdayLink().query()).toBeNull();
     }
   );
 });

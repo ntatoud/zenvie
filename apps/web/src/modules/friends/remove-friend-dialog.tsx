@@ -40,7 +40,7 @@ const mineOf = (reservations: number, name: string) => {
 };
 
 const useRemoveFriend = (
-  { displayName: name, handle }: NamedFriend,
+  { displayName: name, handle, id: friendId }: NamedFriend,
   onRemoved: (() => Promise<void>) | undefined
 ) => {
   const friends = useFriendsCollection();
@@ -50,7 +50,7 @@ const useRemoveFriend = (
       onSettled: async (_data, error, _variables, _onMutateResult, context) => {
         if (error === null || isFriendNotFound(error)) {
           await onRemoved?.();
-          await forgetFriend(context.client, handle);
+          await forgetFriend(context.client, { handle, id: friendId });
         }
 
         await invalidate(context, api.friends.list.key(), api.circles.key());

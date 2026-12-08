@@ -1,6 +1,4 @@
-import { persistedCollectionOptions } from "@tanstack/browser-db-sqlite-persistence";
-import { queryCollectionOptions } from "@tanstack/query-db-collection";
-import { createCollection, useLiveQuery } from "@tanstack/react-db";
+import { useLiveQuery } from "@tanstack/react-db";
 import { useQueryClient } from "@tanstack/react-query";
 import type {
   QueryClient,
@@ -10,11 +8,8 @@ import type {
 import { Array as Arr, Schema } from "effect";
 import type { Order } from "effect";
 
-import {
-  collectionPerClient,
-  localPersistence,
-  markSynced,
-} from "#/lib/local-database.ts";
+import { keptQueryCollection } from "#/lib/kept-query-collection.ts";
+import { collectionPerClient } from "#/lib/local-database.ts";
 
 interface Identified {
   readonly id: string;
@@ -72,33 +67,17 @@ export const listCollection = <
 }) => {
   const { read, stored } = rowsOf(schema);
 
-  const make = (queryClient: QueryClient) => {
-    const options = queryCollectionOptions({
+  const make = (queryClient: QueryClient) =>
+    keptQueryCollection(queryClient, id, {
       getKey: (row: Stored) => row.id,
-      queryClient,
       queryFn: async (context: QueryFunctionContext<Key>) => {
         const listed = await listOptions().queryFn(context);
-        markSynced(queryClient);
 
         return listed.map((item) => stored(item));
       },
       queryKey: listOptions().queryKey,
       staleTime,
     });
-
-    const persistence = localPersistence(queryClient);
-
-    return persistence === undefined
-      ? createCollection(options)
-      : createCollection(
-          persistedCollectionOptions({
-            ...options,
-            id,
-            initialRender: { networkTimeoutMs: 0, strategy: "network-first" },
-            persistence,
-          })
-        );
-  };
 
   const perClient = collectionPerClient(make);
 

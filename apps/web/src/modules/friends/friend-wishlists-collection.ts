@@ -1,5 +1,4 @@
 import { persistedCollectionOptions } from "@tanstack/browser-db-sqlite-persistence";
-import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import {
   createCollection,
   localOnlyCollectionOptions,
@@ -25,11 +24,8 @@ import {
 } from "@zenvie/contracts/wishlists/friend-wishlist";
 
 import { api } from "#/lib/api.ts";
-import {
-  collectionPerClient,
-  localPersistence,
-  markSynced,
-} from "#/lib/local-database.ts";
+import { keptQueryCollection } from "#/lib/kept-query-collection.ts";
+import { collectionPerClient, localPersistence } from "#/lib/local-database.ts";
 
 /**
  * The Handle a URL names, lowercased as the server reads it, `null` for one
@@ -44,59 +40,108 @@ export const friendHandle = (handle: string) => {
 
 const isFriendNotFound = Schema.is(FriendNotFound);
 
-const orNothingOutOfReach = async <Row>(read: () => Promise<Row[]>) => {
-  try {
-    return await read();
-  } catch (error) {
-    if (isFriendNotFound(error)) {
-      return [];
+interface Visit {
+  readonly handle: string;
+  readonly key: string;
+  readonly ownerId: string;
+  readonly wishlistId: string | null;
+}
+
+type Place = Pick<Visit, "handle" | "wishlistId">;
+
+const visitKey = ({ handle, wishlistId }: Place) =>
+  JSON.stringify([handle, wishlistId]);
+
+const visitsPerClient = collectionPerClient(
+  (queryClient: QueryClient, _key: "visits") => {
+    const getKey = (visit: Visit) => visit.key;
+    const persistence = localPersistence(queryClient);
+
+    const visits: Collection<Visit, string> =
+      persistence === undefined
+        ? createCollection(localOnlyCollectionOptions({ getKey }))
+        : createCollection(
+            persistedCollectionOptions({
+              getKey,
+              id: "friend-wishlist-visits",
+              persistence,
+            })
+          );
+
+    return visits;
+  }
+);
+
+const visitsOf = async (queryClient: QueryClient) => {
+  const visits = visitsPerClient(queryClient, "visits");
+  await visits.preload();
+
+  return visits;
+};
+
+const noteVisit = async (
+  queryClient: QueryClient,
+  place: Place,
+  ownerId: string | null
+) => {
+  const visits = await visitsOf(queryClient);
+  const key = visitKey(place);
+  const known = visits.get(key);
+
+  if (ownerId === null) {
+    if (known !== undefined) {
+      await visits.delete(key).when("settled");
     }
 
-    throw error;
+    return;
+  }
+
+  if (known === undefined) {
+    await visits.insert({ ...place, key, ownerId }).when("settled");
+  } else if (known.ownerId !== ownerId) {
+    await visits
+      .update(key, (visit) => {
+        visit.ownerId = ownerId;
+      })
+      .when("settled");
   }
 };
 
-const keptQueryCollection = <Row extends object, Key extends QueryKey>(
+const friendCollection = <Row extends object, Key extends QueryKey>(
   queryClient: QueryClient,
-  id: string,
+  place: Place,
   {
     getKey,
-    queryFn,
     queryKey,
+    read,
   }: {
     readonly getKey: (row: Row) => string;
-    readonly queryFn: (context: QueryFunctionContext<Key>) => Promise<Row[]>;
     readonly queryKey: Key;
+    readonly read: (
+      context: QueryFunctionContext<Key>
+    ) => Promise<{ readonly ownerId: string; readonly rows: Row[] }>;
   }
-) => {
-  const options = queryCollectionOptions({
+) =>
+  keptQueryCollection(queryClient, `friend:${visitKey(place)}`, {
     getKey,
-    queryClient,
     queryFn: async (context: QueryFunctionContext<Key>) => {
-      const rows = await orNothingOutOfReach(
-        async () => await queryFn(context)
-      );
+      try {
+        const { ownerId, rows } = await read(context);
+        await noteVisit(queryClient, place, ownerId);
 
-      markSynced(queryClient);
+        return rows;
+      } catch (error) {
+        if (!isFriendNotFound(error)) {
+          throw error;
+        }
 
-      return rows;
+        await noteVisit(queryClient, place, null);
+
+        return [];
+      }
     },
     queryKey,
   });
-
-  const persistence = localPersistence(queryClient);
-
-  return persistence === undefined
-    ? createCollection(options)
-    : createCollection(
-        persistedCollectionOptions({
-          ...options,
-          id,
-          initialRender: { networkTimeoutMs: 0, strategy: "network-first" },
-          persistence,
-        })
-      );
-};
 
 const BY_POSITION = Order.mapInput(
   Order.Number,
@@ -135,25 +180,31 @@ const friendsPerClient = collectionPerClient(
   (queryClient: QueryClient, handle: string) => {
     const options = friendWishlistsOptions(handle);
 
-    return keptQueryCollection(queryClient, `friend-wishlists:${handle}`, {
-      getKey: (row: FriendWishlistsRow) => row.key,
-      queryFn: async (context) => {
-        const { owner, wishlists } = encodeList(await options.queryFn(context));
+    return friendCollection(
+      queryClient,
+      { handle, wishlistId: null },
+      {
+        getKey: (row: FriendWishlistsRow) => row.key,
+        queryKey: options.queryKey,
+        read: async (context) => {
+          const { owner, wishlists } = encodeList(
+            await options.queryFn(context)
+          );
 
-        const rows: FriendWishlistsRow[] = [
-          { key: "owner", kind: "owner", owner },
-          ...wishlists.map((wishlist, position) => ({
-            key: wishlist.id,
-            kind: "wishlist" as const,
-            position,
-            wishlist,
-          })),
-        ];
+          const rows: FriendWishlistsRow[] = [
+            { key: "owner", kind: "owner", owner },
+            ...wishlists.map((wishlist, position) => ({
+              key: wishlist.id,
+              kind: "wishlist" as const,
+              position,
+              wishlist,
+            })),
+          ];
 
-        return rows;
-      },
-      queryKey: options.queryKey,
-    });
+          return { ownerId: owner.id, rows };
+        },
+      }
+    );
   }
 );
 
@@ -184,62 +235,6 @@ export const friendWishlistsOf = (rows: readonly FriendWishlistsRow[]) => {
     owner: owner.owner,
     wishlists: wishlists.map(({ wishlist }) => wishlist),
   });
-};
-
-interface Visit {
-  readonly handle: string;
-  readonly key: string;
-  readonly wishlistId: string;
-}
-
-const visitKey = ({
-  handle,
-  wishlistId,
-}: Pick<Visit, "handle" | "wishlistId">) =>
-  JSON.stringify([handle, wishlistId]);
-
-const visitsPerClient = collectionPerClient(
-  (queryClient: QueryClient, _key: "visits") => {
-    const getKey = (visit: Visit) => visit.key;
-    const persistence = localPersistence(queryClient);
-
-    const visits: Collection<Visit, string> =
-      persistence === undefined
-        ? createCollection(localOnlyCollectionOptions({ getKey }))
-        : createCollection(
-            persistedCollectionOptions({
-              getKey,
-              id: "friend-wishlist-visits",
-              persistence,
-            })
-          );
-
-    return visits;
-  }
-);
-
-const visitsOf = async (queryClient: QueryClient) => {
-  const visits = visitsPerClient(queryClient, "visits");
-  await visits.preload();
-
-  return visits;
-};
-
-const noteVisit = async (
-  queryClient: QueryClient,
-  target: Pick<Visit, "handle" | "wishlistId">,
-  found: boolean
-) => {
-  const visits = await visitsOf(queryClient);
-  const key = visitKey(target);
-
-  if (found && !visits.has(key)) {
-    await visits.insert({ ...target, key }).when("settled");
-  }
-
-  if (!found && visits.has(key)) {
-    await visits.delete(key).when("settled");
-  }
 };
 
 type FriendWishlistRow =
@@ -291,37 +286,26 @@ const rowsOfOpened = ({
   return rows;
 };
 
+interface Opened {
+  readonly handle: string;
+  readonly wishlistId: string;
+}
+
 const openedPerClient = collectionPerClient(
-  (queryClient: QueryClient, target: Pick<Visit, "handle" | "wishlistId">) => {
+  (queryClient: QueryClient, place: Opened) => {
     const options = api.wishlists.openFriendWishlist.queryOptions({
-      input: { params: { handle: target.handle, id: target.wishlistId } },
+      input: { params: { handle: place.handle, id: place.wishlistId } },
     });
 
-    return keptQueryCollection(
-      queryClient,
-      `friend-wishlist:${visitKey(target)}`,
-      {
-        getKey: (row: FriendWishlistRow) => row.key,
-        queryFn: async (context) => {
-          try {
-            const rows = rowsOfOpened(
-              encodeOpened(await options.queryFn(context))
-            );
+    return friendCollection(queryClient, place, {
+      getKey: (row: FriendWishlistRow) => row.key,
+      queryKey: options.queryKey,
+      read: async (context) => {
+        const opened = encodeOpened(await options.queryFn(context));
 
-            await noteVisit(queryClient, target, true);
-
-            return rows;
-          } catch (error) {
-            if (isFriendNotFound(error)) {
-              await noteVisit(queryClient, target, false);
-            }
-
-            throw error;
-          }
-        },
-        queryKey: options.queryKey,
-      }
-    );
+        return { ownerId: opened.owner.id, rows: rowsOfOpened(opened) };
+      },
+    });
   },
   visitKey
 );
@@ -338,11 +322,15 @@ export const friendWishlistCollection = (
   wishlistId: string
 ) => openedPerClient(queryClient, { handle, wishlistId });
 
-const forgetRows = async (
-  collection:
-    | ReturnType<typeof friendsPerClient>
-    | ReturnType<typeof openedPerClient>
-) => {
+const collectionAt = (queryClient: QueryClient, place: Place) =>
+  place.wishlistId === null
+    ? friendsPerClient(queryClient, place.handle)
+    : openedPerClient(queryClient, {
+        handle: place.handle,
+        wishlistId: place.wishlistId,
+      });
+
+const forgetRows = async (collection: ReturnType<typeof collectionAt>) => {
   await collection.preload();
   await collection.utils.refetch({ throwOnError: false });
   const keys = [...collection.keys()];
@@ -353,29 +341,30 @@ const forgetRows = async (
 };
 
 /**
- * Forgets what the copy keeps of `handle` once they are no longer a Friend,
- * their Wishlists and each one the User opened on this device, so a page
- * opened again, even offline, never shows what the User lost access to.
+ * Forgets what the copy keeps of `friend` once they are no longer a Friend:
+ * every place the User saw them on this device, their Wishlists and each one
+ * opened, under any Handle they had. A page opened again, even offline, never
+ * shows what the User lost access to.
  */
 export const forgetFriend = async (
   queryClient: QueryClient,
-  handle: string
+  friend: { readonly handle: string; readonly id: string }
 ) => {
-  const friend = friendHandle(handle);
-
-  if (friend === null) {
-    return;
-  }
-
+  const handle = friendHandle(friend.handle);
   const visits = await visitsOf(queryClient);
-  const visited = visits.toArray.filter((visit) => visit.handle === friend);
 
-  await Promise.all([
-    forgetRows(friendsPerClient(queryClient, friend)),
-    ...visited.map(async (visit) => {
-      await forgetRows(openedPerClient(queryClient, visit));
-    }),
-  ]);
+  const visited = visits.toArray.filter(
+    (visit) => visit.ownerId === friend.id || visit.handle === handle
+  );
+
+  const places: Place[] =
+    handle === null ? visited : [...visited, { handle, wishlistId: null }];
+
+  await Promise.all(
+    places.map(async (place) => {
+      await forgetRows(collectionAt(queryClient, place));
+    })
+  );
 
   const left = visited.flatMap(({ key }) => (visits.has(key) ? [key] : []));
 
