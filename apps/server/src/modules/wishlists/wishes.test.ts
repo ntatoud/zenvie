@@ -175,6 +175,21 @@ describe("/api/wishlists/:id/wishes, editing a Wish", () => {
     const [listed] = await wishesOf(user, wishlistId);
     expect(listed?.title).toBe("A red bike");
   });
+
+  it("ignores the image address an older client still sends, on an add or an edit", async () => {
+    const { user, wishlistId } = await owner();
+    const imageUrl = "https://example.com/bike.jpg";
+    const added = await addOne(user, wishlistId, { ...bike, imageUrl });
+
+    const edited = await editOne(user, added.id, {
+      ...bike,
+      imageUrl,
+      title: "A red bike",
+    });
+
+    expect(edited.title).toBe("A red bike");
+    await expect(fieldsOf(user, wishlistId)).resolves.not.toContain("imageUrl");
+  });
 });
 
 describe("/api/wishes/:id, edits that change nothing", () => {

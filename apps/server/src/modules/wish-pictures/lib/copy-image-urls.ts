@@ -22,7 +22,7 @@ const WishToCopy = Schema.Struct({
 
 type Wish = typeof WishToCopy.Type;
 
-// WARNING: `image_url` is raw SQL: the column is gone from `db.gen.ts` once its drop migrated, and this script runs before it does.
+// WARNING: `image_url` is raw SQL so no code reads `imageUrl`: the column goes a deploy later, with this script.
 const imageAddress = sql<string>`btrim(wishes.image_url)`;
 
 const wishesToCopy = Effect.gen(function* wishesToCopy() {

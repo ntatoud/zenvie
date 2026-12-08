@@ -9,7 +9,6 @@ import { dropUserPictures } from "#/modules/database/lib/migrations/0005-drop-us
 import { addWishPictureHash } from "#/modules/database/lib/migrations/0006-add-wish-picture-hash.ts";
 import { addFindableByName } from "#/modules/database/lib/migrations/0007-add-findable-by-name.ts";
 import { createFriendRequests } from "#/modules/database/lib/migrations/0008-create-friend-requests.ts";
-import { dropWishImageUrl } from "#/modules/database/lib/migrations/0009-drop-wish-image-url.ts";
 
 export const migrations = Migrator.fromRecord({
   "0001_create_schema": createSchema,
@@ -20,7 +19,6 @@ export const migrations = Migrator.fromRecord({
   "0006_add_wish_picture_hash": addWishPictureHash,
   "0007_add_findable_by_name": addFindableByName,
   "0008_create_friend_requests": createFriendRequests,
-  "0009_drop_wish_image_url": dropWishImageUrl,
 });
 
 const runMigrations = Migrator.make({});

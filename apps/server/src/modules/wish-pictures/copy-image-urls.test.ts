@@ -61,16 +61,7 @@ const brokenFiles = Layer.succeed(FileStore, {
   urlOf: (key: string) => key,
 });
 
-const seededWithAddresses = Effect.gen(function* seededWithAddresses() {
-  yield* seed;
-  yield* imageAddressColumn;
-});
-
-const imageAddressColumn = Effect.gen(function* imageAddressColumn() {
-  const sql = yield* SqlClient.SqlClient;
-
-  yield* sql`ALTER TABLE wishes ADD COLUMN IF NOT EXISTS image_url text`;
-});
+const seededWithAddresses = seed;
 
 const pointAt = (title: string, address: string) =>
   Effect.gen(function* pointWishAt() {
