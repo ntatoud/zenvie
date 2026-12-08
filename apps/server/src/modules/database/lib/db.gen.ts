@@ -117,6 +117,13 @@ export interface FeedbackSends {
   userId: string;
 }
 
+export interface FriendRequests {
+  createdAt: Generated<Timestamp>;
+  declinedAt: Timestamp | null;
+  recipientId: string;
+  requesterId: string;
+}
+
 export interface Friendships {
   createdAt: Generated<Timestamp>;
   firstUserId: string;
@@ -207,6 +214,7 @@ export interface DB {
   circles: Circles;
   featureFlags: FeatureFlags;
   feedbackSends: FeedbackSends;
+  friendRequests: FriendRequests;
   friendships: Friendships;
   notifications: Notifications;
   reservations: Reservations;

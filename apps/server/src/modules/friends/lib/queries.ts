@@ -7,6 +7,7 @@ import { Friend } from "@zenvie/contracts/friends/friend";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
+import { makeRequestQueries } from "#/modules/friends/lib/request-queries.ts";
 import { makeSearchQueries } from "#/modules/friends/lib/search-queries.ts";
 import { makePictureUrls } from "#/modules/profile-pictures/index.ts";
 import { makeReservationsBetweenQueries } from "#/modules/reservations/index.ts";
@@ -325,7 +326,7 @@ const makeFriendReservationQueries = Effect.gen(
 );
 
 /**
- * The queries of Friends and Invite links. A SqlError, or a row that does not
+ * The queries of Friends, Friend requests and Invite links. A SqlError, or a row that does not
  * decode, is a defect.
  */
 export const makeFriendsQueries = Effect.gen(function* makeFriendsQueries() {
@@ -335,5 +336,6 @@ export const makeFriendsQueries = Effect.gen(function* makeFriendsQueries() {
     ...(yield* makeFriendshipQueries),
     ...(yield* makeFriendReservationQueries),
     ...(yield* makeSearchQueries),
+    ...(yield* makeRequestQueries),
   };
 });

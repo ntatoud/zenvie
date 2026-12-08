@@ -25,6 +25,7 @@
     "./feature-flags/feature-flag": "./src/feature-flags/feature-flag.ts",
     "./feedback/feedback": "./src/feedback/feedback.ts",
     "./friends/friend": "./src/friends/friend.ts",
+    "./friends/friend-request": "./src/friends/friend-request.ts",
     "./friends/user-search": "./src/friends/user-search.ts",
     "./http-status": "./src/http-status.ts",
     "./me/findable-by-name": "./src/me/findable-by-name.ts",
