@@ -23,9 +23,9 @@ const idsWhere = (
   collection: ReturnType<typeof useNotificationsCollection>,
   read: boolean
 ) =>
-  collection.toArray
-    .filter((notification) => notification.read === read)
-    .map(({ id }) => id);
+  collection.toArray.flatMap((notification) =>
+    notification.read === read ? [notification.id] : []
+  );
 
 /**
  * Reads and deletes Notifications through the collection: each change shows
