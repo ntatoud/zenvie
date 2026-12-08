@@ -424,5 +424,74 @@ describe.skipIf(!hasRacePostgres)(
 
       expect(responses.map(({ status }) => status)).toStrictEqual([204, 204]);
     });
+
+    it("ends a Friendship while the Owner changes the Audience naming the Friend, without a deadlock", async () => {
+      const owner = await signUpUser(handler, "race_aud_owner");
+      const friend = await signUpUser(handler, "race_aud_friend");
+      await befriendUsers(handler, owner, friend);
+
+      const wishlist = await createWishlist(handler, owner, {
+        audience: { circleIds: [], friendIds: [friend.id], kind: "some" },
+      });
+
+      const release = await database.holdRow("wishlists", wishlist.id);
+
+      const removal = callAs(
+        handler,
+        friend,
+        "DELETE",
+        `/friends/${owner.handle}`
+      );
+
+      await database.untilWaiting(1);
+
+      const change = callAs(
+        handler,
+        owner,
+        "PUT",
+        `/wishlists/${wishlist.id}/audience`,
+        { audience: { kind: "only-me" } }
+      );
+
+      await database.untilWaiting(2);
+      await release();
+
+      const responses = await Promise.all([removal, change]);
+
+      expect(responses.map(({ status }) => status)).toStrictEqual([204, 200]);
+    });
+
+    it("deletes a User while the Owner changes the Audience naming them, without a deadlock", async () => {
+      const owner = await signUpUser(handler, "race_audd_owner");
+      const friend = await signUpUser(handler, "race_audd_friend");
+      await befriendUsers(handler, owner, friend);
+
+      const wishlist = await createWishlist(handler, owner, {
+        audience: { circleIds: [], friendIds: [friend.id], kind: "some" },
+      });
+
+      const release = await database.holdRow("wishlists", wishlist.id);
+
+      const removal = callAs(handler, friend, "POST", "/me/delete", {
+        password: TEST_PASSWORD,
+      });
+
+      await database.untilWaiting(1);
+
+      const change = callAs(
+        handler,
+        owner,
+        "PUT",
+        `/wishlists/${wishlist.id}/audience`,
+        { audience: { kind: "only-me" } }
+      );
+
+      await database.untilWaiting(2);
+      await release();
+
+      const responses = await Promise.all([removal, change]);
+
+      expect(responses.map(({ status }) => status)).toStrictEqual([204, 200]);
+    });
   }
 );

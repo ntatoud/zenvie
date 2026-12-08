@@ -110,6 +110,41 @@ export const makeWishPictureQueries = Effect.gen(
         ),
     });
 
+    // WARNING: the Audience rows before their Wishlists (ADR 0010): those of the User's Wishlists, and those naming the User.
+    const lockAudienceRowsOf = (userId: string) => {
+      const own = db
+        .selectFrom("wishlists")
+        .select("id")
+        .where("ownerId", "=", userId);
+
+      return execute(
+        db
+          .selectFrom("wishlistAudienceCircles")
+          .select("wishlistId")
+          .where("wishlistId", "in", own)
+          .orderBy("wishlistId")
+          .orderBy("circleId")
+          .forUpdate()
+      ).pipe(
+        Effect.andThen(
+          execute(
+            db
+              .selectFrom("wishlistAudienceFriends")
+              .select("wishlistId")
+              .where((eb) =>
+                eb.or([
+                  eb("wishlistId", "in", own),
+                  eb("friendId", "=", userId),
+                ])
+              )
+              .orderBy("wishlistId")
+              .orderBy("friendId")
+              .forUpdate()
+          )
+        )
+      );
+    };
+
     // WARNING: their own, and those whose Audience names them, which a trigger narrows at commit, after the Wishes.
     const lockWishlistsOf = SqlSchema.findAll({
       Request: Schema.String,
@@ -226,6 +261,7 @@ export const makeWishPictureQueries = Effect.gen(
         lockWishesAmong(wishIds).pipe(Effect.map(picturedOnly), Effect.orDie),
       lockPicturesOfUser: (userId: string) =>
         lockFriendshipsOf(userId).pipe(
+          Effect.andThen(lockAudienceRowsOf(userId)),
           Effect.andThen(lockWishlistsOf(userId)),
           Effect.andThen(lockWishesOfUser(userId)),
           Effect.map(picturedOnly),

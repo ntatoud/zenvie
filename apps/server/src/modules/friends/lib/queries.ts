@@ -227,18 +227,18 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
       ),
   });
 
-  // WARNING: the trigger that narrows an Audience updates its Wishlist at commit: take these before the Secret Wishes, as a Wishlist's delete does.
+  // WARNING: the Audience rows, then their Wishlists (ADR 0010), both before the Secret Wishes: the trigger that narrows an Audience updates its Wishlist at commit.
   const lockAudienceWishlistsBetween = SqlSchema.findAll({
     Request: Pair,
     Result: Schema.Struct({ id: Schema.String }),
     execute: ({ firstUserId, secondUserId }) =>
       execute(
         db
-          .selectFrom("wishlists")
+          .selectFrom("wishlistAudienceFriends")
           .innerJoin(
-            "wishlistAudienceFriends",
-            "wishlistAudienceFriends.wishlistId",
-            "wishlists.id"
+            "wishlists",
+            "wishlists.id",
+            "wishlistAudienceFriends.wishlistId"
           )
           .select("wishlists.id")
           .where((eb) =>
@@ -254,7 +254,24 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
             ])
           )
           .orderBy("wishlists.id")
-          .forUpdate("wishlists")
+          .forUpdate("wishlistAudienceFriends")
+      ).pipe(
+        Effect.tap((rows) =>
+          rows.length === 0
+            ? Effect.void
+            : execute(
+                db
+                  .selectFrom("wishlists")
+                  .select("id")
+                  .where(
+                    "id",
+                    "in",
+                    rows.map(({ id }) => id)
+                  )
+                  .orderBy("id")
+                  .forUpdate()
+              )
+        )
       ),
   });
 
