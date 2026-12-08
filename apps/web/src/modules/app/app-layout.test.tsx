@@ -99,17 +99,30 @@ const renderAt = async (
   return router;
 };
 
+const unreadNotification = (index: number) => ({
+  friendName: "Bob",
+  id: `0196f0c4-0000-7000-a000-${String(index).padStart(12, "0")}`,
+  kind: "friend-left",
+  read: false,
+  updatedAt: new Date(),
+});
+
 const serveUnreadCount = (count: number) => {
   const unread = { count, reads: 0 };
 
   stubApi(({ path }) => {
-    if (path !== "/api/notifications/unread-count") {
+    if (path !== "/api/notifications") {
       return { status: 404 };
     }
 
     unread.reads += 1;
 
-    return { body: { count: unread.count }, status: 200 };
+    return {
+      body: Array.from({ length: unread.count }, (_, index) =>
+        unreadNotification(index)
+      ),
+      status: 200,
+    };
   });
 
   return unread;
