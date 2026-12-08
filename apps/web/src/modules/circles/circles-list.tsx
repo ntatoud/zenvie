@@ -22,7 +22,13 @@ const MESSAGES = {
   refreshFailed: m.circles_refresh_failed,
 } satisfies QueryMessages;
 
-const CircleRow = ({ circle }: { readonly circle: Circle }) => {
+const CircleRow = ({
+  circle,
+  unsaved,
+}: {
+  readonly circle: Circle;
+  readonly unsaved: boolean;
+}) => {
   const friends = useResponsiveDialogController();
 
   return (
@@ -31,7 +37,7 @@ const CircleRow = ({ circle }: { readonly circle: Circle }) => {
         {(offline) => (
           <button
             className="hover:bg-muted dark:hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-0.5 rounded-xl border border-transparent px-3 py-1.5 text-left transition-colors outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50"
-            disabled={offline}
+            disabled={offline || unsaved}
             onClick={() => {
               void friends.open();
             }}
@@ -46,7 +52,7 @@ const CircleRow = ({ circle }: { readonly circle: Circle }) => {
           </button>
         )}
       </OnlineOnly>
-      <CircleMenu circle={circle} />
+      <CircleMenu circle={circle} disabled={unsaved} />
       <CircleFriendsDialog circle={circle} controller={friends} />
     </li>
   );
@@ -71,19 +77,28 @@ const CirclesSkeleton = () => (
   </div>
 );
 
-export const CirclesList = () => (
-  <LiveListStates
-    empty={<NoCircles />}
-    messages={MESSAGES}
-    {...useMyCircles()}
-    skeleton={<CirclesSkeleton />}
-  >
-    {(circles) => (
-      <ListCard aria-label={m.circles_title()}>
-        {circles.map((circle) => (
-          <CircleRow circle={circle} key={circle.id} />
-        ))}
-      </ListCard>
-    )}
-  </LiveListStates>
-);
+export const CirclesList = () => {
+  const { onRetry, unsaved, read } = useMyCircles();
+
+  return (
+    <LiveListStates
+      empty={<NoCircles />}
+      messages={MESSAGES}
+      onRetry={onRetry}
+      read={read}
+      skeleton={<CirclesSkeleton />}
+    >
+      {(circles) => (
+        <ListCard aria-label={m.circles_title()}>
+          {circles.map((circle) => (
+            <CircleRow
+              circle={circle}
+              key={circle.id}
+              unsaved={unsaved.has(circle.id)}
+            />
+          ))}
+        </ListCard>
+      )}
+    </LiveListStates>
+  );
+};

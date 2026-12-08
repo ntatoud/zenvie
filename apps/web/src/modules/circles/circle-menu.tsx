@@ -12,7 +12,14 @@ import { CircleNameDialog } from "#/modules/circles/circle-name-dialog.tsx";
 import { DeleteCircleDialog } from "#/modules/circles/delete-circle-dialog.tsx";
 import { WriteMenuTrigger } from "#/modules/offline/write-menu-trigger.tsx";
 
-export const CircleMenu = ({ circle }: { readonly circle: Circle }) => {
+/** The Circle's actions; `disabled` until the server saved it, as it holds a temporary id till then. */
+export const CircleMenu = ({
+  circle,
+  disabled,
+}: {
+  readonly circle: Circle;
+  readonly disabled: boolean;
+}) => {
   const rename = useResponsiveDialogController();
   const remove = useAlertDialogController();
 
@@ -22,6 +29,7 @@ export const CircleMenu = ({ circle }: { readonly circle: Circle }) => {
     <>
       <Menu>
         <WriteMenuTrigger
+          disabled={disabled}
           render={
             <Button
               aria-label={m.circles_menu({ name: circle.name })}

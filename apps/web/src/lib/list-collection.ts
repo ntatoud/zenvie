@@ -1,7 +1,7 @@
 import { persistedCollectionOptions } from "@tanstack/browser-db-sqlite-persistence";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import { createCollection, useLiveQuery } from "@tanstack/react-db";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   QueryClient,
   QueryFunctionContext,
@@ -111,21 +111,32 @@ export const listCollection = <
       () => collection
     );
 
+    const saved = useQuery<readonly Stored[], Error, ReadonlySet<string>>({
+      enabled: false,
+      queryKey: listOptions().queryKey,
+      select: (listed) => new Set(listed.map((row) => row.id)),
+    }).data;
+
     const onRetry = async () => {
       await collection.reload();
     };
+
+    const rows = data ?? [];
 
     return {
       onRetry,
       read: {
         data: Arr.sort(
-          (data ?? []).map((row) => read(row)),
+          rows.map((row) => read(row)),
           order
         ),
         isLoadingError,
         isReady,
         isSyncError,
       },
+      unsaved: new Set(
+        rows.flatMap((row) => (saved?.has(row.id) === true ? [] : [row.id]))
+      ),
     };
   };
 

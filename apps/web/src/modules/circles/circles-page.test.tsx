@@ -196,8 +196,8 @@ describe("creating a Circle", () => {
     ]);
   });
 
-  it("shows the new Circle before the server answers", async () => {
-    const { held } = holdAnswers();
+  it("shows the new Circle before the server answers, and opens it only once saved", async () => {
+    const { answer, held } = holdAnswers();
     serve({ circles: [work], held });
     await renderPage();
 
@@ -206,6 +206,10 @@ describe("creating a Circle", () => {
     await expect
       .poll(rows)
       .toStrictEqual(["FamilyNo Friend yet", "Work1 Friend"]);
+    const actions = page.getByRole("button", { name: "Actions for Family" });
+    await expect.element(actions).toBeDisabled();
+    answer();
+    await expect.element(actions).toBeEnabled();
   });
 
   it("refuses an empty name without sending it", async () => {

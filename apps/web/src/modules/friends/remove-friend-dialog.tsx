@@ -1,5 +1,5 @@
 import { RiBookmarkLine } from "@remixicon/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Schema } from "effect";
 
 import { FriendNotFound } from "@zenvie/contracts/friends/friend";
@@ -40,9 +40,24 @@ const mineOf = (reservations: number, name: string) => {
 };
 
 const useRemoveFriend = ({ displayName: name, handle }: NamedFriend) => {
-  const client = useQueryClient();
   const friends = useFriendsCollection();
-  const { mutateAsync } = useMutation(api.friends.remove.mutationOptions());
+
+  const { mutateAsync } = useMutation(
+    api.friends.remove.mutationOptions({
+      onSettled: async (_data, error, _variables, _onMutateResult, context) => {
+        if (error === null || isFriendNotFound(error)) {
+          context.client.removeQueries({
+            queryKey: friendWishlistsQuery(handle).queryKey,
+          });
+          context.client.removeQueries({
+            queryKey: api.wishlists.openFriendWishlist.key(),
+          });
+        }
+
+        await invalidate(context, api.friends.list.key(), api.circles.key());
+      },
+    })
+  );
 
   const removeOnServer = async () => {
     try {
@@ -92,9 +107,6 @@ const useRemoveFriend = ({ displayName: name, handle }: NamedFriend) => {
     }
 
     toast.success(m.friends_removed({ name }));
-    client.removeQueries({ queryKey: friendWishlistsQuery(handle).queryKey });
-    client.removeQueries({ queryKey: api.wishlists.openFriendWishlist.key() });
-    await invalidate({ client }, api.friends.list.key(), api.circles.key());
   };
 };
 

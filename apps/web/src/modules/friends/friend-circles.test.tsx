@@ -195,6 +195,28 @@ describe("a Friend's Circles, from their menu", () => {
     await expect.element(box("Family")).not.toBeChecked();
   });
 
+  it("unticks the Circle at once, and ticks it again with a message when the save fails", async () => {
+    const { answer, held } = holdAnswers();
+    serve({ failWith: { status: 500 }, held, members: [FAMILY] });
+    await renderList();
+
+    await openCircles();
+    await box("Family").click();
+    await save();
+
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await openCircles();
+    await expect.element(box("Family")).not.toBeChecked();
+    await userEvent.keyboard("{Escape}");
+    answer();
+
+    await expect
+      .element(page.getByText("Could not save Alice's Circles. Try again."))
+      .toBeVisible();
+    await openCircles();
+    await expect.element(box("Family")).toBeChecked();
+  });
+
   it("says the save failed when the Friend is gone", async () => {
     serve({
       failWith: { body: { _tag: "FriendNotFound" }, status: 404 },

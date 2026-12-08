@@ -253,6 +253,23 @@ describe("a Circle, opened from the Circles page", () => {
     await expect.element(family()).toHaveTextContent("FamilyNo Friend yet");
   });
 
+  it("uncounts the Friend at once, and counts them again with a message when the save fails", async () => {
+    const { answer, held } = holdAnswers();
+    serve({ failWith: { status: 500 }, held, members: [alice] });
+    await renderList();
+
+    await openFamily();
+    await box("Alice").click();
+    await save();
+    await expect.element(family()).toHaveTextContent("FamilyNo Friend yet");
+    answer();
+
+    await expect
+      .element(page.getByText("Could not save who is in Family. Try again."))
+      .toBeVisible();
+    await expect.element(family()).toHaveTextContent("Family1 Friend");
+  });
+
   it("closes and says so when the Circle was deleted elsewhere", async () => {
     serve({
       failWith: { body: { _tag: "CircleNotFound" }, status: 404 },
