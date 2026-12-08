@@ -22,7 +22,7 @@ const WishToCopy = Schema.Struct({
 type Wish = typeof WishToCopy.Type;
 
 // WARNING: `image_url` is raw SQL: the column is gone from `db.gen.ts` once its drop migrated, and this script runs before it does.
-const imageUrl = sql<string>`btrim(wishes.image_url)`;
+const imageAddress = sql<string>`btrim(wishes.image_url)`;
 
 const wishesToCopy = Effect.gen(function* wishesToCopy() {
   const execute = yield* executor;
@@ -39,9 +39,9 @@ const wishesToCopy = Effect.gen(function* wishesToCopy() {
             "wishes.id",
             "wishes.addedById",
             "wishlists.ownerId",
-            imageUrl.as("address"),
+            imageAddress.as("address"),
           ])
-          .where(sql<boolean>`${imageUrl} <> ''`)
+          .where(sql<boolean>`${imageAddress} <> ''`)
           .where("wishes.pictureHash", "is", null)
           .where("wishes.deletedAt", "is", null)
           .where("wishlists.deletedAt", "is", null)

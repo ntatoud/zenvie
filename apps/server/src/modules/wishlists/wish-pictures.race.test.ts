@@ -185,7 +185,6 @@ describe.skipIf(!hasRacePostgres)(
           "POST",
           `/friends/${owner.handle}/wishlists/${wishlist.id}/secret-wishes`,
           {
-            imageUrl: null,
             note: null,
             price: null,
             reserve: false,
@@ -235,7 +234,6 @@ describe.skipIf(!hasRacePostgres)(
           "POST",
           `/friends/${owner.handle}/wishlists/${wishlist.id}/secret-wishes`,
           {
-            imageUrl: null,
             note: null,
             price: null,
             reserve: false,
@@ -285,7 +283,6 @@ describe.skipIf(!hasRacePostgres)(
           "POST",
           `/friends/${owner.handle}/wishlists/${wishlist.id}/secret-wishes`,
           {
-            imageUrl: null,
             note: null,
             price: null,
             reserve: false,
@@ -337,7 +334,6 @@ describe.skipIf(!hasRacePostgres)(
           "POST",
           `/friends/${owner.handle}/wishlists/${wishlist.id}/secret-wishes`,
           {
-            imageUrl: null,
             note: null,
             price: null,
             reserve: false,
@@ -391,7 +387,6 @@ describe.skipIf(!hasRacePostgres)(
           "POST",
           `/friends/${owner.handle}/wishlists/${wishlist.id}/secret-wishes`,
           {
-            imageUrl: null,
             note: null,
             price: null,
             reserve: false,

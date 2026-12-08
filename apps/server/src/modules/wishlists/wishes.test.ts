@@ -125,7 +125,6 @@ describe("/api/wishlists/:id/wishes, reading Wishes", () => {
       "contentUpdatedAt",
       "createdAt",
       "id",
-      "imageUrl",
       "note",
       "pictureUrl",
       "price",
@@ -176,16 +175,6 @@ describe("/api/wishlists/:id/wishes, editing a Wish", () => {
     const [listed] = await wishesOf(user, wishlistId);
     expect(listed?.title).toBe("A red bike");
   });
-
-  it("writes no image link, on an add or an edit", async () => {
-    const { user, wishlistId } = await owner();
-    const imageUrl = "https://example.com/bike.jpg";
-    const added = await addOne(user, wishlistId, { ...bike, imageUrl });
-
-    const edited = await editOne(user, added.id, { ...bike, imageUrl });
-
-    expect([added.imageUrl, edited.imageUrl]).toStrictEqual([null, null]);
-  });
 });
 
 describe("/api/wishes/:id, edits that change nothing", () => {
@@ -196,7 +185,6 @@ describe("/api/wishes/:id, edits that change nothing", () => {
     const edited = await editOne(user, added.id, { ...book, title: "A bike" });
 
     expect(edited).toMatchObject({
-      imageUrl: null,
       note: null,
       price: null,
       url: null,

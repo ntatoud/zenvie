@@ -57,7 +57,6 @@ const toWish = (withPictureUrl: WithPictureUrl) => (row: typeof WishRow.Type) =>
         ? null
         : { archivedAt: row.archivedAt, reason: row.archiveReason },
     createdAt: row.createdAt,
-    imageUrl: row.imageUrl,
     note: row.note,
     pictureUrl: withPictureUrl(row).pictureUrl,
     price: row.price,
@@ -131,7 +130,6 @@ export const makeWishlistExportQueries = Effect.gen(
               "wishes.pictureHash",
               "wishes.title",
               "wishes.url",
-              "wishes.imageUrl",
               "wishes.price",
               "wishes.note",
               "wishes.createdAt",

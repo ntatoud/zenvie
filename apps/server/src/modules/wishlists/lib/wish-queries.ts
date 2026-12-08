@@ -23,7 +23,6 @@ export const wishColumns = [
   "id",
   "title",
   "url",
-  "imageUrl",
   "price",
   "note",
   "pictureHash",

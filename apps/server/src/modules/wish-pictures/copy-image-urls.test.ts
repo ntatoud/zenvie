@@ -42,7 +42,7 @@ const TestLayer = WishPictures.layer.pipe(
   Layer.provideMerge(TestDatabase)
 );
 
-const imageUrlColumn = Effect.gen(function* imageUrlColumn() {
+const imageAddressColumn = Effect.gen(function* imageAddressColumn() {
   const sql = yield* SqlClient.SqlClient;
 
   yield* sql`ALTER TABLE wishes ADD COLUMN IF NOT EXISTS image_url text`;
@@ -91,7 +91,7 @@ describe("copying the Wishes' image addresses into Wish pictures", () => {
     () =>
       Effect.gen(function* copiesOnce() {
         yield* seed;
-        yield* imageUrlColumn;
+        yield* imageAddressColumn;
 
         const camera = yield* pointAt("Instant camera", CAMERA);
         const secret = yield* pointAt("Concert tickets", CAMERA);

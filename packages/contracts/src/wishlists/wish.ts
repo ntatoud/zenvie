@@ -86,8 +86,7 @@ export const WishInput = Schema.Struct({
 /**
  * A Wish as its Owner sees it: no Reservation field, so nothing the Owner
  * receives tells them a Wish is reserved. `contentUpdatedAt` moves only when
- * the title, link, price or note changes, not the Wish picture. `imageUrl`,
- * an image link from before Wish pictures, is read only.
+ * the title, link, price or note changes, not the Wish picture.
  */
 export class OwnedWish extends Schema.Class<
   OwnedWish,
@@ -96,7 +95,6 @@ export class OwnedWish extends Schema.Class<
   contentUpdatedAt: Schema.DateTimeUtcFromDate,
   createdAt: Schema.DateTimeUtcFromDate,
   id: Schema.String,
-  imageUrl: Schema.NullOr(Schema.String),
   note: Schema.NullOr(Schema.String),
   pictureUrl: Schema.NullOr(Schema.String),
   price: Schema.NullOr(Schema.Finite),

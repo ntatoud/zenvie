@@ -10,7 +10,6 @@ const wish = (id: string, reserved: boolean) =>
     contentUpdatedAt: new Date(),
     createdAt: new Date(),
     id,
-    imageUrl: null,
     note: null,
     pictureUrl: null,
     price: null,

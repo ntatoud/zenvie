@@ -68,7 +68,6 @@ export const ExportedWish = Schema.Struct({
   archived: Schema.NullOr(ExportedArchive),
   createdAt: Schema.DateTimeUtcFromDate,
   ...Struct.pick(OwnedWish.fields, [
-    "imageUrl",
     "note",
     "pictureUrl",
     "price",

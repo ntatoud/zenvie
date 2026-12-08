@@ -20,7 +20,6 @@ interface WishJson {
   readonly contentUpdatedAt: string;
   readonly createdAt: string;
   readonly id: string;
-  readonly imageUrl: string | null;
   readonly pictureUrl: string | null;
   readonly note: string | null;
   readonly price: number | null;
@@ -37,9 +36,8 @@ const bike: WishJson = {
   contentUpdatedAt: "2026-11-30T10:00:00.000Z",
   createdAt: "2026-11-30T10:00:00.000Z",
   id: "0196f0c4-0000-7000-8000-000000000b01",
-  imageUrl: "https://www.example.com/bike.jpg",
   note: "The blue one",
-  pictureUrl: null,
+  pictureUrl: "https://files.zenvie.test/wish/bike.webp",
   price: 24_999,
   title: "A bike",
   url: "https://www.example.com/bike",
@@ -48,7 +46,6 @@ const bike: WishJson = {
 const book: WishJson = {
   ...bike,
   id: "0196f0c4-0000-7000-8000-000000000b02",
-  imageUrl: null,
   note: null,
   pictureUrl: null,
   price: null,
@@ -120,7 +117,7 @@ describe("the Wishes of My Wishlist, listed", () => {
 
   it("shows each Wish as a card: image, title, price, link domain and note", async () => {
     serve([bike, book]);
-    serveImage(bike.imageUrl ?? "");
+    serveImage(bike.pictureUrl ?? "");
 
     await renderSection();
 
@@ -129,7 +126,7 @@ describe("the Wishes of My Wishlist, listed", () => {
       .element(card)
       .toHaveTextContent("A bikeThe blue one€249.99example.com");
     expect(card.element().querySelector("img")?.getAttribute("src")).toBe(
-      bike.imageUrl
+      bike.pictureUrl
     );
     expect(
       page
@@ -164,8 +161,8 @@ describe("the Wishes of My Wishlist, listed", () => {
     await expect.element(detail.getByText(note)).toBeVisible();
   });
 
-  it("shows no image when its link does not load", async () => {
-    serve([{ ...bike, imageUrl: "https://image.invalid/bike.jpg" }]);
+  it("shows no picture when it does not load", async () => {
+    serve([{ ...bike, pictureUrl: "https://image.invalid/bike.webp" }]);
 
     await renderSection();
     const card = page.getByRole("article", { name: "A bike" });
