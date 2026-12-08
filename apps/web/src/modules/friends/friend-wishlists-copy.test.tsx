@@ -5,7 +5,11 @@ import { cleanup } from "vitest-browser-react";
 
 import type { FriendWishlistList } from "@zenvie/contracts/wishlists/friend-wishlist";
 
-import { closeLocalCopy, openLocalCopy } from "#/lib/local-database.ts";
+import {
+  closeLocalCopy,
+  localPersistence,
+  openLocalCopy,
+} from "#/lib/local-database.ts";
 import { newDevice, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendWishlist } from "#/modules/friends/friend-wishlist.tsx";
@@ -246,6 +250,16 @@ describe("a Friend's Wishlists, kept on the device", () => {
   });
 });
 
+const OPENED_KEY = JSON.stringify(["alice", WISHLIST_ID]);
+
+const savedRows = async (collectionId: string) => {
+  const rows = await localPersistence(
+    openTabs[0] ?? new QueryClient()
+  )?.adapter.loadSubset({ collectionId, kind: "eager" }, {});
+
+  return rows?.length;
+};
+
 const OPENED_PATH = `/api/friends/alice/wishlists/${WISHLIST_ID}`;
 
 const notShown = () =>
@@ -269,8 +283,9 @@ describe("a Friend removed in a later visit", () => {
         .element(page.getByText("Alice is no longer your Friend.").first())
         .toBeVisible();
       await expect
-        .element(page.getByRole("button", { name: "Actions for Alice" }))
-        .not.toBeInTheDocument();
+        .poll(async () => await savedRows(`friend-wishlist:${OPENED_KEY}`))
+        .toBe(0);
+      await expect.poll(async () => await savedRows("friends")).toBe(0);
       await closeTabs();
       api.opened = DOWN;
 
