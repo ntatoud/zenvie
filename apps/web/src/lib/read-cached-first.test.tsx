@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRouteWithContext,
@@ -96,6 +96,18 @@ describe("reading cached first, in the browser", () => {
     await expect
       .element(page.getByRole("heading", { name: "Wishlists: read" }))
       .toBeVisible();
+  });
+
+  it("answers the fallback at once with no network, rather than waiting for it", async () => {
+    onlineManager.setOnline(false);
+    onTestFinished(() => {
+      onlineManager.setOnline(true);
+    });
+    const queryClient = newQueryClient();
+
+    await expect(
+      read(queryClient, async () => await Promise.resolve("read"))
+    ).resolves.toBe("fallback");
   });
 
   it("answers stale data at once, and reads it again in the background", async () => {

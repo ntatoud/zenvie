@@ -6,7 +6,7 @@ import { Effect } from "effect";
 import type { User } from "@zenvie/contracts/auth/current-user";
 
 import { callApiInProcess } from "#/lib/in-process-api.ts";
-import { eraseLocalCopy } from "#/lib/local-database.ts";
+import { eraseLocalCopy, keptSignedInUser } from "#/lib/local-database.ts";
 import { renewSessionWhenDue } from "#/modules/auth/renew-session.ts";
 import { featureFlagsQueryOptions } from "#/modules/feature-flags/feature-flags.ts";
 
@@ -20,17 +20,27 @@ const getCurrentUser = createServerFn({ method: "GET" }).handler(
 );
 
 /**
- * The current User, read once per router (the root `beforeLoad` puts it in the
- * context), after renewing their Session: without it, a User who keeps using
- * the app is still signed out 7 days after their Sign-in. No component
- * observes it, so it never gets garbage collected.
+ * The current User, read once per router into the root's context, after
+ * renewing their Session so it does not end 7 days after Sign-in. With no
+ * network, the User the device's copy belongs to (ADR 0023). Never collected.
  */
 export const currentUserQueryOptions = queryOptions({
   gcTime: Number.POSITIVE_INFINITY,
+  networkMode: "always",
   queryFn: async ({ client }) => {
     await renewSessionWhenDue(client);
 
-    return await getCurrentUser();
+    try {
+      return await getCurrentUser();
+    } catch (error) {
+      const kept = keptSignedInUser();
+
+      if (kept === undefined) {
+        throw error;
+      }
+
+      return kept;
+    }
   },
   queryKey: ["currentUser"],
 });

@@ -14,6 +14,7 @@ import { playwright } from "vite-plus/test/browser-playwright";
 
 import lint from "./oxlint.config.ts";
 import { pictureSweepFunction } from "./src/modules/picture-sweep/netlify-function.ts";
+import { serviceWorker } from "./src/modules/pwa/service-worker-plugin.ts";
 import { versionDefines } from "./src/modules/version/version-defines.ts";
 
 if (process.env.PORTLESS_URL !== undefined) {
@@ -121,6 +122,7 @@ export default defineConfig({
       router: { routeFileIgnorePattern: String.raw`\.test\.tsx?$` },
     }),
     viteReact({ compiler: true }),
+    serviceWorker(),
     onNetlify ? netlify() : null,
     onNetlify ? pictureSweepFunction() : null,
   ],

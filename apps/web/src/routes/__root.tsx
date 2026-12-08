@@ -14,8 +14,7 @@ import type { RouterContext } from "#/router.tsx";
 
 import "#/styles.css";
 
-const UNREGISTER_RETIRED_SERVICE_WORKER = `navigator.serviceWorker?.getRegistrations().then((all) => all.forEach((r) => r.unregister()));
-globalThis.caches?.keys().then((names) => names.filter((n) => n.startsWith("zenvie-assets-") || n.startsWith("wishlist-offline-")).forEach((n) => caches.delete(n)));`;
+const REGISTER_SERVICE_WORKER = `addEventListener("load", () => navigator.serviceWorker?.register("/sw.js").catch(() => null));`;
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context }) => {
@@ -67,7 +66,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     ],
     scripts: [
       { children: CATCH_INSTALL_PROMPT },
-      { children: UNREGISTER_RETIRED_SERVICE_WORKER },
+      ...(import.meta.env.PROD ? [{ children: REGISTER_SERVICE_WORKER }] : []),
     ],
   }),
   shellComponent: RootDocument,

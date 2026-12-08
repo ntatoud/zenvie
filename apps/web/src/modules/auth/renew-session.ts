@@ -10,7 +10,10 @@ import { api } from "#/lib/api.ts";
 export const renewSessionWhenDue = async (client: QueryClient) => {
   await client
     .getMutationCache()
-    .build(client, api.session.renewSession.mutationOptions())
+    .build(client, {
+      ...api.session.renewSession.mutationOptions(),
+      networkMode: "always",
+    })
     .execute({ payload: {} })
     .catch(() => null);
 };
