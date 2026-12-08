@@ -5,6 +5,7 @@ import { m } from "@zenvie/i18n/messages";
 import { Button } from "@zenvie/ui/button";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@zenvie/ui/tabs";
 
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
 import { HistoryList } from "#/modules/wishlists/history-list.tsx";
 import type { WishActions } from "#/modules/wishlists/wish-card.tsx";
 import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
@@ -38,15 +39,20 @@ export const WishesSection = ({
         onAdd={onAdd}
         wishlist={wishlist}
       />
-      <Button
-        aria-label={m.wishes_add()}
-        className="bottom-above-tab-bar right-safe-5 fixed z-20 size-14 md:hidden [&_svg:not([class*='size-'])]:size-6"
-        elevation="floating"
-        onClick={onAdd}
-        size="icon-lg"
-      >
-        <RiAddLine aria-hidden />
-      </Button>
+      <OnlineOnly>
+        {(disabled) => (
+          <Button
+            aria-label={m.wishes_add()}
+            className="bottom-above-tab-bar right-safe-5 fixed z-20 size-14 md:hidden [&_svg:not([class*='size-'])]:size-6"
+            disabled={disabled}
+            elevation="floating"
+            onClick={onAdd}
+            size="icon-lg"
+          >
+            <RiAddLine aria-hidden />
+          </Button>
+        )}
+      </OnlineOnly>
     </TabsPanel>
     <TabsPanel className="flex flex-1 flex-col gap-4" value="history">
       <HistoryList wishlist={wishlist} />

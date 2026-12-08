@@ -611,5 +611,10 @@
   "notifications_group_yesterday": "Hier",
   "notifications_group_week": "7 derniers jours",
   "notifications_group_earlier": "Plus tôt",
-  "notifications_actions": "Actions sur les notifications"
+  "notifications_actions": "Actions sur les notifications",
+  "offline_banner_copy": "Hors ligne, vous voyez ce que vous avez vu en dernier",
+  "offline_banner": "Hors ligne",
+  "offline_write_disabled": "Vous êtes hors ligne : il faut une connexion pour ceci.",
+  "offline_not_available_title": "Indisponible hors ligne",
+  "offline_not_available_description": "Ouvrez cette page une fois avec une connexion pour la voir ici sans connexion."
 }

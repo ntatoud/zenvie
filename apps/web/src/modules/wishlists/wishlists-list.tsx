@@ -13,6 +13,7 @@ import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { ListSkeleton } from "#/modules/app/list-skeleton.tsx";
 import { LiveListStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
 import { AudienceLine } from "#/modules/wishlists/audience-line.tsx";
 import { useMyWishlists } from "#/modules/wishlists/my-wishlists.ts";
 import { WishCountLine } from "#/modules/wishlists/wish-count-line.tsx";
@@ -62,10 +63,14 @@ export const WishlistItem = ({
 const NoWishlists = ({ onCreate }: { readonly onCreate: () => void }) => (
   <EmptyState
     action={
-      <Button onClick={onCreate}>
-        <RiAddLine aria-hidden data-icon="inline-start" />
-        {m.wishlists_create()}
-      </Button>
+      <OnlineOnly>
+        {(disabled) => (
+          <Button disabled={disabled} onClick={onCreate}>
+            <RiAddLine aria-hidden data-icon="inline-start" />
+            {m.wishlists_create()}
+          </Button>
+        )}
+      </OnlineOnly>
     }
     description={m.wishlists_empty_description()}
     icon={<RiGiftLine aria-hidden />}

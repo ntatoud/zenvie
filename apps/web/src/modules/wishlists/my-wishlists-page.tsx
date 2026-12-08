@@ -5,6 +5,7 @@ import { Button } from "@zenvie/ui/button";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { PageHeader } from "#/modules/app/page-header.tsx";
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
 import { CreateWishlistDialog } from "#/modules/wishlists/create-wishlist-dialog.tsx";
 import { useMyWishlists } from "#/modules/wishlists/my-wishlists.ts";
 import { WishlistsList } from "#/modules/wishlists/wishlists-list.tsx";
@@ -23,10 +24,14 @@ export const MyWishlistsPage = () => {
       <PageHeader
         action={
           hasWishlists ? (
-            <Button onClick={openCreate}>
-              <RiAddLine aria-hidden data-icon="inline-start" />
-              {m.wishlists_create()}
-            </Button>
+            <OnlineOnly>
+              {(disabled) => (
+                <Button disabled={disabled} onClick={openCreate}>
+                  <RiAddLine aria-hidden data-icon="inline-start" />
+                  {m.wishlists_create()}
+                </Button>
+              )}
+            </OnlineOnly>
           ) : undefined
         }
         title={m.wishlists_page_title()}

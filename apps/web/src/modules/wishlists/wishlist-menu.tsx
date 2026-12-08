@@ -20,6 +20,7 @@ import {
 } from "@zenvie/ui/menu";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
 import { AudienceDialog } from "#/modules/wishlists/audience-dialog.tsx";
 import { CurrencyDialog } from "#/modules/wishlists/currency-dialog.tsx";
 import { DeleteDialog } from "#/modules/wishlists/delete-dialog.tsx";
@@ -38,21 +39,26 @@ export const WishlistMenu = ({ wishlist }: { readonly wishlist: Wishlist }) => {
   return (
     <>
       <Menu>
-        <MenuTrigger
-          render={
-            <button
-              aria-label={m.wishlists_menu()}
-              className={buttonVariants({
-                className: "-mr-2.5 md:mr-0",
-                size: "icon",
-                variant: "ghost",
-              })}
-              type="button"
-            />
-          }
-        >
-          <RiMoreLine aria-hidden />
-        </MenuTrigger>
+        <OnlineOnly>
+          {(disabled) => (
+            <MenuTrigger
+              render={
+                <button
+                  aria-label={m.wishlists_menu()}
+                  className={buttonVariants({
+                    className: "-mr-2.5 md:mr-0",
+                    size: "icon",
+                    variant: "ghost",
+                  })}
+                  disabled={disabled}
+                  type="button"
+                />
+              }
+            >
+              <RiMoreLine aria-hidden />
+            </MenuTrigger>
+          )}
+        </OnlineOnly>
         <MenuContent align="end" alignOffset={DOTS_INSET}>
           <MenuItem onSelect={async () => await rename.open()}>
             <RiPencilLine aria-hidden />

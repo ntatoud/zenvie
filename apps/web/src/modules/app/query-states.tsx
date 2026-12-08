@@ -7,6 +7,8 @@ import { matchListQuery, matchQuery, UiState } from "@zenvie/ui-state";
 
 import { RefreshFailedAlert } from "#/modules/app/refresh-failed-alert.tsx";
 import { RetryAlert } from "#/modules/app/retry-alert.tsx";
+import { useOffline } from "#/modules/offline/connection.ts";
+import { NotAvailableOffline } from "#/modules/offline/not-available-offline.tsx";
 
 export interface QueryMessages {
   readonly loadFailed: () => string;
@@ -17,6 +19,7 @@ export interface QueryMessages {
 
 interface LoadingProps {
   readonly isRetrying: boolean;
+  readonly offline: boolean;
   readonly messages: QueryMessages;
   readonly onRetry: () => Promise<void>;
   readonly skeleton: ReactNode;
@@ -33,6 +36,7 @@ interface QueryProps<Fetched, Failure, Loaded, Key extends QueryKey> {
 const loadingCases = ({
   isRetrying,
   messages,
+  offline,
   onRetry,
   skeleton,
 }: LoadingProps) => ({
@@ -45,12 +49,15 @@ const loadingCases = ({
       }}
     />
   ),
-  Pending: () => (
-    <div className="flex flex-col gap-4">
-      <output className="sr-only">{messages.loading()}</output>
-      {skeleton}
-    </div>
-  ),
+  Pending: () =>
+    offline ? (
+      <NotAvailableOffline />
+    ) : (
+      <div className="flex flex-col gap-4">
+        <output className="sr-only">{messages.loading()}</output>
+        {skeleton}
+      </div>
+    ),
 });
 
 const Refreshed = ({
@@ -84,11 +91,13 @@ export const QueryStates = <Fetched, Failure, Loaded, Key extends QueryKey>({
   readonly children: (data: Loaded) => ReactElement;
 }) => {
   const query = useQuery(options);
+  const offline = useOffline();
 
   return matchQuery(query, {
     ...loadingCases({
       isRetrying: query.isFetching,
       messages,
+      offline,
       onRetry: async () => {
         await query.refetch();
       },
@@ -119,6 +128,7 @@ export const ListQueryStates = <Fetched, Failure, Item, Key extends QueryKey>({
   readonly empty: ReactElement;
 }) => {
   const query = useQuery(options);
+  const offline = useOffline();
 
   const refreshed = (
     content: ReactElement,
@@ -137,6 +147,7 @@ export const ListQueryStates = <Fetched, Failure, Item, Key extends QueryKey>({
     ...loadingCases({
       isRetrying: query.isFetching,
       messages,
+      offline,
       onRetry: async () => {
         await query.refetch();
       },
@@ -186,9 +197,11 @@ export const LiveStates = <Data,>({
   ...props
 }: LiveProps<Data> & {
   readonly children: (data: Data) => ReactElement;
-}) =>
-  UiState.match(liveState(props.read), {
-    ...loadingCases({ ...props, isRetrying: false }),
+}) => {
+  const offline = useOffline();
+
+  return UiState.match(liveState(props.read), {
+    ...loadingCases({ ...props, isRetrying: false, offline }),
     Success: ({ data, refreshError }) => (
       <Refreshed
         className={props.className}
@@ -199,6 +212,7 @@ export const LiveStates = <Data,>({
       </Refreshed>
     ),
   });
+};
 
 export const LiveListStates = <Item,>({
   children,

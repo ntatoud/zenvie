@@ -611,5 +611,10 @@
   "notifications_group_yesterday": "Yesterday",
   "notifications_group_week": "Last 7 days",
   "notifications_group_earlier": "Earlier",
-  "notifications_actions": "Notification actions"
+  "notifications_actions": "Notification actions",
+  "offline_banner_copy": "Offline, showing what you last saw",
+  "offline_banner": "Offline",
+  "offline_write_disabled": "You are offline: this needs a connection.",
+  "offline_not_available_title": "Not available offline",
+  "offline_not_available_description": "Open this page once with a connection to see it here without one."
 }
