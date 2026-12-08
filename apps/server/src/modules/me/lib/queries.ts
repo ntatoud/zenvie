@@ -45,6 +45,7 @@ export const makeMeQueries = Effect.gen(function* makeMeQueries() {
     const sections = yield* Effect.all({
       circles: circles.circlesOf(id),
       exportedAt: DateTime.now,
+      friendRequests: friends.friendRequestsOf(id),
       friends: friends.friendsOf(id),
       inviteLink: friends.inviteLinkOf(id),
       profilePicture: profilePicture(id),

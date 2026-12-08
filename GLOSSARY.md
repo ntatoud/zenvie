@@ -10,7 +10,7 @@ _French_: utilisateur·rice
 
 ## Data export
 
-A file a User downloads, at any time, holding what the app keeps about them: their details and Sessions, their Wishlists with their Wishes, Circles, Friends, Invite link, the Reservations they made and the Secret Wishes they added. It never holds what the app hides from them, such as Reservations or Secret Wishes on their own Wishlists. A User asks for one by confirming their password.
+A file a User downloads, at any time, holding what the app keeps about them: their details and Sessions, their Wishlists with their Wishes, Circles, Friends, pending Friend requests, Invite link, the Reservations they made and the Secret Wishes they added. It never holds what the app hides from them, such as Reservations or Secret Wishes on their own Wishlists. A User asks for one by confirming their password.
 
 _Avoid_: archive, backup, takeout, download
 

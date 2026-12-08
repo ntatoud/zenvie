@@ -250,7 +250,7 @@
   "account_export_description": "Un fichier de ce que Zenvie garde sur vous.",
   "account_export_open": "Télécharger",
   "account_export_title": "Télécharger vos données ?",
-  "account_export_summary": "Un fichier JSON de vos informations, connexions, wishlists, cercles, ami·es, réservations, envies secrètes et photo de profil, que vous ou une autre app pouvez lire. Il ne contient jamais votre mot de passe.",
+  "account_export_summary": "Un fichier JSON de vos informations, connexions, wishlists, cercles, ami·es, demandes d'ami·e, réservations, envies secrètes et photo de profil, que vous ou une autre app pouvez lire. Il ne contient jamais votre mot de passe.",
   "account_export_confirm": "Télécharger mes données",
   "account_export_failed": "Impossible d'exporter vos données. Réessayez.",
   "account_findable_label": "Me laisser trouver par mon nom",

@@ -50,6 +50,7 @@ export const ADA_EXPORT = {
   circles: [],
   exportedAt: "2026-12-03T09:30:00.000Z",
   format: "zenvie-data-export",
+  friendRequests: { received: [], sent: [] },
   friends: [],
   inviteLink: null,
   profilePicture: null,
