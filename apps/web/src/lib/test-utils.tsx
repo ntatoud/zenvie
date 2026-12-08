@@ -17,7 +17,7 @@ import { render } from "vitest-browser-react";
 
 import { getLocale, overwriteGetLocale } from "@zenvie/i18n/runtime";
 import { elementOf } from "@zenvie/ui/testing/dom";
-import { Toaster } from "@zenvie/ui/toast";
+import { Toaster, toast } from "@zenvie/ui/toast";
 
 import { worker } from "#/lib/test-worker.ts";
 
@@ -203,6 +203,10 @@ export const renderRoutes = async (
       {toasts ? <Toaster /> : null}
     </QueryClientProvider>
   );
+  // WARNING: the toast queue outlives the Toaster; a toast left in it hides the next test's.
+  onTestFinished(() => {
+    toast.dismiss();
+  });
 
   return router;
 };

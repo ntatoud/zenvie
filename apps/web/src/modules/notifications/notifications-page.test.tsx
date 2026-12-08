@@ -550,6 +550,42 @@ describe("a change to my Notifications the server confirmed", () => {
       expect.element(bell(" 1 unread"), { timeout: 500 }).toBeVisible()
     ).rejects.toThrow(/Cannot find element|resolve in time/u);
   });
+
+  it("keeps one Delete all read skipped, its reading still unconfirmed", async () => {
+    const opening = Effect.runSync(Deferred.make<undefined>());
+    onTestFinished(() => {
+      Effect.runSync(Deferred.succeed(opening, undefined));
+    });
+    let kept = [newFriend("alice"), newFriend("bob", { read: true })];
+    stubApi(async ({ method, path }) => {
+      if (method === "GET") {
+        return { body: kept, status: 200 };
+      }
+
+      if (path === "/api/notifications/read") {
+        kept = kept.filter(({ read }) => !read);
+
+        return { status: 204 };
+      }
+
+      await Effect.runPromise(Deferred.await(opening));
+
+      return { body: { _tag: "NotificationNotFound" }, status: 404 };
+    });
+    const router = await renderPage();
+    await item("@alice").getByRole("link").click();
+    await expect.element(bell("")).toBeVisible();
+    router.history.back();
+
+    await deleteAllRead();
+
+    await expect.element(item("@bob")).not.toBeInTheDocument();
+    Effect.runSync(Deferred.succeed(opening, undefined));
+    await expect.element(page.getByText(UPDATE_FAILED)).toBeVisible();
+    await expect
+      .element(item("@alice").getByText("Unread"))
+      .toBeInTheDocument();
+  });
 });
 
 describe("a change to my Notifications the server refuses is undone, and says why", () => {
