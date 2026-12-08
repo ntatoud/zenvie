@@ -27,7 +27,8 @@ To add one, copy `src/modules/wishlists`:
 
 - Build queries with `db` and run them with `executor` from `@zenvie/effect-kysely/kysely`, never Kysely's own `.execute()`: the executor joins the fiber's transaction and fails with a `SqlError`.
 - New table: add `src/modules/database/lib/migrations/<NNNN>-<name>.ts`, register it by hand in `src/modules/database/lib/migrations.ts` (the server is bundled into the web app, so the folder is not read at runtime), then `vpr db:gen` and commit `db.gen.ts`.
-- A transaction that locks rows takes them in the order of the paths it can race (ADR 0010's lock order for Audiences). A diff that takes a lock, or changes the order of two, adds a race test (`*.race.test.ts`, ADR 0013): PGlite runs one connection, so no other test sees a deadlock. Run one with `RACE_DATABASE_URL` set to a Postgres server (`compose.yaml`'s locally).
+- A transaction locks rows in the one order of ADR 0022, table by table. A diff that takes a lock, or changes the order of two, adds a race test (`*.race.test.ts`, ADR 0013): PGlite runs one connection, so no other test sees a deadlock, and `vp test` skips race tests without `RACE_DATABASE_URL`. `vpr race` starts `compose.yaml`'s Postgres and runs them.
+- Text a query matches (a search, accent folding, lowercasing) is normalised in SQL only, never also in TypeScript: the two disagree on some input (Unicode case, decomposed marks), and each disagreement is a bug (#386).
 - The server never migrates: `vpr dev`, the production build and the Deploy Preview build do, before the server runs (ADR 0014). A migration ships before the code that needs it, so the code still live must keep working on the new schema. `pnpm db:seed` (`src/seed.ts`) creates the dev Users, which the sign-in page offers in one click in development, and their data; Deploy Previews start from it too (ADR 0006).
 
 ## Conventions

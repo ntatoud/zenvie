@@ -1,6 +1,7 @@
 import type {
   MutationFunctionContext,
   MutationOptions,
+  QueryClient,
   QueryKey,
 } from "@tanstack/react-query";
 
@@ -15,6 +16,14 @@ export const invalidate = async (
       await client.invalidateQueries({ queryKey });
     })
   );
+};
+
+/** Reads `queryKey` again outside a mutation, joining a read already under way instead of cancelling it. */
+export const invalidateJoining = async (
+  client: QueryClient,
+  queryKey: QueryKey
+) => {
+  await client.invalidateQueries({ queryKey }, { cancelRefetch: false });
 };
 
 type AnyMutationOptions = MutationOptions<unknown, unknown, unknown>;

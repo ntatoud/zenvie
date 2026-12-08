@@ -23,6 +23,7 @@
     "tolerated": "node scripts/check-tolerated.ts",
     "callers": "graphify update . >/dev/null && node factory/callers.ts",
     "ready": "vp run static && vp run test",
+    "race": "sh scripts/race.sh",
     "fix": "ultracite fix"
   },
   "devDependencies": {

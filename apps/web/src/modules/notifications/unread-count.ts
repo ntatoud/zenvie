@@ -3,6 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { api } from "#/lib/api.ts";
+import { invalidateJoining } from "#/lib/invalidate.ts";
 
 const unreadCountOptions = api.notifications.unreadCount.queryOptions({
   staleTime: 0,
@@ -27,10 +28,7 @@ export const useUnreadCount = () => {
   useEffect(
     () =>
       router.subscribe("onResolved", () => {
-        void client.invalidateQueries(
-          { queryKey: unreadCountOptions.queryKey },
-          { cancelRefetch: false }
-        );
+        void invalidateJoining(client, unreadCountOptions.queryKey);
       }),
     [router, client]
   );
