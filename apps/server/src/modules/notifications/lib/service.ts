@@ -29,7 +29,12 @@ export type WishSubject =
 
 type Subject =
   | {
-      readonly kind: "new-friend" | "shared-wishlist" | "secret-wish-reserved";
+      readonly kind:
+        | "new-friend"
+        | "friend-request"
+        | "friend-request-accepted"
+        | "shared-wishlist"
+        | "secret-wish-reserved";
       readonly subjectId: string;
     }
   | (WishSubject & {

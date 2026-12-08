@@ -13,6 +13,8 @@ export const NotificationKind = Schema.Literals([
   "friend-left",
   "shared-wishlist",
   "secret-wish-reserved",
+  "friend-request",
+  "friend-request-accepted",
 ]);
 
 const OtherUser = Schema.Struct({
@@ -33,6 +35,27 @@ export const NewFriendNotification = Schema.Struct({
   ...notificationFields,
   friend: OtherUser,
   kind: NotificationKind.pick(["new-friend"]),
+});
+
+/**
+ * `requester` sent the User a Friend request, still pending: it hides once the
+ * request is cancelled, declined or ended. Read live; opens the received
+ * requests.
+ */
+export const FriendRequestNotification = Schema.Struct({
+  ...notificationFields,
+  kind: NotificationKind.pick(["friend-request"]),
+  requester: OtherUser,
+});
+
+/**
+ * Left to the requester, never to the User who accepted, nor when an Invite
+ * link made them Friends (that leaves a new Friend). Hides with the Friendship.
+ */
+export const FriendRequestAcceptedNotification = Schema.Struct({
+  ...notificationFields,
+  friend: OtherUser,
+  kind: NotificationKind.pick(["friend-request-accepted"]),
 });
 
 /**
@@ -127,6 +150,8 @@ export const Notification = Schema.Union([
   FriendLeftNotification,
   SharedWishlistNotification,
   SecretWishReservedNotification,
+  FriendRequestNotification,
+  FriendRequestAcceptedNotification,
 ]);
 
 export const UnreadCount = Schema.Struct({ count: Schema.Int });

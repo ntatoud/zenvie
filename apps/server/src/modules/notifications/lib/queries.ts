@@ -53,10 +53,24 @@ const holdsReservation = (eb: NotificationsTable) =>
     reserverIdOf(eb.ref("notifications.subjectId"))
   );
 
+const hasPendingRequest = (eb: NotificationsTable) =>
+  eb.exists(
+    eb
+      .selectFrom("friendRequests")
+      .select("friendRequests.requesterId")
+      .whereRef("friendRequests.requesterId", "=", "notifications.subjectId")
+      .whereRef("friendRequests.recipientId", "=", "notifications.userId")
+      .where("friendRequests.declinedAt", "is", null)
+  );
+
 const isVisible = (eb: NotificationsTable) =>
   eb.or([
     eb.and([
-      eb("notifications.kind", "=", "new-friend"),
+      eb("notifications.kind", "=", "friend-request"),
+      hasPendingRequest(eb),
+    ]),
+    eb.and([
+      eb("notifications.kind", "in", ["new-friend", "friend-request-accepted"]),
       areFriends(
         eb.ref("notifications.userId"),
         eb.ref("notifications.subjectId")
@@ -105,7 +119,19 @@ const isUserCard = Schema.is(
   })
 );
 
-const USER_CARDS = new Set(["friend", "owner", "reserver"]);
+const USER_CARDS = new Set(["friend", "owner", "requester", "reserver"]);
+
+const ABOUT_A_USER = [
+  "new-friend",
+  "friend-request",
+  "friend-request-accepted",
+] as const;
+
+const REVIVED: ReadonlySet<string> = new Set([
+  "secret-wish-reserved",
+  "friend-request",
+  "friend-request-accepted",
+]);
 
 type PictureUrls = Effect.Success<typeof makePictureUrls>;
 
@@ -183,7 +209,7 @@ export const makeNotificationsQueries = Effect.gen(
     });
 
     const leave = (notification: typeof NewNotification.Type) =>
-      notification.kind === "secret-wish-reserved"
+      REVIVED.has(notification.kind)
         ? revive(notification).pipe(
             Effect.flatMap((revived) =>
               revived.length === 0 ? upsert(notification) : Effect.void
@@ -227,7 +253,7 @@ export const makeNotificationsQueries = Effect.gen(
             .leftJoin("users", (join) =>
               join
                 .onRef("users.id", "=", "notifications.subjectId")
-                .on("notifications.kind", "=", "new-friend")
+                .on("notifications.kind", "in", ABOUT_A_USER)
             )
             .leftJoin("wishlists", (join) =>
               join
@@ -253,7 +279,7 @@ export const makeNotificationsQueries = Effect.gen(
               "notifications.updatedAt",
               sql<boolean>`notifications.read_at is not null`.as("read"),
               sql`case
-                when users.id is not null then jsonb_build_object('friend', ${userCard("users")})
+                when users.id is not null then jsonb_build_object(case when notifications.kind = 'friend-request' then 'requester' else 'friend' end, ${userCard("users")})
                 when owners.id is not null then jsonb_build_object('owner', ${userCard("owners")}, 'wishlist', jsonb_build_object('id', wishlists.id, 'name', wishlists.name))
                 when reservers.id is not null then jsonb_build_object('owner', jsonb_build_object('handle', hosts.handle), 'reserver', ${userCard("reservers")}, 'wish', jsonb_build_object('title', wishes.title), 'wishlistId', hosted.id)
                 else coalesce(notifications.details, '{}'::jsonb)

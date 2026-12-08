@@ -17,6 +17,13 @@ const hexOf = (handle: string) =>
 
 const HOUR = 3_600_000;
 
+const otherUser = (handle: string) => ({
+  displayName: handle,
+  handle,
+  id: `0196f0c4-0000-7000-8000-${hexOf(handle)}`,
+  pictureUrl: null,
+});
+
 const newFriend = (
   handle: string,
   {
@@ -25,12 +32,7 @@ const newFriend = (
   }: { readonly read?: boolean; readonly hoursAgo?: number } = {}
 ) =>
   ({
-    friend: {
-      displayName: handle,
-      handle,
-      id: `0196f0c4-0000-7000-8000-${hexOf(handle)}`,
-      pictureUrl: null,
-    },
+    friend: otherUser(handle),
     id: `0196f0c4-0000-7000-9000-${hexOf(handle)}`,
     kind: "new-friend",
     read,
@@ -49,12 +51,7 @@ const sharedWishlist = (handle: string, name: string) =>
   ({
     ...unread(9),
     kind: "shared-wishlist",
-    owner: {
-      displayName: handle,
-      handle,
-      id: `0196f0c4-0000-7000-8000-${hexOf(handle)}`,
-      pictureUrl: null,
-    },
+    owner: otherUser(handle),
     wishlist: { id: WISHLIST_ID, name },
   }) satisfies NotificationJson;
 
@@ -63,14 +60,23 @@ const secretWishReserved = (reserver: string) =>
     ...unread(10),
     kind: "secret-wish-reserved",
     owner: { handle: "alice" },
-    reserver: {
-      displayName: reserver,
-      handle: reserver,
-      id: `0196f0c4-0000-7000-8000-${hexOf(reserver)}`,
-      pictureUrl: null,
-    },
+    reserver: otherUser(reserver),
     wish: { title: "Concert tickets" },
     wishlistId: WISHLIST_ID,
+  }) satisfies NotificationJson;
+
+const friendRequest = (requester: string) =>
+  ({
+    ...unread(11),
+    kind: "friend-request",
+    requester: otherUser(requester),
+  }) satisfies NotificationJson;
+
+const friendRequestAccepted = (friend: string) =>
+  ({
+    ...unread(12),
+    friend: otherUser(friend),
+    kind: "friend-request-accepted",
   }) satisfies NotificationJson;
 
 const serve = (notifications: readonly NotificationJson[], status = 204) =>
@@ -86,6 +92,7 @@ const renderPage = async ({ width, height } = DESKTOP) => {
 
   return await renderRoutes(
     {
+      "/friends": () => <h1>Friends page</h1>,
       "/friends/$handle": () => <h1>Friend page</h1>,
       "/friends/$handle/$wishlistId": () => <h1>Wishlist page</h1>,
       "/notifications": NotificationsPage,
@@ -208,6 +215,20 @@ describe("the Notifications page", () => {
       "/friends/alice",
     ],
     [
+      "a Friend request, and opens the received requests",
+      friendRequest("carla"),
+      "@carla wants to be your Friend",
+      "Friends page",
+      "/friends#friend-requests",
+    ],
+    [
+      "a Friend request accepted, and opens the Friend's page",
+      friendRequestAccepted("dan"),
+      "@dan accepted your Friend request",
+      "Friend page",
+      "/friends/dan",
+    ],
+    [
       "a shared Wishlist, worded with its name, and opens it",
       sharedWishlist("alice", "Birthday"),
       "@alice shared a Wishlist with you: Birthday",
@@ -233,7 +254,7 @@ describe("the Notifications page", () => {
       notification,
       text,
       heading,
-      pathname,
+      href,
       inspect = async () => {}
     ) => {
       const sent = serve([notification]);
@@ -248,7 +269,7 @@ describe("the Notifications page", () => {
       await expect
         .element(page.getByRole("heading", { name: heading }))
         .toBeVisible();
-      expect(router.state.location.pathname).toBe(pathname);
+      expect(router.state.location.href).toBe(href);
       await vi.waitFor(() => {
         expect(calls(sent)).toStrictEqual([
           `POST /api/notifications/${notification.id}/read`,
