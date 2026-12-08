@@ -78,6 +78,8 @@ const makeMe = Effect.gen(function* makeMe() {
           Effect.andThen(queries.dataExportOf(user.id)),
           Effect.withSpan("Me.exportMyData")
         ),
+    findableByNameOf: queries.findableByNameOf,
+    setFindableByName: queries.setFindableByName,
   };
 });
 

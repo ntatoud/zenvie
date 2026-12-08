@@ -27,6 +27,7 @@
     "./friends/friend": "./src/friends/friend.ts",
     "./friends/user-search": "./src/friends/user-search.ts",
     "./http-status": "./src/http-status.ts",
+    "./me/findable-by-name": "./src/me/findable-by-name.ts",
     "./notifications/notification": "./src/notifications/notification.ts",
     "./profile-pictures/body-limit": "./src/profile-pictures/body-limit.ts",
     "./profile-pictures/profile-picture": "./src/profile-pictures/profile-picture.ts",

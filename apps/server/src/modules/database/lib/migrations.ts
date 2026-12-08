@@ -7,6 +7,7 @@ import { createNotifications } from "#/modules/database/lib/migrations/0003-crea
 import { addNotificationDetails } from "#/modules/database/lib/migrations/0004-add-notification-details.ts";
 import { dropUserPictures } from "#/modules/database/lib/migrations/0005-drop-user-pictures.ts";
 import { addWishPictureHash } from "#/modules/database/lib/migrations/0006-add-wish-picture-hash.ts";
+import { addFindableByName } from "#/modules/database/lib/migrations/0007-add-findable-by-name.ts";
 
 export const migrations = Migrator.fromRecord({
   "0001_create_schema": createSchema,
@@ -15,6 +16,7 @@ export const migrations = Migrator.fromRecord({
   "0004_add_notification_details": addNotificationDetails,
   "0005_drop_user_pictures": dropUserPictures,
   "0006_add_wish_picture_hash": addWishPictureHash,
+  "0007_add_findable_by_name": addFindableByName,
 });
 
 const runMigrations = Migrator.make({});

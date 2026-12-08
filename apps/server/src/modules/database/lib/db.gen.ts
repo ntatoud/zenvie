@@ -147,6 +147,7 @@ export interface Users {
   displayName: string;
   email: string;
   enabled: Generated<boolean>;
+  findableByName: Generated<boolean>;
   handle: string;
   id: Generated<string>;
   inviteToken: string | null;

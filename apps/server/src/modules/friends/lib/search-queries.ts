@@ -84,8 +84,14 @@ export const makeSearchQueries = Effect.gen(function* makeSearchQueries() {
           .where("users.id", "!=", userId)
           .where((eb) =>
             eb.or([
-              eb("users.handle", "like", prefix),
-              eb(searchableName, "like", `% ${prefix}`),
+              eb("users.handle", "=", query),
+              eb.and([
+                eb("users.findableByName", "=", true),
+                eb.or([
+                  eb("users.handle", "like", prefix),
+                  eb(searchableName, "like", `% ${prefix}`),
+                ]),
+              ]),
             ])
           )
           .orderBy(sql`users.handle = ${query}`, "desc")

@@ -43,8 +43,14 @@ export const MeHandlers = HttpApiBuilder.group(
         CurrentUser.use((user) => me.exportMyData(user, payload.password)).pipe(
           Effect.tap(downloadAs)
         ),
+      findableByName: () =>
+        CurrentUser.use(({ id }) => me.findableByNameOf(id)),
       get: () => Effect.service(CurrentUser),
       removePicture: () => CurrentUser.use(({ id }) => pictures.remove(id)),
+      setFindableByName: ({ payload }) =>
+        CurrentUser.use(({ id }) =>
+          me.setFindableByName(id, payload.findableByName)
+        ),
       setPicture: ({ payload }) =>
         CurrentUser.use(({ id }) => pictures.set(id, payload)),
     });
