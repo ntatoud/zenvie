@@ -10,6 +10,7 @@ import { newDevice, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendWishlist } from "#/modules/friends/friend-wishlist.tsx";
 import { FriendWishlists } from "#/modules/friends/friend-wishlists.tsx";
+import { FriendsList } from "#/modules/friends/friends-list.tsx";
 import {
   ALICE,
   BOB,
@@ -59,11 +60,24 @@ const NOT_A_FRIEND: Answer = { body: { _tag: "FriendNotFound" }, status: 404 };
 const DOWN: Answer = { status: 503 };
 
 const serve = (initial: { opened: Answer; wishlists: Answer }) => {
-  const api = { ...initial };
+  const api = { ...initial, reads: new Array<string>(), removed: false };
 
   stubApi(({ method, path }) => {
     if (method !== "GET") {
+      api.removed = true;
+
       return { status: 204 };
+    }
+
+    api.reads.push(path);
+
+    if (path === "/api/friends") {
+      return {
+        body: api.removed
+          ? []
+          : [{ ...ALICE, friendsSince: "2026-11-30T10:00:00.000Z" }],
+        status: 200,
+      };
     }
 
     if (path.endsWith("/removal")) {
@@ -104,14 +118,23 @@ const openOn = async (device: string, render: () => React.ReactNode) => {
   );
 };
 
-const openWishlist = async (device: string) => {
+const openWishlist = async (device: string, handle: string = ALICE.handle) => {
   await openOn(device, () => (
-    <FriendWishlist handle={ALICE.handle} wishlistId={WISHLIST_ID} />
+    <FriendWishlist handle={handle} wishlistId={WISHLIST_ID} />
   ));
 };
 
-const openWishlists = async (device: string) =>
-  await openOn(device, () => <FriendWishlists handle={ALICE.handle} />);
+const openWishlists = async (device: string, handle: string = ALICE.handle) =>
+  await openOn(device, () => <FriendWishlists handle={handle} />);
+
+const removeAlice = async () => {
+  await page.getByRole("button", { name: "Actions for Alice" }).click();
+  await page.getByRole("menuitem", { name: "Remove Friend" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Remove" })
+    .click();
+};
 
 const wishCard = (title: string) => page.getByRole("article", { name: title });
 
@@ -221,4 +244,58 @@ describe("a Friend's Wishlists, kept on the device", () => {
     await expect.element(page.getByText("No Friend here")).toBeVisible();
     expect(birthdayLink().query()).toBeNull();
   });
+});
+
+const OPENED_PATH = `/api/friends/alice/wishlists/${WISHLIST_ID}`;
+
+const notShown = () =>
+  page.getByText(/Could not load this Wishlist\.|No Friend here/u);
+
+describe("a Friend removed in a later visit", () => {
+  it.each(["alice", "Alice", "ALICE"])(
+    "leaves none of the Wishlists opened as %s on the device, even offline",
+    async (handle) => {
+      const api = serve({ opened: answering(birthday), wishlists: DOWN });
+      const device = newDevice();
+      await openWishlist(device, handle);
+      await expect.element(wishCard("A lamp")).toBeVisible();
+      expect(api.reads).toContain(OPENED_PATH);
+      await closeTabs();
+      api.opened = NOT_A_FRIEND;
+      api.wishlists = NOT_A_FRIEND;
+      await openOn(device, () => <FriendsList />);
+      await removeAlice();
+      await expect
+        .element(page.getByText("Alice is no longer your Friend.").first())
+        .toBeVisible();
+      await expect
+        .element(page.getByRole("button", { name: "Actions for Alice" }))
+        .not.toBeInTheDocument();
+      await closeTabs();
+      api.opened = DOWN;
+
+      await openWishlist(device, handle);
+
+      await expect.element(notShown()).toBeVisible();
+      expect(wishCard("A lamp").query()).toBeNull();
+    }
+  );
+});
+
+describe("a Handle that cannot name a User", () => {
+  it.each([`alice/${WISHLIST_ID}`, "al", "al ice", "1alice", "ålice"])(
+    "shows no Friend here for %s, without asking the API",
+    async (handle) => {
+      const api = serve({ opened: answering(birthday), wishlists: DOWN });
+      const device = newDevice();
+
+      await openWishlist(device, handle);
+      await expect.element(page.getByText("No Friend here")).toBeVisible();
+      await closeTabs();
+      await openWishlists(device, handle);
+
+      await expect.element(page.getByText("No Friend here")).toBeVisible();
+      expect(api.reads).toStrictEqual([]);
+    }
+  );
 });

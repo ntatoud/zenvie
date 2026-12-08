@@ -1,10 +1,19 @@
 import { persistedCollectionOptions } from "@tanstack/browser-db-sqlite-persistence";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
-import { createCollection } from "@tanstack/react-db";
-import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
+import {
+  createCollection,
+  localOnlyCollectionOptions,
+} from "@tanstack/react-db";
+import type { Collection } from "@tanstack/react-db";
+import type {
+  QueryClient,
+  QueryFunctionContext,
+  QueryKey,
+} from "@tanstack/react-query";
 import { Array as Arr, Order, Schema } from "effect";
 
 import { FriendNotFound } from "@zenvie/contracts/friends/friend";
+import { HANDLE_PATTERN } from "@zenvie/contracts/users/handle";
 import type {
   FriendSecretWish,
   FriendWish,
@@ -22,9 +31,18 @@ import {
   markSynced,
 } from "#/lib/local-database.ts";
 
-const isFriendNotFound = Schema.is(FriendNotFound);
+/**
+ * The Handle a URL names, lowercased as the server reads it, `null` for one
+ * that cannot name a User: that one is never asked for, the same answer as
+ * an unknown one.
+ */
+export const friendHandle = (handle: string) => {
+  const lowercased = handle.toLowerCase();
 
-type Owner = typeof FriendWishlistList.Encoded.owner;
+  return HANDLE_PATTERN.test(lowercased) ? lowercased : null;
+};
+
+const isFriendNotFound = Schema.is(FriendNotFound);
 
 const orNothingOutOfReach = async <Row>(read: () => Promise<Row[]>) => {
   try {
@@ -36,6 +54,48 @@ const orNothingOutOfReach = async <Row>(read: () => Promise<Row[]>) => {
 
     throw error;
   }
+};
+
+const keptQueryCollection = <Row extends object, Key extends QueryKey>(
+  queryClient: QueryClient,
+  id: string,
+  {
+    getKey,
+    queryFn,
+    queryKey,
+  }: {
+    readonly getKey: (row: Row) => string;
+    readonly queryFn: (context: QueryFunctionContext<Key>) => Promise<Row[]>;
+    readonly queryKey: Key;
+  }
+) => {
+  const options = queryCollectionOptions({
+    getKey,
+    queryClient,
+    queryFn: async (context: QueryFunctionContext<Key>) => {
+      const rows = await orNothingOutOfReach(
+        async () => await queryFn(context)
+      );
+
+      markSynced(queryClient);
+
+      return rows;
+    },
+    queryKey,
+  });
+
+  const persistence = localPersistence(queryClient);
+
+  return persistence === undefined
+    ? createCollection(options)
+    : createCollection(
+        persistedCollectionOptions({
+          ...options,
+          id,
+          initialRender: { networkTimeoutMs: 0, strategy: "network-first" },
+          persistence,
+        })
+      );
 };
 
 const BY_POSITION = Order.mapInput(
@@ -50,7 +110,11 @@ const inServerOrder = <Row extends { readonly position: number }>(
 type Summary = (typeof FriendWishlistList.Encoded.wishlists)[number];
 
 type FriendWishlistsRow =
-  | { readonly key: "owner"; readonly kind: "owner"; readonly owner: Owner }
+  | {
+      readonly key: "owner";
+      readonly kind: "owner";
+      readonly owner: typeof FriendWishlistList.Encoded.owner;
+    }
   | {
       readonly key: string;
       readonly kind: "wishlist";
@@ -67,24 +131,16 @@ const friendWishlistsOptions = (handle: string) =>
     input: { params: { handle } },
   });
 
-type FriendWishlistsContext = QueryFunctionContext<
-  ReturnType<typeof friendWishlistsOptions>["queryKey"]
->;
+const friendsPerClient = collectionPerClient(
+  (queryClient: QueryClient, handle: string) => {
+    const options = friendWishlistsOptions(handle);
 
-const makeFriendWishlistsCollection = (
-  queryClient: QueryClient,
-  handle: string
-) => {
-  const options = queryCollectionOptions({
-    getKey: (row: FriendWishlistsRow) => row.key,
-    queryClient,
-    queryFn: async (context: FriendWishlistsContext) => {
-      const rows = await orNothingOutOfReach(async () => {
-        const { owner, wishlists } = encodeList(
-          await friendWishlistsOptions(handle).queryFn(context)
-        );
+    return keptQueryCollection(queryClient, `friend-wishlists:${handle}`, {
+      getKey: (row: FriendWishlistsRow) => row.key,
+      queryFn: async (context) => {
+        const { owner, wishlists } = encodeList(await options.queryFn(context));
 
-        const read: FriendWishlistsRow[] = [
+        const rows: FriendWishlistsRow[] = [
           { key: "owner", kind: "owner", owner },
           ...wishlists.map((wishlist, position) => ({
             key: wishlist.id,
@@ -94,53 +150,23 @@ const makeFriendWishlistsCollection = (
           })),
         ];
 
-        return read;
-      });
-
-      markSynced(queryClient);
-
-      return rows;
-    },
-    queryKey: friendWishlistsOptions(handle).queryKey,
-  });
-
-  const persistence = localPersistence(queryClient);
-
-  return persistence === undefined
-    ? createCollection(options)
-    : createCollection(
-        persistedCollectionOptions({
-          ...options,
-          id: `friend-wishlists:${handle}`,
-          initialRender: { networkTimeoutMs: 0, strategy: "network-first" },
-          persistence,
-        })
-      );
-};
-
-const friendsPerClient = collectionPerClient(makeFriendWishlistsCollection);
-
-const opened = new WeakMap<QueryClient, Set<string>>();
-
-const remember = (queryClient: QueryClient, key: string) => {
-  const keys = opened.get(queryClient) ?? new Set<string>();
-  keys.add(key);
-  opened.set(queryClient, keys);
-};
+        return rows;
+      },
+      queryKey: options.queryKey,
+    });
+  }
+);
 
 /**
  * A Friend's Wishlists in the browser (ADR 0019), read when their page opens:
  * one collection per Friend and `QueryClient`, under the key of
  * `api.wishlists.friendWishlists`. A Friend out of reach leaves no row.
+ * `handle` is one `friendHandle` returned.
  */
 export const friendWishlistsCollection = (
   queryClient: QueryClient,
   handle: string
-) => {
-  remember(queryClient, handle);
-
-  return friendsPerClient(queryClient, handle);
-};
+) => friendsPerClient(queryClient, handle);
 
 /** The Friend and their Wishlists the rows keep, `null` without the Friend. */
 export const friendWishlistsOf = (rows: readonly FriendWishlistsRow[]) => {
@@ -160,16 +186,68 @@ export const friendWishlistsOf = (rows: readonly FriendWishlistsRow[]) => {
   });
 };
 
-type OpenedEncoded = typeof OpenedFriendWishlist.Encoded;
+interface Visit {
+  readonly handle: string;
+  readonly key: string;
+  readonly wishlistId: string;
+}
 
-type SecretWishEncoded = typeof FriendSecretWish.Encoded;
+const visitKey = ({
+  handle,
+  wishlistId,
+}: Pick<Visit, "handle" | "wishlistId">) =>
+  JSON.stringify([handle, wishlistId]);
+
+const visitsPerClient = collectionPerClient(
+  (queryClient: QueryClient, _key: "visits") => {
+    const getKey = (visit: Visit) => visit.key;
+    const persistence = localPersistence(queryClient);
+
+    const visits: Collection<Visit, string> =
+      persistence === undefined
+        ? createCollection(localOnlyCollectionOptions({ getKey }))
+        : createCollection(
+            persistedCollectionOptions({
+              getKey,
+              id: "friend-wishlist-visits",
+              persistence,
+            })
+          );
+
+    return visits;
+  }
+);
+
+const visitsOf = async (queryClient: QueryClient) => {
+  const visits = visitsPerClient(queryClient, "visits");
+  await visits.preload();
+
+  return visits;
+};
+
+const noteVisit = async (
+  queryClient: QueryClient,
+  target: Pick<Visit, "handle" | "wishlistId">,
+  found: boolean
+) => {
+  const visits = await visitsOf(queryClient);
+  const key = visitKey(target);
+
+  if (found && !visits.has(key)) {
+    await visits.insert({ ...target, key }).when("settled");
+  }
+
+  if (!found && visits.has(key)) {
+    await visits.delete(key).when("settled");
+  }
+};
 
 type FriendWishlistRow =
   | {
       readonly heading: typeof FriendWishlistHeader.Encoded;
       readonly key: "heading";
       readonly kind: "heading";
-      readonly owner: OpenedEncoded["owner"];
+      readonly owner: typeof OpenedFriendWishlist.Encoded.owner;
     }
   | {
       readonly key: string;
@@ -181,127 +259,129 @@ type FriendWishlistRow =
       readonly key: string;
       readonly kind: "secret";
       readonly position: number;
-      readonly wish: SecretWishEncoded;
+      readonly wish: typeof FriendSecretWish.Encoded;
     };
 
 const encodeOpened = Schema.encodeSync(OpenedFriendWishlist);
 
 const decodeOpened = Schema.decodeSync(OpenedFriendWishlist);
 
-const openedOptions = (handle: string, wishlistId: string) =>
-  api.wishlists.openFriendWishlist.queryOptions({
-    input: { params: { handle, id: wishlistId } },
-  });
-
-type OpenedContext = QueryFunctionContext<
-  ReturnType<typeof openedOptions>["queryKey"]
->;
-
-const rowsOfOpened = ({ owner, wishlist }: OpenedEncoded) => {
+const rowsOfOpened = ({
+  owner,
+  wishlist,
+}: typeof OpenedFriendWishlist.Encoded) => {
   const { secretWishes, wishes, ...heading } = wishlist;
 
-  return [
-    { heading, key: "heading", kind: "heading", owner } as const,
-    ...wishes.map(
-      (wish, position) =>
-        ({ key: `wish:${wish.id}`, kind: "wish", position, wish }) as const
-    ),
-    ...secretWishes.map(
-      (wish, position) =>
-        ({ key: `secret:${wish.id}`, kind: "secret", position, wish }) as const
-    ),
+  const rows: FriendWishlistRow[] = [
+    { heading, key: "heading", kind: "heading", owner },
+    ...wishes.map((wish, position) => ({
+      key: `wish:${wish.id}`,
+      kind: "wish" as const,
+      position,
+      wish,
+    })),
+    ...secretWishes.map((wish, position) => ({
+      key: `secret:${wish.id}`,
+      kind: "secret" as const,
+      position,
+      wish,
+    })),
   ];
+
+  return rows;
 };
 
-const TARGET_SEPARATOR = "/";
+const openedPerClient = collectionPerClient(
+  (queryClient: QueryClient, target: Pick<Visit, "handle" | "wishlistId">) => {
+    const options = api.wishlists.openFriendWishlist.queryOptions({
+      input: { params: { handle: target.handle, id: target.wishlistId } },
+    });
 
-const makeFriendWishlistCollection = (
-  queryClient: QueryClient,
-  target: string
-) => {
-  const [handle = "", wishlistId = ""] = target.split(TARGET_SEPARATOR);
-  const options = openedOptions(handle, wishlistId);
+    return keptQueryCollection(
+      queryClient,
+      `friend-wishlist:${visitKey(target)}`,
+      {
+        getKey: (row: FriendWishlistRow) => row.key,
+        queryFn: async (context) => {
+          try {
+            const rows = rowsOfOpened(
+              encodeOpened(await options.queryFn(context))
+            );
 
-  const collectionOptions = queryCollectionOptions({
-    getKey: (row: FriendWishlistRow) => row.key,
-    queryClient,
-    queryFn: async (context: OpenedContext) => {
-      const rows = await orNothingOutOfReach(async () =>
-        rowsOfOpened(encodeOpened(await options.queryFn(context)))
-      );
+            await noteVisit(queryClient, target, true);
 
-      markSynced(queryClient);
+            return rows;
+          } catch (error) {
+            if (isFriendNotFound(error)) {
+              await noteVisit(queryClient, target, false);
+            }
 
-      return rows;
-    },
-    queryKey: options.queryKey,
-  });
-
-  const persistence = localPersistence(queryClient);
-
-  return persistence === undefined
-    ? createCollection(collectionOptions)
-    : createCollection(
-        persistedCollectionOptions({
-          ...collectionOptions,
-          id: `friend-wishlist:${target}`,
-          initialRender: { networkTimeoutMs: 0, strategy: "network-first" },
-          persistence,
-        })
-      );
-};
-
-const openedPerClient = collectionPerClient(makeFriendWishlistCollection);
+            throw error;
+          }
+        },
+        queryKey: options.queryKey,
+      }
+    );
+  },
+  visitKey
+);
 
 /**
- * One of a Friend's Wishlists in the browser (ADR 0019), its Wishes and the
- * Reservations and Secret Wishes the User may see, read when it opens: one
- * collection per Wishlist and `QueryClient`, under the key of
- * `api.wishlists.openFriendWishlist`. One out of reach leaves no row.
+ * One of a Friend's Wishlists (ADR 0019), with the Reservations and Secret
+ * Wishes the User may see: one collection per Wishlist, read when it opens,
+ * under the key of `api.wishlists.openFriendWishlist`. One out of reach leaves
+ * no row. `handle` is one `friendHandle` returned.
  */
 export const friendWishlistCollection = (
   queryClient: QueryClient,
   handle: string,
   wishlistId: string
-) => {
-  const target = `${handle}${TARGET_SEPARATOR}${wishlistId}`;
-  remember(queryClient, target);
+) => openedPerClient(queryClient, { handle, wishlistId });
 
-  return openedPerClient(queryClient, target);
-};
-
-const forgetAll = async (
+const forgetRows = async (
   collection:
     | ReturnType<typeof friendsPerClient>
     | ReturnType<typeof openedPerClient>
 ) => {
-  if (collection.isReady()) {
-    await collection.utils.writeDelete([...collection.keys()]);
+  await collection.preload();
+  await collection.utils.refetch({ throwOnError: false });
+  const keys = [...collection.keys()];
+
+  if (keys.length > 0) {
+    await collection.utils.writeDelete(keys);
   }
 };
 
 /**
- * Forgets what this client keeps of `handle` once they are no longer a
- * Friend, so a page opened again never shows what the User lost access to.
+ * Forgets what the copy keeps of `handle` once they are no longer a Friend,
+ * their Wishlists and each one the User opened on this device, so a page
+ * opened again, even offline, never shows what the User lost access to.
  */
 export const forgetFriend = async (
   queryClient: QueryClient,
   handle: string
 ) => {
-  const keys = [...(opened.get(queryClient) ?? [])];
+  const friend = friendHandle(handle);
 
-  const targets = keys.filter((key) =>
-    key.startsWith(`${handle}${TARGET_SEPARATOR}`)
-  );
+  if (friend === null) {
+    return;
+  }
+
+  const visits = await visitsOf(queryClient);
+  const visited = visits.toArray.filter((visit) => visit.handle === friend);
 
   await Promise.all([
-    ...(keys.includes(handle)
-      ? [forgetAll(friendsPerClient(queryClient, handle))]
-      : []),
-    ...targets.map(async (target) => {
-      await forgetAll(openedPerClient(queryClient, target));
+    forgetRows(friendsPerClient(queryClient, friend)),
+    ...visited.map(async (visit) => {
+      await forgetRows(openedPerClient(queryClient, visit));
     }),
   ]);
+
+  const left = visited.flatMap(({ key }) => (visits.has(key) ? [key] : []));
+
+  if (left.length > 0) {
+    await visits.delete(left).when("settled");
+  }
 };
 
 /** The opened Wishlist the rows keep, `null` without its heading. */

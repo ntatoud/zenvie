@@ -23,6 +23,7 @@ import {
   isWishlistId,
   splitByReservation,
 } from "#/modules/friends/friend-wishes.ts";
+import { friendHandle } from "#/modules/friends/friend-wishlists-collection.ts";
 import { useOpenedFriendWishlist } from "#/modules/friends/friend-wishlists-reads.ts";
 import { NotAFriend } from "#/modules/friends/not-a-friend.tsx";
 import { NotSharedWithAll } from "#/modules/friends/not-shared-with-all.tsx";
@@ -228,8 +229,8 @@ const OpenFriendWishlist = ({
 
 /**
  * No menu here: the Friend's own page has it, so choosing their Circles never
- * reads as this Wishlist's. An id that cannot name a Wishlist is not asked
- * for: the same answer as an unknown one.
+ * reads as this Wishlist's. A Handle or an id that cannot name one is not
+ * asked for: the same answer as an unknown one.
  */
 export const FriendWishlist = ({
   detail,
@@ -240,14 +241,16 @@ export const FriendWishlist = ({
   readonly handle: string;
   readonly wishlistId: string;
 }) => {
-  if (!isWishlistId(wishlistId)) {
+  const friend = friendHandle(handle);
+
+  if (friend === null || !isWishlistId(wishlistId)) {
     return <NotAFriend />;
   }
 
   return (
     <OpenFriendWishlist
       detail={detail}
-      handle={handle}
+      handle={friend}
       wishlistId={wishlistId}
     />
   );

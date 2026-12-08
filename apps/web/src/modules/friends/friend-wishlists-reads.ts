@@ -9,21 +9,16 @@ import {
   openedFriendWishlistOf,
 } from "#/modules/friends/friend-wishlists-collection.ts";
 
-/**
- * A Friend and their Wishlists from the collection, `null` once the Friend is
- * out of reach, and how to read them again.
- */
-export const useFriendWishlists = (handle: string) => {
-  const collection = friendWishlistsCollection(useQueryClient(), handle);
-
-  const { data, isLoadingError, isReady, isSyncError } =
-    useLiveQuery(collection);
-
-  const read: LiveRead<ReturnType<typeof friendWishlistsOf>> = {
-    data: friendWishlistsOf(data),
-    isLoadingError,
-    isReady,
-    isSyncError,
+const liveReadOf = <Data>(
+  collection: { readonly reload: () => Promise<void> },
+  status: Omit<LiveRead<unknown>, "data">,
+  data: Data
+) => {
+  const read: LiveRead<Data> = {
+    data,
+    isLoadingError: status.isLoadingError,
+    isReady: status.isReady,
+    isSyncError: status.isSyncError,
   };
 
   const onRetry = async () => {
@@ -34,8 +29,21 @@ export const useFriendWishlists = (handle: string) => {
 };
 
 /**
+ * A Friend and their Wishlists from the collection, `null` once the Friend is
+ * out of reach, and how to read them again. `handle` is one `friendHandle`
+ * returned.
+ */
+export const useFriendWishlists = (handle: string) => {
+  const collection = friendWishlistsCollection(useQueryClient(), handle);
+  const live = useLiveQuery(collection);
+
+  return liveReadOf(collection, live, friendWishlistsOf(live.data));
+};
+
+/**
  * One of a Friend's Wishlists from the collection, `null` once out of reach,
- * and how to read it again. `wishlistId` must name a Wishlist.
+ * and how to read it again. `handle` is one `friendHandle` returned, and
+ * `wishlistId` names a Wishlist.
  */
 export const useOpenedFriendWishlist = (handle: string, wishlistId: string) => {
   const collection = friendWishlistCollection(
@@ -44,19 +52,7 @@ export const useOpenedFriendWishlist = (handle: string, wishlistId: string) => {
     wishlistId
   );
 
-  const { data, isLoadingError, isReady, isSyncError } =
-    useLiveQuery(collection);
+  const live = useLiveQuery(collection);
 
-  const read: LiveRead<ReturnType<typeof openedFriendWishlistOf>> = {
-    data: openedFriendWishlistOf(data),
-    isLoadingError,
-    isReady,
-    isSyncError,
-  };
-
-  const onRetry = async () => {
-    await collection.reload();
-  };
-
-  return { onRetry, read };
+  return liveReadOf(collection, live, openedFriendWishlistOf(live.data));
 };

@@ -17,6 +17,7 @@ import { FriendMenu } from "#/modules/friends/friend-menu.tsx";
 import { FriendPageFrame } from "#/modules/friends/friend-page-frame.tsx";
 import { FriendPageSkeleton } from "#/modules/friends/friend-page-skeleton.tsx";
 import { useLeaveToFriends } from "#/modules/friends/friend-wishes.ts";
+import { friendHandle } from "#/modules/friends/friend-wishlists-collection.ts";
 import { useFriendWishlists } from "#/modules/friends/friend-wishlists-reads.ts";
 import { NotAFriend } from "#/modules/friends/not-a-friend.tsx";
 import { NotSharedWithAll } from "#/modules/friends/not-shared-with-all.tsx";
@@ -127,11 +128,7 @@ const FriendWishlistsLoaded = ({
   );
 };
 
-/**
- * A Friend's Wishlists the User may see, in the server's order, each opening
- * it; a menu removes the Friend. Read from the copy on the device first.
- */
-export const FriendWishlists = ({ handle }: { readonly handle: string }) => {
+const OpenFriendWishlists = ({ handle }: { readonly handle: string }) => {
   const { onRetry, read } = useFriendWishlists(handle);
   const leave = useLeaveToFriends();
 
@@ -156,4 +153,19 @@ export const FriendWishlists = ({ handle }: { readonly handle: string }) => {
       }
     </LiveStates>
   );
+};
+
+/**
+ * A Friend's Wishlists the User may see, in the server's order, each opening
+ * it; a menu removes the Friend. Read from the copy on the device first. A
+ * Handle that cannot name a User is not asked for, as an unknown one.
+ */
+export const FriendWishlists = ({ handle }: { readonly handle: string }) => {
+  const friend = friendHandle(handle);
+
+  if (friend === null) {
+    return <NotAFriend />;
+  }
+
+  return <OpenFriendWishlists handle={friend} />;
 };
