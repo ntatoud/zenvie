@@ -74,8 +74,7 @@ export const literalAddressOf = (url: URL) => {
   return isIP(host) === 0 ? null : host;
 };
 
-/** A host a lookup refused: one of its addresses reaches no public host. */
-export class NotPublicAddressError extends Error {
+class NotPublicAddressError extends Error {
   readonly code = "ENOTPUBLIC";
 
   override readonly name = "NotPublicAddressError";

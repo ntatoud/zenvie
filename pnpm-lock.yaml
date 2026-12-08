@@ -581,6 +581,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
+      sharp:
+        specifier: 'catalog:'
+        version: 0.35.6(@types/node@26.6.11)
       simple-icons:
         specifier: 'catalog:'
         version: 16.39.0
