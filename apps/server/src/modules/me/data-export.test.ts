@@ -149,6 +149,7 @@ describe("exporting one's data", () => {
       "circles",
       "exportedAt",
       "format",
+      "friendRequests",
       "friends",
       "inviteLink",
       "profilePicture",

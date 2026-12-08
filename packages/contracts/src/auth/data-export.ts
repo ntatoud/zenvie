@@ -105,6 +105,25 @@ export const ExportedFriend = Schema.Struct({
 });
 
 /**
+ * A Friend request still pending, as the User sees it: of the other User, only
+ * what identifies them, and when it was sent. Whether a sent one was declined
+ * stays out, as it does in the app.
+ */
+export const ExportedFriendRequest = Schema.Struct({
+  ...ExportedFriendName.fields,
+  sentAt: Schema.DateTimeUtcFromDate,
+});
+
+/**
+ * The User's pending Friend requests: those they `sent`, a silently declined
+ * one included, and those they `received` and have not answered.
+ */
+export const ExportedFriendRequests = Schema.Struct({
+  received: Schema.Array(ExportedFriendRequest),
+  sent: Schema.Array(ExportedFriendRequest),
+});
+
+/**
  * A Reservation the User made, with the Wish it reserves as the User last
  * saw it, and whether its Owner archived or deleted it since. A Wish on a
  * deleted Wishlist counts as deleted.
@@ -153,6 +172,7 @@ export const DataExport = Schema.Struct({
   circles: Schema.Array(ExportedCircle),
   exportedAt: Schema.DateTimeUtcFromDate,
   format: Schema.Literal("zenvie-data-export"),
+  friendRequests: ExportedFriendRequests,
   friends: Schema.Array(ExportedFriend),
   inviteLink: Schema.NullOr(Schema.String),
   profilePicture: Schema.NullOr(ExportedProfilePicture),

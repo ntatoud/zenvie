@@ -1,12 +1,16 @@
 import { Effect, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { ExportedFriend } from "@zenvie/contracts/auth/data-export";
+import {
+  ExportedFriend,
+  ExportedFriendRequest,
+} from "@zenvie/contracts/auth/data-export";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { AppUrl } from "#/env.ts";
 import { db } from "#/modules/database/index.ts";
 import { friendshipsWith } from "#/modules/friends/lib/queries.ts";
+import { requestsJoining } from "#/modules/friends/lib/request-queries.ts";
 
 export const makeFriendExportQueries = Effect.gen(
   function* makeFriendExportQueries() {
@@ -27,6 +31,32 @@ export const makeFriendExportQueries = Effect.gen(
         ),
     });
 
+    const receivedRequests = SqlSchema.findAll({
+      Request: Schema.String,
+      Result: ExportedFriendRequest,
+      execute: (id) =>
+        execute(
+          requestsJoining("requesterId")
+            .where("friendRequests.recipientId", "=", id)
+            .where("friendRequests.declinedAt", "is", null)
+            .orderBy("users.handle")
+        ),
+    });
+
+    const sentRequests = SqlSchema.findAll({
+      Request: Schema.String,
+      Result: ExportedFriendRequest,
+      execute: (id) =>
+        execute(
+          requestsJoining("recipientId")
+            .where("friendRequests.requesterId", "=", id)
+            .orderBy("users.handle")
+        ),
+    });
+
+    const friendRequestsOf = (id: string) =>
+      Effect.all({ received: receivedRequests(id), sent: sentRequests(id) });
+
     const inviteToken = SqlSchema.findOne({
       Request: Schema.String,
       Result: Schema.Struct({ inviteToken: Schema.NullOr(Schema.String) }),
@@ -43,6 +73,6 @@ export const makeFriendExportQueries = Effect.gen(
         )
       );
 
-    return { friendsOf, inviteLinkOf };
+    return { friendRequestsOf, friendsOf, inviteLinkOf };
   }
 );

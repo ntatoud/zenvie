@@ -23,7 +23,8 @@ const RequestRow = Schema.Struct({
 const found = <A, E>(effect: Effect.Effect<Option.Option<A>, E>) =>
   effect.pipe(Effect.map(Option.isSome), Effect.orDie);
 
-const requestsJoining = (side: "recipientId" | "requesterId") =>
+/** Pending Friend requests, joined to the User on `side`: who sent or got each. */
+export const requestsJoining = (side: "recipientId" | "requesterId") =>
   db
     .selectFrom("friendRequests")
     .innerJoin("users", "users.id", `friendRequests.${side}`)

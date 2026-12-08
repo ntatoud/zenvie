@@ -36,7 +36,7 @@ describe("downloading one's data", () => {
     await expect
       .element(
         dialog().getByText(
-          "A JSON file of your details, sign-ins, Wishlists, Circles, Friends, Reservations, Secret Wishes and Profile picture, which you or another app can read. It never holds your password."
+          "A JSON file of your details, sign-ins, Wishlists, Circles, Friends, Friend requests, Reservations, Secret Wishes and Profile picture, which you or another app can read. It never holds your password."
         )
       )
       .toBeVisible();
