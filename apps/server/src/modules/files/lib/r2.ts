@@ -5,6 +5,8 @@ import type { R2Config } from "#/env.ts";
 import { FileNotDeleted } from "#/modules/files/lib/file-not-deleted.ts";
 import { FileNotStored } from "#/modules/files/lib/file.ts";
 import type { StoredFile } from "#/modules/files/lib/file.ts";
+import { FilesNotListed, parseListing } from "#/modules/files/lib/listing.ts";
+import type { ListedFile } from "#/modules/files/lib/listing.ts";
 
 const FOREVER = "public, max-age=31536000, immutable";
 
@@ -34,14 +36,14 @@ export const makeR2Store = (r2: R2Config) => {
   const publicUrl = withoutTrailingSlash(r2.publicUrl);
 
   const send = <E>(
-    key: string,
+    path: string,
     init: RequestInit,
     failure: (cause: unknown) => E
   ) =>
     Effect.tryPromise({
       catch: failure,
       try: async (signal) => {
-        const response = await client.fetch(`${bucketUrl}/${key}`, {
+        const response = await client.fetch(`${bucketUrl}${path}`, {
           ...init,
           signal,
         });
@@ -49,6 +51,8 @@ export const makeR2Store = (r2: R2Config) => {
         if (!response.ok) {
           throw new Error(`R2 answered ${response.status} to ${init.method}`);
         }
+
+        return await response.text();
       },
     }).pipe(
       Effect.timeoutOrElse({
@@ -57,23 +61,50 @@ export const makeR2Store = (r2: R2Config) => {
       })
     );
 
+  const listPage = (prefix: string, token: string | undefined) => {
+    const query = new URLSearchParams({ "list-type": "2", prefix });
+
+    if (token !== undefined) {
+      query.set("continuation-token", token);
+    }
+
+    return send(
+      `?${query.toString()}`,
+      { method: "GET" },
+      (cause) => new FilesNotListed({ cause, prefix })
+    ).pipe(Effect.map(parseListing));
+  };
+
   return {
+    list: Effect.fn("FileStore.list")(function* list(prefix: string) {
+      const files: ListedFile[] = [];
+      let token: string | undefined;
+
+      do {
+        const page = yield* listPage(prefix, token);
+
+        files.push(...page.files);
+        token = page.nextToken;
+      } while (token !== undefined);
+
+      return files;
+    }),
     put: (key: string, { bytes, contentType }: StoredFile) =>
       send(
-        key,
+        `/${key}`,
         {
           body: new Uint8Array(bytes),
           headers: { "cache-control": FOREVER, "content-type": contentType },
           method: "PUT",
         },
         (cause) => new FileNotStored({ cause, key })
-      ).pipe(Effect.withSpan("FileStore.put")),
+      ).pipe(Effect.asVoid, Effect.withSpan("FileStore.put")),
     remove: (key: string) =>
       send(
-        key,
+        `/${key}`,
         { method: "DELETE" },
         (cause) => new FileNotDeleted({ cause, key })
-      ).pipe(Effect.withSpan("FileStore.remove")),
+      ).pipe(Effect.asVoid, Effect.withSpan("FileStore.remove")),
     urlOf: (key: string) => `${publicUrl}/${key}`,
   };
 };

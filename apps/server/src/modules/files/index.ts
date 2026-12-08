@@ -6,6 +6,8 @@ export {
 
 export { makeR2Store } from "#/modules/files/lib/r2.ts";
 
+export type { ListedFile } from "#/modules/files/lib/listing.ts";
+
 export { FileNotDeleted } from "#/modules/files/lib/file-not-deleted.ts";
 
 export type { StoredFile } from "#/modules/files/lib/file.ts";
