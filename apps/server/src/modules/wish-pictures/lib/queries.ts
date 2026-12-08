@@ -89,6 +89,27 @@ export const makeWishPictureQueries = Effect.gen(
         ),
     });
 
+    // WARNING: Friendships before Wishlists and Wishes, the order a Friendship's end and an Audience's change take.
+    const lockFriendshipsOf = SqlSchema.findAll({
+      Request: Schema.String,
+      Result: Schema.Struct({ firstUserId: Schema.String }),
+      execute: (userId) =>
+        execute(
+          db
+            .selectFrom("friendships")
+            .select("firstUserId")
+            .where((eb) =>
+              eb.or([
+                eb("firstUserId", "=", userId),
+                eb("secondUserId", "=", userId),
+              ])
+            )
+            .orderBy("firstUserId")
+            .orderBy("secondUserId")
+            .forUpdate()
+        ),
+    });
+
     const lockWishlistsOf = SqlSchema.findAll({
       Request: Schema.String,
       Result: Schema.Struct({ id: Schema.String }),
@@ -191,7 +212,8 @@ export const makeWishPictureQueries = Effect.gen(
       lockPicturesAmong: (wishIds: readonly [string, ...string[]]) =>
         lockWishesAmong(wishIds).pipe(Effect.map(picturedOnly), Effect.orDie),
       lockPicturesOfUser: (userId: string) =>
-        lockWishlistsOf(userId).pipe(
+        lockFriendshipsOf(userId).pipe(
+          Effect.andThen(lockWishlistsOf(userId)),
           Effect.andThen(lockWishesOfUser(userId)),
           Effect.map(picturedOnly),
           Effect.orDie

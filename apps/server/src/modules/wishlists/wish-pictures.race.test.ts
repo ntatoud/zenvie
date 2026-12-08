@@ -270,5 +270,54 @@ describe.skipIf(!hasRacePostgres)(
       });
       expect([200, 404]).toContain(outcome.set);
     });
+
+    it("deletes an Owner and ends their Friendship with a Secret Wish's adder without a deadlock", async () => {
+      const owner = await signUpUser(handler, "race_both_owner");
+      const adder = await signUpUser(handler, "race_both_adder");
+      await befriendUsers(handler, owner, adder);
+      const wishlist = await createWishlist(handler, owner);
+
+      const secret = await bodyOf(
+        Schema.Struct({ id: Schema.String }),
+        callAs(
+          handler,
+          adder,
+          "POST",
+          `/friends/${owner.handle}/wishlists/${wishlist.id}/secret-wishes`,
+          {
+            imageUrl: null,
+            note: null,
+            price: null,
+            reserve: false,
+            title: "A secret",
+            url: null,
+          }
+        ),
+        201
+      );
+
+      const release = await database.holdRow("wishes", secret.id);
+
+      const deletion = callAs(handler, owner, "POST", "/me/delete", {
+        password: TEST_PASSWORD,
+      });
+
+      await database.untilWaiting(1);
+
+      const removal = callAs(
+        handler,
+        adder,
+        "DELETE",
+        `/friends/${owner.handle}`
+      );
+
+      await database.untilWaiting(2);
+      await release();
+
+      const [deleted, removed] = await Promise.all([deletion, removal]);
+
+      expect(deleted.status).toBe(204);
+      expect([204, 404]).toContain(removed.status);
+    });
   }
 );
