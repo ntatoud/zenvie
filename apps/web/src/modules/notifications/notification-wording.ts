@@ -41,6 +41,18 @@ export const wordingOf = (notification: PlainNotification) => {
       });
     }
 
+    case "friend-request": {
+      return m.notifications_friend_request({
+        handle: notification.requester.handle,
+      });
+    }
+
+    case "friend-request-accepted": {
+      return m.notifications_friend_request_accepted({
+        handle: notification.friend.handle,
+      });
+    }
+
     case "wish-changed": {
       return m.notifications_wish_changed({
         owner: notification.ownerName,

@@ -587,6 +587,8 @@
   "notifications_title": "Notifications",
   "notifications_unread_count": "non lues : {count}",
   "notifications_new_friend": "Vous êtes maintenant ami·es avec @{handle}",
+  "notifications_friend_request": "@{handle} veut être votre ami·e",
+  "notifications_friend_request_accepted": "@{handle} a accepté votre demande d'ami·e",
   "notifications_shared_wishlist": "@{handle} a partagé une wishlist avec vous :",
   "notifications_wish_changed": "{owner} a modifié {wish}, que vous avez réservée",
   "notifications_wish_archived_received": "{owner} a reçu {wish}, que vous avez réservée",

@@ -22,8 +22,20 @@ import { wordingOf } from "#/modules/notifications/notification-wording.ts";
 
 type Kind = (typeof Notification.Type)["kind"];
 
+type AboutAUser = Extract<
+  typeof Notification.Type,
+  {
+    readonly kind:
+      | "new-friend"
+      | "friend-request"
+      | "friend-request-accepted"
+      | "shared-wishlist"
+      | "secret-wish-reserved";
+  }
+>;
+
 const ICONS: Record<
-  Exclude<Kind, "new-friend" | "shared-wishlist" | "secret-wish-reserved">,
+  Exclude<Kind, AboutAUser["kind"]>,
   RemixiconComponentType
 > = {
   "friend-left": RiLogoutBoxRLine,
@@ -78,7 +90,23 @@ const NotificationLink = ({
   readonly onOpen: () => void;
   readonly children: ReactNode;
 }) => {
-  if (notification.kind === "new-friend") {
+  if (notification.kind === "friend-request") {
+    return (
+      <Link
+        className={linkClassName}
+        hash="friend-requests"
+        onClick={onOpen}
+        to="/friends"
+      >
+        {children}
+      </Link>
+    );
+  }
+
+  if (
+    notification.kind === "new-friend" ||
+    notification.kind === "friend-request-accepted"
+  ) {
     return (
       <Link
         className={linkClassName}
@@ -149,27 +177,44 @@ const NotificationWording = ({
   return wordingOf(notification);
 };
 
+const userOf = (notification: AboutAUser) => {
+  switch (notification.kind) {
+    case "new-friend":
+    case "friend-request-accepted": {
+      return notification.friend;
+    }
+
+    case "friend-request": {
+      return notification.requester;
+    }
+
+    case "shared-wishlist": {
+      return notification.owner;
+    }
+
+    case "secret-wish-reserved": {
+      return notification.reserver;
+    }
+
+    default: {
+      return notification satisfies never;
+    }
+  }
+};
+
+const isAboutAUser = (
+  notification: typeof Notification.Type
+): notification is AboutAUser => !(notification.kind in ICONS);
+
 const NotificationMark = ({
   notification,
 }: {
   readonly notification: typeof Notification.Type;
 }) => {
-  if (notification.kind === "new-friend") {
-    const { friend } = notification;
+  if (isAboutAUser(notification)) {
+    const { id, pictureUrl } = userOf(notification);
 
-    return <UserMark pictureUrl={friend.pictureUrl} userId={friend.id} />;
-  }
-
-  if (notification.kind === "shared-wishlist") {
-    const { owner } = notification;
-
-    return <UserMark pictureUrl={owner.pictureUrl} userId={owner.id} />;
-  }
-
-  if (notification.kind === "secret-wish-reserved") {
-    const { reserver } = notification;
-
-    return <UserMark pictureUrl={reserver.pictureUrl} userId={reserver.id} />;
+    return <UserMark pictureUrl={pictureUrl} userId={id} />;
   }
 
   const Icon = ICONS[notification.kind];
