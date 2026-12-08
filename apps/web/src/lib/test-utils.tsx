@@ -254,5 +254,8 @@ export const fileInputOf = (trigger: Locator) =>
     )
   );
 
-/** The name of a database no other test opens: a device of the test's own, for `openLocalCopy`. */
-export const newDevice = () => `device-${crypto.randomUUID()}.sqlite`;
+const DEVICE_ID_LENGTH = 8;
+
+/** A database no other test opens, for `openLocalCopy`: short, as a database path holds 64 characters at most. */
+export const newDevice = () =>
+  `d-${crypto.randomUUID().slice(0, DEVICE_ID_LENGTH)}.sqlite`;

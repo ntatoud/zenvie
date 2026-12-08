@@ -6,6 +6,7 @@ import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
 import { Schema } from "effect";
 
 import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
+import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
 import { api } from "#/lib/api.ts";
 import {
@@ -21,6 +22,30 @@ import {
 export type StoredWishlist = typeof ListedWishlist.Encoded;
 
 export const storedWishlist = Schema.encodeSync(ListedWishlist);
+
+/** The fields of a saved Wishlist, encoded as the collection keeps them. */
+export const storedWishlistFields = Schema.encodeSync(Wishlist);
+
+const decodeStored = Schema.decodeSync(ListedWishlist);
+
+const decoded = new WeakMap<StoredWishlist, ListedWishlist>();
+
+/**
+ * A row of the collection as a `ListedWishlist`, decoded once per row: the
+ * collection hands the same row back until it changes.
+ */
+export const readWishlist = (stored: StoredWishlist) => {
+  const known = decoded.get(stored);
+
+  if (known !== undefined) {
+    return known;
+  }
+
+  const wishlist = decodeStored(stored);
+  decoded.set(stored, wishlist);
+
+  return wishlist;
+};
 
 const listOptions = () => api.wishlists.list.queryOptions();
 

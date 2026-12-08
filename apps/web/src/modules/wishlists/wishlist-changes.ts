@@ -9,18 +9,18 @@ import { DateTime, Option, Schema } from "effect";
 
 import type { Audience } from "@zenvie/contracts/wishlists/audience";
 import { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
-import {
-  isPastOn,
+import { isPastOn, WISHLIST_LIMIT } from "@zenvie/contracts/wishlists/wishlist";
+import type {
+  NewWishlist,
   Wishlist,
-  WISHLIST_LIMIT,
 } from "@zenvie/contracts/wishlists/wishlist";
-import type { NewWishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { m } from "@zenvie/i18n/messages";
 import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
 import {
   storedWishlist,
+  storedWishlistFields,
   useWishlistsCollection,
 } from "#/modules/wishlists/wishlists-collection.ts";
 import type { StoredWishlist } from "#/modules/wishlists/wishlists-collection.ts";
@@ -29,10 +29,8 @@ type Draft = { -readonly [Key in keyof StoredWishlist]: StoredWishlist[Key] };
 
 const today = () => DateTime.formatIsoDateUtc(DateTime.nowUnsafe());
 
-const encodeWishlist = Schema.encodeSync(Wishlist);
-
 const confirmedFields = (saved: Wishlist) => ({
-  ...encodeWishlist(saved),
+  ...storedWishlistFields(saved),
   isPast: isPastOn(saved.eventDate, today()),
 });
 

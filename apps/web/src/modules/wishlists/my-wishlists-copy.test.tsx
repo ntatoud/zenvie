@@ -4,13 +4,20 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { cleanup } from "vitest-browser-react";
 
-import { COPY_SCHEMA_VERSION, openLocalCopy } from "#/lib/local-database.ts";
+import {
+  closeLocalCopy,
+  COPY_SCHEMA_VERSION,
+  eraseLocalCopy,
+  followSession,
+  openLocalCopy,
+} from "#/lib/local-database.ts";
 import { newDevice, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { DeleteMeSetting } from "#/modules/account/delete-me-setting.tsx";
 import { useSwitchUser } from "#/modules/auth/current-user.ts";
 import { useLeaveEndedSession } from "#/modules/auth/signed-in-area.tsx";
 import { MyWishlistsPage } from "#/modules/wishlists/my-wishlists-page.tsx";
 import { birthday } from "#/modules/wishlists/test-utils.ts";
+import { wishlistsCollection } from "#/modules/wishlists/wishlists-collection.ts";
 
 const ADA = "0196f0c4-0000-7000-8000-0000000000a1";
 const BOB = "0196f0c4-0000-7000-8000-0000000000b2";
@@ -71,6 +78,16 @@ const SignedInPage = () => {
   );
 };
 
+const newClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
+
+const openTabs: QueryClient[] = [];
+
+const closeTabs = async () => {
+  await cleanup();
+  await Promise.all(openTabs.splice(0).map(closeLocalCopy));
+};
+
 const openMyWishlists = async (
   device: string,
   {
@@ -78,9 +95,9 @@ const openMyWishlists = async (
     schemaVersion = COPY_SCHEMA_VERSION,
   }: { readonly owner?: string; readonly schemaVersion?: number } = {}
 ) => {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retryDelay: 0 } },
-  });
+  const client = newClient();
+  openTabs.push(client);
+  onTestFinished(closeTabs);
 
   await openLocalCopy(client, owner, { name: device, schemaVersion });
 
@@ -94,7 +111,7 @@ const reload = async (
   device: string,
   options?: Parameters<typeof openMyWishlists>[1]
 ) => {
-  await cleanup();
+  await closeTabs();
   await openMyWishlists(device, options);
 };
 
@@ -140,6 +157,19 @@ describe("My Wishlists, kept on the device", () => {
     await seen(device, api);
     await reload(device, { owner: BOB });
     expect(birthdayLink().query()).toBeNull();
+
+    await expect.element(loadFailed()).toBeVisible();
+    expect(birthdayLink().query()).toBeNull();
+  });
+
+  it("erases the previous User's copy once another User opens theirs", async () => {
+    const api = stubWishlists();
+    const device = newDevice();
+
+    await seen(device, api);
+    await reload(device, { owner: BOB });
+    await expect.element(loadFailed()).toBeVisible();
+    await reload(device);
 
     await expect.element(loadFailed()).toBeVisible();
     expect(birthdayLink().query()).toBeNull();
@@ -246,6 +276,60 @@ describe("My Wishlists, kept on the device", () => {
     await page.getByRole("button", { name: "Sign out" }).first().click();
 
     await expect.element(page.getByText("Sign-in page").nth(1)).toBeVisible();
+    expect(birthdayLink().query()).toBeNull();
+  });
+
+  it("erases the copy when a load finds the Session ended", async () => {
+    const api = stubWishlists();
+    const device = newDevice();
+
+    await seen(device, api);
+    await closeTabs();
+    await followSession(newClient(), null, { name: device });
+    await reload(device);
+
+    await expect.element(loadFailed()).toBeVisible();
+    expect(birthdayLink().query()).toBeNull();
+  });
+
+  it("signs out the other tabs when a tab without a copy signs in", async () => {
+    stubWishlists();
+    const device = newDevice();
+
+    await openMyWishlists(device);
+    await expect.element(birthdayLink()).toBeVisible();
+    await eraseLocalCopy(newClient(), { name: device });
+
+    await expect.element(page.getByText("Sign-in page")).toBeVisible();
+  });
+
+  it("keeps the copy of the User whose tab holds it when another User's tab erases", async () => {
+    const api = stubWishlists();
+    const device = newDevice();
+    const otherTab = newClient();
+
+    await seen(device, api);
+    await openLocalCopy(otherTab, BOB, { name: device });
+    await eraseLocalCopy(otherTab);
+    await reload(device);
+
+    await expect.element(birthdayLink()).toBeVisible();
+  });
+
+  it("never labels the copy again once a Sign-in elsewhere erased it", async () => {
+    const api = stubWishlists();
+    const device = newDevice();
+    const olderTab = newClient();
+
+    await openLocalCopy(olderTab, ADA, { name: device });
+    await wishlistsCollection(olderTab).preload();
+    await eraseLocalCopy(newClient(), { name: device });
+    await olderTab.refetchQueries();
+    await closeLocalCopy(olderTab);
+    api.mode = "down";
+    await openMyWishlists(device);
+
+    await expect.element(loadFailed()).toBeVisible();
     expect(birthdayLink().query()).toBeNull();
   });
 });

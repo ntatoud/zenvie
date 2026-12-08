@@ -1,5 +1,4 @@
 import {
-  BrowserCollectionCoordinator,
   createBrowserWASQLitePersistence,
   openBrowserWASQLiteOPFSDatabase,
 } from "@tanstack/browser-db-sqlite-persistence";
@@ -8,7 +7,7 @@ import type {
   PersistedCollectionPersistence,
 } from "@tanstack/browser-db-sqlite-persistence";
 import type { QueryClient } from "@tanstack/react-query";
-import { Duration, Option, Schema } from "effect";
+import { Deferred, Duration, Effect, Option, Schema } from "effect";
 
 const DATABASE_NAME = "zenvie-copy.sqlite";
 
@@ -34,12 +33,16 @@ const decodeLabel = Schema.decodeUnknownOption(Schema.fromJsonString(Label));
 
 interface OpenCopy {
   readonly channel: BroadcastChannel | undefined;
-  readonly coordinator: BrowserCollectionCoordinator | undefined;
-  readonly database: BrowserWASQLiteDatabase | null;
+  readonly held: HeldDatabase | null;
   readonly name: string;
   readonly owner: string;
   readonly persistence: PersistedCollectionPersistence | undefined;
   readonly schemaVersion: number;
+}
+
+interface HeldDatabase {
+  readonly database: BrowserWASQLiteDatabase;
+  readonly release: () => void;
 }
 
 const copies = new WeakMap<QueryClient, OpenCopy>();
@@ -47,6 +50,10 @@ const opening = new WeakMap<QueryClient, Promise<void>>();
 const erasers = new WeakMap<QueryClient, (() => Promise<void>)[]>();
 
 const labelKey = (name: string) => `${name}:label`;
+
+// WARNING: wa-sqlite refuses a path over 64 characters, `-journal` included.
+const fileOf = (name: string, owner: string) =>
+  `${owner.replaceAll("-", "")}-${name}`;
 
 const getItem = Option.liftThrowable((key: string) =>
   localStorage.getItem(key)
@@ -97,38 +104,69 @@ const isFresh = (
   label: typeof Label.Type | undefined,
   owner: string,
   schemaVersion: number
-): label is typeof Label.Type =>
+) =>
   label !== undefined &&
   label.owner === owner &&
   label.schemaVersion === schemaVersion &&
   Date.now() - label.syncedAt <= MAX_AGE_MS;
 
-const openDatabase = async (
+const holdDevice = async (name: string) => {
+  const held = Effect.runSync(Deferred.make<(() => void) | null>());
+  const released = Effect.runSync(Deferred.make<undefined>());
+
+  const settle = (value: (() => void) | null) => {
+    Effect.runSync(Deferred.succeed(held, value));
+  };
+
+  navigator.locks
+    .request(`${name}:lock`, { ifAvailable: true }, async (lock) => {
+      if (lock === null) {
+        settle(null);
+
+        return;
+      }
+
+      settle(() => {
+        Effect.runSync(Deferred.succeed(released, undefined));
+      });
+      await Effect.runPromise(Deferred.await(released));
+    })
+    .catch(() => {
+      settle(null);
+    });
+
+  return await Effect.runPromise(Deferred.await(held));
+};
+
+const openHeldDatabase = async (
   name: string,
   owner: string,
   schemaVersion: number
 ) => {
   const label = readLabel(name);
+  const fresh = isFresh(label, owner, schemaVersion);
 
-  if (!isFresh(label, owner, schemaVersion)) {
+  if (!fresh) {
     removeLabel(name);
 
-    if (!(await deleteFiles(name))) {
+    if (label !== undefined && label.owner !== owner) {
+      await deleteFiles(fileOf(name, label.owner));
+    }
+
+    if (!(await deleteFiles(fileOf(name, owner)))) {
       return null;
     }
   }
 
   try {
     const database = await openBrowserWASQLiteOPFSDatabase({
-      databaseName: name,
+      databaseName: fileOf(name, owner),
     });
 
     writeLabel(name, {
       owner,
       schemaVersion,
-      syncedAt: isFresh(label, owner, schemaVersion)
-        ? label.syncedAt
-        : Date.now(),
+      syncedAt: fresh && label !== undefined ? label.syncedAt : Date.now(),
     });
 
     return database;
@@ -137,27 +175,78 @@ const openDatabase = async (
   }
 };
 
+// WARNING: two tabs writing one SQLite file on OPFS stall, so only the lock holder opens it.
+const openDatabase = async (
+  name: string,
+  owner: string,
+  schemaVersion: number
+) => {
+  let release: (() => void) | null = null;
+
+  try {
+    release = await holdDevice(name);
+  } catch {
+    return null;
+  }
+
+  if (release === null) {
+    return null;
+  }
+
+  const database = await openHeldDatabase(name, owner, schemaVersion);
+
+  if (database === null) {
+    release();
+
+    return null;
+  }
+
+  const held: HeldDatabase = { database, release };
+
+  return held;
+};
+
 const openChannel = () =>
   typeof BroadcastChannel === "undefined"
     ? undefined
     : new BroadcastChannel(ERASED_CHANNEL);
 
+const ErasedMessage = Schema.Struct({ name: Schema.String });
+
+const isErasedMessage = Schema.is(ErasedMessage);
+
+const announceErased = (
+  name: string,
+  copy: { readonly channel: BroadcastChannel | undefined }
+) => {
+  copy.channel?.postMessage(ErasedMessage.make({ name }));
+  copy.channel?.close();
+};
+
 /**
- * Erases `queryClient`'s collections and the device's copy, and tells other
- * tabs to follow. The label goes first: a copy without one is erased before
- * it opens again, even if its files outlive this erase.
+ * Erases `queryClient`'s collections and its User's copy on the device. While
+ * the label still names that User (or, with no copy here, any User), it goes
+ * too and other tabs follow; a copy without a label is erased before it opens.
  */
-export const eraseLocalCopy = async (queryClient: QueryClient) => {
+export const eraseLocalCopy = async (
+  queryClient: QueryClient,
+  { name = DATABASE_NAME }: { readonly name?: string } = {}
+) => {
   const copy = copies.get(queryClient);
   const all = erasers.get(queryClient) ?? [];
+  const stored = copy?.name ?? name;
+  const labelOwner = readLabel(stored)?.owner;
+  const owner = copy?.owner ?? labelOwner;
+  const current = labelOwner !== undefined && labelOwner === owner;
 
   copies.delete(queryClient);
   erasers.delete(queryClient);
 
-  if (copy !== undefined) {
-    removeLabel(copy.name);
-    copy.channel?.postMessage("erased");
-    copy.channel?.close();
+  if (current) {
+    removeLabel(stored);
+    announceErased(stored, copy ?? { channel: openChannel() });
+  } else {
+    copy?.channel?.close();
   }
 
   await Promise.all(
@@ -166,13 +255,23 @@ export const eraseLocalCopy = async (queryClient: QueryClient) => {
     })
   );
 
-  if (copy === undefined || copy.database === null) {
-    return;
+  await copy?.held?.database.close?.();
+
+  if (owner !== undefined) {
+    await deleteFiles(fileOf(stored, owner));
   }
 
-  copy.coordinator?.dispose();
-  await copy.database.close?.();
-  await deleteFiles(copy.name);
+  copy?.held?.release();
+};
+
+/** Closes `queryClient`'s copy and keeps it on the device, as leaving the page does. */
+export const closeLocalCopy = async (queryClient: QueryClient) => {
+  const copy = copies.get(queryClient);
+
+  copies.delete(queryClient);
+  copy?.channel?.close();
+  await copy?.held?.database.close?.();
+  copy?.held?.release();
 };
 
 /**
@@ -199,25 +298,21 @@ export const openLocalCopy = async (
   }
 
   const open = async () => {
-    await eraseLocalCopy(queryClient);
+    if (copies.has(queryClient)) {
+      await eraseLocalCopy(queryClient);
+    }
 
-    const database = await openDatabase(name, owner, schemaVersion);
-
-    const coordinator =
-      database === null
-        ? undefined
-        : new BrowserCollectionCoordinator({ dbName: name });
+    const held = await openDatabase(name, owner, schemaVersion);
 
     copies.set(queryClient, {
       channel: openChannel(),
-      coordinator,
-      database,
+      held,
       name,
       owner,
       persistence:
-        database === null
+        held === null
           ? undefined
-          : createBrowserWASQLitePersistence({ coordinator, database }),
+          : createBrowserWASQLitePersistence({ database: held.database }),
       schemaVersion,
     });
   };
@@ -240,7 +335,11 @@ export const localPersistence = (queryClient: QueryClient) =>
 export const markSynced = (queryClient: QueryClient) => {
   const copy = copies.get(queryClient);
 
-  if (copy === undefined || copy.database === null) {
+  if (
+    copy === undefined ||
+    copy.held === null ||
+    readLabel(copy.name)?.owner !== copy.owner
+  ) {
     return;
   }
 
@@ -270,11 +369,31 @@ export const onLocalCopyErasedElsewhere = (
   queryClient: QueryClient,
   listener: () => void
 ) => {
-  const channel = copies.get(queryClient)?.channel;
+  const copy = copies.get(queryClient);
 
-  channel?.addEventListener("message", listener);
+  const onMessage = ({ data }: MessageEvent<unknown>) => {
+    if (isErasedMessage(data) && data.name === copy?.name) {
+      listener();
+    }
+  };
+
+  copy?.channel?.addEventListener("message", onMessage);
 
   return () => {
-    channel?.removeEventListener("message", listener);
+    copy?.channel?.removeEventListener("message", onMessage);
   };
+};
+
+/**
+ * Opens the signed-in User's copy, or erases the stored one when the load
+ * found the Session ended (`owner` is `null`).
+ */
+export const followSession = async (
+  queryClient: QueryClient,
+  owner: string | null,
+  options: { readonly name?: string; readonly schemaVersion?: number } = {}
+) => {
+  await (owner === null
+    ? eraseLocalCopy(queryClient, options)
+    : openLocalCopy(queryClient, owner, options));
 };
