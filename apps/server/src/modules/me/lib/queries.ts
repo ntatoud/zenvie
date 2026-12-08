@@ -1,18 +1,14 @@
-import { DateTime, Effect, Option, Schema } from "effect";
-import { SqlSchema } from "effect/sql";
+import { DateTime, Effect, Option } from "effect";
 
 import {
   DATA_EXPORT_VERSION,
   DataExport,
   ExportedProfilePicture,
 } from "@zenvie/contracts/auth/data-export";
-import { FindableByName } from "@zenvie/contracts/me/findable-by-name";
 import { PROFILE_PICTURE_TYPE } from "@zenvie/contracts/profile-pictures/profile-picture";
-import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { Accounts } from "#/modules/auth/index.ts";
 import { makeCircleExportQueries } from "#/modules/circles/index.ts";
-import { db } from "#/modules/database/index.ts";
 import { makeFriendExportQueries } from "#/modules/friends/index.ts";
 import { ProfilePictures } from "#/modules/profile-pictures/index.ts";
 import {
@@ -28,29 +24,6 @@ export const makeMeQueries = Effect.gen(function* makeMeQueries() {
   const pictures = yield* ProfilePictures;
   const reservations = yield* makeReservationQueries;
   const wishlists = yield* makeWishlistExportQueries;
-  const execute = yield* executor;
-
-  const findableByNameOf = SqlSchema.findOne({
-    Request: Schema.String,
-    Result: FindableByName,
-    execute: (id) =>
-      execute(
-        db.selectFrom("users").select("findableByName").where("id", "=", id)
-      ),
-  });
-
-  const setFindableByName = SqlSchema.findOne({
-    Request: Schema.Struct({ ...FindableByName.fields, id: Schema.String }),
-    Result: FindableByName,
-    execute: ({ findableByName, id }) =>
-      execute(
-        db
-          .updateTable("users")
-          .set({ findableByName })
-          .where("id", "=", id)
-          .returning("findableByName")
-      ),
-  });
 
   const profilePicture = (id: string) =>
     pictures.urlOf(id).pipe(
@@ -91,16 +64,6 @@ export const makeMeQueries = Effect.gen(function* makeMeQueries() {
 
   return {
     dataExportOf,
-    findableByNameOf: (id: string) =>
-      findableByNameOf(id).pipe(
-        Effect.orDie,
-        Effect.withSpan("Me.findableByNameOf")
-      ),
     reserversOf: (yield* makeReserverQueries).reserversOfOwner,
-    setFindableByName: (id: string, findableByName: boolean) =>
-      setFindableByName({ findableByName, id }).pipe(
-        Effect.orDie,
-        Effect.withSpan("Me.setFindableByName")
-      ),
   };
 });

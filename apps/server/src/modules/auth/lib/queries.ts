@@ -18,6 +18,7 @@ const UserRow = Schema.Struct({
 const SignedInUserRow = Schema.Struct({
   displayName: Schema.String,
   email: Schema.String,
+  findableByName: Schema.Boolean,
   handle: Schema.String,
   id: Schema.String,
   pictureHash: Schema.NullOr(Schema.String),
@@ -28,6 +29,7 @@ const signedInUserColumns = [
   "id",
   "displayName",
   "email",
+  "findableByName",
   "handle",
   "pictureHash",
   "role",
@@ -139,6 +141,22 @@ const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
       ),
   });
 
+  const setFindableByName = SqlSchema.findOne({
+    Request: Schema.Struct({
+      findableByName: Schema.Boolean,
+      id: Schema.String,
+    }),
+    Result: SignedInUserRow,
+    execute: ({ findableByName, id }) =>
+      execute(
+        db
+          .updateTable("users")
+          .set({ findableByName })
+          .where("id", "=", id)
+          .returning(signedInUserColumns)
+      ),
+  });
+
   const deleteUser = SqlSchema.void({
     Request: Schema.String,
     execute: (id) =>
@@ -156,6 +174,11 @@ const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
     ),
     setDisplayName: (id: string, displayName: string) =>
       setDisplayName({ displayName, id }).pipe(
+        Effect.map(withPictureUrl),
+        Effect.orDie
+      ),
+    setFindableByName: (id: string, findableByName: boolean) =>
+      setFindableByName({ findableByName, id }).pipe(
         Effect.map(withPictureUrl),
         Effect.orDie
       ),

@@ -5,12 +5,13 @@ import { PictureUrl } from "#/profile-pictures/profile-picture.ts";
 
 /**
  * The signed-in User, as the app shows them, with the URL of their Profile
- * picture (`null` for none) and their Role (`null` for none)
- * to derive their Permissions with `permissionsOf`.
+ * picture (`null` for none), their Let others find me by name, and their Role
+ * (`null` for none) to derive their Permissions with `permissionsOf`.
  */
 export const User = Schema.Struct({
   displayName: Schema.String,
   email: Schema.String,
+  findableByName: Schema.Boolean,
   handle: Schema.String,
   id: Schema.String,
   pictureUrl: PictureUrl,

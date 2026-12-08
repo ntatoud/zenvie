@@ -17,6 +17,7 @@ describe("/api/me", () => {
     await expect(response.json()).resolves.toStrictEqual({
       displayName: "Ada Lovelace",
       email: "ada@example.com",
+      findableByName: true,
       handle: "ada",
       id: ada.id,
       pictureUrl: null,
@@ -60,7 +61,6 @@ describe("API docs", () => {
     expect(aboutMe).toStrictEqual([
       "me delete /api/me/picture",
       "me get /api/me",
-      "me get /api/me/findable-by-name",
       "me post /api/me/delete",
       "me post /api/me/export",
       "me put /api/me/display-name",

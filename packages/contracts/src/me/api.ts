@@ -65,27 +65,15 @@ export class MeApi extends HttpApiGroup.make("me")
       )
   )
   .add(
-    HttpApiEndpoint.get("findableByName", "/me/findable-by-name", {
-      success: FindableByName,
-    })
-      .middleware(Authenticated)
-      .annotateMerge(
-        documented(
-          "me:read",
-          "The signed-in User's Let others find me by name, on for a new User."
-        )
-      )
-  )
-  .add(
     HttpApiEndpoint.put("setFindableByName", "/me/findable-by-name", {
       payload: FindableByName,
-      success: FindableByName,
+      success: User,
     })
       .middleware(Authenticated)
       .annotateMerge(
         documented(
           "me:update",
-          "Turns the signed-in User's Let others find me by name on or off, and answers it. Off, User search finds them by their exact Handle alone, never by the start of their Handle or display name."
+          "Turns the signed-in User's Let others find me by name on or off, and answers the User. Off, User search finds them by their exact Handle alone, never by the start of their Handle or display name."
         )
       )
   )

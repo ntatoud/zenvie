@@ -8,6 +8,7 @@ const userWith = (role: (typeof User.Type)["role"]) =>
   ({
     displayName: "Ada",
     email: "ada@zenvie.dev",
+    findableByName: true,
     handle: "ada",
     id: "0196f0c4-0000-7000-8000-000000000001",
     pictureUrl: null,

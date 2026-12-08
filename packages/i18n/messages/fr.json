@@ -238,8 +238,6 @@
   "account_export_failed": "Impossible d'exporter vos données. Réessayez.",
   "account_findable_label": "Me laisser trouver par mon nom",
   "account_findable_description": "Désactivé, on ne vous trouve qu'en tapant votre identifiant exact.",
-  "account_findable_loading": "Chargement de ce réglage…",
-  "account_findable_load_failed": "Impossible de charger ce réglage.",
   "account_findable_failed": "Impossible de modifier ce réglage. Réessayez.",
   "account_picture_label": "Photo de profil",
   "account_picture_change": "Changer",

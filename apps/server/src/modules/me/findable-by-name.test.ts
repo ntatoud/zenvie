@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { FindableByName } from "@zenvie/contracts/me/findable-by-name";
+import { User } from "@zenvie/contracts/auth/current-user";
 
 import {
   bodyOf,
@@ -13,11 +13,14 @@ import type { TestUser } from "#/test/harness.ts";
 
 const handler = testApp();
 
-const findableByNameOf = async (user: TestUser) =>
-  await bodyOf(
-    FindableByName,
-    callAs(handler, user, "GET", "/me/findable-by-name")
+const findableByNameOf = async (user: TestUser) => {
+  const { findableByName } = await bodyOf(
+    User,
+    callAs(handler, user, "GET", "/me")
   );
+
+  return { findableByName };
+};
 
 const setFindableByName = async (
   user: TestUser | undefined,
@@ -36,12 +39,12 @@ describe("/api/me/findable-by-name", () => {
     });
   });
 
-  it("turns off and on again, and answers the setting", async () => {
+  it("turns off and on again, and answers the User", async () => {
     const ada = await signUpNext(handler, "findable");
 
     await expect(
-      bodyOf(FindableByName, setFindableByName(ada, false))
-    ).resolves.toStrictEqual({ findableByName: false });
+      bodyOf(User, setFindableByName(ada, false))
+    ).resolves.toMatchObject({ findableByName: false, handle: ada.handle });
     await expect(findableByNameOf(ada)).resolves.toStrictEqual({
       findableByName: false,
     });
@@ -71,9 +74,6 @@ describe("/api/me/findable-by-name", () => {
   });
 
   it("needs a Session", async () => {
-    await expect(
-      statusOf(callAs(handler, undefined, "GET", "/me/findable-by-name"))
-    ).resolves.toBe(401);
     await expect(statusOf(setFindableByName(undefined, false))).resolves.toBe(
       401
     );

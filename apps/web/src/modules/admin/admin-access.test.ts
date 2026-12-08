@@ -10,6 +10,7 @@ import { getRouter } from "#/router.tsx";
 const admin = {
   displayName: "Admin",
   email: "admin@zenvie.dev",
+  findableByName: true,
   handle: "admin",
   id: "0196f0c4-0000-7000-8000-000000000001",
   pictureUrl: null,
@@ -19,6 +20,7 @@ const admin = {
 const user = {
   displayName: "User",
   email: "user@zenvie.dev",
+  findableByName: true,
   handle: "user",
   id: "0196f0c4-0000-7000-8000-000000000002",
   pictureUrl: null,

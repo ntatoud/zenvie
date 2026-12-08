@@ -61,7 +61,7 @@ export const AccountPage = ({ user }: { readonly user: typeof User.Type }) => (
         </WithRole>
       </AccountSection>
       <AccountSection title={m.account_privacy_title()}>
-        <FindableByNameSetting />
+        <FindableByNameSetting user={user} />
         <DataExportSetting />
       </AccountSection>
       <AccountSection danger title={m.account_danger_title()}>

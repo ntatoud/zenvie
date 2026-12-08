@@ -238,8 +238,6 @@
   "account_export_failed": "Could not export your data. Try again.",
   "account_findable_label": "Let others find me by name",
   "account_findable_description": "Off, people find you only by typing your exact handle.",
-  "account_findable_loading": "Loading whether others can find you by name…",
-  "account_findable_load_failed": "Could not load this setting.",
   "account_findable_failed": "Could not change this setting. Try again.",
   "account_picture_label": "Profile picture",
   "account_picture_change": "Change",
