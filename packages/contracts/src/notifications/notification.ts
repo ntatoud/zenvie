@@ -48,7 +48,10 @@ export const FriendRequestNotification = Schema.Struct({
   requester: OtherUser,
 });
 
-/** `friend` accepted the User's Friend request. Read live, like a new Friend. */
+/**
+ * Left to the requester, never to the User who accepted, nor when an Invite
+ * link made them Friends (that leaves a new Friend). Hides with the Friendship.
+ */
 export const FriendRequestAcceptedNotification = Schema.Struct({
   ...notificationFields,
   friend: OtherUser,
