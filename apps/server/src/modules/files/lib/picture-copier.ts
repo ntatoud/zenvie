@@ -14,16 +14,25 @@ const FETCH_TIMEOUT = Duration.fromInputUnsafe("10 seconds");
 const logReason = ({ reason }: PictureCopyFailed) =>
   Effect.logInfo("Picture not copied", { reason });
 
-const makePictureCopier = (timeout: Duration.Input) =>
-  Effect.succeed({
+const makePictureCopier = (timeout: Duration.Input) => {
+  const copyOrWhy = (address: string, limits: PictureLimits) =>
+    fetchPicture(address, { maxBytes: MAX_FETCHED_BYTES, timeout }).pipe(
+      Effect.flatMap((fetched) => fitToWebp(fetched, limits))
+    );
+
+  return Effect.succeed({
     copy: (address: string, limits: PictureLimits) =>
-      fetchPicture(address, { maxBytes: MAX_FETCHED_BYTES, timeout }).pipe(
-        Effect.flatMap((fetched) => fitToWebp(fetched, limits)),
+      copyOrWhy(address, limits).pipe(
         Effect.tapError(logReason),
         Effect.mapError(() => PictureNotCopied.make({})),
         Effect.withSpan("PictureCopier.copy")
       ),
+    copyOrWhy: (address: string, limits: PictureLimits) =>
+      copyOrWhy(address, limits).pipe(
+        Effect.withSpan("PictureCopier.copyOrWhy")
+      ),
   });
+};
 
 /**
  * Copies a picture from its address on the web (ADR 0017): the server fetches

@@ -1,0 +1,116 @@
+import { Effect, Schema } from "effect";
+import { SqlSchema } from "effect/sql";
+import { sql } from "kysely";
+
+import {
+  WISH_PICTURE_MAX_BYTES,
+  WISH_PICTURE_MAX_SIDE,
+} from "@zenvie/contracts/wishlists/wish-picture";
+import { executor } from "@zenvie/effect-kysely/kysely";
+
+import { db } from "#/modules/database/index.ts";
+import { PictureCopier, PictureCopyFailed } from "#/modules/files/index.ts";
+import { WishPictures } from "#/modules/wish-pictures/lib/service.ts";
+
+const WishToCopy = Schema.Struct({
+  addedById: Schema.NullOr(Schema.String),
+  address: Schema.String,
+  id: Schema.String,
+  ownerId: Schema.String,
+});
+
+type Wish = typeof WishToCopy.Type;
+
+// WARNING: `image_url` is raw SQL: the column is gone from `db.gen.ts` once its drop migrated, and this script runs before it does.
+const imageUrl = sql<string>`btrim(wishes.image_url)`;
+
+const wishesToCopy = Effect.gen(function* wishesToCopy() {
+  const execute = yield* executor;
+
+  return yield* SqlSchema.findAll({
+    Request: Schema.Void,
+    Result: WishToCopy,
+    execute: () =>
+      execute(
+        db
+          .selectFrom("wishes")
+          .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+          .select([
+            "wishes.id",
+            "wishes.addedById",
+            "wishlists.ownerId",
+            imageUrl.as("address"),
+          ])
+          .where(sql<boolean>`${imageUrl} <> ''`)
+          .where("wishes.pictureHash", "is", null)
+          .where("wishes.deletedAt", "is", null)
+          .where("wishlists.deletedAt", "is", null)
+          .orderBy("wishes.id")
+      ),
+  })(undefined).pipe(Effect.orDie);
+});
+
+const COPIES_AT_ONCE = 4;
+
+const holderOf = ({ addedById, id, ownerId }: Wish) => ({
+  secret: addedById !== null,
+  userId: addedById ?? ownerId,
+  wishId: id,
+});
+
+const reasonOf = (error: { readonly _tag: string }) =>
+  error instanceof PictureCopyFailed ? error.reason : error._tag;
+
+/**
+ * Copies each live, unpictured Wish's image address into its Wish picture, as
+ * a pasted one, and answers the Wishes copied and those failed, with why. A
+ * rerun skips the Wishes pictured since. `dryRun` fetches but stores nothing.
+ */
+export const copyImageUrls = Effect.fn("copyImageUrls")(
+  function* copyImageUrls({ dryRun }: { readonly dryRun: boolean }) {
+    const copier = yield* PictureCopier;
+    const pictures = yield* WishPictures;
+
+    const copyOne = (wish: Wish) =>
+      copier
+        .copyOrWhy(wish.address, {
+          maxBytes: WISH_PICTURE_MAX_BYTES,
+          maxSide: WISH_PICTURE_MAX_SIDE,
+        })
+        .pipe(
+          Effect.flatMap((bytes) =>
+            dryRun ? Effect.void : pictures.set(holderOf(wish), bytes)
+          ),
+          Effect.match({
+            onFailure: (error) => ({
+              _tag: "Failed" as const,
+              address: wish.address,
+              reason: reasonOf(error),
+              wishId: wish.id,
+            }),
+            onSuccess: () => ({ _tag: "Copied" as const, wishId: wish.id }),
+          })
+        );
+
+    const outcomes = yield* Effect.forEach(yield* wishesToCopy, copyOne, {
+      concurrency: COPIES_AT_ONCE,
+    });
+
+    return {
+      copied: outcomes.flatMap((outcome) =>
+        outcome._tag === "Copied" ? [outcome.wishId] : []
+      ),
+      failed: outcomes.flatMap((outcome) =>
+        outcome._tag === "Failed"
+          ? [
+              {
+                address: outcome.address,
+                reason: outcome.reason,
+                wishId: outcome.wishId,
+              },
+            ]
+          : []
+      ),
+    };
+  }
+);
