@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { calls, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import {
+  calls,
+  holdAnswers,
+  renderRoutes,
+  stubApi,
+} from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { CirclesList } from "#/modules/circles/circles-list.tsx";
 
@@ -34,15 +39,17 @@ type Friend = ReturnType<typeof friendOf>;
 const serve = ({
   failWith,
   friends = [alice, bob, carol],
+  held = Promise.resolve(undefined),
   members: initial,
 }: {
   readonly failWith?: Answer;
   readonly friends?: readonly Friend[];
+  readonly held?: Promise<undefined>;
   readonly members: readonly Friend[];
 }) => {
   const members = new Set(initial.map(({ handle }) => handle));
 
-  return stubApi(({ method, path }) => {
+  return stubApi(async ({ method, path }) => {
     if (method === "GET") {
       if (path === "/api/friends") {
         return { body: friends, status: 200 };
@@ -67,6 +74,8 @@ const serve = ({
         status: 200,
       };
     }
+
+    await held;
 
     if (failWith !== undefined) {
       return failWith;
@@ -190,20 +199,45 @@ describe("a Circle, opened from the Circles page", () => {
     expect(sent).toStrictEqual([]);
   });
 
-  it("says so and stays open when a save fails", async () => {
-    serve({ failWith: { status: 500 }, members: [] });
+  it("counts and ticks the Friend at once, before the server answers", async () => {
+    const { answer, held } = holdAnswers();
+    serve({ held, members: [alice] });
+    await renderList();
+
+    await openFamily();
+    await box("Bob").click();
+    await save();
+
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await expect.element(family()).toHaveTextContent("Family2 Friends");
+    await openFamily();
+    await expect.element(box("Bob")).toBeChecked();
+    await userEvent.keyboard("{Escape}");
+    answer();
+    await expect
+      .element(
+        page
+          .getByRole("region", { name: "Notifications" })
+          .getByText("Family is saved.")
+      )
+      .toBeVisible();
+  });
+
+  it("counts and ticks as before, with a message, when a save fails", async () => {
+    const { answer, held } = holdAnswers();
+    serve({ failWith: { status: 500 }, held, members: [] });
     await renderList();
 
     await openFamily();
     await box("Alice").click();
     await save();
+    await expect.element(family()).toHaveTextContent("Family1 Friend");
+    answer();
 
     await expect
-      .element(
-        page.getByText("Could not save who is in Family. Try again.").first()
-      )
+      .element(page.getByText("Could not save who is in Family. Try again."))
       .toBeVisible();
-    await expect.element(box("Alice")).toBeChecked();
+    await expect.element(family()).toHaveTextContent("FamilyNo Friend yet");
   });
 
   it("closes and says so when the Circle was deleted elsewhere", async () => {

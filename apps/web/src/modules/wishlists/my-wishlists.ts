@@ -1,14 +1,9 @@
-import { useLiveQuery } from "@tanstack/react-db";
-import { Array as Arr, DateTime, Order } from "effect";
+import { DateTime, Order } from "effect";
 
 import type { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import type { LiveRead } from "#/modules/app/query-states.tsx";
-import {
-  readWishlist,
-  useWishlistsCollection,
-} from "#/modules/wishlists/wishlists-collection.ts";
+import { useLiveWishlists } from "#/modules/wishlists/wishlists-collection.ts";
 
 const UPCOMING = 0;
 const UNDATED = 1;
@@ -42,47 +37,25 @@ const newestFirst = (left: ListedWishlist, right: ListedWishlist) =>
     DateTime.toEpochMillis(left.createdAt)
   ) || Order.String(right.id, left.id);
 
-const inServerOrder = (wishlists: readonly ListedWishlist[], today: string) =>
-  Arr.sort(
-    wishlists,
-    Order.make<ListedWishlist>((left, right) => {
-      const group = groupOf(left, today);
+const inServerOrder = (today: string) =>
+  Order.make<ListedWishlist>((left, right) => {
+    const group = groupOf(left, today);
 
-      return (
-        Order.Number(group, groupOf(right, today)) ||
-        byEventDate(left, right, group) ||
-        newestFirst(left, right)
-      );
-    })
-  );
+    return (
+      Order.Number(group, groupOf(right, today)) ||
+      byEventDate(left, right, group) ||
+      newestFirst(left, right)
+    );
+  });
 
 /**
  * The User's Wishlists from the collection, a change not yet confirmed
  * included, in the server's order, and how to read them again.
  */
-export const useMyWishlists = () => {
-  const collection = useWishlistsCollection();
-
-  const { data, isLoadingError, isReady, isSyncError } = useLiveQuery(
-    () => collection
+export const useMyWishlists = () =>
+  useLiveWishlists(
+    inServerOrder(DateTime.formatIsoDateUtc(DateTime.nowUnsafe()))
   );
-
-  const read: LiveRead<readonly ListedWishlist[]> = {
-    data: inServerOrder(
-      (data ?? []).map((stored) => readWishlist(stored)),
-      DateTime.formatIsoDateUtc(DateTime.nowUnsafe())
-    ),
-    isLoadingError,
-    isReady,
-    isSyncError,
-  };
-
-  const onRetry = async () => {
-    await collection.reload();
-  };
-
-  return { onRetry, read };
-};
 
 const asWishlist = (found: ListedWishlist) =>
   new Wishlist({

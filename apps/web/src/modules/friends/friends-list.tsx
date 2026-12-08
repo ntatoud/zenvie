@@ -11,10 +11,11 @@ import { Skeleton } from "@zenvie/ui/skeleton";
 import { api } from "#/lib/api.ts";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { ListSkeleton } from "#/modules/app/list-skeleton.tsx";
-import { ListQueryStates, QueryStates } from "#/modules/app/query-states.tsx";
+import { LiveListStates, QueryStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import { FriendLink } from "#/modules/friends/friend-link.tsx";
 import { FriendMenu } from "#/modules/friends/friend-menu.tsx";
+import { useMyFriends } from "#/modules/friends/friends-collection.ts";
 import { InviteShare } from "#/modules/friends/invite-share.tsx";
 import { NameAndHandle } from "#/modules/friends/name-and-handle.tsx";
 import { PendingRequestRow } from "#/modules/friends/pending-request-row.tsx";
@@ -94,16 +95,16 @@ export const FriendsList = ({
 }: {
   readonly sent?: readonly SentRequest[];
 }) => (
-  <ListQueryStates
+  <LiveListStates
     empty={
       sent.length === 0 ? <NoFriends /> : <Friends friends={[]} sent={sent} />
     }
     messages={MESSAGES}
-    options={api.friends.list.queryOptions()}
+    {...useMyFriends()}
     skeleton={<FriendsSkeleton />}
   >
     {(friends) => <Friends friends={friends} sent={sent} />}
-  </ListQueryStates>
+  </LiveListStates>
 );
 
 export const FriendsAndRequests = () => (

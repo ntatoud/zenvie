@@ -6,12 +6,12 @@ import { ListCard } from "@zenvie/ui/list-card";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import { Skeleton } from "@zenvie/ui/skeleton";
 
-import { api } from "#/lib/api.ts";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
-import { ListQueryStates } from "#/modules/app/query-states.tsx";
+import { LiveListStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import { CircleFriendsDialog } from "#/modules/circles/circle-friends-dialog.tsx";
 import { CircleMenu } from "#/modules/circles/circle-menu.tsx";
+import { useMyCircles } from "#/modules/circles/circles-collection.ts";
 import { friendCount } from "#/modules/circles/friend-count.ts";
 import { NewCircleButton } from "#/modules/circles/new-circle-button.tsx";
 import { OnlineOnly } from "#/modules/offline/online-only.tsx";
@@ -72,10 +72,10 @@ const CirclesSkeleton = () => (
 );
 
 export const CirclesList = () => (
-  <ListQueryStates
+  <LiveListStates
     empty={<NoCircles />}
     messages={MESSAGES}
-    options={api.circles.list.queryOptions()}
+    {...useMyCircles()}
     skeleton={<CirclesSkeleton />}
   >
     {(circles) => (
@@ -85,5 +85,5 @@ export const CirclesList = () => (
         ))}
       </ListCard>
     )}
-  </ListQueryStates>
+  </LiveListStates>
 );

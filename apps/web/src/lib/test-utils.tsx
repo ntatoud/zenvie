@@ -98,6 +98,22 @@ const releaseWaiters = (sent: readonly SentRequest[]) => {
   }
 };
 
+/**
+ * A gate for a stub to await before it answers: `answer` opens it, and so
+ * does the end of the test, so no request outlives it.
+ */
+export const holdAnswers = () => {
+  const gate = Effect.runSync(Deferred.make<undefined>());
+
+  const answer = () => {
+    Effect.runSync(Deferred.succeed(gate, undefined));
+  };
+
+  onTestFinished(answer);
+
+  return { answer, held: Effect.runPromise(Deferred.await(gate)) };
+};
+
 /** A one-pixel PNG, as the image at `url`: a page's image no real server hosts. */
 export const serveImage = (url: string) => {
   const png = Uint8Array.from(

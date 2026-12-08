@@ -49,8 +49,8 @@ const MembershipsForm = ({
   const form = useAppForm({
     ...schemaFormOptions(Ticked, { ticked: loaded.ticked }),
     onSubmit: async ({ value }) => {
-      await save(loaded.ticked, value.ticked);
       controller.close();
+      await save(loaded.ticked, value.ticked);
     },
   });
 

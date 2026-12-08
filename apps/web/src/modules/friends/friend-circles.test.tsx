@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
-import { renderRoutes, requestsSent, stubApi } from "#/lib/test-utils.tsx";
+import {
+  holdAnswers,
+  renderRoutes,
+  requestsSent,
+  stubApi,
+} from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendsList } from "#/modules/friends/friends-list.tsx";
 import { ALICE } from "#/modules/friends/test-utils.tsx";
@@ -31,10 +36,12 @@ const MEMBER_PATH =
 const serve = ({
   circles: served = circles,
   failWith,
+  held = Promise.resolve(undefined),
   members: initial,
 }: {
   readonly circles?: readonly ReturnType<typeof circleOf>[];
   readonly failWith?: Answer;
+  readonly held?: Promise<undefined>;
   readonly members: readonly string[];
 }) => {
   const members = new Set(initial);
@@ -53,10 +60,12 @@ const serve = ({
     return members.has(id) ? [alice] : [];
   };
 
-  return stubApi(({ method, path }) => {
+  return stubApi(async ({ method, path }) => {
     if (method === "GET") {
       return { body: read(path), status: 200 };
     }
+
+    await held;
 
     if (failWith !== undefined) {
       return failWith;
@@ -157,24 +166,33 @@ describe("a Friend's Circles, from their menu", () => {
     await openCircles();
     await save();
 
+    await expect
+      .element(page.getByText("Alice's Circles are saved."))
+      .toBeVisible();
     await expect.element(dialog()).not.toBeInTheDocument();
     expect(sent).toStrictEqual([]);
   });
 
-  it("says so and stays open when a save fails", async () => {
-    serve({ failWith: { status: 500 }, members: [] });
+  it("ticks the Circle at once, and unticks it with a message when the save fails", async () => {
+    const { answer, held } = holdAnswers();
+    serve({ failWith: { status: 500 }, held, members: [] });
     await renderList();
 
     await openCircles();
     await box("Family").click();
     await save();
 
-    await expect
-      .element(
-        page.getByText("Could not save Alice's Circles. Try again.").first()
-      )
-      .toBeVisible();
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await openCircles();
     await expect.element(box("Family")).toBeChecked();
+    await userEvent.keyboard("{Escape}");
+    answer();
+
+    await expect
+      .element(page.getByText("Could not save Alice's Circles. Try again."))
+      .toBeVisible();
+    await openCircles();
+    await expect.element(box("Family")).not.toBeChecked();
   });
 
   it("says the save failed when the Friend is gone", async () => {
@@ -194,7 +212,11 @@ describe("a Friend's Circles, from their menu", () => {
       )
       .toBeVisible();
     await expect
-      .element(page.getByText("Alice's Circles are saved."))
+      .element(
+        page
+          .getByRole("region", { name: "Notifications" })
+          .getByText("Alice's Circles are saved.")
+      )
       .not.toBeInTheDocument();
   });
 

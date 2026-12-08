@@ -3,7 +3,12 @@ import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { api } from "#/lib/api.ts";
-import { renderRoutes, requestsSent, stubApi } from "#/lib/test-utils.tsx";
+import {
+  holdAnswers,
+  renderRoutes,
+  requestsSent,
+  stubApi,
+} from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendWishlists } from "#/modules/friends/friend-wishlists.tsx";
 import { FriendsList } from "#/modules/friends/friends-list.tsx";
@@ -87,7 +92,7 @@ describe("removing a Friend, warned by the count", () => {
       .toBeVisible();
     await expect.element(page.getByText("Friends page")).toBeVisible();
     expect(router.state.location.pathname).toBe("/friends");
-    expect(sent).toStrictEqual([
+    await expect(requestsSent(sent, 1)).resolves.toStrictEqual([
       { method: "DELETE", path: "/api/friends/alice" },
     ]);
   });
@@ -152,7 +157,7 @@ describe("removing a Friend, reopened or failed", () => {
       ]);
   });
 
-  it("stays open with an error when the removal fails", async () => {
+  it("says so when the removal from the Friend's page fails", async () => {
     serve({
       answer: { body: { message: "down" }, status: 500 },
       reservations: 0,
@@ -165,7 +170,6 @@ describe("removing a Friend, reopened or failed", () => {
     await expect
       .element(page.getByText("Could not remove Alice. Try again."))
       .toBeVisible();
-    await expect.element(dialog()).toBeVisible();
   });
 
   it("is reachable from the Friends list, which stays where it is", async () => {
@@ -182,6 +186,75 @@ describe("removing a Friend, reopened or failed", () => {
     await expect(requestsSent(sent, 1)).resolves.toStrictEqual([
       { method: "DELETE", path: "/api/friends/alice" },
     ]);
+  });
+});
+
+const serveHeld = (gate: Promise<undefined>, answer: Answer) => {
+  let listed = friends;
+
+  return stubApi(async ({ method, path }) => {
+    if (method === "GET") {
+      return path === "/api/friends"
+        ? { body: listed, status: 200 }
+        : { body: { reservations: 0 }, status: 200 };
+    }
+
+    await gate;
+
+    if (answer.status < 500) {
+      listed = [];
+    }
+
+    return answer;
+  });
+};
+
+const aliceRow = () => page.getByRole("link", { name: /Alice/u });
+
+const removeAlice = async () => {
+  await openRemoval();
+  await dialog().getByRole("button", { name: "Remove" }).click();
+};
+
+describe("removing a Friend from the Friends list, at once", () => {
+  it("takes the Friend out before the server answers", async () => {
+    const { held } = holdAnswers();
+    serveHeld(held, { status: 204 });
+    await renderAt(() => <FriendsList />);
+
+    await removeAlice();
+
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await expect.element(aliceRow()).not.toBeInTheDocument();
+  });
+
+  it("brings the Friend back and says so when the server refuses", async () => {
+    const { answer, held } = holdAnswers();
+    serveHeld(held, { body: { message: "down" }, status: 500 });
+    await renderAt(() => <FriendsList />);
+
+    await removeAlice();
+    await expect.element(aliceRow()).not.toBeInTheDocument();
+    answer();
+
+    await expect
+      .element(page.getByText("Could not remove Alice. Try again."))
+      .toBeVisible();
+    await expect.element(aliceRow()).toBeVisible();
+  });
+
+  it("counts a Friend already gone as removed", async () => {
+    const { answer, held } = holdAnswers();
+    serveHeld(held, { body: { _tag: "FriendNotFound" }, status: 404 });
+    await renderAt(() => <FriendsList />);
+
+    await removeAlice();
+    answer();
+
+    await expect
+      .element(page.getByText("Alice is no longer your Friend."))
+      .toBeVisible();
+    await expect.element(aliceRow()).not.toBeInTheDocument();
   });
 });
 
