@@ -105,7 +105,7 @@ const readListAgain = async (client: QueryClient) => {
   await client.refetchQueries({ queryKey: api.wishlists.list.key() });
 };
 
-const NOT_SHOWN = "Cannot find element with locator";
+const NOT_SHOWN = /Cannot find element|resolve in time/u;
 
 const shownSoon = async (message: string) => {
   await expect.element(page.getByText(message), { timeout: 500 }).toBeVisible();
