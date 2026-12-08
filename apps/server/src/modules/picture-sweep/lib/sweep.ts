@@ -59,7 +59,7 @@ export const sweepPicturesIn = Effect.fn("PictureSweep")(
           ),
           Effect.catchTags({
             FileNotDeleted: (error) => notSwept(key, error.cause),
-            FilesNotListed: (error) => notSwept(key, error.cause),
+            FileNotRead: (error) => notSwept(key, error.cause),
           })
         ),
       { concurrency: DELETES_AT_ONCE }

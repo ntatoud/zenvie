@@ -3,6 +3,7 @@ import { Duration, Effect, Redacted } from "effect";
 
 import type { R2Config } from "#/env.ts";
 import { FileNotDeleted } from "#/modules/files/lib/file-not-deleted.ts";
+import { FileNotRead } from "#/modules/files/lib/file-not-read.ts";
 import { FileNotStored } from "#/modules/files/lib/file.ts";
 import type { StoredFile } from "#/modules/files/lib/file.ts";
 import { FilesNotListed, parseListing } from "#/modules/files/lib/listing.ts";
@@ -117,7 +118,7 @@ export const makeR2Listing = (r2: R2Config) => {
       send(
         `/${key}`,
         { method: "HEAD" },
-        (cause) => new FilesNotListed({ cause, prefix: key }),
+        (cause) => new FileNotRead({ cause, key }),
         (response) =>
           new Date(response.headers.get("last-modified") ?? Number.NaN)
       ).pipe(Effect.withSpan("FileStore.lastModifiedOf")),
