@@ -22,7 +22,6 @@ import type {
 } from "#/modules/wish-pictures/lib/queries.ts";
 import { makeWishPictureQueries } from "#/modules/wish-pictures/lib/queries.ts";
 import { wishPictureKey } from "#/modules/wish-pictures/lib/url.ts";
-import { WishPictured } from "#/modules/wish-pictures/lib/wish-pictured.ts";
 
 const check = (bytes: Uint8Array) =>
   checkWebp(
@@ -35,11 +34,6 @@ const check = (bytes: Uint8Array) =>
 type Holder = typeof HolderSchema.Type;
 
 type Picture = typeof PictureSchema.Type;
-
-const anyHeld = () => Effect.void;
-
-const unpictured = (held: Option.Option<string>) =>
-  Option.isSome(held) ? Effect.fail(new WishPictured()) : Effect.void;
 
 const notCopied = () => Effect.fail(PictureNotCopied.make({}));
 
@@ -83,10 +77,9 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
         Effect.flatMap((dropped) => deleteDropped(wishId, dropped))
       );
 
-  const swap = <E>(
+  const swap = (
     holder: Holder,
-    next: { readonly bytes: Uint8Array; readonly pictureHash: string } | null,
-    guard: (held: Option.Option<string>) => Effect.Effect<void, E>
+    next: { readonly bytes: Uint8Array; readonly pictureHash: string } | null
   ) =>
     Effect.gen(function* lockedSwap() {
       const held = yield* queries.heldBy(holder);
@@ -94,8 +87,6 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
       if (Option.isNone(held)) {
         return yield* Effect.fail(WishNotFound.make({}));
       }
-
-      yield* guard(held.value);
 
       if (next !== null) {
         yield* files
@@ -111,25 +102,15 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
       return held.value;
     }).pipe(inTransaction(sql), deleteAfter(holder.wishId));
 
-  const checkedSwap = Effect.fnUntraced(function* checkedSwap<E>(
+  const set = Effect.fn("WishPictures.set")(function* set(
     holder: Holder,
-    bytes: Uint8Array,
-    guard: (held: Option.Option<string>) => Effect.Effect<void, E>
+    bytes: Uint8Array
   ) {
     yield* check(bytes);
 
     const pictureHash = pictureHashOf(bytes);
 
-    yield* swap(holder, { bytes, pictureHash }, guard);
-
-    return pictureHash;
-  });
-
-  const set = Effect.fn("WishPictures.set")(function* set(
-    holder: Holder,
-    bytes: Uint8Array
-  ) {
-    const pictureHash = yield* checkedSwap(holder, bytes, anyHeld);
+    yield* swap(holder, { bytes, pictureHash });
 
     return {
       pictureUrl: files.urlOf(wishPictureKey(holder.wishId, pictureHash)),
@@ -179,15 +160,8 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
       queries.lockPicturesOfUser(userId).pipe(Effect.flatMap(clear)),
     dropOfWishlist: (wishlistId: string) =>
       queries.lockPicturesOfWishlist(wishlistId).pipe(Effect.flatMap(clear)),
-    fill: (holder: Holder, bytes: Uint8Array) =>
-      checkedSwap(holder, bytes, unpictured).pipe(
-        Effect.asVoid,
-        Effect.withSpan("WishPictures.fill")
-      ),
-    holds: (holder: Holder) =>
-      queries.heldBy(holder).pipe(Effect.map(Option.isSome)),
     remove: (holder: Holder) =>
-      swap(holder, null, anyHeld).pipe(Effect.withSpan("WishPictures.remove")),
+      swap(holder, null).pipe(Effect.withSpan("WishPictures.remove")),
     set,
   };
 });
@@ -195,7 +169,7 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
 /**
  * Wish pictures (ADR 0017). A set checks the WebP again, then stores it and
  * swaps the hash on the Wish holding its row; a copy sets one made from an
- * address; a fill sets one only on a Wish that has none. The object a change, a removal or the Wish's delete drops (its
+ * address. The object a change, a removal or the Wish's delete drops (its
  * Wishlist's, its User's, a Friendship's end included) goes once it commits.
  */
 export class WishPictures extends Context.Service<WishPictures>()(
