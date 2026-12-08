@@ -20,7 +20,7 @@ import { toast } from "@zenvie/ui/toast";
 import { api } from "#/lib/api.ts";
 import { invalidate } from "#/lib/invalidate.ts";
 import { optimistically, unlessGone } from "#/lib/optimistic-change.ts";
-import { friendWishlistsQuery } from "#/modules/friends/friend-wishes.ts";
+import { forgetFriend } from "#/modules/friends/friend-wishlists-collection.ts";
 import { useFriendsCollection } from "#/modules/friends/friends-collection.ts";
 import type { NamedFriend } from "#/modules/friends/named-friend.ts";
 import { WriteButton } from "#/modules/offline/write-button.tsx";
@@ -40,7 +40,7 @@ const mineOf = (reservations: number, name: string) => {
 };
 
 const useRemoveFriend = (
-  { displayName: name, handle }: NamedFriend,
+  { displayName: name, handle, id: friendId }: NamedFriend,
   onRemoved: (() => Promise<void>) | undefined
 ) => {
   const friends = useFriendsCollection();
@@ -50,12 +50,7 @@ const useRemoveFriend = (
       onSettled: async (_data, error, _variables, _onMutateResult, context) => {
         if (error === null || isFriendNotFound(error)) {
           await onRemoved?.();
-          context.client.removeQueries({
-            queryKey: friendWishlistsQuery(handle).queryKey,
-          });
-          context.client.removeQueries({
-            queryKey: api.wishlists.openFriendWishlist.key(),
-          });
+          await forgetFriend(context.client, { handle, id: friendId });
         }
 
         await invalidate(context, api.friends.list.key(), api.circles.key());

@@ -197,9 +197,16 @@ const serveHeld = (gate: Promise<undefined>, answer: Answer) => {
 
   return stubApi(async ({ method, path }) => {
     if (method === "GET") {
-      return path === "/api/friends"
-        ? { body: listed, status: 200 }
-        : { body: { reservations: 0 }, status: 200 };
+      if (path === "/api/friends") {
+        return { body: listed, status: 200 };
+      }
+
+      return {
+        body: path.endsWith("/removal")
+          ? { reservations: 0 }
+          : { owner: ALICE, wishlists: [] },
+        status: 200,
+      };
     }
 
     await gate;

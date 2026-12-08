@@ -448,6 +448,7 @@ export const followSession = async (
 /**
  * Creates a collection once per `queryClient` and `key`, and drops it when
  * `eraseLocalCopy` erases the client's copy, so a later call creates it anew.
+ * `keyOf` names a `key` that is not a primitive, as a `Map` compares by identity.
  */
 export const collectionPerClient = <
   Key,
@@ -457,23 +458,25 @@ export const collectionPerClient = <
     }) => Promise<void>;
   },
 >(
-  make: (queryClient: QueryClient, key: Key) => Kept
+  make: (queryClient: QueryClient, key: Key) => Kept,
+  keyOf: (key: Key) => Key | string = (key) => key
 ) => {
-  const collections = new WeakMap<QueryClient, Map<Key, Kept>>();
+  const collections = new WeakMap<QueryClient, Map<Key | string, Kept>>();
 
   return (queryClient: QueryClient, key: Key) => {
-    const kept = collections.get(queryClient) ?? new Map<Key, Kept>();
+    const kept = collections.get(queryClient) ?? new Map<Key | string, Kept>();
     collections.set(queryClient, kept);
-    const existing = kept.get(key);
+    const name = keyOf(key);
+    const existing = kept.get(name);
 
     if (existing !== undefined) {
       return existing;
     }
 
     const created = make(queryClient, key);
-    kept.set(key, created);
+    kept.set(name, created);
     onEraseLocalCopy(queryClient, async () => {
-      kept.delete(key);
+      kept.delete(name);
       await created.cleanup({ dependents: true });
     });
 

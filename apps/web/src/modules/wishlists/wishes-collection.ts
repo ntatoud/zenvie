@@ -1,6 +1,3 @@
-import { persistedCollectionOptions } from "@tanstack/browser-db-sqlite-persistence";
-import { queryCollectionOptions } from "@tanstack/query-db-collection";
-import { createCollection } from "@tanstack/react-db";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
 import { Schema } from "effect";
@@ -12,11 +9,8 @@ import {
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 
 import { api } from "#/lib/api.ts";
-import {
-  collectionPerClient,
-  localPersistence,
-  markSynced,
-} from "#/lib/local-database.ts";
+import { keptQueryCollection } from "#/lib/kept-query-collection.ts";
+import { collectionPerClient } from "#/lib/local-database.ts";
 
 const KeptWishSchema = Schema.Struct({
   ...OwnedWish.fields,
@@ -85,10 +79,9 @@ type WishesContext = QueryFunctionContext<
   ReturnType<typeof wishesOptions>["queryKey"]
 >;
 
-const makeWishesCollection = (queryClient: QueryClient, wishlistId: string) => {
-  const options = queryCollectionOptions({
+const makeWishesCollection = (queryClient: QueryClient, wishlistId: string) =>
+  keptQueryCollection(queryClient, `wishes:${wishlistId}`, {
     getKey: (wish: KeptWish) => wish.id,
-    queryClient,
     queryFn: async (context: WishesContext) => {
       const history = historyOptions(wishlistId);
 
@@ -97,26 +90,10 @@ const makeWishesCollection = (queryClient: QueryClient, wishlistId: string) => {
         history.queryFn({ ...context, queryKey: history.queryKey }),
       ]);
 
-      markSynced(queryClient);
-
       return [...live.map(keptLive), ...archived.map(keptArchived)];
     },
     queryKey: wishesOptions(wishlistId).queryKey,
   });
-
-  const persistence = localPersistence(queryClient);
-
-  return persistence === undefined
-    ? createCollection(options)
-    : createCollection(
-        persistedCollectionOptions({
-          ...options,
-          id: `wishes:${wishlistId}`,
-          initialRender: { networkTimeoutMs: 0, strategy: "network-first" },
-          persistence,
-        })
-      );
-};
 
 export type WishesCollection = ReturnType<typeof makeWishesCollection>;
 

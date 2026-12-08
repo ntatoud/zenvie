@@ -1,27 +1,25 @@
 import { RiArrowRightSLine, RiGiftLine } from "@remixicon/react";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { Option } from "effect";
 
 import type { FriendWishlistList } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { formatDay } from "@zenvie/i18n/format";
 import { m } from "@zenvie/i18n/messages";
-import { matchQuery } from "@zenvie/ui-state";
 import { Badge } from "@zenvie/ui/badge";
 import { ListCard } from "@zenvie/ui/list-card";
 import { Skeleton } from "@zenvie/ui/skeleton";
 
 import { BackButton } from "#/modules/app/back-button.tsx";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
+import { LiveStates } from "#/modules/app/query-states.tsx";
+import { usePageTitle } from "#/modules/app/use-page-title.ts";
 import { UserMark } from "#/modules/app/user-mark.tsx";
-import { FriendLoadError } from "#/modules/friends/friend-load-error.tsx";
 import { FriendMenu } from "#/modules/friends/friend-menu.tsx";
 import { FriendPageFrame } from "#/modules/friends/friend-page-frame.tsx";
-import { FriendPagePending } from "#/modules/friends/friend-page-pending.tsx";
-import {
-  friendWishlistsQuery,
-  useLeaveToFriends,
-} from "#/modules/friends/friend-wishes.ts";
+import { FriendPageSkeleton } from "#/modules/friends/friend-page-skeleton.tsx";
+import { useLeaveToFriends } from "#/modules/friends/friend-wishes.ts";
+import { friendHandle } from "#/modules/friends/friend-wishlists-collection.ts";
+import { useFriendWishlists } from "#/modules/friends/friend-wishlists-reads.ts";
+import { NotAFriend } from "#/modules/friends/not-a-friend.tsx";
 import { NotSharedWithAll } from "#/modules/friends/not-shared-with-all.tsx";
 import { WishCountLine } from "#/modules/wishlists/wish-count-line.tsx";
 
@@ -83,8 +81,8 @@ const Wishlists = ({ owner, wishlists }: Data) => (
   </ListCard>
 );
 
-const FriendWishlistsPending = () => (
-  <FriendPagePending label={m.friends_wishlists_loading()} withMark>
+const FriendWishlistsSkeleton = () => (
+  <FriendPageSkeleton withMark>
     <ListCard>
       {SKELETON_ROWS.map((row) => (
         <li className="flex h-16 flex-col justify-center gap-2 px-4" key={row}>
@@ -93,19 +91,19 @@ const FriendWishlistsPending = () => (
         </li>
       ))}
     </ListCard>
-  </FriendPagePending>
+  </FriendPageSkeleton>
 );
 
 const FriendWishlistsLoaded = ({
   data,
   onRemoved,
-  refreshError,
 }: {
   readonly data: Data;
   readonly onRemoved: () => Promise<void>;
-  readonly refreshError: Option.Option<unknown>;
 }) => {
   const { owner, wishlists } = data;
+
+  usePageTitle(owner.displayName, m.friends_title());
 
   return (
     <FriendPageFrame
@@ -119,8 +117,6 @@ const FriendWishlistsLoaded = ({
           userId={owner.id}
         />
       }
-      refreshError={refreshError}
-      refreshFailed={m.friends_wishlists_refresh_failed()}
       title={owner.displayName}
     >
       {wishlists.length === 0 ? (
@@ -132,34 +128,44 @@ const FriendWishlistsLoaded = ({
   );
 };
 
-/**
- * A Friend's Wishlists the User may see, in the server's order, each opening
- * it; a menu removes the Friend.
- */
-export const FriendWishlists = ({ handle }: { readonly handle: string }) => {
-  const friendWishlists = useQuery(friendWishlistsQuery(handle));
+const OpenFriendWishlists = ({ handle }: { readonly handle: string }) => {
+  const { onRetry, read } = useFriendWishlists(handle);
   const leave = useLeaveToFriends();
 
-  const retry = async () => {
-    await friendWishlists.refetch();
-  };
+  return (
+    <LiveStates
+      className="flex flex-1 flex-col gap-6"
+      messages={{
+        loadFailed: m.friends_wishlists_load_failed,
+        loading: m.friends_wishlists_loading,
+        refreshFailed: m.friends_wishlists_refresh_failed,
+      }}
+      onRetry={onRetry}
+      read={read}
+      skeleton={<FriendWishlistsSkeleton />}
+    >
+      {(data) =>
+        data === null ? (
+          <NotAFriend />
+        ) : (
+          <FriendWishlistsLoaded data={data} onRemoved={leave} />
+        )
+      }
+    </LiveStates>
+  );
+};
 
-  return matchQuery(friendWishlists, {
-    Error: ({ error }) => (
-      <FriendLoadError
-        error={error}
-        isRetrying={friendWishlists.isFetching}
-        message={m.friends_wishlists_load_failed()}
-        onRetry={retry}
-      />
-    ),
-    Pending: () => <FriendWishlistsPending />,
-    Success: ({ data, refreshError }) => (
-      <FriendWishlistsLoaded
-        data={data}
-        onRemoved={leave}
-        refreshError={refreshError}
-      />
-    ),
-  });
+/**
+ * A Friend's Wishlists the User may see, in the server's order, each opening
+ * it; a menu removes the Friend. Read from the copy on the device first. A
+ * Handle that cannot name a User is not asked for, as an unknown one.
+ */
+export const FriendWishlists = ({ handle }: { readonly handle: string }) => {
+  const friend = friendHandle(handle);
+
+  if (friend === null) {
+    return <NotAFriend />;
+  }
+
+  return <OpenFriendWishlists handle={friend} />;
 };
