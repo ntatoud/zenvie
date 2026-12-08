@@ -4,7 +4,10 @@ import { Array as Arr, DateTime, Order } from "effect";
 import type { Notification } from "@zenvie/contracts/notifications/notification";
 
 import type { LiveRead } from "#/modules/app/query-states.tsx";
-import { useNotificationsCollection } from "#/modules/notifications/notifications-collection.ts";
+import {
+  readNotification,
+  useNotificationsCollection,
+} from "#/modules/notifications/notifications-collection.ts";
 
 type AnyNotification = typeof Notification.Type;
 
@@ -29,7 +32,10 @@ export const useNotifications = () => {
   );
 
   const read: LiveRead<readonly AnyNotification[]> = {
-    data: Arr.sort(data ?? [], newestFirst),
+    data: Arr.sort(
+      (data ?? []).map((stored) => readNotification(stored)),
+      newestFirst
+    ),
     isLoadingError,
     isReady,
     isSyncError,
