@@ -12,7 +12,6 @@ import {
   useAppForm,
 } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
-import { Button } from "@zenvie/ui/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -118,7 +117,7 @@ const DownloadMyDataButton = ({
     selector={(state) => [state.values.password, state.isSubmitting] as const}
   >
     {([password, isSubmitting]) => (
-      <Button
+      <WriteButton
         disabled={password === "" || isSubmitting || downloads.isPending}
         onClick={async () => {
           await downloads.start(password, (error) => {
@@ -130,7 +129,7 @@ const DownloadMyDataButton = ({
       >
         <RiDownloadLine aria-hidden data-icon="inline-start" />
         {m.account_delete_download()}
-      </Button>
+      </WriteButton>
     )}
   </form.Subscribe>
 );

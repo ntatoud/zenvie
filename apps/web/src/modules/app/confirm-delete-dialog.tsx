@@ -2,7 +2,6 @@ import { m } from "@zenvie/i18n/messages";
 import {
   AlertDialog,
   AlertDialogCancel,
-  AlertDialogConfirm,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -10,6 +9,8 @@ import {
   AlertDialogTitle,
 } from "@zenvie/ui/alert-dialog";
 import type { Confirm } from "@zenvie/ui/alert-dialog";
+
+import { WriteAlertDialogConfirm } from "#/modules/offline/write-alert-dialog.tsx";
 
 /**
  * Asks before deleting what `confirm` was called with, named by `title`: its
@@ -35,9 +36,9 @@ export const ConfirmDeleteDialog = <Payload,>({
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
-              <AlertDialogConfirm variant="destructive">
+              <WriteAlertDialogConfirm variant="destructive">
                 {m.common_delete()}
-              </AlertDialogConfirm>
+              </WriteAlertDialogConfirm>
             </AlertDialogFooter>
           </>
         )

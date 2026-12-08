@@ -22,7 +22,7 @@ import { UserMark } from "#/modules/app/user-mark.tsx";
 import { useSignOut } from "#/modules/auth/use-sign-out.ts";
 import { WithRole } from "#/modules/auth/with-role.tsx";
 import { FeedbackDialog } from "#/modules/feedback/feedback-dialog.tsx";
-import { OnlineOnly } from "#/modules/offline/online-only.tsx";
+import { WriteMenuItem } from "#/modules/offline/write-menu-item.tsx";
 
 const AVATAR_INSET = 4;
 
@@ -59,32 +59,20 @@ export const AccountMenu = ({ user }: { readonly user: typeof User.Type }) => {
               {m.app_admin()}
             </MenuItem>
           </WithRole>
-          <OnlineOnly className="grid">
-            {(offline) => (
-              <MenuItem
-                disabled={offline}
-                onSelect={async () => await feedback.open()}
-              >
-                <RiMessage2Line aria-hidden />
-                {m.feedback_open()}
-              </MenuItem>
-            )}
-          </OnlineOnly>
+          <WriteMenuItem onSelect={async () => await feedback.open()}>
+            <RiMessage2Line aria-hidden />
+            {m.feedback_open()}
+          </WriteMenuItem>
           <MenuSeparator />
-          <OnlineOnly className="grid">
-            {(offline) => (
-              <MenuItem
-                destructive
-                disabled={offline}
-                onSelect={async () => {
-                  await signOut.mutateAsync({ payload: {} });
-                }}
-              >
-                <RiLogoutBoxRLine aria-hidden />
-                {m.auth_sign_out()}
-              </MenuItem>
-            )}
-          </OnlineOnly>
+          <WriteMenuItem
+            destructive
+            onSelect={async () => {
+              await signOut.mutateAsync({ payload: {} });
+            }}
+          >
+            <RiLogoutBoxRLine aria-hidden />
+            {m.auth_sign_out()}
+          </WriteMenuItem>
         </MenuContent>
       </Menu>
       <FeedbackDialog controller={feedback} />
