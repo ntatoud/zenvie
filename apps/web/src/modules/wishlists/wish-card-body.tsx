@@ -12,6 +12,7 @@ export interface WishContent {
   readonly id: string;
   readonly imageUrl: string | null;
   readonly note: string | null;
+  readonly pictureUrl: string | null;
   readonly price: number | null;
   readonly title: string;
   readonly url: string | null;
@@ -28,6 +29,7 @@ const WIDE_TITLE = 28;
 const WIDE_NOTE = 60;
 
 const isWide = (wish: WishContent) =>
+  wish.pictureUrl !== null ||
   wish.imageUrl !== null ||
   wish.title.length > WIDE_TITLE ||
   (wish.note?.length ?? 0) > WIDE_NOTE;
@@ -82,7 +84,7 @@ export const WishCard = ({
         className={`${wishCardClassName} has-[[data-card-open]:hover]:bg-muted has-[[data-card-open]:focus-visible]:ring-ring/50 has-[[data-card-open]:active]:scale-98 has-[[data-card-open]:focus-visible]:ring-3`}
       >
         <span className="flex items-start gap-3">
-          <WishImage url={wish.imageUrl} />
+          <WishImage wish={wish} />
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <button
               aria-haspopup="dialog"

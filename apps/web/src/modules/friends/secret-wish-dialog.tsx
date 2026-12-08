@@ -1,8 +1,5 @@
-import { Effect } from "effect";
-
 import type { FriendSecretWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { useMutation } from "@zenvie/effect-query/use-mutation";
-import { failSubmit } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
@@ -13,6 +10,7 @@ import {
   RESERVATION_KEYS,
   settleStaleRefusal,
 } from "#/modules/friends/friend-wishes.ts";
+import { useWishPictureChange } from "#/modules/wishlists/use-wish-picture-change.ts";
 import { WishFormDialog } from "#/modules/wishlists/wish-form-dialog.tsx";
 import type { WishSubmission } from "#/modules/wishlists/wish-form-dialog.tsx";
 
@@ -47,6 +45,8 @@ const useSecretWishMutation = (
     })
   );
 
+  const saveWithPicture = useWishPictureChange(true, RESERVATION_KEYS);
+
   const description = m.friends_secret_wish_add_description({
     name: target.ownerName,
   });
@@ -55,13 +55,15 @@ const useSecretWishMutation = (
     if (wish === null) {
       return {
         offerGiving: true,
-        onSubmit: ({ giving, payload }: WishSubmission) =>
-          add
-            .mutate({
+        onSubmit: ({ giving, payload, picture }: WishSubmission) =>
+          saveWithPicture(
+            add.mutate({
               params: { handle: target.handle, id: target.wishlistId },
               payload: { ...payload, reserve: giving },
-            })
-            .pipe(Effect.catch(failSubmit(m.friends_secret_wish_add_failed()))),
+            }),
+            m.friends_secret_wish_add_failed(),
+            picture
+          ),
         words: {
           description,
           submit: m.wishes_add_submit(),
@@ -72,10 +74,12 @@ const useSecretWishMutation = (
 
     return {
       offerGiving: false,
-      onSubmit: ({ payload }: WishSubmission) =>
-        edit
-          .mutate({ params: { id: wish.id }, payload })
-          .pipe(Effect.catch(failSubmit(m.friends_secret_wish_edit_failed()))),
+      onSubmit: ({ payload, picture }: WishSubmission) =>
+        saveWithPicture(
+          edit.mutate({ params: { id: wish.id }, payload }),
+          m.friends_secret_wish_edit_failed(),
+          picture
+        ),
       words: {
         description,
         submit: m.wishes_edit_submit(),

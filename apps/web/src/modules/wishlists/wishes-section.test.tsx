@@ -21,6 +21,7 @@ interface WishJson {
   readonly createdAt: string;
   readonly id: string;
   readonly imageUrl: string | null;
+  readonly pictureUrl: string | null;
   readonly note: string | null;
   readonly price: number | null;
   readonly title: string;
@@ -38,6 +39,7 @@ const bike: WishJson = {
   id: "0196f0c4-0000-7000-8000-000000000b01",
   imageUrl: "https://www.example.com/bike.jpg",
   note: "The blue one",
+  pictureUrl: null,
   price: 24_999,
   title: "A bike",
   url: "https://www.example.com/bike",
@@ -48,6 +50,7 @@ const book: WishJson = {
   id: "0196f0c4-0000-7000-8000-000000000b02",
   imageUrl: null,
   note: null,
+  pictureUrl: null,
   price: null,
   title: "A book",
   url: null,
@@ -320,16 +323,13 @@ describe("a Wish, added", () => {
     await page
       .getByRole("textbox", { name: "Price in EUR (optional)" })
       .fill("12.5");
-    await page
-      .getByRole("textbox", { name: "Image link (optional)" })
-      .fill("https://example.com/kite.png");
     await page.getByRole("button", { exact: true, name: "Add" }).click();
 
     await expect
       .poll(() => sent.find(({ method }) => method === "POST"))
       .toStrictEqual({
         body: {
-          imageUrl: "https://example.com/kite.png",
+          imageUrl: null,
           note: null,
           price: 1250,
           title: "A kite",

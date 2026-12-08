@@ -8,6 +8,7 @@ import { inTransaction } from "#/modules/database/index.ts";
 import { makeMeQueries } from "#/modules/me/lib/queries.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
 import { ProfilePictures } from "#/modules/profile-pictures/index.ts";
+import { WishPictures } from "#/modules/wishlists/index.ts";
 
 type Queries = Effect.Success<typeof makeMeQueries>;
 
@@ -17,10 +18,11 @@ interface DeleteDeps {
   readonly pictures: ProfilePictures["Service"];
   readonly queries: Queries;
   readonly sql: SqlClient.SqlClient;
+  readonly wishPictures: WishPictures["Service"];
 }
 
 const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
-  { accounts, notifications, pictures, queries, sql }: DeleteDeps,
+  { accounts, notifications, pictures, queries, sql, wishPictures }: DeleteDeps,
   user: Pick<typeof User.Type, "displayName" | "email" | "id">,
   password: string
 ) {
@@ -40,7 +42,10 @@ const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
     yield* accounts.deleteUser(user.id);
   }).pipe(inTransaction(sql));
 
-  yield* pictures.deleteWithUser(user.id, leaveAndDelete);
+  yield* pictures.deleteWithUser(
+    user.id,
+    wishPictures.deleteWithUser(user.id, leaveAndDelete)
+  );
 
   yield* accounts.signOut;
 });
@@ -51,6 +56,7 @@ const makeMe = Effect.gen(function* makeMe() {
   const pictures = yield* ProfilePictures;
   const queries = yield* makeMeQueries;
   const sql = yield* SqlClient.SqlClient;
+  const wishPictures = yield* WishPictures;
 
   return {
     deleteMe: (
@@ -58,7 +64,7 @@ const makeMe = Effect.gen(function* makeMe() {
       password: string
     ) =>
       deleteMe(
-        { accounts, notifications, pictures, queries, sql },
+        { accounts, notifications, pictures, queries, sql, wishPictures },
         user,
         password
       ),
@@ -79,6 +85,11 @@ export class Me extends Context.Service<Me>()("@zenvie/server/me/Me", {
   make: makeMe,
 }) {
   static readonly layer = Layer.effect(Me, makeMe).pipe(
-    Layer.provide([Accounts.layer, Notifications.layer, ProfilePictures.layer])
+    Layer.provide([
+      Accounts.layer,
+      Notifications.layer,
+      ProfilePictures.layer,
+      WishPictures.layer,
+    ])
   );
 }

@@ -24,6 +24,8 @@ import { EmailNotSent, Emails } from "#/modules/emails/index.ts";
 import type { Email } from "#/modules/emails/index.ts";
 import { FileNotDeleted, FileStore } from "#/modules/files/index.ts";
 import type { StoredFile } from "#/modules/files/index.ts";
+import { profilePictureKey } from "#/modules/profile-pictures/index.ts";
+import { wishPictureKey } from "#/modules/wishlists/index.ts";
 import type { Templates } from "#/test/templates.ts";
 import { lazyWebHandler } from "#/web-handler.ts";
 
@@ -81,10 +83,16 @@ interface Deletion {
   readonly referenced: boolean;
 }
 
+const pictureKeyOf = {
+  profile: profilePictureKey,
+  wish: wishPictureKey,
+};
+
 /**
  * A `FileStore` that stores nothing, as the placeholder, and records each
  * object it is given in `stored` and each delete in `deleted`; `held` is the
- * keys a real store would still hold. Its URLs are `FILES_URL` and the key. With `failDeletes`, every delete fails.
+ * keys a real store would still hold. A delete is `referenced` while a User or
+ * a Wish still names its key. Its URLs are `FILES_URL` and the key. With `failDeletes`, every delete fails.
  */
 export const recordedFiles = ({ failDeletes = false } = {}) => {
   const stored: (StoredFile & { readonly key: string })[] = [];
@@ -104,13 +112,23 @@ export const recordedFiles = ({ failDeletes = false } = {}) => {
           }),
         remove: (key: string) =>
           Effect.gen(function* remove() {
-            const [row] = yield* sql<{ readonly referenced: boolean }>`
-              SELECT EXISTS (
-                SELECT 1 FROM users
-                WHERE 'profile/' || id || '/' || picture_hash || '.webp' = ${key}
-              ) AS referenced`.pipe(Effect.orDie);
+            const pictures = yield* sql<{
+              readonly hash: string;
+              readonly id: string;
+              readonly kind: keyof typeof pictureKeyOf;
+            }>`
+              SELECT 'profile' AS kind, id, picture_hash AS hash FROM users
+              WHERE picture_hash IS NOT NULL
+              UNION ALL
+              SELECT 'wish' AS kind, id, picture_hash AS hash FROM wishes
+              WHERE picture_hash IS NOT NULL`.pipe(Effect.orDie);
 
-            deleted.push({ key, referenced: row?.referenced ?? false });
+            deleted.push({
+              key,
+              referenced: pictures.some(
+                ({ hash, id, kind }) => pictureKeyOf[kind](id, hash) === key
+              ),
+            });
 
             if (!failDeletes) {
               held.delete(key);
@@ -343,8 +361,9 @@ export const PROFILE_PICTURE = Uint8Array.from(
 
 const decodePictureUrl = Schema.decodeUnknownSync(ProfilePictureUrl);
 
-export const profilePictureRequest = (
+export const pictureRequest = (
   cookie: string | undefined,
+  path: string,
   body: Uint8Array<ArrayBuffer>
 ) => {
   const headers = new Headers(browserHeaders);
@@ -354,12 +373,17 @@ export const profilePictureRequest = (
     headers.set("cookie", cookie);
   }
 
-  return new Request(`${TEST_APP_URL}/api/me/picture`, {
+  return new Request(`${TEST_APP_URL}/api${path}`, {
     body,
     headers,
     method: "PUT",
   });
 };
+
+export const profilePictureRequest = (
+  cookie: string | undefined,
+  body: Uint8Array<ArrayBuffer>
+) => pictureRequest(cookie, "/me/picture", body);
 
 /** Gives `user` a Profile picture, `PROFILE_PICTURE` by default: its URL. */
 export const setProfilePicture = async (
@@ -370,6 +394,25 @@ export const setProfilePicture = async (
   const response = await answered(
     handler,
     profilePictureRequest(user.cookie, body),
+    HTTP_OK
+  );
+
+  return decodePictureUrl(await response.json()).pictureUrl;
+};
+
+export const wishPicturePath = (wishId: string, secret = false) =>
+  `/${secret ? "secret-wishes" : "wishes"}/${wishId}/picture`;
+
+/** Gives a Wish a picture, `PROFILE_PICTURE` by default: its URL. */
+export const setWishPicture = async (
+  handler: Handler,
+  user: Pick<TestUser, "cookie">,
+  wishId: string,
+  { body = PROFILE_PICTURE, secret = false } = {}
+) => {
+  const response = await answered(
+    handler,
+    pictureRequest(user.cookie, wishPicturePath(wishId, secret), body),
     HTTP_OK
   );
 

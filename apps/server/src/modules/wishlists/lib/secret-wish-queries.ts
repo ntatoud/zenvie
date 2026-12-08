@@ -14,6 +14,7 @@ import {
   secretWishesWithReservation,
 } from "#/modules/wishlists/lib/friend-wishlist-queries.ts";
 import { deletedNow } from "#/modules/wishlists/lib/owned.ts";
+import { makeWishPictureUrl } from "#/modules/wishlists/lib/wish-picture-url.ts";
 import {
   Content,
   contentChange,
@@ -34,6 +35,7 @@ const liveAddedBy = ({ userId, wishId }: typeof ByCreator.Type) =>
 const makeSecretWishReadQueries = Effect.gen(
   function* makeSecretWishReadQueries() {
     const execute = yield* executor;
+    const withPictureUrl = yield* makeWishPictureUrl;
 
     // WARNING: `locked` takes the row `for update`, so a Reservation insert (key share) and this check run in turn.
     const addedBy = SqlSchema.findOneOption({
@@ -64,7 +66,8 @@ const makeSecretWishReadQueries = Effect.gen(
       addedBy: (byCreator: typeof ByCreator.Type, locked: boolean) =>
         addedBy({ ...byCreator, locked }).pipe(Effect.orDie),
       reserverOf: (yield* makeReserverQueries).reserverOf,
-      secretWish: (wishId: string) => secretWish(wishId).pipe(Effect.orDie),
+      secretWish: (wishId: string) =>
+        secretWish(wishId).pipe(Effect.map(withPictureUrl), Effect.orDie),
     };
   }
 );

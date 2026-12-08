@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import {
+  fileInputOf,
+  photo,
+  renderRoutes,
+  stubApi,
+} from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendWishlist } from "#/modules/friends/friend-wishlist.tsx";
 import {
@@ -22,6 +27,7 @@ const scarf: SecretWishJson = {
   imageUrl: null,
   isMine: true,
   note: "The red one she saw",
+  pictureUrl: null,
   price: 2500,
   reservation: reservation(),
   title: "A scarf",
@@ -190,6 +196,25 @@ describe("adding a Secret Wish", () => {
     });
 
     expect(sent[0]?.body).toMatchObject({ reserve: false, title: "A scarf" });
+  });
+
+  it("sends its picture to the Secret Wish once added", async () => {
+    const sent = serveSecretWishes([], { body: addedScarf, status: 201 });
+    const file = await photo(400, 300);
+
+    await renderPage();
+    await addScarf(async () => {
+      await fileInputOf(
+        page.getByRole("dialog").getByRole("button", { name: "Add a picture" })
+      ).upload(file);
+    });
+
+    await expect
+      .poll(() => sent.map(({ method, path }) => `${method} ${path}`))
+      .toStrictEqual([
+        `POST /api/friends/${ALICE.handle}/wishlists/${WISHLIST_ID}/secret-wishes`,
+        `PUT /api/secret-wishes/${scarf.id}/picture`,
+      ]);
   });
 });
 

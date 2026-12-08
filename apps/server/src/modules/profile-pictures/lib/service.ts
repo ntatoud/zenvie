@@ -2,42 +2,28 @@ import { Context, Effect, Layer, Option } from "effect";
 import { SqlClient } from "effect/sql";
 
 import {
-  PictureNotWebp,
-  PictureTooLarge,
-  PictureWrongSize,
   PROFILE_PICTURE_MAX_BYTES,
   PROFILE_PICTURE_SIZE,
   PROFILE_PICTURE_TYPE,
 } from "@zenvie/contracts/profile-pictures/profile-picture";
 
 import { inTransaction } from "#/modules/database/index.ts";
-import { FileStore } from "#/modules/files/index.ts";
+import { checkWebp, FileStore, pictureHashOf } from "#/modules/files/index.ts";
 import { makePictureQueries } from "#/modules/profile-pictures/lib/queries.ts";
 import {
   makePictureUrls,
-  pictureHashOf,
   profilePictureKey,
 } from "#/modules/profile-pictures/lib/url.ts";
-import { webpSize } from "#/modules/profile-pictures/lib/webp.ts";
 
 type Queries = Effect.Success<typeof makePictureQueries>;
 
-const check = (bytes: Uint8Array) => {
-  if (bytes.length > PROFILE_PICTURE_MAX_BYTES) {
-    return Effect.fail(PictureTooLarge.make({}));
-  }
-
-  const size = webpSize(bytes);
-
-  if (Option.isNone(size)) {
-    return Effect.fail(PictureNotWebp.make({}));
-  }
-
-  return size.value.width === PROFILE_PICTURE_SIZE &&
-    size.value.height === PROFILE_PICTURE_SIZE
-    ? Effect.void
-    : Effect.fail(PictureWrongSize.make({}));
-};
+const check = (bytes: Uint8Array) =>
+  checkWebp(
+    bytes,
+    PROFILE_PICTURE_MAX_BYTES,
+    ({ height, width }) =>
+      width === PROFILE_PICTURE_SIZE && height === PROFILE_PICTURE_SIZE
+  );
 
 interface Deps {
   readonly files: FileStore["Service"];

@@ -8,6 +8,7 @@ import { FriendWishlists } from "#/modules/wishlists/lib/friend-wishlists.ts";
 import { Reservations } from "#/modules/wishlists/lib/reservations.ts";
 import { SecretWishes } from "#/modules/wishlists/lib/secret-wishes.ts";
 import { Wishlists } from "#/modules/wishlists/lib/service.ts";
+import { WishPictures } from "#/modules/wishlists/lib/wish-pictures.ts";
 import { Wishes } from "#/modules/wishlists/lib/wishes.ts";
 
 const asUser = <A, E, R>(run: (id: string) => Effect.Effect<A, E, R>) =>
@@ -22,6 +23,7 @@ export const WishlistsHandlers = HttpApiBuilder.group(
     const friendWishlists = yield* FriendWishlists;
     const reservations = yield* Reservations;
     const secretWishes = yield* SecretWishes;
+    const pictures = yield* WishPictures;
 
     return handlers.handleAll({
       addSecretWish: ({ params, payload }) =>
@@ -57,6 +59,14 @@ export const WishlistsHandlers = HttpApiBuilder.group(
       list: () => asUser((id) => wishlists.list(id)),
       openFriendWishlist: ({ params }) =>
         asUser((id) => friendWishlists.open(id, params.handle, params.id)),
+      removeSecretWishPicture: ({ params }) =>
+        asUser((userId) =>
+          pictures.remove({ secret: true, userId, wishId: params.id })
+        ),
+      removeWishPicture: ({ params }) =>
+        asUser((userId) =>
+          pictures.remove({ secret: false, userId, wishId: params.id })
+        ),
       rename: ({ params, payload }) =>
         asUser((id) => wishlists.rename(id, params.id, payload.name)),
       reserveWish: ({ params, payload }) =>
@@ -69,6 +79,14 @@ export const WishlistsHandlers = HttpApiBuilder.group(
       setEventDate: ({ params, payload }) =>
         asUser((id) =>
           wishlists.setEventDate(id, params.id, payload.eventDate)
+        ),
+      setSecretWishPicture: ({ params, payload }) =>
+        asUser((userId) =>
+          pictures.set({ secret: true, userId, wishId: params.id }, payload)
+        ),
+      setWishPicture: ({ params, payload }) =>
+        asUser((userId) =>
+          pictures.set({ secret: false, userId, wishId: params.id }, payload)
         ),
       wishes: ({ params }) => asUser((id) => wishes.live(id, params.id)),
     });

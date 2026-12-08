@@ -139,6 +139,7 @@ describe("/api/wishes/:id/archive, an archived Wish", () => {
       "id",
       "imageUrl",
       "note",
+      "pictureUrl",
       "price",
       "title",
       "url",

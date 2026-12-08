@@ -11,6 +11,7 @@ import { Friends } from "#/modules/friends/index.ts";
 import { friendSecretWish } from "#/modules/wishlists/lib/friend-wish.ts";
 import { makeFriendWishlistQueries } from "#/modules/wishlists/lib/friend-wishlist-queries.ts";
 import { makeSecretWishQueries } from "#/modules/wishlists/lib/secret-wish-queries.ts";
+import { WishPictures } from "#/modules/wishlists/lib/wish-pictures.ts";
 
 type Input = typeof SecretWishInput.Type;
 
@@ -19,6 +20,7 @@ const makeSecretWishes = Effect.gen(function* makeSecretWishes() {
   const wishlists = yield* makeFriendWishlistQueries;
   const friends = yield* Friends;
   const sql = yield* SqlClient.SqlClient;
+  const pictures = yield* WishPictures;
 
   const read = (userId: string, wishId: string) =>
     queries
@@ -98,10 +100,17 @@ const makeSecretWishes = Effect.gen(function* makeSecretWishes() {
       return yield* Effect.fail(SecretWishReserved.make({}));
     }
 
-    return yield* queries.softDelete({ userId, wishId });
+    yield* queries.softDelete({ userId, wishId });
+
+    return yield* pictures.drop(wishId);
   }, inTransaction(sql));
 
-  return { add, delete: remove, edit };
+  return {
+    add,
+    delete: (userId: string, wishId: string) =>
+      remove(userId, wishId).pipe(pictures.deleteAfter(wishId)),
+    edit,
+  };
 });
 
 export class SecretWishes extends Context.Service<SecretWishes>()(
@@ -111,6 +120,6 @@ export class SecretWishes extends Context.Service<SecretWishes>()(
   }
 ) {
   static readonly layer = Layer.effect(SecretWishes, makeSecretWishes).pipe(
-    Layer.provide(Friends.layer)
+    Layer.provide([Friends.layer, WishPictures.layer])
   );
 }

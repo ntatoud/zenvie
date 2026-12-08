@@ -76,6 +76,7 @@ export const wishFormSchema = (currency: string) =>
 export interface WishContent {
   readonly imageUrl: string | null;
   readonly note: string | null;
+  readonly pictureUrl: string | null;
   readonly price: number | null;
   readonly title: string;
   readonly url: string | null;

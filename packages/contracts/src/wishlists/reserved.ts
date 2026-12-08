@@ -23,6 +23,7 @@ export const ReservedWish = Schema.Struct({
   comment: Schema.NullOr(Schema.String),
   currency: Schema.String,
   note: Schema.NullOr(Schema.String),
+  pictureUrl: Schema.NullOr(Schema.String),
   price: Schema.NullOr(Schema.Finite),
   secret: Schema.Boolean,
   state: ReservedWishState,

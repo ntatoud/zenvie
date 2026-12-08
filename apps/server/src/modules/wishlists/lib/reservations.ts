@@ -18,6 +18,7 @@ import { inTransaction } from "#/modules/database/index.ts";
 import { Friends } from "#/modules/friends/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
 import { makeReservationQueries } from "#/modules/reservations/index.ts";
+import { makeWishPictureUrl } from "#/modules/wishlists/lib/wish-picture-url.ts";
 
 type State = typeof ReservedWishState.Type;
 
@@ -43,7 +44,10 @@ const stateOf = ({
     : ({ _tag: "Archived", reason: archiveReason } satisfies State);
 };
 
-const groupByOwner = (rows: readonly ReservedRow[]) => {
+const groupByOwner = (
+  rows: readonly ReservedRow[],
+  pictureUrlOf: (row: ReservedRow) => string | null
+) => {
   const groups = new Map<string, typeof ReservedGroup.Type>();
 
   for (const row of rows) {
@@ -64,6 +68,7 @@ const groupByOwner = (rows: readonly ReservedRow[]) => {
           comment: row.comment,
           currency: row.currency,
           note: row.note,
+          pictureUrl: pictureUrlOf(row),
           price: row.price,
           secret: row.secret,
           state: stateOf(row),
@@ -237,6 +242,10 @@ const makeReservations = Effect.gen(function* makeReservations() {
   };
 
   const sql = yield* SqlClient.SqlClient;
+  const withPictureUrl = yield* makeWishPictureUrl;
+
+  const pictureUrlOf = ({ pictureHash, wishId }: ReservedRow) =>
+    withPictureUrl({ id: wishId, pictureHash }).pictureUrl;
 
   return {
     cancel: (userId: string, wishId: string) => cancel(deps, userId, wishId),
@@ -248,7 +257,7 @@ const makeReservations = Effect.gen(function* makeReservations() {
     reserved: Effect.fn("Reservations.reserved")(function* reserved(
       userId: string
     ) {
-      return groupByOwner(yield* deps.queries.reservedBy(userId));
+      return groupByOwner(yield* deps.queries.reservedBy(userId), pictureUrlOf);
     }),
   };
 });

@@ -11,9 +11,12 @@ import { Deferred, Effect } from "effect";
 import { http, passthrough } from "msw";
 import type { ReactNode } from "react";
 import { onTestFinished } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
+import type { Locator } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import { getLocale, overwriteGetLocale } from "@zenvie/i18n/runtime";
+import { elementOf } from "@zenvie/ui/testing/dom";
 import { Toaster } from "@zenvie/ui/toast";
 
 import { worker } from "#/lib/test-worker.ts";
@@ -218,3 +221,35 @@ export const inFrench = () => {
     overwriteGetLocale(englishLocale);
   });
 };
+
+export const photo = async (
+  width: number,
+  height: number,
+  type = "image/png"
+) => {
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext("2d");
+
+  if (context === null) {
+    throw new Error("No 2D context");
+  }
+
+  context.fillStyle = "#7c3aed";
+  context.fillRect(0, 0, width, height);
+
+  const blob = await canvas.convertToBlob({ type });
+
+  return new File([blob], "photo", { type });
+};
+
+/** The input a file upload trigger opens: hidden from roles and labels, so `upload` needs it found from its trigger. */
+export const fileInputOf = (trigger: Locator) =>
+  page.elementLocator(
+    elementOf(
+      HTMLInputElement,
+      trigger
+        .element()
+        .closest("[data-slot=file-input]")
+        ?.querySelector(":scope > input[data-slot=file-input-input]")
+    )
+  );

@@ -12,6 +12,7 @@ const wish = (id: string, reserved: boolean) =>
     id,
     imageUrl: null,
     note: null,
+    pictureUrl: null,
     price: null,
     reservation: reserved
       ? {

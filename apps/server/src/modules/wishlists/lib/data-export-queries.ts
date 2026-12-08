@@ -20,6 +20,7 @@ import {
   toFriendName,
 } from "#/modules/database/index.ts";
 import { eventDateColumn } from "#/modules/wishlists/lib/queries.ts";
+import { makeWishPictureUrl } from "#/modules/wishlists/lib/wish-picture-url.ts";
 
 const WishlistRow = Schema.Struct({
   audience: AudienceKind,
@@ -31,15 +32,25 @@ const WishlistRow = Schema.Struct({
 });
 
 const WishRow = Schema.Struct({
-  ...Struct.omit(ExportedWish.fields, ["archived"]),
+  ...Struct.omit(ExportedWish.fields, ["archived", "pictureUrl"]),
   archiveReason: Schema.NullOr(ArchiveReason),
   archivedAt: Schema.NullOr(Schema.DateTimeUtcFromDate),
   groupId: Schema.String,
+  id: Schema.String,
+  pictureHash: Schema.NullOr(Schema.String),
 });
+
+const SecretWishRow = Schema.Struct({
+  ...Struct.omit(ExportedSecretWish.fields, ["pictureUrl"]),
+  id: Schema.String,
+  pictureHash: Schema.NullOr(Schema.String),
+});
+
+type WithPictureUrl = Effect.Success<typeof makeWishPictureUrl>;
 
 const NamedRow = Schema.Struct({ groupId: Schema.String, name: Schema.String });
 
-const toWish = (row: typeof WishRow.Type) =>
+const toWish = (withPictureUrl: WithPictureUrl) => (row: typeof WishRow.Type) =>
   ExportedWish.make({
     archived:
       row.archivedAt === null || row.archiveReason === null
@@ -48,10 +59,18 @@ const toWish = (row: typeof WishRow.Type) =>
     createdAt: row.createdAt,
     imageUrl: row.imageUrl,
     note: row.note,
+    pictureUrl: withPictureUrl(row).pictureUrl,
     price: row.price,
     title: row.title,
     url: row.url,
   });
+
+const toSecretWish =
+  (withPictureUrl: WithPictureUrl) => (row: typeof SecretWishRow.Type) => {
+    const { id: _id, ...wish } = withPictureUrl(row);
+
+    return ExportedSecretWish.make(wish);
+  };
 
 const audienceOf = (
   kind: typeof AudienceKind.Type,
@@ -76,6 +95,7 @@ const liveWishlists = (ownerId: string) =>
 export const makeWishlistExportQueries = Effect.gen(
   function* makeWishlistExportQueries() {
     const execute = yield* executor;
+    const withPictureUrl = yield* makeWishPictureUrl;
 
     const wishlists = SqlSchema.findAll({
       Request: Schema.String,
@@ -107,6 +127,8 @@ export const makeWishlistExportQueries = Effect.gen(
             .where("wishes.addedById", "is", null)
             .select([
               "wishes.wishlistId as groupId",
+              "wishes.id",
+              "wishes.pictureHash",
               "wishes.title",
               "wishes.url",
               "wishes.imageUrl",
@@ -165,7 +187,7 @@ export const makeWishlistExportQueries = Effect.gen(
 
     const secretWishesOf = SqlSchema.findAll({
       Request: Schema.String,
-      Result: ExportedSecretWish,
+      Result: SecretWishRow,
       execute: (id) =>
         execute(
           db
@@ -180,7 +202,9 @@ export const makeWishlistExportQueries = Effect.gen(
                   eb("wishlists.deletedAt", "is not", null),
                 ])
                 .as("deleted"),
+              "wishes.id",
               "wishes.note",
+              "wishes.pictureHash",
               "users.handle as ownerHandle",
               "wishes.price",
               "wishes.title",
@@ -201,7 +225,7 @@ export const makeWishlistExportQueries = Effect.gen(
           audienceFriends(ownerId),
         ]);
 
-        const wishesOf = groupBy(wishRows, toWish);
+        const wishesOf = groupBy(wishRows, toWish(withPictureUrl));
 
         const circlesOf = groupBy(circleRows, ({ name }) => name);
         const friendsOf = groupBy(friendRows, toFriendName);
@@ -221,6 +245,12 @@ export const makeWishlistExportQueries = Effect.gen(
       }
     );
 
-    return { secretWishesOf, wishlistsOf };
+    return {
+      secretWishesOf: (userId: string) =>
+        secretWishesOf(userId).pipe(
+          Effect.map((rows) => rows.map(toSecretWish(withPictureUrl)))
+        ),
+      wishlistsOf,
+    };
   }
 );

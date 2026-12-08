@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 import { sql } from "kysely";
 
@@ -16,6 +16,10 @@ import {
   deletedNow,
   makeSoftDelete,
 } from "#/modules/wishlists/lib/owned.ts";
+import {
+  makeWishPictureUrl,
+  WishRow,
+} from "#/modules/wishlists/lib/wish-picture-url.ts";
 
 export const wishColumns = [
   "id",
@@ -24,6 +28,7 @@ export const wishColumns = [
   "imageUrl",
   "price",
   "note",
+  "pictureHash",
   "createdAt",
   "contentUpdatedAt",
 ] as const;
@@ -33,6 +38,22 @@ const archivedColumns = [
   "archivedAt",
   "archiveReason",
 ] as const;
+
+const ArchivedRow = Schema.Struct({
+  ...WishRow.fields,
+  archiveReason: ArchiveReason,
+  archivedAt: Schema.DateTimeUtcFromDate,
+});
+
+const makeToWish = Effect.gen(function* makeToWish() {
+  const withPictureUrl = yield* makeWishPictureUrl;
+
+  return {
+    toArchived: (row: typeof ArchivedRow.Type) =>
+      ArchivedWish.make(withPictureUrl(row)),
+    toOwned: (row: typeof WishRow.Type) => OwnedWish.make(withPictureUrl(row)),
+  };
+});
 
 export const Content = Schema.Struct({
   imageUrl: Schema.NullOr(Schema.String),
@@ -68,6 +89,7 @@ export const contentChange = (content: typeof Content.Type) => ({
 
 const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
   const execute = yield* executor;
+  const { toArchived, toOwned } = yield* makeToWish;
 
   const ownedWishlist = SqlSchema.findOneOption({
     Request: OwnedBy,
@@ -78,7 +100,7 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
 
   const liveOf = SqlSchema.findAll({
     Request: Schema.String,
-    Result: OwnedWish,
+    Result: WishRow,
     execute: (wishlistId) =>
       execute(
         ownersWishes()
@@ -93,7 +115,7 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
 
   const archivedOf = SqlSchema.findAll({
     Request: Schema.String,
-    Result: ArchivedWish,
+    Result: ArchivedRow,
     execute: (wishlistId) =>
       execute(
         ownersWishes()
@@ -108,8 +130,15 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
 
   return {
     archivedOf: (wishlistId: string) =>
-      archivedOf(wishlistId).pipe(Effect.orDie),
-    liveOf: (wishlistId: string) => liveOf(wishlistId).pipe(Effect.orDie),
+      archivedOf(wishlistId).pipe(
+        Effect.map((rows) => rows.map(toArchived)),
+        Effect.orDie
+      ),
+    liveOf: (wishlistId: string) =>
+      liveOf(wishlistId).pipe(
+        Effect.map((rows) => rows.map(toOwned)),
+        Effect.orDie
+      ),
     ownedWishlist: (owned: typeof OwnedBy.Type) =>
       ownedWishlist(owned).pipe(Effect.orDie),
   };
@@ -117,17 +146,18 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
 
 const makeWishWriteQueries = Effect.gen(function* makeWishWriteQueries() {
   const execute = yield* executor;
+  const { toOwned } = yield* makeToWish;
 
   const insert = SqlSchema.findOne({
     Request: Schema.Struct({ ...Content.fields, wishlistId: Schema.String }),
-    Result: OwnedWish,
+    Result: WishRow,
     execute: (values) =>
       execute(db.insertInto("wishes").values(values).returning(wishColumns)),
   });
 
   const update = SqlSchema.findOneOption({
     Request: Schema.Struct({ ...OwnedBy.fields, content: Content }),
-    Result: OwnedWish,
+    Result: WishRow,
     execute: ({ id, ownerId, content }) =>
       execute(
         liveOwned({ id, ownerId })
@@ -138,21 +168,28 @@ const makeWishWriteQueries = Effect.gen(function* makeWishWriteQueries() {
 
   return {
     insert: (wishlistId: string, content: typeof WishInput.Type) =>
-      insert({ ...content, wishlistId }).pipe(Effect.orDie),
+      insert({ ...content, wishlistId }).pipe(
+        Effect.map(toOwned),
+        Effect.orDie
+      ),
     softDelete: makeSoftDelete((owned) =>
       execute(liveOwned(owned).set(deletedNow()).returning("id"))
     ),
     update: (owned: typeof OwnedBy.Type, content: typeof WishInput.Type) =>
-      update({ ...owned, content }).pipe(Effect.orDie),
+      update({ ...owned, content }).pipe(
+        Effect.map(Option.map(toOwned)),
+        Effect.orDie
+      ),
   };
 });
 
 const makeWishArchiveQueries = Effect.gen(function* makeWishArchiveQueries() {
   const execute = yield* executor;
+  const { toArchived, toOwned } = yield* makeToWish;
 
   const archive = SqlSchema.findOneOption({
     Request: Schema.Struct({ ...OwnedBy.fields, reason: ArchiveReason }),
-    Result: ArchivedWish,
+    Result: ArchivedRow,
     execute: ({ id, ownerId, reason }) =>
       execute(
         liveOwned({ id, ownerId })
@@ -168,7 +205,7 @@ const makeWishArchiveQueries = Effect.gen(function* makeWishArchiveQueries() {
 
   const restore = SqlSchema.findOneOption({
     Request: OwnedBy,
-    Result: OwnedWish,
+    Result: WishRow,
     execute: ({ id, ownerId }) =>
       execute(
         liveOwned({ id, ownerId })
@@ -180,8 +217,12 @@ const makeWishArchiveQueries = Effect.gen(function* makeWishArchiveQueries() {
 
   return {
     archive: (owned: typeof OwnedBy.Type, reason: typeof ArchiveReason.Type) =>
-      archive({ ...owned, reason }).pipe(Effect.orDie),
-    restore: (owned: typeof OwnedBy.Type) => restore(owned).pipe(Effect.orDie),
+      archive({ ...owned, reason }).pipe(
+        Effect.map(Option.map(toArchived)),
+        Effect.orDie
+      ),
+    restore: (owned: typeof OwnedBy.Type) =>
+      restore(owned).pipe(Effect.map(Option.map(toOwned)), Effect.orDie),
   };
 });
 

@@ -1,7 +1,8 @@
 import { Effect, Schema } from "effect";
+import { useState } from "react";
 
 import type { WishInput } from "@zenvie/contracts/wishlists/wish";
-import { schemaFormOptions, useAppForm } from "@zenvie/form";
+import { failSubmit, schemaFormOptions, useAppForm } from "@zenvie/form";
 import type { SubmitFailedError } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 import {
@@ -13,11 +14,18 @@ import {
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
+import { fitToWebp } from "#/modules/wishlists/fit-to-webp.ts";
 import {
   wishFormSchema,
   wishFormValues,
 } from "#/modules/wishlists/wish-form.ts";
 import type { WishContent } from "#/modules/wishlists/wish-form.ts";
+import { KEEP_PICTURE } from "#/modules/wishlists/wish-picture-draft.ts";
+import type {
+  WishPictureChange,
+  WishPictureDraft,
+} from "#/modules/wishlists/wish-picture-draft.ts";
+import { WishPictureField } from "#/modules/wishlists/wish-picture-field.tsx";
 
 const Giving = Schema.Literals(["give", "inform"]);
 
@@ -34,7 +42,21 @@ const formValues = (wish: WishContent | null, currency: string) => ({
 export interface WishSubmission {
   readonly giving: boolean;
   readonly payload: typeof WishInput.Type;
+  readonly picture: WishPictureChange;
 }
+
+const encoded = (draft: WishPictureDraft) =>
+  Effect.gen(function* encodePicture() {
+    if (draft.kind !== "set") {
+      return draft;
+    }
+
+    const bytes = yield* Effect.tryPromise(
+      async () => await fitToWebp(draft.src)
+    ).pipe(Effect.catch(failSubmit(m.wishes_picture_unreadable())));
+
+    return { bytes, kind: "set" } satisfies WishPictureChange;
+  });
 
 interface WishFormWords {
   readonly description?: string;
@@ -48,7 +70,9 @@ const useWishForm = ({
   wish,
 }: {
   readonly currency: string;
-  readonly onSubmit: (submission: WishSubmission) => Promise<void>;
+  readonly onSubmit: (
+    submission: Omit<WishSubmission, "picture">
+  ) => Promise<void>;
   readonly wish: WishContent | null;
 }) => {
   const schema = formSchema(currency);
@@ -83,10 +107,18 @@ const WishForm = ({
   readonly setup: WishFormSetup;
   readonly wish: WishContent | null;
 }) => {
+  const [picture, setPicture] = useState<WishPictureDraft>(KEEP_PICTURE);
+
   const form = useWishForm({
     currency,
     onSubmit: async (submission) => {
-      await Effect.runPromise(onSubmit(submission));
+      await Effect.runPromise(
+        encoded(picture).pipe(
+          Effect.flatMap((change) =>
+            onSubmit({ ...submission, picture: change })
+          )
+        )
+      );
       close();
     },
     wish,
@@ -123,20 +155,11 @@ const WishForm = ({
               </field.Root>
             )}
           </form.AppField>
-          <form.AppField name="imageUrl">
-            {(field) => (
-              <field.Root>
-                <field.Label>{m.wishes_image_label()}</field.Label>
-                <field.Text
-                  placeholder={m.wishes_url_placeholder()}
-                  type="url"
-                />
-                <field.Description>
-                  {m.wishes_image_description()}
-                </field.Description>
-              </field.Root>
-            )}
-          </form.AppField>
+          <WishPictureField
+            draft={picture}
+            onChange={setPicture}
+            pictureUrl={wish?.pictureUrl ?? null}
+          />
           <form.AppField name="price">
             {(field) => (
               <field.Root>

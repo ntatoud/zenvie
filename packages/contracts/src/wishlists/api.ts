@@ -15,7 +15,14 @@ import {
   HTTP_CREATED,
   HTTP_FORBIDDEN,
   HTTP_NOT_FOUND,
+  HTTP_UNPROCESSABLE_CONTENT,
+  HTTP_UNSUPPORTED_MEDIA_TYPE,
 } from "#/http-status.ts";
+import { tooLarge } from "#/profile-pictures/body-limit.ts";
+import {
+  PictureNotWebp,
+  PictureWrongSize,
+} from "#/profile-pictures/profile-picture.ts";
 import { ArchivedWish, ArchiveWish } from "#/wishlists/archived-wish.ts";
 import { SetAudience } from "#/wishlists/audience.ts";
 import {
@@ -37,6 +44,11 @@ import {
   SecretWishInput,
   SecretWishReserved,
 } from "#/wishlists/secret-wish.ts";
+import {
+  WishPictureBodyLimit,
+  WishPictureBytes,
+  WishPictureUrl,
+} from "#/wishlists/wish-picture.ts";
 import {
   OwnedWish,
   WishId,
@@ -76,6 +88,31 @@ const reservationNotFound = ReservationNotFound.pipe(
 );
 
 const wishArchived = WishArchived.pipe(HttpApiSchema.status(HTTP_CONFLICT));
+
+const setPicture = <
+  const Name extends string,
+  const Path extends "/secret-wishes/:id/picture" | "/wishes/:id/picture",
+>(
+  name: Name,
+  path: Path
+) =>
+  HttpApiEndpoint.put(name, path, {
+    error: [
+      wishNotFound,
+      tooLarge,
+      PictureNotWebp.pipe(HttpApiSchema.status(HTTP_UNSUPPORTED_MEDIA_TYPE)),
+      PictureWrongSize.pipe(HttpApiSchema.status(HTTP_UNPROCESSABLE_CONTENT)),
+    ],
+    params: wishParams,
+    payload: WishPictureBytes,
+    success: WishPictureUrl,
+  }).middleware(WishPictureBodyLimit);
+
+const SET_PICTURE =
+  "Sets or replaces the Wish picture with the body, a WebP within 1200×1200 of at most 400 KB, and answers its URL. 413 PictureTooLarge, 415 PictureNotWebp (by its first bytes) and 422 PictureWrongSize, changing nothing.";
+
+const REMOVE_PICTURE =
+  "Removes the Wish picture: its URL stops loading soon after. Succeeds when there was none.";
 
 export class WishlistsApi extends HttpApiGroup.make("wishlists")
   .add(
@@ -197,6 +234,19 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       error: wishNotFound,
       params: wishParams,
     }).annotateMerge(documented("wishes:delete", "Deletes a Wish."))
+  )
+  .add(
+    setPicture("setWishPicture", "/wishes/:id/picture").annotateMerge(
+      documented("wishes:update", `${SET_PICTURE} 404 as for an edit.`)
+    )
+  )
+  .add(
+    HttpApiEndpoint.delete("removeWishPicture", "/wishes/:id/picture", {
+      error: wishNotFound,
+      params: wishParams,
+    }).annotateMerge(
+      documented("wishes:update", `${REMOVE_PICTURE} 404 as for an edit.`)
+    )
   )
   .add(
     HttpApiEndpoint.post("archiveWish", "/wishes/:id/archive", {
@@ -356,6 +406,29 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       documented(
         "secret-wishes:update",
         "Replaces the fields of a Secret Wish the caller added; `reserve` is ignored. 404 for one another Friend added, an Owner's Wish, or once its Wishlist's Audience leaves the caller out."
+      )
+    )
+  )
+  .add(
+    setPicture(
+      "setSecretWishPicture",
+      "/secret-wishes/:id/picture"
+    ).annotateMerge(
+      documented(
+        "secret-wishes:update",
+        `${SET_PICTURE} 404 as for an edit of the Secret Wish.`
+      )
+    )
+  )
+  .add(
+    HttpApiEndpoint.delete(
+      "removeSecretWishPicture",
+      "/secret-wishes/:id/picture",
+      { error: wishNotFound, params: wishParams }
+    ).annotateMerge(
+      documented(
+        "secret-wishes:update",
+        `${REMOVE_PICTURE} 404 as for an edit of the Secret Wish.`
       )
     )
   )
