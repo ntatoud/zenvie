@@ -33,6 +33,8 @@ catalog:
   "@tanstack/db": 1.0.0-rc.1.7
   "@tanstack/react-db": 1.0.0-rc.1.7
   "@tanstack/query-db-collection": 1.5.4
+  "@tanstack/browser-db-sqlite-persistence": 1.0.0-rc.1.7
+  "@journeyapps/wa-sqlite": 1.7.2
   "@tailwindcss/vite": 4.3.5
   "@types/react": ~19.3.3
   "@types/react-dom": ~19.3.0
@@ -88,6 +90,7 @@ peerDependencyRules:
     "@vitejs/plugin-react>oxc-transform-react": "0.158"
 
 allowBuilds:
+  "@journeyapps/wa-sqlite": false
   esbuild: true
   lightningcss: true
 
