@@ -319,5 +319,110 @@ describe.skipIf(!hasRacePostgres)(
       expect(deleted.status).toBe(204);
       expect([204, 404]).toContain(removed.status);
     });
+
+    it("ends a Friendship that empties an Audience while its Wishlist is deleted, without a deadlock", async () => {
+      const owner = await signUpUser(handler, "race_narrow_owner");
+      const adder = await signUpUser(handler, "race_narrow_adder");
+      await befriendUsers(handler, owner, adder);
+
+      const wishlist = await createWishlist(handler, owner, {
+        audience: { circleIds: [], friendIds: [adder.id], kind: "some" },
+      });
+
+      const secret = await bodyOf(
+        Schema.Struct({ id: Schema.String }),
+        callAs(
+          handler,
+          adder,
+          "POST",
+          `/friends/${owner.handle}/wishlists/${wishlist.id}/secret-wishes`,
+          {
+            imageUrl: null,
+            note: null,
+            price: null,
+            reserve: false,
+            title: "A secret",
+            url: null,
+          }
+        ),
+        201
+      );
+
+      const release = await database.holdRow("wishes", secret.id);
+
+      const removal = callAs(
+        handler,
+        adder,
+        "DELETE",
+        `/friends/${owner.handle}`
+      );
+
+      await database.untilWaiting(1);
+
+      const deletion = callAs(
+        handler,
+        owner,
+        "DELETE",
+        `/wishlists/${wishlist.id}`
+      );
+
+      await database.untilWaiting(2);
+      await release();
+
+      const responses = await Promise.all([removal, deletion]);
+
+      expect(responses.map(({ status }) => status)).toStrictEqual([204, 204]);
+    });
+
+    it("deletes a User who empties an Audience while its Wishlist is deleted, without a deadlock", async () => {
+      const owner = await signUpUser(handler, "race_nd_owner");
+      const adder = await signUpUser(handler, "race_nd_adder");
+      await befriendUsers(handler, owner, adder);
+
+      const wishlist = await createWishlist(handler, owner, {
+        audience: { circleIds: [], friendIds: [adder.id], kind: "some" },
+      });
+
+      const secret = await bodyOf(
+        Schema.Struct({ id: Schema.String }),
+        callAs(
+          handler,
+          adder,
+          "POST",
+          `/friends/${owner.handle}/wishlists/${wishlist.id}/secret-wishes`,
+          {
+            imageUrl: null,
+            note: null,
+            price: null,
+            reserve: false,
+            title: "A secret",
+            url: null,
+          }
+        ),
+        201
+      );
+
+      const release = await database.holdRow("wishes", secret.id);
+
+      const removal = callAs(handler, adder, "POST", "/me/delete", {
+        password: TEST_PASSWORD,
+      });
+
+      await database.untilWaiting(1);
+
+      const deletion = callAs(
+        handler,
+        owner,
+        "DELETE",
+        `/wishlists/${wishlist.id}`
+      );
+
+      await database.untilWaiting(2);
+      await release();
+
+      const responses = await Promise.all([removal, deletion]);
+
+      expect(responses.map(({ status }) => status)).toStrictEqual([204, 204]);
+    });
   }
 );

@@ -110,15 +110,28 @@ export const makeWishPictureQueries = Effect.gen(
         ),
     });
 
+    // WARNING: their own, and those whose Audience names them, which a trigger narrows at commit, after the Wishes.
     const lockWishlistsOf = SqlSchema.findAll({
       Request: Schema.String,
       Result: Schema.Struct({ id: Schema.String }),
-      execute: (ownerId) =>
+      execute: (userId) =>
         execute(
           db
             .selectFrom("wishlists")
             .select("id")
-            .where("ownerId", "=", ownerId)
+            .where((eb) =>
+              eb.or([
+                eb("ownerId", "=", userId),
+                eb(
+                  "id",
+                  "in",
+                  eb
+                    .selectFrom("wishlistAudienceFriends")
+                    .select("wishlistId")
+                    .where("friendId", "=", userId)
+                ),
+              ])
+            )
             .orderBy("id")
             .forUpdate()
         ),

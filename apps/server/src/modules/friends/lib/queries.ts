@@ -227,15 +227,20 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
       ),
   });
 
-  // WARNING: a trigger turns an Audience left naming nobody into Only me (ADR 0010).
-  const deleteAudiencesBetween = SqlSchema.void({
+  // WARNING: the trigger that narrows an Audience updates its Wishlist at commit: take these before the Secret Wishes, as a Wishlist's delete does.
+  const lockAudienceWishlistsBetween = SqlSchema.findAll({
     Request: Pair,
+    Result: Schema.Struct({ id: Schema.String }),
     execute: ({ firstUserId, secondUserId }) =>
       execute(
         db
-          .deleteFrom("wishlistAudienceFriends")
-          .using("wishlists")
-          .whereRef("wishlists.id", "=", "wishlistAudienceFriends.wishlistId")
+          .selectFrom("wishlists")
+          .innerJoin(
+            "wishlistAudienceFriends",
+            "wishlistAudienceFriends.wishlistId",
+            "wishlists.id"
+          )
+          .select("wishlists.id")
           .where((eb) =>
             eb.or([
               eb.and([
@@ -248,8 +253,29 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
               ]),
             ])
           )
+          .orderBy("wishlists.id")
+          .forUpdate("wishlists")
       ),
   });
+
+  // WARNING: a trigger turns an Audience left naming nobody into Only me (ADR 0010).
+  const deleteAudiencesBetween = (pair: typeof Pair.Type) =>
+    lockAudienceWishlistsBetween(pair).pipe(
+      Effect.flatMap((wishlists) =>
+        wishlists.length === 0
+          ? Effect.void
+          : execute(
+              db
+                .deleteFrom("wishlistAudienceFriends")
+                .where(
+                  "wishlistId",
+                  "in",
+                  wishlists.map(({ id }) => id)
+                )
+                .where("friendId", "in", [pair.firstUserId, pair.secondUserId])
+            )
+      )
+    );
 
   // WARNING: in id order, as a delete of Wish pictures locks them, so the two never deadlock.
   const lockSecretWishesBetween = ({
@@ -304,7 +330,7 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
 
   return {
     deleteAudiencesBetween: (pair: typeof Pair.Type) =>
-      deleteAudiencesBetween(pair).pipe(Effect.orDie),
+      deleteAudiencesBetween(pair).pipe(Effect.asVoid, Effect.orDie),
     deleteCircleMembersBetween: (pair: typeof Pair.Type) =>
       deleteCircleMembersBetween(pair).pipe(Effect.orDie),
     deleteFriendship: (pair: typeof Pair.Type) =>
