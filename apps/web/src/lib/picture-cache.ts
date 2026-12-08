@@ -11,7 +11,7 @@ export const PICTURE_CACHE = "zenvie-pictures";
  */
 export const PICTURE_CACHE_OPENED = "/zenvie-pictures-opened";
 
-export const openPictureCache = async () => {
+const markOpened = async () => {
   try {
     const cache = await caches.open(PICTURE_CACHE);
     await cache.put(PICTURE_CACHE_OPENED, new Response(null));
@@ -20,7 +20,17 @@ export const openPictureCache = async () => {
   }
 };
 
+let marking = Promise.resolve();
+
+/** Marks the picture cache opened, without making the caller wait for it. */
+export const openPictureCache = () => {
+  marking = markOpened();
+};
+
+/** Deletes the picture cache once a mark still on its way has landed. */
 export const erasePictureCache = async () => {
+  await marking;
+
   try {
     await caches.delete(PICTURE_CACHE);
   } catch {

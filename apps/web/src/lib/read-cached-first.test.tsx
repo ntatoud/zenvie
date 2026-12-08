@@ -110,6 +110,23 @@ describe("reading cached first, in the browser", () => {
     ).resolves.toBe("fallback");
   });
 
+  it("answers the fallback after one failed try, even when the network seems up", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: 3, retryDelay: 60_000 } },
+    });
+
+    let tries = 0;
+
+    const failing = async () => {
+      tries += 1;
+
+      return await Promise.reject(new Error("down"));
+    };
+
+    await expect(read(queryClient, failing)).resolves.toBe("fallback");
+    expect(tries).toBe(1);
+  });
+
   it("answers stale data at once, and reads it again in the background", async () => {
     const queryClient = newQueryClient();
     queryClient.setQueryData(FLAGS_KEY, "cached", { updatedAt: 0 });

@@ -28,9 +28,9 @@ const MAX_AGE_MS = Duration.toMillis(Duration.days(LIFETIME_DAYS));
 const ERASED_CHANNEL = "zenvie-local-copy";
 
 const Label = Schema.Struct({
-  holder: Schema.optional(User),
   owner: Schema.String,
   schemaVersion: Schema.Number,
+  signedInUser: Schema.optional(User),
   syncedAt: Schema.Number,
 });
 
@@ -182,7 +182,7 @@ const openHeldDatabase = async (
         ? label
         : { owner, schemaVersion, syncedAt: Date.now() }
     );
-    await openPictureCache();
+    openPictureCache();
 
     return database;
   } catch {
@@ -366,7 +366,7 @@ const relabel = (
   try {
     writeLabel(copy.name, change(label));
   } catch {
-    // WARNING: the label keeps its last value: the copy expires sooner, or opens without its holder.
+    // WARNING: the label keeps its last value: the copy expires sooner, or opens without its signed-in User.
   }
 };
 
@@ -383,21 +383,21 @@ export const keepSignedInUser = (
   queryClient: QueryClient,
   user: typeof User.Type
 ) => {
-  relabel(queryClient, (label) => ({ ...label, holder: user }));
+  relabel(queryClient, (label) => ({ ...label, signedInUser: user }));
 };
 
 /**
  * The User `keepSignedInUser` kept with the device's copy, while the next load
  * would open that copy: of this `schemaVersion`, synced within 7 days.
  */
-export const keptSignedInUser = ({
+export const signedInUserOffline = ({
   name = DATABASE_NAME,
   schemaVersion = COPY_SCHEMA_VERSION,
 }: LocalCopyOptions = {}) => {
   const label = readLabel(name);
 
   return label !== undefined && isFresh(label, label.owner, schemaVersion)
-    ? label.holder
+    ? label.signedInUser
     : undefined;
 };
 

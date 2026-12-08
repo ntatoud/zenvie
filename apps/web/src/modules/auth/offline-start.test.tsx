@@ -8,7 +8,7 @@ import {
   COPY_SCHEMA_VERSION,
   eraseLocalCopy,
   keepSignedInUser,
-  keptSignedInUser,
+  signedInUserOffline,
   openLocalCopy,
 } from "#/lib/local-database.ts";
 import { PICTURE_CACHE, PICTURE_CACHE_OPENED } from "#/lib/picture-cache.ts";
@@ -71,12 +71,12 @@ describe("a load with no network", () => {
   });
 });
 
-describe(keptSignedInUser, () => {
+describe(signedInUserOffline, () => {
   it("answers the User kept with the copy", async () => {
     const device = newDevice();
     await signedInOn(device);
 
-    expect(keptSignedInUser({ name: device })).toStrictEqual(ADA);
+    expect(signedInUserOffline({ name: device })).toStrictEqual(ADA);
   });
 
   it("answers nothing once the copy is erased, as by a Sign-out", async () => {
@@ -87,7 +87,7 @@ describe(keptSignedInUser, () => {
 
     await eraseLocalCopy(client);
 
-    expect(keptSignedInUser({ name: device })).toBeUndefined();
+    expect(signedInUserOffline({ name: device })).toBeUndefined();
   });
 
   it("answers nothing for a copy of another schema version", async () => {
@@ -95,7 +95,10 @@ describe(keptSignedInUser, () => {
     await signedInOn(device);
 
     expect(
-      keptSignedInUser({ name: device, schemaVersion: COPY_SCHEMA_VERSION + 1 })
+      signedInUserOffline({
+        name: device,
+        schemaVersion: COPY_SCHEMA_VERSION + 1,
+      })
     ).toBeUndefined();
   });
 
@@ -109,7 +112,7 @@ describe(keptSignedInUser, () => {
 
     vi.setSystemTime(Date.now() + 8 * DAY_MS);
 
-    expect(keptSignedInUser({ name: device })).toBeUndefined();
+    expect(signedInUserOffline({ name: device })).toBeUndefined();
   });
 });
 
@@ -123,9 +126,12 @@ describe("pictures kept for offline", () => {
 
     await openLocalCopy(client, ADA.id, { name: device });
 
-    await expect(
-      caches.match(PICTURE_CACHE_OPENED, { cacheName: PICTURE_CACHE })
-    ).resolves.toBeDefined();
+    await expect
+      .poll(
+        async () =>
+          await caches.match(PICTURE_CACHE_OPENED, { cacheName: PICTURE_CACHE })
+      )
+      .toBeDefined();
   });
 
   it("are erased with the copy", async () => {

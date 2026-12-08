@@ -6,7 +6,7 @@ import { Effect } from "effect";
 import type { User } from "@zenvie/contracts/auth/current-user";
 
 import { callApiInProcess } from "#/lib/in-process-api.ts";
-import { eraseLocalCopy, keptSignedInUser } from "#/lib/local-database.ts";
+import { eraseLocalCopy, signedInUserOffline } from "#/lib/local-database.ts";
 import { renewSessionWhenDue } from "#/modules/auth/renew-session.ts";
 import { featureFlagsQueryOptions } from "#/modules/feature-flags/feature-flags.ts";
 
@@ -33,7 +33,7 @@ export const currentUserQueryOptions = queryOptions({
     try {
       return await getCurrentUser();
     } catch (error) {
-      const kept = keptSignedInUser();
+      const kept = signedInUserOffline();
 
       if (kept === undefined) {
         throw error;
