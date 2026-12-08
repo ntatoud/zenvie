@@ -72,7 +72,7 @@ _French_: connexion, se connecter
 
 ## Sign-out
 
-Ending the Session on the current device only. Sessions on the User's other devices stay active.
+Ending the Session on the current device only. Sessions on the User's other devices stay active. It also erases what that device kept of the app's data, in every open tab; so does another User signing in there.
 
 _Avoid_: logout, log out
 
@@ -140,7 +140,7 @@ _French_: envie secrète
 
 ## Reservation
 
-A User's claim that they will give a particular Wish. A Wish has at most one Reservation. Only the User who made it can cancel it. It may carry one comment from the User who made it, such as who is sharing the cost. The Owner's Friends see each Reservation, its comment and who made it; the Owner never does.
+A User's claim that they will give a particular Wish. A Wish has at most one Reservation. Only the User who made it can cancel it. It may carry one comment from the User who made it, such as who is sharing the cost. The Owner's Friends see each Reservation, its comment and who made it; the Owner never does. Making or cancelling one needs a connection: the app never sets one aside to send later.
 
 _Avoid_: booking, claim, purchase
 
