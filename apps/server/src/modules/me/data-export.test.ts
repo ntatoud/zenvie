@@ -97,6 +97,7 @@ describe("exporting one's data", () => {
     expect(user).toMatchObject({
       displayName: "Ivy Rose",
       email: "ivy@example.com",
+      findableByName: true,
       handle: "ivy",
       id: ivy.id,
       role: null,
@@ -104,6 +105,20 @@ describe("exporting one's data", () => {
     expect(DateTime.toEpochMillis(user.signedUpAt)).toBeLessThanOrEqual(
       Date.now()
     );
+  });
+
+  it("holds Let others find me by name as the User left it", async () => {
+    const hidden = await signUpUser(handler, "ivy_hidden");
+    await callAs(handler, hidden, "PUT", "/me/findable-by-name", {
+      findableByName: false,
+    });
+
+    const { user } = await bodyOf(
+      DataExport,
+      exportData(hidden, TEST_PASSWORD)
+    );
+
+    expect(user).toMatchObject({ findableByName: false });
   });
 
   it("holds each of the User's Sessions with their dates", () => {
@@ -147,6 +162,7 @@ describe("exporting one's data", () => {
     expect(keysOf(raw.user)).toStrictEqual([
       "displayName",
       "email",
+      "findableByName",
       "handle",
       "id",
       "role",

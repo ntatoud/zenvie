@@ -17,6 +17,7 @@ export const DATA_EXPORT_VERSION = 2;
 export const ExportedUser = Schema.Struct({
   displayName: Schema.String,
   email: Schema.String,
+  findableByName: Schema.Boolean,
   handle: Schema.String,
   id: Schema.String,
   role: Schema.NullOr(Role),

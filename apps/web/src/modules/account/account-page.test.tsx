@@ -110,7 +110,10 @@ describe("the Account page, its sections", () => {
       },
       { rows: ["Language", "Color mode"], title: "Preferences" },
       { rows: ["Install the app", "Send feedback"], title: "App" },
-      { rows: ["Download my data"], title: "Privacy & data" },
+      {
+        rows: ["Let others find me by name", "Download my data"],
+        title: "Privacy & data",
+      },
       { rows: ["Sign out", "Delete my account"], title: "Account" },
     ]);
   });

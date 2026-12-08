@@ -160,6 +160,10 @@ const makeUsers = Effect.gen(function* makeUsers() {
       queries
         .setDisplayName(id, displayName)
         .pipe(Effect.withSpan("Users.changeDisplayName")),
+    changeFindableByName: (id: string, findableByName: boolean) =>
+      queries
+        .setFindableByName(id, findableByName)
+        .pipe(Effect.withSpan("Users.changeFindableByName")),
     changeHandle: (id: string, handle: string) =>
       changeHandle(queries, id, handle),
     devSignIn: (email: string) => devSignIn(auth, devTools, email),

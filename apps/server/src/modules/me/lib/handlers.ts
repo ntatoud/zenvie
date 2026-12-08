@@ -45,6 +45,10 @@ export const MeHandlers = HttpApiBuilder.group(
         ),
       get: () => Effect.service(CurrentUser),
       removePicture: () => CurrentUser.use(({ id }) => pictures.remove(id)),
+      setFindableByName: ({ payload }) =>
+        CurrentUser.use(({ id }) =>
+          users.changeFindableByName(id, payload.findableByName)
+        ),
       setPicture: ({ payload }) =>
         CurrentUser.use(({ id }) => pictures.set(id, payload)),
     });

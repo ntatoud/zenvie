@@ -18,6 +18,7 @@ import {
   HTTP_UNPROCESSABLE_CONTENT,
   HTTP_UNSUPPORTED_MEDIA_TYPE,
 } from "#/http-status.ts";
+import { FindableByName } from "#/me/findable-by-name.ts";
 import { PictureBodyLimit, tooLarge } from "#/profile-pictures/body-limit.ts";
 import {
   PictureNotWebp,
@@ -60,6 +61,19 @@ export class MeApi extends HttpApiGroup.make("me")
         documented(
           "me:update",
           "Changes the signed-in User's Handle, under Sign-up's rules, and answers the User. The old Handle is free for anyone at once. 400 when the Handle breaks the rules; 409 HandleAlreadyUsed when another User holds it, in any letter case, or it is reserved."
+        )
+      )
+  )
+  .add(
+    HttpApiEndpoint.put("setFindableByName", "/me/findable-by-name", {
+      payload: FindableByName,
+      success: User,
+    })
+      .middleware(Authenticated)
+      .annotateMerge(
+        documented(
+          "me:update",
+          "Turns the signed-in User's Let others find me by name on or off, and answers the User. Off, User search finds them by their exact Handle alone, never by the start of their Handle or display name."
         )
       )
   )
@@ -122,6 +136,6 @@ export class MeApi extends HttpApiGroup.make("me")
   .annotateMerge(
     OpenApi.annotations({
       description:
-        "The signed-in User's own account: reading it, changing their display name, Handle and Profile picture, removing it, their Data export, deleting it. Without a Session, every endpoint answers 401.",
+        "The signed-in User's own account: reading it, changing their display name, Handle, Profile picture and Let others find me by name, removing it, their Data export, deleting it. Without a Session, every endpoint answers 401.",
     })
   ) {}

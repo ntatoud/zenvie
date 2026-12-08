@@ -36,6 +36,7 @@ export const makeAccountQueries = Effect.gen(function* makeAccountQueries() {
             "email",
             "handle",
             "displayName",
+            "findableByName",
             "role",
             "createdAt as signedUpAt",
           ])

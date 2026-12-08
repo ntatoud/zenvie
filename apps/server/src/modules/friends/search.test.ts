@@ -234,6 +234,38 @@ describe("/api/user-search", () => {
     });
   });
 
+  describe("a User who turned off Let others find me by name", () => {
+    let searcher: TestUser;
+
+    beforeAll(async () => {
+      searcher = await signUpUser(handler, "hid_searcher");
+      const hidden = await signUpUser(handler, "hidwen", "Gwendolyn Hidname");
+      await callAs(handler, hidden, "PUT", "/me/findable-by-name", {
+        findableByName: false,
+      });
+      await signUpUser(handler, "hidwenx", "Gwenda Shown");
+    });
+
+    it("is not found by the start of their Handle or display name", async () => {
+      await expect(handlesFound("hidw", searcher)).resolves.toStrictEqual([
+        "hidwenx",
+      ]);
+      await expect(handlesFound("gwendolyn", searcher)).resolves.toStrictEqual(
+        []
+      );
+      await expect(handlesFound("hidname", searcher)).resolves.toStrictEqual(
+        []
+      );
+    });
+
+    it("is still found by their exact Handle, in any letter case", async () => {
+      await expect(handlesFound("HIDWEN", searcher)).resolves.toStrictEqual([
+        "hidwen",
+        "hidwenx",
+      ]);
+    });
+  });
+
   it("refuses a query under 3 characters once trimmed", async () => {
     const searcher = await signUpUser(handler, "short_searcher");
 
