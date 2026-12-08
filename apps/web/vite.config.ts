@@ -124,6 +124,8 @@ export default defineConfig({
   ],
   resolve: { tsconfigPaths: true },
   server: { port: 3000, strictPort: process.env.VITEST === undefined },
+  // WARNING: bundled, sharp looks for its native binary next to the bundle and fails to load.
+  ssr: { external: ["sharp"] },
   test: {
     projects: [
       {

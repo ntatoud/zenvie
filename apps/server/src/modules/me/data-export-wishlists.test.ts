@@ -87,7 +87,6 @@ describe("exporting one's Wishlists and Circles", () => {
     await call(nia, "DELETE", `/wishlists/${wedding}`, undefined, 204);
 
     const book = await addWish(handler, nia, birthday, {
-      imageUrl: "https://example.com/book.png",
       note: "The blue cover",
       price: 2500,
       title: "Book",
@@ -113,7 +112,6 @@ describe("exporting one's Wishlists and Circles", () => {
       "POST",
       `/friends/nia/wishlists/${birthday}/secret-wishes`,
       {
-        imageUrl: null,
         note: "Kai's secret",
         price: null,
         title: "Surprise",
@@ -165,7 +163,7 @@ describe("exporting one's Wishlists and Circles", () => {
     ]);
     expect(book).toMatchObject({
       archived: null,
-      imageUrl: "https://example.com/book.png",
+      imageUrl: null,
       note: "The blue cover",
       price: 2500,
       title: "Book",

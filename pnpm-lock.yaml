@@ -333,6 +333,9 @@ catalogs:
     react-email:
       specifier: 6.11.16
       version: 6.11.16
+    sharp:
+      specifier: 0.35.6
+      version: 0.35.6
     simple-icons:
       specifier: 16.39.0
       version: 16.39.0
@@ -466,6 +469,9 @@ importers:
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.3
+      sharp:
+        specifier: 'catalog:'
+        version: 0.35.6(@types/node@26.6.11)
     devDependencies:
       '@effect/sql-pglite':
         specifier: 'catalog:'
@@ -575,6 +581,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
+      sharp:
+        specifier: 'catalog:'
+        version: 0.35.6(@types/node@26.6.11)
       simple-icons:
         specifier: 'catalog:'
         version: 16.39.0

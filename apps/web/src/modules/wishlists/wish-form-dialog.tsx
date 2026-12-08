@@ -45,8 +45,19 @@ export interface WishSubmission {
   readonly picture: WishPictureChange;
 }
 
-const encoded = (draft: WishPictureDraft) =>
+interface FormSubmission extends Omit<WishSubmission, "picture"> {
+  readonly pictureAddress: string | null;
+}
+
+const pictureChange = (
+  draft: WishPictureDraft,
+  pictureAddress: string | null
+) =>
   Effect.gen(function* encodePicture() {
+    if (pictureAddress !== null) {
+      return { address: pictureAddress, kind: "copy" } as const;
+    }
+
     if (draft.kind !== "set") {
       return draft;
     }
@@ -70,9 +81,7 @@ const useWishForm = ({
   wish,
 }: {
   readonly currency: string;
-  readonly onSubmit: (
-    submission: Omit<WishSubmission, "picture">
-  ) => Promise<void>;
+  readonly onSubmit: (submission: FormSubmission) => Promise<void>;
   readonly wish: WishContent | null;
 }) => {
   const schema = formSchema(currency);
@@ -81,9 +90,9 @@ const useWishForm = ({
   return useAppForm({
     ...schemaFormOptions(schema, formValues(wish, currency)),
     onSubmit: async ({ value }) => {
-      const { giving, ...payload } = decode(value);
+      const { giving, pictureAddress, ...payload } = decode(value);
 
-      await onSubmit({ giving: giving === GIVE, payload });
+      await onSubmit({ giving: giving === GIVE, payload, pictureAddress });
     },
   });
 };
@@ -111,9 +120,9 @@ const WishForm = ({
 
   const form = useWishForm({
     currency,
-    onSubmit: async (submission) => {
+    onSubmit: async ({ pictureAddress, ...submission }) => {
       await Effect.runPromise(
-        encoded(picture).pipe(
+        pictureChange(picture, pictureAddress).pipe(
           Effect.flatMap((change) =>
             onSubmit({ ...submission, picture: change })
           )
@@ -157,9 +166,38 @@ const WishForm = ({
           </form.AppField>
           <WishPictureField
             draft={picture}
-            onChange={setPicture}
+            onChange={(draft) => {
+              setPicture(draft);
+
+              if (draft.kind !== "keep") {
+                form.setFieldValue("pictureAddress", "");
+              }
+            }}
             pictureUrl={wish?.pictureUrl ?? null}
           />
+          <form.AppField
+            listeners={{
+              onChange: ({ value }) => {
+                if (value !== "" && picture.kind === "set") {
+                  setPicture(KEEP_PICTURE);
+                }
+              },
+            }}
+            name="pictureAddress"
+          >
+            {(field) => (
+              <field.Root>
+                <field.Label>{m.wishes_picture_address_label()}</field.Label>
+                <field.Text
+                  placeholder={m.wishes_url_placeholder()}
+                  type="url"
+                />
+                <field.Description>
+                  {m.wishes_picture_address_description()}
+                </field.Description>
+              </field.Root>
+            )}
+          </form.AppField>
           <form.AppField name="price">
             {(field) => (
               <field.Root>

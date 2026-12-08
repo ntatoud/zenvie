@@ -9,8 +9,8 @@ import {
 } from "#/modules/wishlists/wish-form.ts";
 
 const filled = {
-  imageUrl: "",
   note: "",
+  pictureAddress: "",
   price: "",
   title: "A bike",
   url: "",
@@ -45,20 +45,20 @@ const wish = (price: number | null) =>
 describe("the Wish form, its empty fields", () => {
   it("sends a Wish with only a title, its empty fields as null", () => {
     expect(decodeIn("EUR", filled)).toStrictEqual({
-      imageUrl: null,
       note: null,
+      pictureAddress: null,
       price: null,
       title: "A bike",
       url: null,
     });
   });
 
-  it("sends a blank link, image link and note as null", () => {
+  it("sends a blank link, picture address and note as null", () => {
     expect(
-      decodeIn("EUR", { ...filled, imageUrl: " ", note: "  ", url: " " })
+      decodeIn("EUR", { ...filled, note: "  ", pictureAddress: " ", url: " " })
     ).toMatchObject({
-      imageUrl: null,
       note: null,
+      pictureAddress: null,
       url: null,
     });
   });
@@ -110,8 +110,8 @@ describe("the Wish form, its refused values", () => {
       "validation_wish_url_invalid",
     ],
     [
-      "an image link that is not a web link",
-      { ...filled, imageUrl: "bike.jpg" },
+      "a picture address that is not a web link",
+      { ...filled, pictureAddress: "bike.jpg" },
       "validation_wish_url_invalid",
     ],
     [
@@ -127,8 +127,8 @@ describe("the Wish form, its refused values", () => {
 describe("the Wish form, its starting values", () => {
   it("starts empty to add a Wish", () => {
     expect(wishFormValues(null, "EUR")).toStrictEqual({
-      imageUrl: "",
       note: "",
+      pictureAddress: "",
       price: "",
       title: "",
       url: "",
@@ -144,8 +144,8 @@ describe("the Wish form, its starting values", () => {
     "starts from the Wish to edit it, its price in %s %j written %j",
     (currency, price, text) => {
       expect(wishFormValues(wish(price), currency)).toStrictEqual({
-        imageUrl: "https://example.com/bike.jpg",
         note: "The blue one",
+        pictureAddress: "",
         price: text,
         title: "A bike",
         url: "https://example.com/bike",

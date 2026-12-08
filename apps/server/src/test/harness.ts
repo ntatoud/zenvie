@@ -22,7 +22,11 @@ import { AppLayer } from "#/app.ts";
 import { nameTransforms } from "#/modules/database/index.ts";
 import { EmailNotSent, Emails } from "#/modules/emails/index.ts";
 import type { Email } from "#/modules/emails/index.ts";
-import { FileNotDeleted, FileStore } from "#/modules/files/index.ts";
+import {
+  FileNotDeleted,
+  FileStore,
+  PictureCopier,
+} from "#/modules/files/index.ts";
 import type { StoredFile } from "#/modules/files/index.ts";
 import { profilePictureKey } from "#/modules/profile-pictures/index.ts";
 import { wishPictureKey } from "#/modules/wish-pictures/index.ts";
@@ -168,6 +172,7 @@ export const testApp = <E = never>(
     files = TestFiles,
     layers = [],
     memoMap,
+    pictureCopier = PictureCopier.layer,
     routes = AppLayer,
   }: {
     readonly emails?: typeof TestEmails;
@@ -175,6 +180,7 @@ export const testApp = <E = never>(
     readonly files?: typeof TestFiles;
     readonly layers?: readonly Layer.Layer<never>[];
     readonly memoMap?: Layer.MemoMap;
+    readonly pictureCopier?: typeof PictureCopier.layer;
     readonly routes?: typeof AppLayer;
   } = {}
 ) => {
@@ -182,7 +188,7 @@ export const testApp = <E = never>(
     HttpRouter.toWebHandler(
       routes.pipe(
         Layer.provide(files),
-        Layer.provide([database, env, emails, ...layers])
+        Layer.provide([database, env, emails, pictureCopier, ...layers])
       ),
       { disableLogger: true, memoMap }
     )
@@ -596,7 +602,6 @@ export const addWish = async (
   await bodyOf(
     OwnedWish,
     callAs(handler, owner, "POST", `/wishlists/${wishlistId}/wishes`, {
-      imageUrl: null,
       note: null,
       price: null,
       title: "A wish",

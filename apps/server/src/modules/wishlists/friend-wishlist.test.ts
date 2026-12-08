@@ -17,7 +17,6 @@ import type { ApiBody, TestUser } from "#/test/harness.ts";
 const NO_HANDLE = "nobody_here";
 
 const wish = (title: string) => ({
-  imageUrl: null,
   note: null,
   price: null,
   title,
@@ -90,7 +89,6 @@ describe("/api/friends/:handle/wishlists/:id", () => {
 
   it("gives a Friend the Owner's name, the Wishlist and its Wishes, newest first, none reserved", async () => {
     const bike = await newWishId(alice.cookie, aliceWishlistId, {
-      imageUrl: "https://example.com/bike.jpg",
       note: "The blue one",
       price: 25_000,
       title: "A bike",
@@ -119,7 +117,6 @@ describe("/api/friends/:handle/wishlists/:id", () => {
       { id: bike, reservation: null },
     ]);
     expect(seen.wishlist.wishes[1]).toMatchObject({
-      imageUrl: "https://example.com/bike.jpg",
       note: "The blue one",
       price: 25_000,
       title: "A bike",

@@ -174,7 +174,6 @@ describe("adding a Secret Wish", () => {
     expect(sent).toStrictEqual([
       {
         body: {
-          imageUrl: null,
           note: null,
           price: 2500,
           reserve: true,
@@ -239,7 +238,6 @@ describe("changing a Secret Wish I added", () => {
     expect(sent).toStrictEqual([
       {
         body: {
-          imageUrl: null,
           note: "The red one she saw",
           price: 2500,
           title: "A red scarf",

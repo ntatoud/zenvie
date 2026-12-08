@@ -394,7 +394,6 @@ describe("a Friend sees only the Wishlists in their Audience", () => {
   describe("Secret Wishes", () => {
     it("lets a Friend let in by a Circle add one, edit it and delete it", async () => {
       const fields = {
-        imageUrl: null,
         note: null,
         price: null,
         reserve: false,

@@ -57,7 +57,6 @@ const unreadCountOf = async (user: TestUser) => {
 };
 
 const book = {
-  imageUrl: null,
   note: "The paperback",
   price: 1999,
   title: "A book",

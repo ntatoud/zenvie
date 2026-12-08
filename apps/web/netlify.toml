@@ -17,6 +17,11 @@ ignore = '[ "$CONTEXT" = production ] && [ -z "$INCOMING_HOOK_URL" ]'
 [build.environment]
 NODE_VERSION = "24"
 
+# sharp loads a native binary of the platform: the function ships the package
+# whole rather than bundled (Netlify's documented setup for sharp).
+[functions]
+external_node_modules = ["sharp"]
+
 # A Deploy Preview's build gives it a Neon branch of production, swaps that
 # data for the seed once per branch, and bakes the branch's URL into the
 # bundle (docs/adr/0006, docs/adr/0007). NEON_API_KEY, a key of this project

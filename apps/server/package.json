@@ -26,7 +26,8 @@
     "aws4fetch": "catalog:",
     "effect": "catalog:",
     "kysely": "catalog:",
-    "nodemailer": "catalog:"
+    "nodemailer": "catalog:",
+    "sharp": "catalog:"
   },
   "devDependencies": {
     "@effect/sql-pglite": "catalog:",

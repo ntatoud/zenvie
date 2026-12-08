@@ -140,7 +140,6 @@ const addSecretWish = async (
       "POST",
       `/friends/${owner.handle}/wishlists/${wishlistId}/secret-wishes`,
       {
-        imageUrl: null,
         note: null,
         price: null,
         reserve: false,

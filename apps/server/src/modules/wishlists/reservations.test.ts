@@ -17,7 +17,6 @@ import type { ApiBody, TestUser } from "#/test/harness.ts";
 const UNKNOWN_WISH = "0190a4c4-0000-7000-8000-000000000000";
 
 const wish = (title: string, fields: Partial<ApiBody> = {}) => ({
-  imageUrl: null,
   note: null,
   price: null,
   title,

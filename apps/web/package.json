@@ -40,6 +40,7 @@
     "qrcode.react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "sharp": "catalog:",
     "simple-icons": "catalog:",
     "tailwindcss": "catalog:",
     "takumi-js": "catalog:"

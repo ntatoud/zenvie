@@ -66,15 +66,14 @@ const PriceText = (currency: string) => {
 
 export const wishFormSchema = (currency: string) =>
   Schema.Struct({
-    imageUrl: optionalText(WishUrl),
     note: optionalText(WishNote),
+    pictureAddress: optionalText(WishUrl),
     price: PriceText(currency),
     title: WishTitle,
     url: optionalText(WishUrl),
   });
 
 export interface WishContent {
-  readonly imageUrl: string | null;
   readonly note: string | null;
   readonly pictureUrl: string | null;
   readonly price: number | null;
@@ -84,10 +83,10 @@ export interface WishContent {
 
 export const wishFormValues = (wish: WishContent | null, currency: string) =>
   wish === null
-    ? { imageUrl: "", note: "", price: "", title: "", url: "" }
+    ? { note: "", pictureAddress: "", price: "", title: "", url: "" }
     : Schema.encodeSync(wishFormSchema(currency))({
-        imageUrl: wish.imageUrl,
         note: wish.note,
+        pictureAddress: null,
         price: wish.price,
         title: wish.title,
         url: wish.url,

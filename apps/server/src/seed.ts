@@ -210,7 +210,6 @@ const seedWish = Effect.fn(function* seedWish(
           addedById,
           archiveReason: wish.archived ?? null,
           archivedAt: wish.archived === undefined ? null : new Date(),
-          imageUrl: wish.imageUrl ?? null,
           note: wish.note ?? null,
           price: wish.price ?? null,
           title: wish.title,

@@ -54,7 +54,6 @@ const makeToWish = Effect.gen(function* makeToWish() {
 });
 
 export const Content = Schema.Struct({
-  imageUrl: Schema.NullOr(Schema.String),
   note: Schema.NullOr(Schema.String),
   price: Schema.NullOr(Schema.Finite),
   title: Schema.String,
@@ -81,7 +80,7 @@ const liveOwned = ({ id, ownerId }: typeof OwnedBy.Type) =>
 
 export const contentChange = (content: typeof Content.Type) => ({
   ...content,
-  contentUpdatedAt: sql<Date>`case when (title, url, image_url, price, note) is distinct from (${content.title}::text, ${content.url}::text, ${content.imageUrl}::text, ${content.price}::integer, ${content.note}::text) then now() else content_updated_at end`,
+  contentUpdatedAt: sql<Date>`case when (title, url, price, note) is distinct from (${content.title}::text, ${content.url}::text, ${content.price}::integer, ${content.note}::text) then now() else content_updated_at end`,
   updatedAt: new Date(),
 });
 

@@ -3,6 +3,7 @@ import { HttpApiMiddleware, HttpApiSchema } from "effect/http-api";
 
 import { tooLarge } from "#/profile-pictures/body-limit.ts";
 import { PROFILE_PICTURE_TYPE } from "#/profile-pictures/profile-picture.ts";
+import { WishUrl } from "#/wishlists/wish.ts";
 
 /** The longest side a Wish picture may have, in pixels (ADR 0017). */
 export const WISH_PICTURE_MAX_SIDE = 1200;
@@ -27,3 +28,12 @@ export class WishPictureBodyLimit extends HttpApiMiddleware.Service<WishPictureB
   "@zenvie/contracts/wishlists/WishPictureBodyLimit",
   { error: tooLarge }
 ) {}
+
+export const WishPictureAddress = Schema.Struct({ address: WishUrl });
+
+/**
+ * The server could not copy the picture at the address: not a public `http(s)`
+ * address, no answer within 10 s, not found, not an image, over 5 MB, or not
+ * readable as one.
+ */
+export const PictureNotCopied = Schema.TaggedStruct("PictureNotCopied", {});

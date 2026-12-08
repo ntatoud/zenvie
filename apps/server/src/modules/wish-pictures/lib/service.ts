@@ -3,13 +3,19 @@ import { SqlClient } from "effect/sql";
 
 import { WishNotFound } from "@zenvie/contracts/wishlists/wish";
 import {
+  PictureNotCopied,
   WISH_PICTURE_MAX_BYTES,
   WISH_PICTURE_MAX_SIDE,
   WISH_PICTURE_TYPE,
 } from "@zenvie/contracts/wishlists/wish-picture";
 
 import { inTransaction } from "#/modules/database/index.ts";
-import { checkWebp, FileStore, pictureHashOf } from "#/modules/files/index.ts";
+import {
+  checkWebp,
+  FileStore,
+  PictureCopier,
+  pictureHashOf,
+} from "#/modules/files/index.ts";
 import type {
   Holder as HolderSchema,
   Picture as PictureSchema,
@@ -29,8 +35,11 @@ type Holder = typeof HolderSchema.Type;
 
 type Picture = typeof PictureSchema.Type;
 
+const notCopied = () => Effect.fail(PictureNotCopied.make({}));
+
 const makeWishPictures = Effect.gen(function* makeWishPictures() {
   const files = yield* FileStore;
+  const copier = yield* PictureCopier;
   const queries = yield* makeWishPictureQueries;
   const sql = yield* SqlClient.SqlClient;
 
@@ -108,7 +117,30 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
     };
   });
 
+  const copy = Effect.fn("WishPictures.copy")(function* copy(
+    holder: Holder,
+    address: string
+  ) {
+    if (Option.isNone(yield* queries.heldBy(holder))) {
+      return yield* Effect.fail(WishNotFound.make({}));
+    }
+
+    const bytes = yield* copier.copy(address, {
+      maxBytes: WISH_PICTURE_MAX_BYTES,
+      maxSide: WISH_PICTURE_MAX_SIDE,
+    });
+
+    return yield* set(holder, bytes).pipe(
+      Effect.catchTags({
+        PictureNotWebp: notCopied,
+        PictureTooLarge: notCopied,
+        PictureWrongSize: notCopied,
+      })
+    );
+  });
+
   return {
+    copy,
     deleteAfter,
     deleteAll: (pictures: readonly Picture[]) =>
       Effect.forEach(
@@ -136,9 +168,9 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
 
 /**
  * Wish pictures (ADR 0017). A set checks the WebP again, then stores it and
- * swaps the hash on the Wish holding its row; the object a change, a removal
- * or the Wish's delete drops (its Wishlist's, its User's, a Friendship's end
- * included) is deleted once it commits.
+ * swaps the hash on the Wish holding its row; a copy sets one made from an
+ * address. The object a change, a removal or the Wish's delete drops (its
+ * Wishlist's, its User's, a Friendship's end included) goes once it commits.
  */
 export class WishPictures extends Context.Service<WishPictures>()(
   "@zenvie/server/wish-pictures/WishPictures",
