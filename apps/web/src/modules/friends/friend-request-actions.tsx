@@ -49,8 +49,8 @@ export const SendRequestButton = ({ user }: { readonly user: OtherUser }) => {
   );
 };
 
-export const CancelRequestButton = ({ user }: { readonly user: OtherUser }) => {
-  const cancelling = useMutation(
+export const useCancelRequest = (user: OtherUser) =>
+  useMutation(
     api.friends.cancelRequest.mutationOptions({
       ...friendsChange(),
       ...toastingFailure(() =>
@@ -58,6 +58,9 @@ export const CancelRequestButton = ({ user }: { readonly user: OtherUser }) => {
       ),
     })
   );
+
+export const CancelRequestButton = ({ user }: { readonly user: OtherUser }) => {
+  const cancelling = useCancelRequest(user);
 
   return (
     <Button

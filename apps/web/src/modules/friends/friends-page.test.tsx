@@ -192,14 +192,15 @@ describe("the Friends page", () => {
         ]);
     });
 
-    it("shows the sent ones as Friend rows marked Pending, opening nothing, each with Cancel request", async () => {
+    it("shows the sent ones as Friend rows marked Pending, opening nothing, with Cancel request in its menu", async () => {
       const sent = serve([alice], 200, { received: [], sent: [dan] });
 
       await renderPage();
 
       await expect.element(page.getByText("Pending")).toBeVisible();
       expect(page.getByRole("link", { name: /Dan/u }).query()).toBeNull();
-      await page.getByRole("button", { name: "Cancel request to Dan" }).click();
+      await page.getByRole("button", { name: "Actions for Dan" }).click();
+      await page.getByRole("menuitem", { name: "Cancel request" }).click();
 
       await expect
         .poll(async () => calls(await requestsSent(sent, 1)))

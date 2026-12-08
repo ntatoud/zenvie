@@ -15,11 +15,10 @@ import { ListQueryStates, QueryStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import { FriendLink } from "#/modules/friends/friend-link.tsx";
 import { FriendMenu } from "#/modules/friends/friend-menu.tsx";
-import { CancelRequestButton } from "#/modules/friends/friend-request-actions.tsx";
 import { InviteShare } from "#/modules/friends/invite-share.tsx";
 import { NameAndHandle } from "#/modules/friends/name-and-handle.tsx";
+import { PendingRequestRow } from "#/modules/friends/pending-request-row.tsx";
 import { ReceivedRequests } from "#/modules/friends/received-requests.tsx";
-import { UserRow } from "#/modules/friends/user-row.tsx";
 
 const MESSAGES = {
   loadFailed: m.friends_load_failed,
@@ -73,13 +72,7 @@ export const Friends = ({
       </li>
     ))}
     {sent.map((request) => (
-      <UserRow
-        actions={<CancelRequestButton user={request} />}
-        dimmed
-        key={request.id}
-        status={m.friends_request_pending()}
-        user={request}
-      />
+      <PendingRequestRow key={request.id} request={request} />
     ))}
   </ListCard>
 );
