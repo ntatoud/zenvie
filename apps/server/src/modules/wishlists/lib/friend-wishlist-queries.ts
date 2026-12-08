@@ -18,10 +18,8 @@ import {
   liveWishlists,
   wishCountColumn,
 } from "#/modules/wishlists/lib/queries.ts";
-import {
-  makeWishPictureUrl,
-  WishRow,
-} from "#/modules/wishlists/lib/wish-picture-url.ts";
+import { makeWishPictureUrl } from "#/modules/wish-pictures/index.ts";
+import { WishRow } from "#/modules/wishlists/lib/wish-row.ts";
 import { wishColumns } from "#/modules/wishlists/lib/wish-queries.ts";
 
 const liveWishesWithReservation = () =>

@@ -11,7 +11,7 @@ import { Friends } from "#/modules/friends/index.ts";
 import { friendSecretWish } from "#/modules/wishlists/lib/friend-wish.ts";
 import { makeFriendWishlistQueries } from "#/modules/wishlists/lib/friend-wishlist-queries.ts";
 import { makeSecretWishQueries } from "#/modules/wishlists/lib/secret-wish-queries.ts";
-import { WishPictures } from "#/modules/wishlists/lib/wish-pictures.ts";
+import { WishPictures } from "#/modules/wish-pictures/index.ts";
 
 type Input = typeof SecretWishInput.Type;
 

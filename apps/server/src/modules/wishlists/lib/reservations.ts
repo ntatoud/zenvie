@@ -18,7 +18,7 @@ import { inTransaction } from "#/modules/database/index.ts";
 import { Friends } from "#/modules/friends/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
 import { makeReservationQueries } from "#/modules/reservations/index.ts";
-import { makeWishPictureUrl } from "#/modules/wishlists/lib/wish-picture-url.ts";
+import { makeWishPictureUrl } from "#/modules/wish-pictures/index.ts";
 
 type State = typeof ReservedWishState.Type;
 

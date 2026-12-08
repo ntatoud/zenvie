@@ -6,7 +6,7 @@ import { WishlistsHandlers } from "#/modules/wishlists/lib/handlers.ts";
 import { Reservations } from "#/modules/wishlists/lib/reservations.ts";
 import { SecretWishes } from "#/modules/wishlists/lib/secret-wishes.ts";
 import { Wishlists } from "#/modules/wishlists/lib/service.ts";
-import { WishPictures } from "#/modules/wishlists/lib/wish-pictures.ts";
+import { WishPictures } from "#/modules/wish-pictures/index.ts";
 import { Wishes } from "#/modules/wishlists/lib/wishes.ts";
 
 export const WishlistsModule = WishlistsHandlers.pipe(
@@ -20,9 +20,5 @@ export const WishlistsModule = WishlistsHandlers.pipe(
     WishPictureBodyLimitLive,
   ])
 );
-
-export { WishPictures } from "#/modules/wishlists/lib/wish-pictures.ts";
-
-export { wishPictureKey } from "#/modules/wishlists/lib/wish-picture-url.ts";
 
 export { makeWishlistExportQueries } from "#/modules/wishlists/lib/data-export-queries.ts";

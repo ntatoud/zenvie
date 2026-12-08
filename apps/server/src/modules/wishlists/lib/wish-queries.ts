@@ -16,10 +16,8 @@ import {
   deletedNow,
   makeSoftDelete,
 } from "#/modules/wishlists/lib/owned.ts";
-import {
-  makeWishPictureUrl,
-  WishRow,
-} from "#/modules/wishlists/lib/wish-picture-url.ts";
+import { makeWishPictureUrl } from "#/modules/wish-pictures/index.ts";
+import { WishRow } from "#/modules/wishlists/lib/wish-row.ts";
 
 export const wishColumns = [
   "id",

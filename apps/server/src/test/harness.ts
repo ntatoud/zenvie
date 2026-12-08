@@ -25,7 +25,7 @@ import type { Email } from "#/modules/emails/index.ts";
 import { FileNotDeleted, FileStore } from "#/modules/files/index.ts";
 import type { StoredFile } from "#/modules/files/index.ts";
 import { profilePictureKey } from "#/modules/profile-pictures/index.ts";
-import { wishPictureKey } from "#/modules/wishlists/index.ts";
+import { wishPictureKey } from "#/modules/wish-pictures/index.ts";
 import type { Templates } from "#/test/templates.ts";
 import { lazyWebHandler } from "#/web-handler.ts";
 

@@ -10,9 +10,9 @@ import {
 
 import { inTransaction } from "#/modules/database/index.ts";
 import { checkWebp, FileStore, pictureHashOf } from "#/modules/files/index.ts";
-import type { Holder as HolderSchema } from "#/modules/wishlists/lib/wish-picture-queries.ts";
-import { makeWishPictureQueries } from "#/modules/wishlists/lib/wish-picture-queries.ts";
-import { wishPictureKey } from "#/modules/wishlists/lib/wish-picture-url.ts";
+import type { Holder as HolderSchema } from "#/modules/wish-pictures/lib/queries.ts";
+import { makeWishPictureQueries } from "#/modules/wish-pictures/lib/queries.ts";
+import { wishPictureKey } from "#/modules/wish-pictures/lib/url.ts";
 
 const check = (bytes: Uint8Array) =>
   checkWebp(
@@ -130,7 +130,7 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
  * or the Wish's delete drops is deleted once it commits.
  */
 export class WishPictures extends Context.Service<WishPictures>()(
-  "@zenvie/server/wishlists/WishPictures",
+  "@zenvie/server/wish-pictures/WishPictures",
   {
     make: makeWishPictures,
   }

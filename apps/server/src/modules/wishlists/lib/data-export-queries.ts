@@ -20,7 +20,7 @@ import {
   toFriendName,
 } from "#/modules/database/index.ts";
 import { eventDateColumn } from "#/modules/wishlists/lib/queries.ts";
-import { makeWishPictureUrl } from "#/modules/wishlists/lib/wish-picture-url.ts";
+import { makeWishPictureUrl } from "#/modules/wish-pictures/index.ts";
 
 const WishlistRow = Schema.Struct({
   audience: AudienceKind,
