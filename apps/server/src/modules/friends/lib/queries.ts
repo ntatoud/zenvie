@@ -227,15 +227,20 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
       ),
   });
 
-  // WARNING: a trigger turns an Audience left naming nobody into Only me (ADR 0010).
-  const deleteAudiencesBetween = SqlSchema.void({
+  // WARNING: the Audience rows, then their Wishlists (ADR 0010), both before the Secret Wishes: the trigger that narrows an Audience updates its Wishlist at commit.
+  const lockAudienceWishlistsBetween = SqlSchema.findAll({
     Request: Pair,
+    Result: Schema.Struct({ id: Schema.String }),
     execute: ({ firstUserId, secondUserId }) =>
       execute(
         db
-          .deleteFrom("wishlistAudienceFriends")
-          .using("wishlists")
-          .whereRef("wishlists.id", "=", "wishlistAudienceFriends.wishlistId")
+          .selectFrom("wishlistAudienceFriends")
+          .innerJoin(
+            "wishlists",
+            "wishlists.id",
+            "wishlistAudienceFriends.wishlistId"
+          )
+          .select("wishlists.id")
           .where((eb) =>
             eb.or([
               eb.and([
@@ -248,48 +253,110 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
               ]),
             ])
           )
+          .orderBy("wishlists.id")
+          .forUpdate("wishlistAudienceFriends")
+      ).pipe(
+        Effect.tap((rows) =>
+          rows.length === 0
+            ? Effect.void
+            : execute(
+                db
+                  .selectFrom("wishlists")
+                  .select("id")
+                  .where(
+                    "id",
+                    "in",
+                    rows.map(({ id }) => id)
+                  )
+                  .orderBy("id")
+                  .forUpdate()
+              )
+        )
       ),
   });
 
-  // WARNING: soft, as the trigger `wishes_delete_orphaned_secret` does on a creator's delete (ADR 0011).
-  const deleteSecretWishesBetween = SqlSchema.void({
-    Request: Pair,
-    execute: ({ firstUserId, secondUserId }) => {
-      const now = new Date();
+  // WARNING: a trigger turns an Audience left naming nobody into Only me (ADR 0010).
+  const deleteAudiencesBetween = (pair: typeof Pair.Type) =>
+    lockAudienceWishlistsBetween(pair).pipe(
+      Effect.flatMap((wishlists) =>
+        wishlists.length === 0
+          ? Effect.void
+          : execute(
+              db
+                .deleteFrom("wishlistAudienceFriends")
+                .where(
+                  "wishlistId",
+                  "in",
+                  wishlists.map(({ id }) => id)
+                )
+                .where("friendId", "in", [pair.firstUserId, pair.secondUserId])
+            )
+      )
+    );
 
-      return execute(
-        db
-          .updateTable("wishes")
-          .set({ deletedAt: now, updatedAt: now })
-          .from("wishlists")
-          .whereRef("wishlists.id", "=", "wishes.wishlistId")
-          .where("wishes.deletedAt", "is", null)
-          .where("wishlists.deletedAt", "is", null)
-          .where((eb) =>
-            eb.or([
-              eb.and([
-                eb("wishlists.ownerId", "=", firstUserId),
-                eb("wishes.addedById", "=", secondUserId),
-              ]),
-              eb.and([
-                eb("wishlists.ownerId", "=", secondUserId),
-                eb("wishes.addedById", "=", firstUserId),
-              ]),
-            ])
-          )
-      );
-    },
+  // WARNING: in id order, as a delete of Wish pictures locks them, so the two never deadlock.
+  const lockSecretWishesBetween = ({
+    firstUserId,
+    secondUserId,
+  }: typeof Pair.Type) =>
+    execute(
+      db
+        .selectFrom("wishes")
+        .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+        .select("wishes.id")
+        .where("wishes.deletedAt", "is", null)
+        .where("wishlists.deletedAt", "is", null)
+        .where((eb) =>
+          eb.or([
+            eb.and([
+              eb("wishlists.ownerId", "=", firstUserId),
+              eb("wishes.addedById", "=", secondUserId),
+            ]),
+            eb.and([
+              eb("wishlists.ownerId", "=", secondUserId),
+              eb("wishes.addedById", "=", firstUserId),
+            ]),
+          ])
+        )
+        .orderBy("wishes.id")
+        .forUpdate("wishes")
+    );
+
+  // WARNING: soft, as the trigger `wishes_delete_orphaned_secret` does on a creator's delete (ADR 0011).
+  const deleteSecretWishesBetween = SqlSchema.findAll({
+    Request: Pair,
+    Result: Schema.Struct({ id: Schema.String }),
+    execute: (pair) =>
+      lockSecretWishesBetween(pair).pipe(
+        Effect.flatMap((locked) => {
+          const now = new Date();
+          const ids = locked.map(({ id }) => id);
+
+          return ids.length === 0
+            ? Effect.succeed([])
+            : execute(
+                db
+                  .updateTable("wishes")
+                  .set({ deletedAt: now, updatedAt: now })
+                  .where("id", "in", ids)
+                  .returning("id")
+              );
+        })
+      ),
   });
 
   return {
     deleteAudiencesBetween: (pair: typeof Pair.Type) =>
-      deleteAudiencesBetween(pair).pipe(Effect.orDie),
+      deleteAudiencesBetween(pair).pipe(Effect.asVoid, Effect.orDie),
     deleteCircleMembersBetween: (pair: typeof Pair.Type) =>
       deleteCircleMembersBetween(pair).pipe(Effect.orDie),
     deleteFriendship: (pair: typeof Pair.Type) =>
       deleteFriendship(pair).pipe(Effect.map(Option.isSome), Effect.orDie),
     deleteSecretWishesBetween: (pair: typeof Pair.Type) =>
-      deleteSecretWishesBetween(pair).pipe(Effect.orDie),
+      deleteSecretWishesBetween(pair).pipe(
+        Effect.map((rows) => rows.map(({ id }) => id)),
+        Effect.orDie
+      ),
     insertFriendship: (pair: typeof Pair.Type) =>
       insertFriendship(pair).pipe(Effect.map(Option.isSome), Effect.orDie),
   };

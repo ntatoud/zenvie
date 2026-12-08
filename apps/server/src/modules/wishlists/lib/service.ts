@@ -15,6 +15,7 @@ import { makeAudienceQueries } from "#/modules/audiences/index.ts";
 import { inTransaction } from "#/modules/database/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
 import { makeReserverQueries } from "#/modules/reservations/index.ts";
+import { WishPictures } from "#/modules/wish-pictures/index.ts";
 import { todayUtc } from "#/modules/wishlists/lib/order.ts";
 import { makeWishlistQueries } from "#/modules/wishlists/lib/queries.ts";
 import type { WishlistChanges } from "#/modules/wishlists/lib/queries.ts";
@@ -35,6 +36,7 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
   const sql = yield* SqlClient.SqlClient;
   const reservers = yield* makeReserverQueries;
   const notifications = yield* Notifications;
+  const pictures = yield* WishPictures;
 
   const list = (ownerId: string) =>
     todayUtc.pipe(
@@ -178,6 +180,8 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
         }),
       { discard: true }
     );
+
+    return yield* pictures.dropOfWishlist(id);
   }, inTransaction(sql));
 
   return {
@@ -186,7 +190,8 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
         Effect.withSpan("Wishlists.changeCurrency")
       ),
     create,
-    delete: remove,
+    delete: (ownerId: string, id: string) =>
+      remove(ownerId, id).pipe(Effect.flatMap(pictures.deleteAll)),
     list,
     rename: (ownerId: string, id: string, name: string) =>
       update(ownerId, id, { name }).pipe(Effect.withSpan("Wishlists.rename")),
@@ -205,6 +210,6 @@ export class Wishlists extends Context.Service<Wishlists>()(
   }
 ) {
   static readonly layer = Layer.effect(Wishlists, makeWishlists).pipe(
-    Layer.provide(Notifications.layer)
+    Layer.provide([Notifications.layer, WishPictures.layer])
   );
 }

@@ -8,7 +8,7 @@ import { inTransaction } from "#/modules/database/index.ts";
 import { makeMeQueries } from "#/modules/me/lib/queries.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
 import { ProfilePictures } from "#/modules/profile-pictures/index.ts";
-import { WishPictures } from "#/modules/wishlists/index.ts";
+import { WishPictures } from "#/modules/wish-pictures/index.ts";
 
 type Queries = Effect.Success<typeof makeMeQueries>;
 
@@ -39,12 +39,16 @@ const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
       });
     }
 
+    const dropped = yield* wishPictures.dropOfUser(user.id);
+
     yield* accounts.deleteUser(user.id);
+
+    return dropped;
   }).pipe(inTransaction(sql));
 
   yield* pictures.deleteWithUser(
     user.id,
-    wishPictures.deleteWithUser(user.id, leaveAndDelete)
+    leaveAndDelete.pipe(Effect.flatMap(wishPictures.deleteAll))
   );
 
   yield* accounts.signOut;

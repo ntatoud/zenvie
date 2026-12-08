@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option } from "effect";
+import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { WishNotFound } from "@zenvie/contracts/wishlists/wish";
@@ -10,9 +10,12 @@ import {
 
 import { inTransaction } from "#/modules/database/index.ts";
 import { checkWebp, FileStore, pictureHashOf } from "#/modules/files/index.ts";
-import type { Holder as HolderSchema } from "#/modules/wishlists/lib/wish-picture-queries.ts";
-import { makeWishPictureQueries } from "#/modules/wishlists/lib/wish-picture-queries.ts";
-import { wishPictureKey } from "#/modules/wishlists/lib/wish-picture-url.ts";
+import type {
+  Holder as HolderSchema,
+  Picture as PictureSchema,
+} from "#/modules/wish-pictures/lib/queries.ts";
+import { makeWishPictureQueries } from "#/modules/wish-pictures/lib/queries.ts";
+import { wishPictureKey } from "#/modules/wish-pictures/lib/url.ts";
 
 const check = (bytes: Uint8Array) =>
   checkWebp(
@@ -23,6 +26,8 @@ const check = (bytes: Uint8Array) =>
   );
 
 type Holder = typeof HolderSchema.Type;
+
+type Picture = typeof PictureSchema.Type;
 
 const makeWishPictures = Effect.gen(function* makeWishPictures() {
   const files = yield* FileStore;
@@ -50,6 +55,11 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
 
           yield* removeObject(wishId, dropped.value);
         }).pipe(inTransaction(sql));
+
+  const clear = (pictures: readonly Picture[]) =>
+    Arr.isReadonlyArrayNonEmpty(pictures)
+      ? queries.clearHashes(pictures).pipe(Effect.as(pictures))
+      : Effect.succeed(pictures);
 
   const deleteAfter =
     (wishId: string) =>
@@ -100,24 +110,24 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
 
   return {
     deleteAfter,
-    deleteWithUser: <A, E, R>(
-      userId: string,
-      deleteUser: Effect.Effect<A, E, R>
-    ) =>
-      Effect.gen(function* deleteWithUser() {
-        const pictures = yield* queries.ofUser(userId);
-        const deleted = yield* deleteUser;
-
-        for (const { id, pictureHash } of pictures) {
-          yield* removeObject(id, pictureHash);
-        }
-
-        return deleted;
-      }),
+    deleteAll: (pictures: readonly Picture[]) =>
+      Effect.forEach(
+        pictures,
+        ({ id, pictureHash }) => deleteDropped(id, Option.some(pictureHash)),
+        { discard: true }
+      ),
     drop: (wishId: string) =>
       queries
         .lockedHash(wishId)
         .pipe(Effect.tap(() => queries.setHash(wishId, null))),
+    dropAmong: (wishIds: readonly string[]) =>
+      Arr.isReadonlyArrayNonEmpty(wishIds)
+        ? queries.lockPicturesAmong(wishIds).pipe(Effect.flatMap(clear))
+        : Effect.succeed([]),
+    dropOfUser: (userId: string) =>
+      queries.lockPicturesOfUser(userId).pipe(Effect.flatMap(clear)),
+    dropOfWishlist: (wishlistId: string) =>
+      queries.lockPicturesOfWishlist(wishlistId).pipe(Effect.flatMap(clear)),
     remove: (holder: Holder) =>
       swap(holder, null).pipe(Effect.withSpan("WishPictures.remove")),
     set,
@@ -127,10 +137,11 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
 /**
  * Wish pictures (ADR 0017). A set checks the WebP again, then stores it and
  * swaps the hash on the Wish holding its row; the object a change, a removal
- * or the Wish's delete drops is deleted once it commits.
+ * or the Wish's delete drops (its Wishlist's, its User's, a Friendship's end
+ * included) is deleted once it commits.
  */
 export class WishPictures extends Context.Service<WishPictures>()(
-  "@zenvie/server/wishlists/WishPictures",
+  "@zenvie/server/wish-pictures/WishPictures",
   {
     make: makeWishPictures,
   }

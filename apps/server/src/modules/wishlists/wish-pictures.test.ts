@@ -48,6 +48,10 @@ const urlOf = (wishId: string, picture: Uint8Array) =>
 const deletesOf = (wishId: string) =>
   files.deleted.filter(({ key }) => key.startsWith(`wish/${wishId}/`));
 
+const deleted = (wishId: string, picture = PROFILE_PICTURE) => [
+  { key: keyOf(wishId, picture), referenced: false },
+];
+
 const newUser = async () => await signUpNext(handler, "wish_picture");
 
 const ownWish = async (owner: TestUser) => {
@@ -486,6 +490,88 @@ describe("Wish pictures of a Secret Wish", () => {
       { key: keyOf(secretId, PROFILE_PICTURE), referenced: false },
       { key: keyOf(secretId, ANOTHER_PICTURE), referenced: false },
     ]);
+  });
+});
+
+describe("Wish pictures of the Wishes Postgres deletes", () => {
+  it("deletes the pictures of a Wishlist's Wishes, Secret Wishes included, after the Wishlist is deleted", async () => {
+    const { adder, owner, secretId, wishlistId } = await secretSetup();
+    const wish = await addWish(handler, owner, wishlistId);
+    await setWishPicture(handler, owner, wish.id);
+    await setWishPicture(handler, adder, secretId, {
+      body: ANOTHER_PICTURE,
+      secret: true,
+    });
+
+    await expect(
+      statusOf(callAs(handler, owner, "DELETE", `/wishlists/${wishlistId}`))
+    ).resolves.toBe(204);
+    expect(deletesOf(wish.id)).toStrictEqual(deleted(wish.id));
+    expect(deletesOf(secretId)).toStrictEqual(
+      deleted(secretId, ANOTHER_PICTURE)
+    );
+  });
+
+  it("deletes nothing when another User's delete of the Wishlist rolls back", async () => {
+    const owner = await newUser();
+    const stranger = await newUser();
+    const { wishId, wishlistId } = await ownWish(owner);
+    const url = await setWishPicture(handler, owner, wishId);
+
+    await expect(
+      statusOf(callAs(handler, stranger, "DELETE", `/wishlists/${wishlistId}`))
+    ).resolves.toBe(404);
+    expect(deletesOf(wishId)).toStrictEqual([]);
+    await expect(pictureOf(owner, wishlistId)).resolves.toBe(url);
+  });
+
+  it("deletes the pictures of the Secret Wishes a User added, with the User", async () => {
+    const { adder, secretId } = await secretSetup();
+    await setWishPicture(handler, adder, secretId, { secret: true });
+
+    await expect(
+      statusOf(
+        callAs(handler, adder, "POST", "/me/delete", {
+          password: TEST_PASSWORD,
+        })
+      )
+    ).resolves.toBe(204);
+    expect(deletesOf(secretId)).toStrictEqual(deleted(secretId));
+  });
+
+  it("deletes nothing when a User's delete rolls back on a wrong password", async () => {
+    const owner = await newUser();
+    const { wishId } = await ownWish(owner);
+    await setWishPicture(handler, owner, wishId);
+
+    await expect(
+      statusOf(
+        callAs(handler, owner, "POST", "/me/delete", {
+          password: `${TEST_PASSWORD}-wrong`,
+        })
+      )
+    ).resolves.toBe(403);
+    expect(deletesOf(wishId)).toStrictEqual([]);
+  });
+
+  it("deletes the picture of a Secret Wish after its adder and the Owner stop being Friends", async () => {
+    const { adder, owner, secretId } = await secretSetup();
+    await setWishPicture(handler, adder, secretId, { secret: true });
+
+    await expect(
+      statusOf(callAs(handler, owner, "DELETE", `/friends/${adder.handle}`))
+    ).resolves.toBe(204);
+    expect(deletesOf(secretId)).toStrictEqual(deleted(secretId));
+  });
+
+  it("keeps the picture of another Friend's Secret Wish when a Friendship ends", async () => {
+    const { adder, other, owner, secretId } = await secretSetup();
+    await setWishPicture(handler, adder, secretId, { secret: true });
+
+    await expect(
+      statusOf(callAs(handler, owner, "DELETE", `/friends/${other.handle}`))
+    ).resolves.toBe(204);
+    expect(deletesOf(secretId)).toStrictEqual([]);
   });
 });
 

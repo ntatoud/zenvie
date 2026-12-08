@@ -25,6 +25,7 @@ import { HANDLE_PATTERN } from "@zenvie/contracts/users/handle";
 import { inTransaction } from "#/modules/database/index.ts";
 import { makeFriendsQueries } from "#/modules/friends/lib/queries.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
+import { WishPictures } from "#/modules/wish-pictures/index.ts";
 
 const TOKEN_BYTES = 16;
 
@@ -283,6 +284,7 @@ const removal = Effect.fn("Friends.removal")(function* removal(
 const remove = Effect.fn("Friends.remove")(function* remove(
   queries: Queries,
   notifications: Notifications["Service"],
+  pictures: WishPictures["Service"],
   userId: string,
   handle: string
 ) {
@@ -305,9 +307,15 @@ const remove = Effect.fn("Friends.remove")(function* remove(
 
   yield* queries.deleteCircleMembersBetween(pair);
   yield* queries.deleteAudiencesBetween(pair);
-  yield* queries.deleteSecretWishesBetween(pair);
 
-  return yield* queries.deleteReservationsBetween(pair);
+  const dropped = yield* pictures.dropAmong(
+    yield* queries.deleteSecretWishesBetween(pair)
+  );
+
+  return {
+    dropped,
+    removed: yield* queries.deleteReservationsBetween(pair),
+  };
 });
 
 const search = Effect.fn("Friends.search")(function* search(
@@ -331,6 +339,7 @@ const makeFriends = Effect.gen(function* makeFriends() {
   const queries = yield* makeFriendsQueries;
   const notifications = yield* Notifications;
   const sql = yield* SqlClient.SqlClient;
+  const pictures = yield* WishPictures;
 
   return {
     accept: (userId: string, token: string) =>
@@ -357,7 +366,11 @@ const makeFriends = Effect.gen(function* makeFriends() {
     removal: (userId: string, handle: string) =>
       removal(queries, userId, handle),
     remove: (userId: string, handle: string) =>
-      remove(queries, notifications, userId, handle).pipe(inTransaction(sql)),
+      remove(queries, notifications, pictures, userId, handle).pipe(
+        inTransaction(sql),
+        Effect.tap(({ dropped }) => pictures.deleteAll(dropped)),
+        Effect.map(({ removed }) => removed)
+      ),
     requests: (userId: string) =>
       queries.requestsOf(userId).pipe(Effect.withSpan("Friends.requests")),
     search: (userId: string, query: string) => search(queries, userId, query),
@@ -375,6 +388,6 @@ export class Friends extends Context.Service<Friends>()(
   }
 ) {
   static readonly layer = Layer.effect(Friends, makeFriends).pipe(
-    Layer.provide(Notifications.layer)
+    Layer.provide([Notifications.layer, WishPictures.layer])
   );
 }

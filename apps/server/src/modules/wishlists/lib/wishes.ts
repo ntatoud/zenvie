@@ -10,7 +10,7 @@ import { inTransaction } from "#/modules/database/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
 import type { WishSubject } from "#/modules/notifications/index.ts";
 import { makeReserverQueries } from "#/modules/reservations/index.ts";
-import { WishPictures } from "#/modules/wishlists/lib/wish-pictures.ts";
+import { WishPictures } from "#/modules/wish-pictures/index.ts";
 import { makeWishQueries } from "#/modules/wishlists/lib/wish-queries.ts";
 
 const wishFound = Effect.fromOption(() => WishNotFound.make({}));
