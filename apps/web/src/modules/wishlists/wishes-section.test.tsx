@@ -240,7 +240,6 @@ describe("a Wish, edited and deleted", () => {
       .poll(() => sent.find(({ method }) => method === "PUT"))
       .toStrictEqual({
         body: {
-          imageUrl: "https://www.example.com/bike.jpg",
           note: "The blue one",
           price: 19_950,
           title: "A bike",
@@ -329,7 +328,6 @@ describe("a Wish, added", () => {
       .poll(() => sent.find(({ method }) => method === "POST"))
       .toStrictEqual({
         body: {
-          imageUrl: null,
           note: null,
           price: 1250,
           title: "A kite",

@@ -39,8 +39,16 @@ const kite = {
   url: null,
 };
 
-const serve = (wishes: readonly (typeof kite)[]) =>
+const BIKE_ADDRESS = "https://shop.example/bike.jpg";
+
+const serve = (wishes: readonly (typeof kite)[], { copies = true } = {}) =>
   stubApi(({ method, path }) => {
+    if (path.endsWith("/picture/address")) {
+      return copies
+        ? { body: { pictureUrl: PICTURE_URL }, status: 200 }
+        : { body: { _tag: "PictureNotCopied" }, status: 422 };
+    }
+
     if (path.endsWith("/picture")) {
       return method === "DELETE"
         ? { status: 204 }
@@ -60,7 +68,10 @@ const serve = (wishes: readonly (typeof kite)[]) =>
   });
 
 const renderSection = async () =>
-  await renderRoutes({ "/": () => <OwnedWishlist wishlist={wishlist} /> });
+  await renderRoutes(
+    { "/": () => <OwnedWishlist wishlist={wishlist} /> },
+    { toasts: true }
+  );
 
 const dialog = () => page.getByRole("dialog");
 
@@ -104,6 +115,70 @@ describe("a Wish picture, from the Wish form", () => {
       width: 1200,
     });
     expect(sent.map(({ method }) => method)).toStrictEqual(["POST", "PUT"]);
+  });
+
+  it("sends a pasted address for the server to copy once the Wish is added, never loading it", async () => {
+    const sent = serve([]);
+    await renderSection();
+
+    await page.getByRole("button", { name: "Add a Wish" }).first().click();
+    await dialog().getByRole("textbox", { name: "Title" }).fill("A boat");
+    await dialog()
+      .getByRole("textbox", { name: "Or its address on the web (optional)" })
+      .fill(` ${BIKE_ADDRESS} `);
+    await dialog().getByRole("button", { exact: true, name: "Add" }).click();
+
+    await expect
+      .poll(() => sent.at(-1))
+      .toStrictEqual({
+        body: { address: BIKE_ADDRESS },
+        method: "PUT",
+        path: `/api/wishes/${ADDED_ID}/picture/address`,
+      });
+    expect(sent.map(({ method }) => method)).toStrictEqual(["POST", "PUT"]);
+    expect(document.querySelector(`img[src="${BIKE_ADDRESS}"]`)).toBeNull();
+  });
+
+  it("drops a pasted address for a picture picked after it", async () => {
+    const sent = serve([]);
+    await renderSection();
+
+    await page.getByRole("button", { name: "Add a Wish" }).first().click();
+    await dialog().getByRole("textbox", { name: "Title" }).fill("A boat");
+
+    const address = dialog().getByRole("textbox", {
+      name: "Or its address on the web (optional)",
+    });
+
+    await address.fill(BIKE_ADDRESS);
+    await pickPicture(await photo(400, 300));
+    await expect.element(address).toHaveValue("");
+    await dialog().getByRole("button", { exact: true, name: "Add" }).click();
+
+    await expect
+      .poll(() => uploadOf(sent)?.path)
+      .toBe(`/api/wishes/${ADDED_ID}/picture`);
+  });
+
+  it("says the picture could not be copied, the Wish saved, when the server refuses the address", async () => {
+    serve([], { copies: false });
+    await renderSection();
+
+    await page.getByRole("button", { name: "Add a Wish" }).first().click();
+    await dialog().getByRole("textbox", { name: "Title" }).fill("A boat");
+    await dialog()
+      .getByRole("textbox", { name: "Or its address on the web (optional)" })
+      .fill(BIKE_ADDRESS);
+    await dialog().getByRole("button", { exact: true, name: "Add" }).click();
+
+    await expect
+      .element(
+        page.getByText(
+          "The Wish is saved, but its picture could not be copied from that address. Edit it to try another one."
+        )
+      )
+      .toBeVisible();
+    await expect.element(dialog()).not.toBeInTheDocument();
   });
 
   it("takes a photo with the back camera on a phone, and sends it once the Wish is added", async () => {

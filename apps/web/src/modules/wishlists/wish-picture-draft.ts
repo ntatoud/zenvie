@@ -10,7 +10,8 @@ export type WishPictureDraft =
 export type WishPictureChange =
   | { readonly kind: "keep" }
   | { readonly kind: "remove" }
-  | { readonly bytes: Uint8Array<ArrayBuffer>; readonly kind: "set" };
+  | { readonly bytes: Uint8Array<ArrayBuffer>; readonly kind: "set" }
+  | { readonly address: string; readonly kind: "copy" };
 
 export const KEEP_PICTURE = { kind: "keep" } as const;
 
