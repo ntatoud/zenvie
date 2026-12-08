@@ -168,10 +168,9 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
 
 /**
  * Wish pictures (ADR 0017). A set checks the WebP again, then stores it and
- * swaps the hash on the Wish holding its row; a copy sets the picture the
- * server made from an address. The object a change, a removal or the Wish's
- * delete drops (its Wishlist's, its User's, a Friendship's end included) is
- * deleted once it commits.
+ * swaps the hash on the Wish holding its row; a copy sets one made from an
+ * address. The object a change, a removal or the Wish's delete drops (its
+ * Wishlist's, its User's, a Friendship's end included) goes once it commits.
  */
 export class WishPictures extends Context.Service<WishPictures>()(
   "@zenvie/server/wish-pictures/WishPictures",
