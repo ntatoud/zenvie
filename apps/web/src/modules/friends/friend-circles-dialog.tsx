@@ -13,14 +13,14 @@ import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
 import { circleOption } from "#/modules/circles/circle-option.ts";
-import { useMyCircles } from "#/modules/circles/circles-collection.ts";
+import { useSavedCircles } from "#/modules/circles/circles-collection.ts";
 import { MembershipsBody } from "#/modules/circles/memberships-dialog.tsx";
 import type { MembershipsLoaded } from "#/modules/circles/memberships-dialog.tsx";
 import { useSaveMemberships } from "#/modules/circles/save-memberships.ts";
 import type { NamedFriend } from "#/modules/friends/named-friend.ts";
 
 const useMemberships = (handle: string) => {
-  const circles = useMyCircles();
+  const circles = useSavedCircles();
 
   const members = useQueries({
     queries: circles.read.data.map((circle) =>

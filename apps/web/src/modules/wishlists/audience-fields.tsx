@@ -7,7 +7,7 @@ import { Skeleton } from "@zenvie/ui/skeleton";
 
 import { RetryAlert } from "#/modules/app/retry-alert.tsx";
 import { circleOption } from "#/modules/circles/circle-option.ts";
-import { useMyCircles } from "#/modules/circles/circles-collection.ts";
+import { useSavedCircles } from "#/modules/circles/circles-collection.ts";
 import { friendOption } from "#/modules/friends/friend-option.tsx";
 import { useMyFriends } from "#/modules/friends/friends-collection.ts";
 import { ALL_FRIENDS_DRAFT } from "#/modules/wishlists/audience-draft.ts";
@@ -24,7 +24,7 @@ interface Choices {
 }
 
 const useChoices = () => {
-  const circles = useMyCircles();
+  const circles = useSavedCircles();
   const friends = useMyFriends();
 
   const retry = async () => {

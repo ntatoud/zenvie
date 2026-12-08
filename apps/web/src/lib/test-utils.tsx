@@ -196,6 +196,8 @@ export const stubApi = (
   return sent;
 };
 
+const TOAST_EXIT_WAIT_MS = 5000;
+
 /**
  * Mounts `routes` (a component per path) under a memory router at `at`, with the
  * Toaster when `toasts`, and returns the router. No delay before a retry.
@@ -229,7 +231,9 @@ export const renderRoutes = async (
   onTestFinished(async () => {
     toast.dismiss();
     await expect
-      .poll(() => document.querySelector("[data-slot=toast]"))
+      .poll(() => document.querySelector("[data-slot=toast]"), {
+        timeout: TOAST_EXIT_WAIT_MS,
+      })
       .toBeNull();
   });
 

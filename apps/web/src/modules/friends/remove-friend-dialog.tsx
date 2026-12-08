@@ -39,13 +39,17 @@ const mineOf = (reservations: number, name: string) => {
   return [m.friends_remove_warning_mine_many({ count: reservations, name })];
 };
 
-const useRemoveFriend = ({ displayName: name, handle }: NamedFriend) => {
+const useRemoveFriend = (
+  { displayName: name, handle }: NamedFriend,
+  onRemoved: (() => Promise<void>) | undefined
+) => {
   const friends = useFriendsCollection();
 
   const { mutateAsync } = useMutation(
     api.friends.remove.mutationOptions({
       onSettled: async (_data, error, _variables, _onMutateResult, context) => {
         if (error === null || isFriendNotFound(error)) {
+          await onRemoved?.();
           context.client.removeQueries({
             queryKey: friendWishlistsQuery(handle).queryKey,
           });
@@ -148,11 +152,10 @@ const RemoveFriendBody = ({
     })
   );
 
-  const remove = useRemoveFriend(friend);
+  const remove = useRemoveFriend(friend, onRemoved);
 
   const confirm = async () => {
     controller.close();
-    await onRemoved?.();
     await remove();
   };
 

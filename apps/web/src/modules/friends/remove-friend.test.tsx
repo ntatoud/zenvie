@@ -157,7 +157,7 @@ describe("removing a Friend, reopened or failed", () => {
       ]);
   });
 
-  it("says so when the removal from the Friend's page fails", async () => {
+  it("stays on the Friend's page, and says so, when the removal fails", async () => {
     serve({
       answer: { body: { message: "down" }, status: 500 },
       reservations: 0,
@@ -170,6 +170,9 @@ describe("removing a Friend, reopened or failed", () => {
     await expect
       .element(page.getByText("Could not remove Alice. Try again."))
       .toBeVisible();
+    await expect
+      .element(page.getByText("Friends page"))
+      .not.toBeInTheDocument();
   });
 
   it("is reachable from the Friends list, which stays where it is", async () => {

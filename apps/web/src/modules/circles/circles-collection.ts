@@ -25,3 +25,19 @@ const byName = Order.make<Circle>(
 
 /** The User's Circles, a change not yet confirmed included, in the server's order. */
 export const useMyCircles = () => circles.useLiveList(byName);
+
+/**
+ * `useMyCircles` without a Circle still being created: its id is a temporary
+ * one the server does not know, so nothing may send it.
+ */
+export const useSavedCircles = () => {
+  const { onRetry, read, unsaved } = useMyCircles();
+
+  return {
+    onRetry,
+    read: {
+      ...read,
+      data: read.data.filter((circle) => !unsaved.has(circle.id)),
+    },
+  };
+};

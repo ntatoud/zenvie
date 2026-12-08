@@ -8,6 +8,7 @@ import {
   stubApi,
 } from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
+import { NewCircleButton } from "#/modules/circles/new-circle-button.tsx";
 import { FriendsList } from "#/modules/friends/friends-list.tsx";
 import { ALICE } from "#/modules/friends/test-utils.tsx";
 
@@ -215,6 +216,31 @@ describe("a Friend's Circles, from their menu", () => {
       .toBeVisible();
     await openCircles();
     await expect.element(box("Family")).toBeChecked();
+  });
+
+  it("leaves out a Circle the server has not saved yet", async () => {
+    const { held } = holdAnswers();
+    serve({ held, members: [] });
+    await renderRoutes(
+      {
+        "/friends": () => (
+          <>
+            <NewCircleButton />
+            <FriendsList />
+          </>
+        ),
+      },
+      { at: "/friends", toasts: true }
+    );
+
+    await page.getByRole("button", { name: "New Circle" }).click();
+    await dialog().getByRole("textbox", { name: "Name" }).fill("Neighbours");
+    await dialog().getByRole("button", { name: "Create" }).click();
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await openCircles();
+
+    await expect.element(box("Family")).toBeVisible();
+    await expect.element(box("Neighbours")).not.toBeInTheDocument();
   });
 
   it("says the save failed when the Friend is gone", async () => {
