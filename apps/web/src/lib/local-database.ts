@@ -359,7 +359,7 @@ export const markSynced = (queryClient: QueryClient) => {
   }
 };
 
-export const onEraseLocalCopy = (
+const onEraseLocalCopy = (
   queryClient: QueryClient,
   erase: () => Promise<void>
 ) => {
@@ -401,4 +401,40 @@ export const followSession = async (
   await (owner === null
     ? eraseLocalCopy(queryClient, options)
     : openLocalCopy(queryClient, owner, options));
+};
+
+/**
+ * Creates a collection once per `queryClient` and `key`, and drops it when
+ * `eraseLocalCopy` erases the client's copy, so a later call creates it anew.
+ */
+export const collectionPerClient = <
+  Key,
+  Kept extends {
+    readonly cleanup: (options: {
+      readonly dependents: boolean;
+    }) => Promise<void>;
+  },
+>(
+  make: (queryClient: QueryClient, key: Key) => Kept
+) => {
+  const collections = new WeakMap<QueryClient, Map<Key, Kept>>();
+
+  return (queryClient: QueryClient, key: Key) => {
+    const kept = collections.get(queryClient) ?? new Map<Key, Kept>();
+    collections.set(queryClient, kept);
+    const existing = kept.get(key);
+
+    if (existing !== undefined) {
+      return existing;
+    }
+
+    const created = make(queryClient, key);
+    kept.set(key, created);
+    onEraseLocalCopy(queryClient, async () => {
+      kept.delete(key);
+      await created.cleanup({ dependents: true });
+    });
+
+    return created;
+  };
 };

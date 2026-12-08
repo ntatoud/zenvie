@@ -1,3 +1,4 @@
+import { persistedCollectionOptions } from "@tanstack/browser-db-sqlite-persistence";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import { createCollection } from "@tanstack/react-db";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,7 +12,11 @@ import {
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 
 import { api } from "#/lib/api.ts";
-import { collectionPerClient } from "#/lib/local-database.ts";
+import {
+  collectionPerClient,
+  localPersistence,
+  markSynced,
+} from "#/lib/local-database.ts";
 
 const KeptWishSchema = Schema.Struct({
   ...OwnedWish.fields,
@@ -22,12 +27,15 @@ const KeptWishSchema = Schema.Struct({
 });
 
 /**
- * A Wish of the Owner as the collection keeps it: live, or archived with its
- * reason and time, so archiving or restoring it is a change of one row.
- * `saved` is false while the server has not added it: its id is temporary.
- * `addedAs` is that temporary id once the server added it, until read again.
+ * An own Wish, encoded for the copy: archiving it is a change of one row.
+ * `saved` is false while its id is temporary; `addedAs` is that id once the
+ * server added it, until read again.
  */
-export type KeptWish = typeof KeptWishSchema.Type;
+export type KeptWish = typeof KeptWishSchema.Encoded;
+
+const encodeKept = Schema.encodeSync(KeptWishSchema);
+
+const decodeKept = Schema.decodeSync(KeptWishSchema);
 
 type WishFields = {
   readonly [Key in keyof typeof OwnedWish.fields]: OwnedWish[Key];
@@ -45,25 +53,27 @@ const ownedFields = (wish: WishFields) => ({
 });
 
 export const keptLive = (wish: WishFields) =>
-  ({
+  encodeKept({
     ...ownedFields(wish),
     addedAs: null,
     archiveReason: null,
     archivedAt: null,
     saved: true,
-  }) satisfies KeptWish;
+  });
 
-export const keptUnsaved = (wish: WishFields) =>
-  ({ ...keptLive(wish), saved: false }) satisfies KeptWish;
+export const keptUnsaved = (wish: WishFields) => ({
+  ...keptLive(wish),
+  saved: false,
+});
 
 export const keptArchived = (wish: ArchivedWish) =>
-  ({
+  encodeKept({
     ...ownedFields(wish),
     addedAs: null,
     archiveReason: wish.archiveReason,
     archivedAt: wish.archivedAt,
     saved: true,
-  }) satisfies KeptWish;
+  });
 
 const wishesOptions = (wishlistId: string) =>
   api.wishlists.wishes.queryOptions({ input: { params: { id: wishlistId } } });
@@ -75,29 +85,38 @@ type WishesContext = QueryFunctionContext<
   ReturnType<typeof wishesOptions>["queryKey"]
 >;
 
-const makeWishesCollection = (queryClient: QueryClient, wishlistId: string) =>
-  createCollection(
-    queryCollectionOptions({
-      getKey: (wish: KeptWish) => wish.id,
-      queryClient,
-      queryFn: async (context: WishesContext) => {
-        const history = historyOptions(wishlistId);
+const makeWishesCollection = (queryClient: QueryClient, wishlistId: string) => {
+  const options = queryCollectionOptions({
+    getKey: (wish: KeptWish) => wish.id,
+    queryClient,
+    queryFn: async (context: WishesContext) => {
+      const history = historyOptions(wishlistId);
 
-        const [live, archived] = await Promise.all([
-          wishesOptions(wishlistId).queryFn(context),
-          history.queryFn({ ...context, queryKey: history.queryKey }),
-        ]);
+      const [live, archived] = await Promise.all([
+        wishesOptions(wishlistId).queryFn(context),
+        history.queryFn({ ...context, queryKey: history.queryKey }),
+      ]);
 
-        const rows: KeptWish[] = [
-          ...live.map(keptLive),
-          ...archived.map(keptArchived),
-        ];
+      markSynced(queryClient);
 
-        return rows;
-      },
-      queryKey: wishesOptions(wishlistId).queryKey,
-    })
-  );
+      return [...live.map(keptLive), ...archived.map(keptArchived)];
+    },
+    queryKey: wishesOptions(wishlistId).queryKey,
+  });
+
+  const persistence = localPersistence(queryClient);
+
+  return persistence === undefined
+    ? createCollection(options)
+    : createCollection(
+        persistedCollectionOptions({
+          ...options,
+          id: `wishes:${wishlistId}`,
+          initialRender: { networkTimeoutMs: 0, strategy: "network-first" },
+          persistence,
+        })
+      );
+};
 
 export type WishesCollection = ReturnType<typeof makeWishesCollection>;
 
@@ -114,14 +133,17 @@ export const useWishesCollection = (wishlistId: string) =>
 
 const wishByRow = new WeakMap<KeptWish, OwnedWish | ArchivedWish>();
 
-const makeWish = (kept: KeptWish) =>
-  kept.archiveReason === null || kept.archivedAt === null
+const makeWish = (stored: KeptWish) => {
+  const kept = decodeKept(stored);
+
+  return kept.archiveReason === null || kept.archivedAt === null
     ? new OwnedWish(ownedFields(kept))
     : new ArchivedWish({
         ...ownedFields(kept),
         archiveReason: kept.archiveReason,
         archivedAt: kept.archivedAt,
       });
+};
 
 /**
  * The Wish a row keeps, an `ArchivedWish` once archived: the same object for

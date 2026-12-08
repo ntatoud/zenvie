@@ -103,7 +103,7 @@ export const useEditWish = (wishlistId: string) => {
     const refusal = await settleOptimistically({
       change: () => {
         wishes.update(id, (draft) => {
-          draft.contentUpdatedAt = DateTime.nowUnsafe();
+          draft.contentUpdatedAt = new Date();
           draft.note = payload.note;
           draft.price = payload.price;
           draft.title = payload.title;
@@ -189,7 +189,7 @@ export const useArchiveWish = (wishlistId: string) => {
       change: (wishes, id, { payload }) => {
         wishes.update(id, (draft) => {
           draft.archiveReason = payload.reason;
-          draft.archivedAt = DateTime.nowUnsafe();
+          draft.archivedAt = new Date();
         });
       },
       failed: () => m.wishes_archive_failed(),
