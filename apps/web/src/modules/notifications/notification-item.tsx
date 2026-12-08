@@ -22,7 +22,7 @@ import { wordingOf } from "#/modules/notifications/notification-wording.ts";
 
 type Kind = (typeof Notification.Type)["kind"];
 
-type AboutAUser = Extract<
+type WithUserMark = Extract<
   typeof Notification.Type,
   {
     readonly kind:
@@ -35,7 +35,7 @@ type AboutAUser = Extract<
 >;
 
 const ICONS: Record<
-  Exclude<Kind, AboutAUser["kind"]>,
+  Exclude<Kind, WithUserMark["kind"]>,
   RemixiconComponentType
 > = {
   "friend-left": RiLogoutBoxRLine,
@@ -177,7 +177,7 @@ const NotificationWording = ({
   return wordingOf(notification);
 };
 
-const userOf = (notification: AboutAUser) => {
+const userOf = (notification: WithUserMark) => {
   switch (notification.kind) {
     case "new-friend":
     case "friend-request-accepted": {
@@ -202,16 +202,16 @@ const userOf = (notification: AboutAUser) => {
   }
 };
 
-const isAboutAUser = (
+const hasUserMark = (
   notification: typeof Notification.Type
-): notification is AboutAUser => !(notification.kind in ICONS);
+): notification is WithUserMark => !(notification.kind in ICONS);
 
 const NotificationMark = ({
   notification,
 }: {
   readonly notification: typeof Notification.Type;
 }) => {
-  if (isAboutAUser(notification)) {
+  if (hasUserMark(notification)) {
     const { id, pictureUrl } = userOf(notification);
 
     return <UserMark pictureUrl={pictureUrl} userId={id} />;

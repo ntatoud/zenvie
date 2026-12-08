@@ -219,9 +219,7 @@ describe("the Notifications page", () => {
       friendRequest("carla"),
       "@carla wants to be your Friend",
       "Friends page",
-      "/friends",
-      async () => {},
-      "friend-requests",
+      "/friends#friend-requests",
     ],
     [
       "a Friend request accepted, and opens the Friend's page",
@@ -256,9 +254,8 @@ describe("the Notifications page", () => {
       notification,
       text,
       heading,
-      pathname,
-      inspect = async () => {},
-      hash = ""
+      href,
+      inspect = async () => {}
     ) => {
       const sent = serve([notification]);
       const router = await renderPage();
@@ -272,8 +269,7 @@ describe("the Notifications page", () => {
       await expect
         .element(page.getByRole("heading", { name: heading }))
         .toBeVisible();
-      expect(router.state.location.pathname).toBe(pathname);
-      expect(router.state.location.hash).toBe(hash);
+      expect(router.state.location.href).toBe(href);
       await vi.waitFor(() => {
         expect(calls(sent)).toStrictEqual([
           `POST /api/notifications/${notification.id}/read`,
