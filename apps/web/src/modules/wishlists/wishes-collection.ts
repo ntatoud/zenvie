@@ -11,7 +11,7 @@ import {
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 
 import { api } from "#/lib/api.ts";
-import { onEraseLocalCopy } from "#/lib/local-database.ts";
+import { collectionPerClient } from "#/lib/local-database.ts";
 
 const KeptWishSchema = Schema.Struct({
   ...OwnedWish.fields,
@@ -102,42 +102,18 @@ const makeWishesCollection = (queryClient: QueryClient, wishlistId: string) =>
 
 export type WishesCollection = ReturnType<typeof makeWishesCollection>;
 
-const collections = new WeakMap<QueryClient, Map<string, WishesCollection>>();
-
 /**
  * The Wishes of one of the User's Wishlists in the browser (ADR 0019), its
  * History included, one collection per Wishlist and `QueryClient`. It reads
  * under the key of `api.wishlists.wishes`, so invalidating that key reads it
  * again. `eraseLocalCopy` drops it on a switch of User.
  */
-export const wishesCollection = (
-  queryClient: QueryClient,
-  wishlistId: string
-) => {
-  const kept =
-    collections.get(queryClient) ?? new Map<string, WishesCollection>();
-
-  collections.set(queryClient, kept);
-  const existing = kept.get(wishlistId);
-
-  if (existing !== undefined) {
-    return existing;
-  }
-
-  const created = makeWishesCollection(queryClient, wishlistId);
-  kept.set(wishlistId, created);
-  onEraseLocalCopy(queryClient, async () => {
-    kept.delete(wishlistId);
-    await created.cleanup({ dependents: true });
-  });
-
-  return created;
-};
+export const wishesCollection = collectionPerClient(makeWishesCollection);
 
 export const useWishesCollection = (wishlistId: string) =>
   wishesCollection(useQueryClient(), wishlistId);
 
-const memory = new WeakMap<KeptWish, OwnedWish | ArchivedWish>();
+const wishByRow = new WeakMap<KeptWish, OwnedWish | ArchivedWish>();
 
 const makeWish = (kept: KeptWish) =>
   kept.archiveReason === null || kept.archivedAt === null
@@ -153,14 +129,14 @@ const makeWish = (kept: KeptWish) =>
  * as long as the row is unchanged.
  */
 export const wishOf = (kept: KeptWish) => {
-  const found = memory.get(kept);
+  const found = wishByRow.get(kept);
 
   if (found !== undefined) {
     return found;
   }
 
   const made = makeWish(kept);
-  memory.set(kept, made);
+  wishByRow.set(kept, made);
 
   return made;
 };
