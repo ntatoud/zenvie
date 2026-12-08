@@ -40,6 +40,11 @@ const PRIVATE_ADDRESSES = [
   "http://[fd00::8]/bike.png",
 ];
 
+const PUBLIC_ADDRESSES = [
+  "http://151.101.2.208/bike.png",
+  "http://[2a04:4e42::720]/bike.png",
+];
+
 const FETCH_LIMIT = 5_242_880;
 
 const LARGE_SIDE = 2400;
@@ -87,6 +92,7 @@ const source = setupServer(
   http.get(`${SHOP}/to-metadata`, () =>
     redirectTo("http://169.254.169.254/latest/meta-data")
   ),
+  ...PUBLIC_ADDRESSES.map((address) => http.get(address, () => image(photo))),
   ...PRIVATE_ADDRESSES.map((address) =>
     http.get(address, ({ request }) => {
       privateHits.push(request.url);
@@ -171,6 +177,17 @@ describe("/api/wishes/:id/picture/address, a Wish picture from an address", () =
 
     expect(response.status).toBe(200);
   });
+
+  it.each(PUBLIC_ADDRESSES)(
+    "copies from the public IP address %s",
+    async (address) => {
+      const { owner, wishId } = await ownWish();
+
+      const response = await copy(owner, wishId, address);
+
+      expect(response.status).toBe(200);
+    }
+  );
 
   it.each([
     ["a 404", `${SHOP}/missing.png`],

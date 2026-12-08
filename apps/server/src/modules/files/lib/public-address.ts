@@ -34,21 +34,22 @@ const NOT_PUBLIC_IPV6 = [
   "ff00::/8",
 ] as const;
 
-const notPublic = new BlockList();
+const blockListOf = (cidrs: readonly string[], type: "ipv4" | "ipv6") => {
+  const list = new BlockList();
 
-const block = (cidr: string, type: "ipv4" | "ipv6") => {
-  const [network = "", prefix = ""] = cidr.split("/");
+  for (const cidr of cidrs) {
+    const [network = "", prefix = ""] = cidr.split("/");
 
-  notPublic.addSubnet(network, Number(prefix), type);
+    list.addSubnet(network, Number(prefix), type);
+  }
+
+  return list;
 };
 
-for (const cidr of NOT_PUBLIC_IPV4) {
-  block(cidr, "ipv4");
-}
+// WARNING: one BlockList holding `::ffff:0:0/96` matches every IPv4 address checked against it.
+const notPublicIpv4 = blockListOf(NOT_PUBLIC_IPV4, "ipv4");
 
-for (const cidr of NOT_PUBLIC_IPV6) {
-  block(cidr, "ipv6");
-}
+const notPublicIpv6 = blockListOf(NOT_PUBLIC_IPV6, "ipv6");
 
 const IPV4 = 4;
 
@@ -64,7 +65,9 @@ export const isPublicAddress = (address: string) => {
     return false;
   }
 
-  return !notPublic.check(address, family === IPV4 ? "ipv4" : "ipv6");
+  return family === IPV4
+    ? !notPublicIpv4.check(address, "ipv4")
+    : !notPublicIpv6.check(address, "ipv6");
 };
 
 /** The host of `url` as an IP address, without an IPv6 address's brackets. */
