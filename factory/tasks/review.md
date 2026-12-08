@@ -6,7 +6,7 @@ You read code. You write one review, one commit status, at most one hand-off, an
 
 ## Steps
 
-1. **Name the thread.** `gh pr view <PR> --repo ntatoud/zenvie --json title,url,state,isDraft,headRefOid,headRepository,headRepositoryOwner,body,closingIssuesReferences`. Rename this thread (`t3_thread_update`, action rename) to `🤖 🔍 <PR title>`, and link the PR to it (`link_pull_request`).
+1. **Name the thread.** `gh pr view <PR> --repo ntatoud/zenvie --json title,url,state,isDraft,headRefOid,headRepository,headRepositoryOwner,body,closingIssuesReferences`. Rename this thread (`t3_thread_update`, action rename) to `🤖 🔍 <PR title>`, and link the PR to it (`link_pull_request`). When the PR closes an issue, put this thread in that issue's [thread group](../README.md#thread-group), with the title from `gh issue view <n> --repo ntatoud/zenvie --json title`; a later round finds it there already.
 2. **Decide whether to run.**
    - First remove the label, so it can always be added again: `pull_request_update` with `number` PR, `repository` `ntatoud/zenvie`, `removeLabels: ["factory:review"]`.
    - The PR is closed or a draft, or its head repository is not ntatoud/zenvie: end, posting nothing.
