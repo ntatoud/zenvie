@@ -58,9 +58,7 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
 
   const clear = (pictures: readonly Picture[]) =>
     Arr.isReadonlyArrayNonEmpty(pictures)
-      ? queries
-          .clearHashes(Arr.map(pictures, ({ id }) => id))
-          .pipe(Effect.as(pictures))
+      ? queries.clearHashes(pictures).pipe(Effect.as(pictures))
       : Effect.succeed(pictures);
 
   const deleteAfter =
@@ -139,9 +137,8 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
 /**
  * Wish pictures (ADR 0017). A set checks the WebP again, then stores it and
  * swaps the hash on the Wish holding its row; the object a change, a removal
- * or the Wish's delete drops is deleted once it commits. A delete Postgres
- * runs on its own (a Wishlist's, a User's, a Friendship's end) drops the
- * pictures of its Wishes first, then deletes them all once it commits.
+ * or the Wish's delete drops (its Wishlist's, its User's, a Friendship's end
+ * included) is deleted once it commits.
  */
 export class WishPictures extends Context.Service<WishPictures>()(
   "@zenvie/server/wish-pictures/WishPictures",

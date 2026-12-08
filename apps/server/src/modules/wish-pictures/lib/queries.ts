@@ -60,6 +60,39 @@ export const makeWishPictureQueries = Effect.gen(
         ),
     });
 
+    // WARNING: a change locks its Wishlist before its Wish, the order a delete of the Wishlist or its Owner takes, so it never lands on a Wish they delete.
+    const shareWishlistOf = SqlSchema.findAll({
+      Request: Schema.String,
+      Result: Schema.Struct({ id: Schema.String }),
+      execute: (wishId) =>
+        execute(
+          db
+            .selectFrom("wishlists")
+            .select("id")
+            .where("id", "=", (eb) =>
+              eb
+                .selectFrom("wishes")
+                .select("wishlistId")
+                .where("wishes.id", "=", wishId)
+            )
+            .forShare()
+        ),
+    });
+
+    const lockWishlistsOf = SqlSchema.findAll({
+      Request: Schema.String,
+      Result: Schema.Struct({ id: Schema.String }),
+      execute: (ownerId) =>
+        execute(
+          db
+            .selectFrom("wishlists")
+            .select("id")
+            .where("ownerId", "=", ownerId)
+            .orderBy("id")
+            .forUpdate()
+        ),
+    });
+
     const lockedHash = SqlSchema.findOneOption({
       Request: Schema.String,
       Result: PictureHashRow,
@@ -119,21 +152,30 @@ export const makeWishPictureQueries = Effect.gen(
     });
 
     const clearHashes = SqlSchema.void({
-      Request: Schema.NonEmptyArray(Schema.String),
-      execute: (wishIds) =>
+      Request: Schema.NonEmptyArray(Picture),
+      execute: (pictures) =>
         execute(
           db
             .updateTable("wishes")
             .set({ pictureHash: null })
-            .where("id", "in", wishIds)
+            .where(
+              "id",
+              "in",
+              pictures.map(({ id }) => id)
+            )
         ),
     });
 
     return {
-      clearHashes: (wishIds: readonly [string, ...string[]]) =>
-        clearHashes(wishIds).pipe(Effect.orDie),
+      clearHashes: (
+        pictures: readonly [typeof Picture.Type, ...(typeof Picture.Type)[]]
+      ) => clearHashes(pictures).pipe(Effect.orDie),
       heldBy: (holder: typeof Holder.Type) =>
-        heldBy(holder).pipe(Effect.map(Option.map(hashOf)), Effect.orDie),
+        shareWishlistOf(holder.wishId).pipe(
+          Effect.andThen(heldBy(holder)),
+          Effect.map(Option.map(hashOf)),
+          Effect.orDie
+        ),
       lockedHash: (wishId: string) =>
         lockedHash(wishId).pipe(
           Effect.map(Option.flatMap(hashOf)),
@@ -142,7 +184,10 @@ export const makeWishPictureQueries = Effect.gen(
       picturedAmong: (wishIds: readonly [string, ...string[]]) =>
         picturedAmong(wishIds).pipe(Effect.orDie),
       picturedOfUser: (userId: string) =>
-        picturedOfUser(userId).pipe(Effect.orDie),
+        lockWishlistsOf(userId).pipe(
+          Effect.andThen(picturedOfUser(userId)),
+          Effect.orDie
+        ),
       picturedOfWishlist: (wishlistId: string) =>
         picturedOfWishlist(wishlistId).pipe(Effect.orDie),
       setHash: (wishId: string, pictureHash: string | null) =>
