@@ -29,9 +29,8 @@ const markOf = (userId: string) => {
 };
 
 /**
- * A User's generated picture, a Sprouts flower pot, as a data URI: the same for the same id on
- * the server and in the browser, so a rename keeps it and hydration matches. Still, and drawn
- * here, never fetched from DiceBear. Its background is left to the page, a CSS variable the
+ * A User's generated picture, a Sprouts flower pot, as a data URI: the same for the same id, so
+ * a rename keeps it. Still, and drawn here, never fetched from DiceBear. Its background is left to the page, a CSS variable the
  * picture cannot read, so the mark follows the theme (the Christmas one too).
  */
 export const sproutPicture = (userId: string) => {

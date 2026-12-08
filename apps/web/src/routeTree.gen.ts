@@ -13,11 +13,8 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as PublicRouteRouteImport } from './routes/_public/route'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
-import { Route as OfflineRouteImport } from './routes/offline'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
-import { Route as SwDotjsRouteImport } from './routes/sw[.]js'
-import { Route as WakingRouteImport } from './routes/waking'
 import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/_app/route'
 import { Route as AuthenticatedWelcomeRouteImport } from './routes/_authenticated/welcome'
 import { Route as PublicSignInRouteImport } from './routes/_public/sign-in'
@@ -61,11 +58,6 @@ const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
   path: '/manifest.webmanifest',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OfflineRoute = OfflineRouteImport.update({
-  id: '/offline',
-  path: '/offline',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -74,16 +66,6 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   id: '/robots.txt',
   path: '/robots.txt',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SwDotjsRoute = SwDotjsRouteImport.update({
-  id: '/sw.js',
-  path: '/sw.js',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const WakingRoute = WakingRouteImport.update({
-  id: '/waking',
-  path: '/waking',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppRouteRoute = AuthenticatedAppRouteRouteImport.update({
@@ -225,11 +207,8 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedAppIndexRoute
   '/legal': typeof LegalRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
-  '/offline': typeof OfflineRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
-  '/sw.js': typeof SwDotjsRoute
-  '/waking': typeof WakingRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
   '/sign-in': typeof PublicSignInRoute
   '/sign-up': typeof PublicSignUpRoute
@@ -257,11 +236,8 @@ export interface FileRoutesByTo {
   '/': typeof AuthenticatedAppIndexRoute
   '/legal': typeof LegalRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
-  '/offline': typeof OfflineRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
-  '/sw.js': typeof SwDotjsRoute
-  '/waking': typeof WakingRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
   '/sign-in': typeof PublicSignInRoute
   '/sign-up': typeof PublicSignUpRoute
@@ -289,11 +265,8 @@ export interface FileRoutesById {
   '/_public': typeof PublicRouteRouteWithChildren
   '/legal': typeof LegalRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
-  '/offline': typeof OfflineRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
-  '/sw.js': typeof SwDotjsRoute
-  '/waking': typeof WakingRoute
   '/_authenticated/_app': typeof AuthenticatedAppRouteRouteWithChildren
   '/_authenticated/welcome': typeof AuthenticatedWelcomeRoute
   '/_public/sign-in': typeof PublicSignInRoute
@@ -325,11 +298,8 @@ export interface FileRouteTypes {
     | '/'
     | '/legal'
     | '/manifest.webmanifest'
-    | '/offline'
     | '/privacy'
     | '/robots.txt'
-    | '/sw.js'
-    | '/waking'
     | '/welcome'
     | '/sign-in'
     | '/sign-up'
@@ -357,11 +327,8 @@ export interface FileRouteTypes {
     | '/'
     | '/legal'
     | '/manifest.webmanifest'
-    | '/offline'
     | '/privacy'
     | '/robots.txt'
-    | '/sw.js'
-    | '/waking'
     | '/welcome'
     | '/sign-in'
     | '/sign-up'
@@ -388,11 +355,8 @@ export interface FileRouteTypes {
     | '/_public'
     | '/legal'
     | '/manifest.webmanifest'
-    | '/offline'
     | '/privacy'
     | '/robots.txt'
-    | '/sw.js'
-    | '/waking'
     | '/_authenticated/_app'
     | '/_authenticated/welcome'
     | '/_public/sign-in'
@@ -424,11 +388,8 @@ export interface RootRouteChildren {
   PublicRouteRoute: typeof PublicRouteRouteWithChildren
   LegalRoute: typeof LegalRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
-  OfflineRoute: typeof OfflineRoute
   PrivacyRoute: typeof PrivacyRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
-  SwDotjsRoute: typeof SwDotjsRoute
-  WakingRoute: typeof WakingRoute
   ApiSplatRoute: typeof ApiSplatRoute
   InviteTokenRoute: typeof InviteTokenRoute
   OgImageChar123localeChar125DotpngRoute: typeof OgImageChar123localeChar125DotpngRoute
@@ -465,13 +426,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManifestDotwebmanifestRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/offline': {
-      id: '/offline'
-      path: '/offline'
-      fullPath: '/offline'
-      preLoaderRoute: typeof OfflineRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -484,20 +438,6 @@ declare module '@tanstack/react-router' {
       path: '/robots.txt'
       fullPath: '/robots.txt'
       preLoaderRoute: typeof RobotsDottxtRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sw.js': {
-      id: '/sw.js'
-      path: '/sw.js'
-      fullPath: '/sw.js'
-      preLoaderRoute: typeof SwDotjsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/waking': {
-      id: '/waking'
-      path: '/waking'
-      fullPath: '/waking'
-      preLoaderRoute: typeof WakingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/_app': {
@@ -774,11 +714,8 @@ const rootRouteChildren: RootRouteChildren = {
   PublicRouteRoute: PublicRouteRouteWithChildren,
   LegalRoute: LegalRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
-  OfflineRoute: OfflineRoute,
   PrivacyRoute: PrivacyRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
-  SwDotjsRoute: SwDotjsRoute,
-  WakingRoute: WakingRoute,
   ApiSplatRoute: ApiSplatRoute,
   InviteTokenRoute: InviteTokenRoute,
   OgImageChar123localeChar125DotpngRoute:
@@ -791,10 +728,11 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

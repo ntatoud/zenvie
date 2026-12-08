@@ -33,7 +33,6 @@
     "./profile-pictures/body-limit": "./src/profile-pictures/body-limit.ts",
     "./profile-pictures/profile-picture": "./src/profile-pictures/profile-picture.ts",
     "./system/health-status": "./src/system/health-status.ts",
-    "./system/waking-report": "./src/system/waking-report.ts",
     "./users/change-handle": "./src/users/change-handle.ts",
     "./users/handle": "./src/users/handle.ts",
     "./users/user-list-item": "./src/users/user-list-item.ts",

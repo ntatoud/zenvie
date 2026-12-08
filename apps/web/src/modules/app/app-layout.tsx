@@ -10,10 +10,6 @@ import { TabBar } from "#/modules/app/tab-bar.tsx";
 import { PAGE_TABS } from "#/modules/app/tabs.ts";
 import { NotificationsBell } from "#/modules/notifications/notifications-bell.tsx";
 
-/**
- * CSS alone switches the bottom tabs (below `md`) and the top bar, so the
- * server renders both and the right one shows before hydration.
- */
 export const AppLayout = ({
   user,
   children,
