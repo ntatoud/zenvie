@@ -117,11 +117,13 @@ export const makeWishPictureQueries = Effect.gen(
         ),
     });
 
+    // WARNING: in id order, as a Friendship's end locks its Secret Wishes, so the two never deadlock.
     const pictured = db
       .selectFrom("wishes")
       .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
       .select(["wishes.id", "wishes.pictureHash"])
       .where("wishes.pictureHash", "is not", null)
+      .orderBy("wishes.id")
       .forUpdate("wishes");
 
     const picturedOfUser = SqlSchema.findAll({

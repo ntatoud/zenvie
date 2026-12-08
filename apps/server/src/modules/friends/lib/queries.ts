@@ -251,36 +251,55 @@ const makeFriendshipQueries = Effect.gen(function* makeFriendshipQueries() {
       ),
   });
 
+  // WARNING: in id order, as a delete of Wish pictures locks them, so the two never deadlock.
+  const lockSecretWishesBetween = ({
+    firstUserId,
+    secondUserId,
+  }: typeof Pair.Type) =>
+    execute(
+      db
+        .selectFrom("wishes")
+        .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+        .select("wishes.id")
+        .where("wishes.deletedAt", "is", null)
+        .where("wishlists.deletedAt", "is", null)
+        .where((eb) =>
+          eb.or([
+            eb.and([
+              eb("wishlists.ownerId", "=", firstUserId),
+              eb("wishes.addedById", "=", secondUserId),
+            ]),
+            eb.and([
+              eb("wishlists.ownerId", "=", secondUserId),
+              eb("wishes.addedById", "=", firstUserId),
+            ]),
+          ])
+        )
+        .orderBy("wishes.id")
+        .forUpdate("wishes")
+    );
+
   // WARNING: soft, as the trigger `wishes_delete_orphaned_secret` does on a creator's delete (ADR 0011).
   const deleteSecretWishesBetween = SqlSchema.findAll({
     Request: Pair,
     Result: Schema.Struct({ id: Schema.String }),
-    execute: ({ firstUserId, secondUserId }) => {
-      const now = new Date();
+    execute: (pair) =>
+      lockSecretWishesBetween(pair).pipe(
+        Effect.flatMap((locked) => {
+          const now = new Date();
+          const ids = locked.map(({ id }) => id);
 
-      return execute(
-        db
-          .updateTable("wishes")
-          .set({ deletedAt: now, updatedAt: now })
-          .from("wishlists")
-          .whereRef("wishlists.id", "=", "wishes.wishlistId")
-          .where("wishes.deletedAt", "is", null)
-          .where("wishlists.deletedAt", "is", null)
-          .where((eb) =>
-            eb.or([
-              eb.and([
-                eb("wishlists.ownerId", "=", firstUserId),
-                eb("wishes.addedById", "=", secondUserId),
-              ]),
-              eb.and([
-                eb("wishlists.ownerId", "=", secondUserId),
-                eb("wishes.addedById", "=", firstUserId),
-              ]),
-            ])
-          )
-          .returning("wishes.id")
-      );
-    },
+          return ids.length === 0
+            ? Effect.succeed([])
+            : execute(
+                db
+                  .updateTable("wishes")
+                  .set({ deletedAt: now, updatedAt: now })
+                  .where("id", "in", ids)
+                  .returning("id")
+              );
+        })
+      ),
   });
 
   return {
