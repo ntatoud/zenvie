@@ -22,14 +22,13 @@ import { UserMark } from "#/modules/app/user-mark.tsx";
 import { useSignOut } from "#/modules/auth/use-sign-out.ts";
 import { WithRole } from "#/modules/auth/with-role.tsx";
 import { FeedbackDialog } from "#/modules/feedback/feedback-dialog.tsx";
-import { useOffline } from "#/modules/offline/connection.ts";
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
 
 const AVATAR_INSET = 4;
 
 export const AccountMenu = ({ user }: { readonly user: typeof User.Type }) => {
   const signOut = useSignOut();
   const feedback = useResponsiveDialogController();
-  const offline = useOffline();
 
   return (
     <>
@@ -60,28 +59,32 @@ export const AccountMenu = ({ user }: { readonly user: typeof User.Type }) => {
               {m.app_admin()}
             </MenuItem>
           </WithRole>
-          <MenuItem
-            disabled={offline}
-            onSelect={async () => await feedback.open()}
-          >
-            <RiMessage2Line aria-hidden />
-            {m.feedback_open()}
-            {offline ? (
-              <span className="text-muted-foreground ml-auto text-xs">
-                {m.offline_banner()}
-              </span>
-            ) : null}
-          </MenuItem>
+          <OnlineOnly className="grid">
+            {(offline) => (
+              <MenuItem
+                disabled={offline}
+                onSelect={async () => await feedback.open()}
+              >
+                <RiMessage2Line aria-hidden />
+                {m.feedback_open()}
+              </MenuItem>
+            )}
+          </OnlineOnly>
           <MenuSeparator />
-          <MenuItem
-            destructive
-            onSelect={async () => {
-              await signOut.mutateAsync({ payload: {} });
-            }}
-          >
-            <RiLogoutBoxRLine aria-hidden />
-            {m.auth_sign_out()}
-          </MenuItem>
+          <OnlineOnly className="grid">
+            {(offline) => (
+              <MenuItem
+                destructive
+                disabled={offline}
+                onSelect={async () => {
+                  await signOut.mutateAsync({ payload: {} });
+                }}
+              >
+                <RiLogoutBoxRLine aria-hidden />
+                {m.auth_sign_out()}
+              </MenuItem>
+            )}
+          </OnlineOnly>
         </MenuContent>
       </Menu>
       <FeedbackDialog controller={feedback} />

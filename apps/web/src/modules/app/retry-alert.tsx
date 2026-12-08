@@ -6,7 +6,7 @@ import { NotAvailableOffline } from "#/modules/offline/not-available-offline.tsx
 
 /**
  * A load that failed: what failed, and a button to try again. Offline, it
- * says the page is not available offline instead: retrying cannot help.
+ * says the page is not available offline instead.
  */
 export const RetryAlert = ({
   isRetrying,
@@ -20,7 +20,7 @@ export const RetryAlert = ({
   const offline = useOffline();
 
   if (offline) {
-    return <NotAvailableOffline />;
+    return <NotAvailableOffline isRetrying={isRetrying} onRetry={onRetry} />;
   }
 
   return (

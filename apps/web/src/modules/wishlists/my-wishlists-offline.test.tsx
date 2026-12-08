@@ -154,6 +154,19 @@ describe("My Wishlists, offline", () => {
     expect(page.getByText("Could not load your Wishlists.").query()).toBeNull();
   });
 
+  it("loads a page never seen once the server answers a Try again", async () => {
+    const api = stubWishlists();
+    api.reachable = false;
+
+    await openMyWishlists(newDevice());
+    await expect.element(page.getByText("Not available offline")).toBeVisible();
+    api.reachable = true;
+    await page.getByRole("button", { name: "Try again" }).click();
+
+    await expect.element(birthdayLink()).toBeVisible();
+    await expect.element(banner()).not.toBeInTheDocument();
+  });
+
   it("drops the banner and enables writes once the API answers again", async () => {
     const api = await seenThenOffline();
     await expect.element(banner()).toBeVisible();

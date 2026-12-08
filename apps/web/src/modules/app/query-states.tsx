@@ -51,7 +51,7 @@ const loadingCases = ({
   ),
   Pending: () =>
     offline ? (
-      <NotAvailableOffline />
+      <NotAvailableOffline isRetrying={isRetrying} onRetry={onRetry} />
     ) : (
       <div className="flex flex-col gap-4">
         <output className="sr-only">{messages.loading()}</output>

@@ -14,6 +14,7 @@ import {
 } from "@zenvie/ui/alert-dialog";
 import type { AlertDialogController } from "@zenvie/ui/alert-dialog";
 
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
 import { useDeleteWishlist } from "#/modules/wishlists/wishlist-changes.ts";
 
 /**
@@ -51,9 +52,17 @@ export const DeleteDialog = ({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{m.wishlists_delete_cancel()}</AlertDialogCancel>
-          <AlertDialogAction onClick={confirm} variant="destructive">
-            {m.wishlists_delete()}
-          </AlertDialogAction>
+          <OnlineOnly className="grid">
+            {(offline) => (
+              <AlertDialogAction
+                disabled={offline}
+                onClick={confirm}
+                variant="destructive"
+              >
+                {m.wishlists_delete()}
+              </AlertDialogAction>
+            )}
+          </OnlineOnly>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

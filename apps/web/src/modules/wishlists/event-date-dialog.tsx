@@ -4,7 +4,6 @@ import { EventDate } from "@zenvie/contracts/wishlists/wishlist";
 import type { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { optionalText, schemaFormOptions, useAppForm } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
-import { Button } from "@zenvie/ui/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -13,6 +12,7 @@ import {
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { useSetEventDate } from "#/modules/wishlists/wishlist-changes.ts";
 
 const EventDateForm = Schema.Struct({ eventDate: optionalText(EventDate) });
@@ -85,14 +85,14 @@ export const EventDateDialog = ({
               {wishlist.eventDate === null ? null : (
                 <form.Subscribe selector={(state) => state.isSubmitting}>
                   {(isSubmitting) => (
-                    <Button
+                    <WriteButton
                       disabled={isSubmitting}
                       onClick={clear}
                       type="button"
                       variant="outline"
                     >
                       {m.wishlists_event_date_clear()}
-                    </Button>
+                    </WriteButton>
                   )}
                 </form.Subscribe>
               )}

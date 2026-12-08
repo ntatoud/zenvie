@@ -17,6 +17,7 @@ import type { AlertDialogController } from "@zenvie/ui/alert-dialog";
 
 import { api } from "#/lib/api.ts";
 import { useUpdateCurrentUser } from "#/modules/auth/current-user.ts";
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
 
 export const RemovePictureDialog = ({
   user,
@@ -65,15 +66,19 @@ export const RemovePictureDialog = ({
         ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={remove.isPending}
-            onClick={() => {
-              remove.mutate({});
-            }}
-            variant="destructive"
-          >
-            {m.account_picture_remove()}
-          </AlertDialogAction>
+          <OnlineOnly className="grid">
+            {(offline) => (
+              <AlertDialogAction
+                disabled={remove.isPending || offline}
+                onClick={() => {
+                  remove.mutate({});
+                }}
+                variant="destructive"
+              >
+                {m.account_picture_remove()}
+              </AlertDialogAction>
+            )}
+          </OnlineOnly>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

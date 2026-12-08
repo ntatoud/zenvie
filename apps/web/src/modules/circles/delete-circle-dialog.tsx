@@ -20,6 +20,7 @@ import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
 import { invalidate } from "#/lib/invalidate.ts";
+import { OnlineOnly } from "#/modules/offline/online-only.tsx";
 
 const isNotFound = Schema.is(CircleNotFound);
 
@@ -71,15 +72,19 @@ export const DeleteCircleDialog = ({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={remove.isPending}
-            onClick={() => {
-              remove.mutate({ params: { id } });
-            }}
-            variant="destructive"
-          >
-            {m.circles_delete()}
-          </AlertDialogAction>
+          <OnlineOnly className="grid">
+            {(offline) => (
+              <AlertDialogAction
+                disabled={remove.isPending || offline}
+                onClick={() => {
+                  remove.mutate({ params: { id } });
+                }}
+                variant="destructive"
+              >
+                {m.circles_delete()}
+              </AlertDialogAction>
+            )}
+          </OnlineOnly>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

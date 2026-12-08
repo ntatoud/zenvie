@@ -1,6 +1,5 @@
 import type { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import { m } from "@zenvie/i18n/messages";
-import { Button } from "@zenvie/ui/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -10,6 +9,7 @@ import {
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
+import { WriteButton } from "#/modules/offline/write-button.tsx";
 import {
   ARCHIVE_REASONS,
   archiveChoice,
@@ -41,7 +41,7 @@ export const ArchiveWishDialog = ({
               </ResponsiveDialogHeader>
               <div className="flex flex-col gap-2">
                 {ARCHIVE_REASONS.map((reason) => (
-                  <Button
+                  <WriteButton
                     key={reason}
                     onClick={async () => {
                       controller.close();
@@ -49,9 +49,10 @@ export const ArchiveWishDialog = ({
                     }}
                     size="lg"
                     variant="outline"
+                    wrapperClassName="grid"
                   >
                     {archiveChoice(reason)}
-                  </Button>
+                  </WriteButton>
                 ))}
               </div>
             </>
