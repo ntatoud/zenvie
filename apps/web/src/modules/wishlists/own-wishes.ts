@@ -1,13 +1,13 @@
 import { useLiveQuery } from "@tanstack/react-db";
 import { Array as Arr, DateTime, Order } from "effect";
 
-import type { ArchivedWish } from "@zenvie/contracts/wishlists/archived-wish";
+import { ArchivedWish } from "@zenvie/contracts/wishlists/archived-wish";
+import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 
 import type { LiveRead } from "#/modules/app/query-states.tsx";
 import {
-  asArchivedWish,
-  asOwnedWish,
   useWishesCollection,
+  wishOf,
 } from "#/modules/wishlists/wishes-collection.ts";
 import type { KeptWish } from "#/modules/wishlists/wishes-collection.ts";
 
@@ -22,16 +22,23 @@ const latestFirst = <Wish extends { readonly id: string }>(
       ) || Order.String(right.id, left.id)
   );
 
-const NEWEST_FIRST = latestFirst<KeptWish>(({ createdAt }) => createdAt);
+const NEWEST_FIRST = latestFirst<OwnedWish>(({ createdAt }) => createdAt);
 
 const LAST_ARCHIVED_FIRST = latestFirst<ArchivedWish>(
   ({ archivedAt }) => archivedAt
 );
 
-const archivedOf = (kept: KeptWish) =>
-  kept.archiveReason === null || kept.archivedAt === null
-    ? []
-    : [asArchivedWish(kept, kept.archiveReason, kept.archivedAt)];
+const liveOf = (kept: KeptWish) => {
+  const wish = wishOf(kept);
+
+  return wish instanceof OwnedWish ? [wish] : [];
+};
+
+const archivedOf = (kept: KeptWish) => {
+  const wish = wishOf(kept);
+
+  return wish instanceof ArchivedWish ? [wish] : [];
+};
 
 const useKeptWishes = <Wish>(
   wishlistId: string,
@@ -53,19 +60,21 @@ const useKeptWishes = <Wish>(
     await collection.reload();
   };
 
-  return { onRetry, read };
+  const unsavedIds = new Set(
+    data.flatMap(({ id, saved }) => (saved ? [] : [id]))
+  );
+
+  return { onRetry, read, unsavedIds };
 };
 
 /**
  * The live Wishes of one of the User's Wishlists from the collection, a
- * change not yet confirmed included, newest first, as the server orders them.
+ * change not yet confirmed included, newest first, as the server orders them,
+ * and the ids of those the server has not added yet.
  */
 export const useLiveWishes = (wishlistId: string) =>
   useKeptWishes(wishlistId, (kept) =>
-    Arr.sort(
-      kept.filter(({ archivedAt }) => archivedAt === null),
-      NEWEST_FIRST
-    ).map(asOwnedWish)
+    Arr.sort(kept.flatMap(liveOf), NEWEST_FIRST)
   );
 
 /** The History of one of the User's Wishlists, the Wish archived last first. */

@@ -70,18 +70,34 @@ const written = (request: SentRequest) => {
 };
 
 const serve = ({
+  holdCounts = false,
   refuse = false,
   reads,
-}: { readonly refuse?: boolean; readonly reads?: SentRequest[] } = {}) => {
+}: {
+  readonly holdCounts?: boolean;
+  readonly refuse?: boolean;
+  readonly reads?: SentRequest[];
+} = {}) => {
   const held = Effect.runSync(Deferred.make<undefined>());
+  const countsHeld = Effect.runSync(Deferred.make<undefined>());
+  let answered = false;
 
   const answer = () => {
+    answered = true;
     Effect.runSync(Deferred.succeed(held, undefined));
+  };
+
+  const answerCounts = () => {
+    Effect.runSync(Deferred.succeed(countsHeld, undefined));
   };
 
   const sent = stubApi(
     async (request) => {
       if (request.method === "GET") {
+        if (holdCounts && answered && request.path === "/api/wishlists") {
+          await Effect.runPromise(Deferred.await(countsHeld));
+        }
+
         return { body: read(request), status: 200 };
       }
 
@@ -94,9 +110,12 @@ const serve = ({
     { reads }
   );
 
-  onTestFinished(answer);
+  onTestFinished(() => {
+    answer();
+    answerCounts();
+  });
 
-  return { answer, sent };
+  return { answer, answerCounts, sent };
 };
 
 const renderAt = async () =>
@@ -234,6 +253,40 @@ describe("a change to a Wish of mine shows at once", () => {
         page.getByRole("link", { name: /Birthday/u }).getByText("2 Wishes")
       )
       .toBeVisible();
+  });
+});
+
+describe("a new Wish, before the server confirms it", () => {
+  it("offers no change to a Wish the server has not saved yet", async () => {
+    serve();
+
+    await renderAt();
+    await add();
+    await card("A kite").click();
+
+    await Promise.all(
+      ["Edit", "Archive", "Delete"].map(async (action) => {
+        await expect
+          .element(dialog().getByRole("button", { exact: true, name: action }))
+          .toBeDisabled();
+      })
+    );
+  });
+
+  it("shows the saved Wish once, while My Wishlists counts are read again", async () => {
+    const reads: SentRequest[] = [];
+    const { answer } = serve({ holdCounts: true, reads });
+
+    await renderAt();
+    await add();
+    await showsKite();
+    answer();
+
+    await expect
+      .poll(() => reads.filter(({ path }) => path === "/api/wishlists").length)
+      .toBe(2);
+    await expect.element(card("A kite")).toBeVisible();
+    expect(card("A kite").elements()).toHaveLength(1);
   });
 });
 

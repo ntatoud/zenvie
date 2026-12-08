@@ -50,7 +50,7 @@ export const WishesList = ({
   readonly onAdd: () => Promise<void>;
 }) => {
   const detail = useWishDetail(pageDetail);
-  const { onRetry, read } = useLiveWishes(wishlist.id);
+  const { onRetry, read, unsavedIds } = useLiveWishes(wishlist.id);
 
   useCloseUnknownWish(detail, read.isReady ? read.data : undefined);
 
@@ -82,6 +82,7 @@ export const WishesList = ({
             actions={actions}
             currency={wishlist.currency}
             detail={detail}
+            unsavedIds={unsavedIds}
             wishes={wishes}
           />
         </>

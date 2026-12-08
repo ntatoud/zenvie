@@ -21,11 +21,14 @@ export const OwnedWishDetail = ({
   actions,
   currency,
   detail,
+  unsavedIds,
   wishes,
 }: {
   readonly actions: WishActions;
   readonly currency: string;
   readonly detail: WishDetailState;
+  /** Wishes the server has not added yet: their id is temporary, so no change goes out. */
+  readonly unsavedIds: ReadonlySet<string>;
   readonly wishes: readonly OwnedWish[];
 }) => (
   <OwnWishDetail currency={currency} detail={detail} wishes={wishes}>
@@ -34,6 +37,7 @@ export const OwnedWishDetail = ({
         <ResponsiveDialogTrigger
           className={buttonVariants({ size: "lg" })}
           controller={actions.edit}
+          disabled={unsavedIds.has(wish.id)}
           payload={wish}
         >
           {m.wishes_edit()}
@@ -42,11 +46,13 @@ export const OwnedWishDetail = ({
         <ResponsiveDialogTrigger
           className={buttonVariants({ size: "lg", variant: "secondary" })}
           controller={actions.archive}
+          disabled={unsavedIds.has(wish.id)}
           payload={wish}
         >
           {m.wishes_archive()}
         </ResponsiveDialogTrigger>
         <Button
+          disabled={unsavedIds.has(wish.id)}
           onClick={async () => {
             await actions.remove(wish);
           }}

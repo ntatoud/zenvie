@@ -17,11 +17,13 @@ const KeptWishSchema = Schema.Struct({
   ...OwnedWish.fields,
   archiveReason: Schema.NullOr(ArchiveReason),
   archivedAt: Schema.NullOr(Schema.DateTimeUtcFromDate),
+  saved: Schema.Boolean,
 });
 
 /**
  * A Wish of the Owner as the collection keeps it: live, or archived with its
  * reason and time, so archiving or restoring it is a change of one row.
+ * `saved` is false while the server has not added it: its id is temporary.
  */
 export type KeptWish = typeof KeptWishSchema.Type;
 
@@ -46,13 +48,18 @@ export const keptLive = (wish: WishFields) =>
     ...ownedFields(wish),
     archiveReason: null,
     archivedAt: null,
+    saved: true,
   }) satisfies KeptWish;
+
+export const keptUnsaved = (wish: WishFields) =>
+  ({ ...keptLive(wish), saved: false }) satisfies KeptWish;
 
 export const keptArchived = (wish: ArchivedWish) =>
   ({
     ...ownedFields(wish),
     archiveReason: wish.archiveReason,
     archivedAt: wish.archivedAt,
+    saved: true,
   }) satisfies KeptWish;
 
 const wishesOptions = (wishlistId: string) =>
@@ -89,7 +96,7 @@ const makeWishesCollection = (queryClient: QueryClient, wishlistId: string) =>
     })
   );
 
-type WishesCollection = ReturnType<typeof makeWishesCollection>;
+export type WishesCollection = ReturnType<typeof makeWishesCollection>;
 
 const collections = new WeakMap<QueryClient, Map<string, WishesCollection>>();
 
@@ -126,39 +133,30 @@ export const wishesCollection = (
 export const useWishesCollection = (wishlistId: string) =>
   wishesCollection(useQueryClient(), wishlistId);
 
-const ownedMemory = new WeakMap<KeptWish, OwnedWish>();
+const memory = new WeakMap<KeptWish, OwnedWish | ArchivedWish>();
 
-const archivedMemory = new WeakMap<KeptWish, ArchivedWish>();
+const makeWish = (kept: KeptWish) =>
+  kept.archiveReason === null || kept.archivedAt === null
+    ? new OwnedWish(ownedFields(kept))
+    : new ArchivedWish({
+        ...ownedFields(kept),
+        archiveReason: kept.archiveReason,
+        archivedAt: kept.archivedAt,
+      });
 
-const remembered = <Wish>(
-  memory: WeakMap<KeptWish, Wish>,
-  kept: KeptWish,
-  make: () => Wish
-) => {
+/**
+ * The Wish a row keeps, an `ArchivedWish` once archived: the same object for
+ * as long as the row is unchanged.
+ */
+export const wishOf = (kept: KeptWish) => {
   const found = memory.get(kept);
 
   if (found !== undefined) {
     return found;
   }
 
-  const made = make();
+  const made = makeWish(kept);
   memory.set(kept, made);
 
   return made;
 };
-
-/** The live Wish a row keeps, the same object for as long as the row is unchanged. */
-export const asOwnedWish = (kept: KeptWish) =>
-  remembered(ownedMemory, kept, () => new OwnedWish(ownedFields(kept)));
-
-/** The archived Wish a row keeps, like `asOwnedWish`. */
-export const asArchivedWish = (
-  kept: KeptWish,
-  archiveReason: typeof ArchiveReason.Type,
-  archivedAt: KeptWish["createdAt"]
-) =>
-  remembered(
-    archivedMemory,
-    kept,
-    () => new ArchivedWish({ ...ownedFields(kept), archiveReason, archivedAt })
-  );

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { UseMutationOptions } from "@tanstack/react-query";
 import { DateTime, Option } from "effect";
 
 import type { ArchiveReason } from "@zenvie/contracts/wishlists/archived-wish";
@@ -6,6 +7,7 @@ import type { WishInput } from "@zenvie/contracts/wishlists/wish";
 import { m } from "@zenvie/i18n/messages";
 
 import { api } from "#/lib/api.ts";
+import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import {
   optimistically,
   settleOptimistically,
@@ -14,9 +16,13 @@ import {
 import {
   keptArchived,
   keptLive,
+  keptUnsaved,
   wishesCollection,
 } from "#/modules/wishlists/wishes-collection.ts";
+import type { WishesCollection } from "#/modules/wishlists/wishes-collection.ts";
 import { wishlistsCollection } from "#/modules/wishlists/wishlists-collection.ts";
+
+const READ_COUNTS_AGAIN = invalidateOnSuccess(api.wishlists.list.key());
 
 const useWishChanges = (wishlistId: string) => {
   const queryClient = useQueryClient();
@@ -31,13 +37,7 @@ const useWishChanges = (wishlistId: string) => {
     }
   };
 
-  const readCountsAgain = async () => {
-    await queryClient.invalidateQueries({
-      queryKey: api.wishlists.list.key(),
-    });
-  };
-
-  return { readCountsAgain, recount, wishes };
+  return { recount, wishes };
 };
 
 type Payload = typeof WishInput.Type;
@@ -47,17 +47,20 @@ type Payload = typeof WishInput.Type;
  * with the server's id, or `Option.none()` once a refusal took it back out.
  */
 export const useAddWish = (wishlistId: string) => {
-  const { readCountsAgain, recount, wishes } = useWishChanges(wishlistId);
-  const { mutateAsync } = useMutation(api.wishlists.addWish.mutationOptions());
+  const { recount, wishes } = useWishChanges(wishlistId);
+
+  const { mutateAsync } = useMutation(
+    api.wishlists.addWish.mutationOptions(READ_COUNTS_AGAIN)
+  );
 
   return async (payload: Payload) => {
     const now = DateTime.nowUnsafe();
-    let savedId = "";
+    let savedId: string | undefined;
 
     const refusal = await settleOptimistically({
       change: () => {
         wishes.insert(
-          keptLive({
+          keptUnsaved({
             ...payload,
             contentUpdatedAt: now,
             createdAt: now,
@@ -75,13 +78,13 @@ export const useAddWish = (wishlistId: string) => {
         });
 
         savedId = saved.id;
-
         await wishes.utils.writeUpsert(keptLive(saved));
-        await readCountsAgain();
       },
     });
 
-    return Option.isNone(refusal) ? Option.some(savedId) : Option.none();
+    return Option.isNone(refusal)
+      ? Option.fromUndefinedOr(savedId)
+      : Option.none();
   };
 };
 
@@ -114,80 +117,108 @@ export const useEditWish = (wishlistId: string) => {
   };
 };
 
-export const useDeleteWish = (wishlistId: string) => {
-  const { readCountsAgain, recount, wishes } = useWishChanges(wishlistId);
+const useCountedWishChange = <Variables, Saved, Failure>(
+  wishlistId: string,
+  options: UseMutationOptions<Saved, Failure, Variables>,
+  {
+    by,
+    change,
+    failed,
+    write,
+  }: {
+    readonly by: number;
+    readonly change: (
+      wishes: WishesCollection,
+      id: string,
+      variables: Variables
+    ) => void;
+    readonly failed: () => string;
+    readonly write: (
+      wishes: WishesCollection,
+      id: string,
+      saved: Saved
+    ) => Promise<void>;
+  }
+) => {
+  const { recount, wishes } = useWishChanges(wishlistId);
+  const { mutateAsync } = useMutation(options);
 
-  const { mutateAsync } = useMutation(
-    api.wishlists.deleteWish.mutationOptions()
-  );
-
-  return async (id: string) =>
+  return async (id: string, variables: Variables) =>
     await optimistically({
       change: () => {
-        wishes.delete(id);
-        recount(-1);
+        change(wishes, id, variables);
+        recount(by);
       },
-      failed: () => m.wishes_delete_failed(),
+      failed,
       save: async () => {
-        await mutateAsync({ params: { id } });
-        await unlessGone(wishes.utils.writeDelete(id));
-        await readCountsAgain();
+        const saved = await mutateAsync(variables);
+        await unlessGone(write(wishes, id, saved));
       },
     });
+};
+
+export const useDeleteWish = (wishlistId: string) => {
+  const remove = useCountedWishChange(
+    wishlistId,
+    api.wishlists.deleteWish.mutationOptions(READ_COUNTS_AGAIN),
+    {
+      by: -1,
+      change: (wishes, id) => {
+        wishes.delete(id);
+      },
+      failed: () => m.wishes_delete_failed(),
+      write: async (wishes, id) => {
+        await wishes.utils.writeDelete(id);
+      },
+    }
+  );
+
+  return async (id: string) => await remove(id, { params: { id } });
 };
 
 /** Moves the Wish to History at once, with its reason, and archives it. */
 export const useArchiveWish = (wishlistId: string) => {
-  const { readCountsAgain, recount, wishes } = useWishChanges(wishlistId);
-
-  const { mutateAsync } = useMutation(
-    api.wishlists.archiveWish.mutationOptions()
+  const archive = useCountedWishChange(
+    wishlistId,
+    api.wishlists.archiveWish.mutationOptions(READ_COUNTS_AGAIN),
+    {
+      by: -1,
+      change: (wishes, id, { payload }) => {
+        wishes.update(id, (draft) => {
+          draft.archiveReason = payload.reason;
+          draft.archivedAt = DateTime.nowUnsafe();
+        });
+      },
+      failed: () => m.wishes_archive_failed(),
+      write: async (wishes, _id, saved) => {
+        await wishes.utils.writeUpdate(keptArchived(saved));
+      },
+    }
   );
 
   return async (id: string, reason: typeof ArchiveReason.Type) =>
-    await optimistically({
-      change: () => {
-        wishes.update(id, (draft) => {
-          draft.archiveReason = reason;
-          draft.archivedAt = DateTime.nowUnsafe();
-        });
-        recount(-1);
-      },
-      failed: () => m.wishes_archive_failed(),
-      save: async () => {
-        const saved = await mutateAsync({
-          params: { id },
-          payload: { reason },
-        });
-
-        await unlessGone(wishes.utils.writeUpdate(keptArchived(saved)));
-        await readCountsAgain();
-      },
-    });
+    await archive(id, { params: { id }, payload: { reason } });
 };
 
 /** Brings the Wish back from History at once, and restores it. */
 export const useRestoreWish = (wishlistId: string) => {
-  const { readCountsAgain, recount, wishes } = useWishChanges(wishlistId);
-
-  const { mutateAsync } = useMutation(
-    api.wishlists.restoreWish.mutationOptions()
-  );
-
-  return async (id: string) =>
-    await optimistically({
-      change: () => {
+  const restore = useCountedWishChange(
+    wishlistId,
+    api.wishlists.restoreWish.mutationOptions(READ_COUNTS_AGAIN),
+    {
+      by: 1,
+      change: (wishes, id) => {
         wishes.update(id, (draft) => {
           draft.archiveReason = null;
           draft.archivedAt = null;
         });
-        recount(1);
       },
       failed: () => m.wishes_restore_failed(),
-      save: async () => {
-        const saved = await mutateAsync({ params: { id } });
-        await unlessGone(wishes.utils.writeUpdate(keptLive(saved)));
-        await readCountsAgain();
+      write: async (wishes, _id, saved) => {
+        await wishes.utils.writeUpdate(keptLive(saved));
       },
-    });
+    }
+  );
+
+  return async (id: string) => await restore(id, { params: { id } });
 };

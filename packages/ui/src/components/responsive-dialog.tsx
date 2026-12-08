@@ -188,6 +188,7 @@ function ResponsiveDialogTrigger<Payload>({
   className: string;
   children?: ReactNode;
   controller: ResponsiveDialogController<Payload>;
+  disabled?: boolean;
   payload?: Payload;
 }) {
   const Trigger = useIsMobile() ? DrawerTrigger : DialogTrigger;
