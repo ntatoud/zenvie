@@ -1,7 +1,8 @@
-import { Effect, Schema } from "effect";
+import { Cause, Effect, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 import { sql } from "kysely";
 
+import { WishNotFound } from "@zenvie/contracts/wishlists/wish";
 import {
   WISH_PICTURE_MAX_BYTES,
   WISH_PICTURE_MAX_SIDE,
@@ -58,13 +59,18 @@ const holderOf = ({ addedById, id, ownerId }: Wish) => ({
   wishId: id,
 });
 
-const reasonOf = (error: { readonly _tag: string }) =>
-  error instanceof PictureCopyFailed ? error.reason : error._tag;
+const reasonOf = (cause: Cause.Cause<{ readonly _tag: string }>) =>
+  Option.match(Cause.findErrorOption(cause), {
+    onNone: () => String(Cause.squash(cause)),
+    onSome: (error) =>
+      error instanceof PictureCopyFailed ? error.reason : error._tag,
+  });
 
 /**
  * Copies each live, unpictured Wish's image address into its Wish picture, as
- * a pasted one, and answers the Wishes copied and those failed, with why. A
- * rerun skips the Wishes pictured since. `dryRun` fetches but stores nothing.
+ * a pasted one, and answers the Wishes copied and those failed, with why,
+ * defects included. A Wish pictured since is skipped, a rerun included.
+ * `dryRun` checks and fetches but stores nothing.
  */
 export const copyImageUrls = Effect.fn("copyImageUrls")(
   function* copyImageUrls({ dryRun }: { readonly dryRun: boolean }) {
@@ -72,25 +78,30 @@ export const copyImageUrls = Effect.fn("copyImageUrls")(
     const pictures = yield* WishPictures;
 
     const copyOne = (wish: Wish) =>
-      copier
-        .copyOrWhy(wish.address, {
-          maxBytes: WISH_PICTURE_MAX_BYTES,
-          maxSide: WISH_PICTURE_MAX_SIDE,
-        })
-        .pipe(
-          Effect.flatMap((bytes) =>
-            dryRun ? Effect.void : pictures.set(holderOf(wish), bytes)
-          ),
-          Effect.match({
-            onFailure: (error) => ({
-              _tag: "Failed" as const,
-              address: wish.address,
-              reason: reasonOf(error),
-              wishId: wish.id,
-            }),
-            onSuccess: () => ({ _tag: "Copied" as const, wishId: wish.id }),
+      pictures.holds(holderOf(wish)).pipe(
+        Effect.filterOrFail(
+          (held) => held,
+          () => WishNotFound.make({})
+        ),
+        Effect.andThen(
+          copier.copyOrWhy(wish.address, {
+            maxBytes: WISH_PICTURE_MAX_BYTES,
+            maxSide: WISH_PICTURE_MAX_SIDE,
           })
-        );
+        ),
+        Effect.flatMap((bytes) =>
+          dryRun ? Effect.void : pictures.fill(holderOf(wish), bytes)
+        ),
+        Effect.matchCause({
+          onFailure: (cause) => ({
+            _tag: "Failed" as const,
+            address: wish.address,
+            reason: reasonOf(cause),
+            wishId: wish.id,
+          }),
+          onSuccess: () => ({ _tag: "Copied" as const, wishId: wish.id }),
+        })
+      );
 
     const outcomes = yield* Effect.forEach(yield* wishesToCopy, copyOne, {
       concurrency: COPIES_AT_ONCE,
