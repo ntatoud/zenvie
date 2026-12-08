@@ -1,9 +1,11 @@
+import { QueryClient } from "@tanstack/react-query";
 import { Deferred, Effect } from "effect";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import type { Notification } from "@zenvie/contracts/notifications/notification";
 
+import { api } from "#/lib/api.ts";
 import {
   calls,
   renderRoutes,
@@ -95,7 +97,10 @@ const serve = (notifications: readonly NotificationJson[], status = 204) =>
 const PHONE = { height: 800, width: 390 };
 const DESKTOP = { height: 800, width: 1280 };
 
-const renderPage = async ({ width, height } = DESKTOP) => {
+const renderPage = async (
+  { width, height } = DESKTOP,
+  client?: QueryClient
+) => {
   await page.viewport(width, height);
 
   return await renderRoutes(
@@ -116,7 +121,7 @@ const renderPage = async ({ width, height } = DESKTOP) => {
       ),
       "/reserved": () => <h1>Reserved page</h1>,
     },
-    { at: "/notifications", toasts: true }
+    { at: "/notifications", client, toasts: true }
   );
 };
 
@@ -610,6 +615,89 @@ describe("a change to my Notifications the server confirmed", () => {
     await expect(
       expect.element(item("@alice"), { timeout: 500 }).toBeVisible()
     ).rejects.toThrow(/Cannot find element|resolve in time/u);
+  });
+
+  it("stays deleted when a read started before it lands, then the read after it fails", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retryDelay: 0 } },
+    });
+
+    const removing = Effect.runSync(Deferred.make<undefined>());
+    onTestFinished(() => {
+      Effect.runSync(Deferred.succeed(removing, undefined));
+    });
+    const server = { failing: false };
+
+    const sent = stubApi(async ({ method }) => {
+      if (method === "GET") {
+        return server.failing
+          ? { status: 500 }
+          : { body: [newFriend("alice"), newFriend("bob")], status: 200 };
+      }
+
+      await Effect.runPromise(Deferred.await(removing));
+      server.failing = true;
+
+      return { status: 204 };
+    });
+
+    await renderPage(DESKTOP, client);
+    await deleteAlice();
+    await requestsSent(sent, 1);
+
+    await client.refetchQueries({ queryKey: api.notifications.list.key() });
+    Effect.runSync(Deferred.succeed(removing, undefined));
+
+    await expect
+      .element(page.getByText("Could not refresh your Notifications."))
+      .toBeVisible();
+    await expect(
+      expect.element(item("@alice"), { timeout: 500 }).toBeVisible()
+    ).rejects.toThrow(/Cannot find element|resolve in time/u);
+  });
+
+  it("keeps one Delete all read skipped, its reading unconfirmed, when the read after fails", async () => {
+    const opening = Effect.runSync(Deferred.make<undefined>());
+    onTestFinished(() => {
+      Effect.runSync(Deferred.succeed(opening, undefined));
+    });
+    const server = { failing: false };
+    stubApi(async ({ method, path }) => {
+      if (method === "GET") {
+        return server.failing
+          ? { status: 500 }
+          : {
+              body: [newFriend("alice"), newFriend("bob", { read: true })],
+              status: 200,
+            };
+      }
+
+      if (path === "/api/notifications/read") {
+        server.failing = true;
+
+        return { status: 204 };
+      }
+
+      await Effect.runPromise(Deferred.await(opening));
+
+      return { status: 204 };
+    });
+    const router = await renderPage();
+    await item("@alice").getByRole("link").click();
+    await expect.element(bell("")).toBeVisible();
+    router.history.back();
+
+    await deleteAllRead();
+
+    await expect
+      .element(page.getByText("Could not refresh your Notifications."))
+      .toBeVisible();
+    await expect.element(item("@bob")).not.toBeInTheDocument();
+    Effect.runSync(Deferred.succeed(opening, undefined));
+
+    await expect(
+      expect.element(item("@alice"), { timeout: 1000 }).not.toBeInTheDocument()
+    ).rejects.toThrow(/to contain element|resolve in time/u);
   });
 });
 

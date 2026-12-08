@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { m } from "@zenvie/i18n/messages";
 
@@ -24,6 +24,22 @@ const markReadDrafts = (drafts: { read: boolean }[]) => {
  */
 export const useNotificationChanges = () => {
   const collection = useNotificationsCollection();
+  const client = useQueryClient();
+
+  const listKey = api.notifications.list.queryOptions().queryKey;
+
+  const readAfterFailed = () =>
+    client.getQueryState(listKey)?.status === "error";
+
+  const readOnServer = (ids: readonly string[]) => {
+    const read = new Set(
+      (client.getQueryData(listKey) ?? []).flatMap((notification) =>
+        notification.read ? [notification.id] : []
+      )
+    );
+
+    return ids.filter((id) => read.has(id));
+  };
 
   const markRead = useMutation(
     api.notifications.markRead.mutationOptions(readListAgain)
@@ -67,7 +83,8 @@ export const useNotificationChanges = () => {
   const change = async (
     ids: readonly string[],
     kind: typeof reading,
-    request: () => Promise<void>
+    request: () => Promise<void>,
+    confirmable?: (ids: readonly string[]) => readonly string[]
   ) =>
     await optimistically({
       change: () => {
@@ -77,15 +94,16 @@ export const useNotificationChanges = () => {
       },
       failed,
       save: async () => {
-        const asked = Date.now();
         await request();
 
-        if (collection.utils.dataUpdatedAt < asked) {
+        if (readAfterFailed()) {
           // WARNING: the list read after the change failed; without these writes the change rolls back.
           await Promise.all(
-            ids.map(async (id) => {
-              await unlessGone(kind.confirm(id));
-            })
+            (confirmable === undefined ? ids : confirmable(ids)).map(
+              async (id) => {
+                await unlessGone(kind.confirm(id));
+              }
+            )
           );
         }
       },
@@ -105,8 +123,13 @@ export const useNotificationChanges = () => {
         await remove.mutateAsync({ params: { id } });
       }),
     removeRead: async () =>
-      await change(idsWhere(true), deleting, async () => {
-        await removeRead.mutateAsync({});
-      }),
+      await change(
+        idsWhere(true),
+        deleting,
+        async () => {
+          await removeRead.mutateAsync({});
+        },
+        readOnServer
+      ),
   };
 };
