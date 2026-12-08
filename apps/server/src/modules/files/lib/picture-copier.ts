@@ -3,15 +3,15 @@ import { Context, Duration, Effect, Layer } from "effect";
 import { PictureNotCopied } from "@zenvie/contracts/wishlists/wish-picture";
 
 import { fetchPicture } from "#/modules/files/lib/fetch-picture.ts";
-import type { PictureNotFetched } from "#/modules/files/lib/fetch-picture.ts";
 import { fitToWebp } from "#/modules/files/lib/fit-to-webp.ts";
 import type { PictureLimits } from "#/modules/files/lib/fit-to-webp.ts";
+import type { PictureCopyFailed } from "#/modules/files/lib/picture-copy-failed.ts";
 
 const MAX_FETCHED_BYTES = 5_242_880;
 
 const FETCH_TIMEOUT = Duration.fromInputUnsafe("10 seconds");
 
-const logReason = ({ reason }: PictureNotFetched) =>
+const logReason = ({ reason }: PictureCopyFailed) =>
   Effect.logInfo("Picture not copied", { reason });
 
 const makePictureCopier = (timeout: Duration.Input) =>

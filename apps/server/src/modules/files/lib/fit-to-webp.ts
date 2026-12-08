@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import sharp from "sharp";
 
-import { PictureNotFetched } from "#/modules/files/lib/fetch-picture.ts";
+import { PictureCopyFailed } from "#/modules/files/lib/picture-copy-failed.ts";
 
 const BEST_QUALITY = 80;
 
@@ -19,7 +19,7 @@ export interface PictureLimits {
 const encode = (bytes: Uint8Array, maxSide: number, quality: number) =>
   Effect.tryPromise({
     catch: (cause) =>
-      new PictureNotFetched({
+      new PictureCopyFailed({
         reason: `not readable as an image: ${String(cause)}`,
       }),
     try: async () =>
@@ -41,10 +41,10 @@ const firstFitting = (
   bytes: Uint8Array,
   limits: PictureLimits,
   quality: number
-): Effect.Effect<Uint8Array, PictureNotFetched> =>
+): Effect.Effect<Uint8Array, PictureCopyFailed> =>
   quality < LOWEST_QUALITY
     ? Effect.fail(
-        new PictureNotFetched({ reason: `no WebP within ${limits.maxBytes}` })
+        new PictureCopyFailed({ reason: `no WebP within ${limits.maxBytes}` })
       )
     : encode(bytes, limits.maxSide, quality).pipe(
         Effect.filterOrElse(

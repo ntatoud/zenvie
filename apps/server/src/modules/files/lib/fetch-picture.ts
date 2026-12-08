@@ -2,19 +2,14 @@ import http from "node:http";
 import https from "node:https";
 
 import type { Duration } from "effect";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 
+import { PictureCopyFailed } from "#/modules/files/lib/picture-copy-failed.ts";
 import {
   isPublicAddress,
   literalAddressOf,
   publicLookup,
 } from "#/modules/files/lib/public-address.ts";
-
-/** Why a picture's address gave no image, for the logs. */
-export class PictureNotFetched extends Schema.TaggedError<
-  PictureNotFetched,
-  { readonly brand: unique symbol }
->()("PictureNotFetched", { reason: Schema.String }) {}
 
 const HTTP_OK = 200;
 
@@ -35,7 +30,7 @@ const REDIRECTS = new Set([
 const MAX_REDIRECTS = 5;
 
 const notFetched = (reason: string) =>
-  Effect.fail(new PictureNotFetched({ reason }));
+  Effect.fail(new PictureCopyFailed({ reason }));
 
 type Answer =
   | { readonly _tag: "Image"; readonly bytes: Uint8Array }
@@ -61,7 +56,7 @@ const refusalOf = (response: http.IncomingMessage, maxBytes: number) => {
 const readImage = (
   response: http.IncomingMessage,
   maxBytes: number,
-  resume: (effect: Effect.Effect<Answer, PictureNotFetched>) => void
+  resume: (effect: Effect.Effect<Answer, PictureCopyFailed>) => void
 ) => {
   const chunks: Buffer[] = [];
   let length = 0;
@@ -92,7 +87,7 @@ const readImage = (
 };
 
 const get = (url: URL, maxBytes: number) =>
-  Effect.callback<Answer, PictureNotFetched>((resume, signal) => {
+  Effect.callback<Answer, PictureCopyFailed>((resume, signal) => {
     const client = url.protocol === "https:" ? https : http;
 
     const request = client.get(
@@ -150,7 +145,7 @@ const follow = (
   url: URL,
   maxBytes: number,
   redirects: number
-): Effect.Effect<Uint8Array, PictureNotFetched> =>
+): Effect.Effect<Uint8Array, PictureCopyFailed> =>
   get(url, maxBytes).pipe(
     Effect.flatMap((answer) => {
       if (answer._tag === "Image") {
