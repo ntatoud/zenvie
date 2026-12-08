@@ -2,7 +2,6 @@ import { RiCircleLine } from "@remixicon/react";
 
 import type { Circle } from "@zenvie/contracts/circles/circle";
 import { m } from "@zenvie/i18n/messages";
-import { Button } from "@zenvie/ui/button";
 import { ListCard } from "@zenvie/ui/list-card";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 import { Skeleton } from "@zenvie/ui/skeleton";
@@ -27,10 +26,12 @@ const CircleRow = ({ circle }: { readonly circle: Circle }) => {
 
   return (
     <li className="flex items-center gap-1 py-1 pr-2 pl-1">
-      <Button
-        className="h-auto min-w-0 flex-1 flex-col items-start gap-0.5 rounded-xl px-3 py-1.5 text-left"
-        onClick={async () => await friends.open()}
-        variant="ghost"
+      <button
+        className="hover:bg-muted dark:hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-0.5 rounded-xl border border-transparent px-3 py-1.5 text-left transition-colors outline-none select-none focus-visible:ring-3"
+        onClick={() => {
+          void friends.open();
+        }}
+        type="button"
       >
         <span className="w-full truncate text-sm font-medium">
           {circle.name}
@@ -38,7 +39,7 @@ const CircleRow = ({ circle }: { readonly circle: Circle }) => {
         <span className="text-muted-foreground text-xs font-normal">
           {friendCount(circle.friendCount)}
         </span>
-      </Button>
+      </button>
       <CircleMenu circle={circle} />
       <CircleFriendsDialog circle={circle} controller={friends} />
     </li>

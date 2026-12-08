@@ -116,6 +116,7 @@ export const ProfilePictureSetting = ({
         <input
           accept={ACCEPTED_TYPES.join(",")}
           aria-label={m.account_picture_file_label()}
+          className="cursor-pointer"
           hidden
           onChange={(event) => {
             const [file] = event.currentTarget.files ?? [];

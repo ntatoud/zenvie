@@ -109,13 +109,7 @@ const useReservationForm = (
   });
 };
 
-/**
- * The comment of a Reservation, in a dialog, or a sheet on a phone: it
- * reserves `wish` while nobody has, and edits the caller's comment otherwise.
- * Refused because the page is out of date, it closes, and the Wishlist is
- * read again.
- */
-export const ReservationDialog = ({
+const ReservationDialogBody = ({
   controller,
   ownerName,
   wish,
@@ -138,39 +132,58 @@ export const ReservationDialog = ({
         };
 
   return (
-    <ResponsiveDialog
-      controller={controller}
-      onOpenChange={(open) => {
-        if (open) {
-          form.reset(valuesOf(wish));
-        }
-      }}
-    >
-      <ResponsiveDialogContent>
-        <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>{words.title}</ResponsiveDialogTitle>
-          <ResponsiveDialogDescription>
-            {m.friends_wish_reserve_description({ name: ownerName })}
-          </ResponsiveDialogDescription>
-        </ResponsiveDialogHeader>
-        <form.AppForm>
-          <form.Root className="flex flex-col gap-6">
-            <form.AppField name="comment">
-              {(field) => (
-                <field.Root>
-                  <field.Label>{m.friends_wish_comment_label()}</field.Label>
-                  <field.Textarea
-                    placeholder={m.friends_wish_comment_placeholder()}
-                  />
-                </field.Root>
-              )}
-            </form.AppField>
-            <form.DialogFooter>
-              <form.SubmitButton>{words.submit}</form.SubmitButton>
-            </form.DialogFooter>
-          </form.Root>
-        </form.AppForm>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+    <>
+      <ResponsiveDialogHeader>
+        <ResponsiveDialogTitle>{words.title}</ResponsiveDialogTitle>
+        <ResponsiveDialogDescription>
+          {m.friends_wish_reserve_description({ name: ownerName })}
+        </ResponsiveDialogDescription>
+      </ResponsiveDialogHeader>
+      <form.AppForm>
+        <form.Root className="flex flex-col gap-6">
+          <form.AppField name="comment">
+            {(field) => (
+              <field.Root>
+                <field.Label>{m.friends_wish_comment_label()}</field.Label>
+                <field.Textarea
+                  placeholder={m.friends_wish_comment_placeholder()}
+                />
+              </field.Root>
+            )}
+          </form.AppField>
+          <form.DialogFooter>
+            <form.SubmitButton>{words.submit}</form.SubmitButton>
+          </form.DialogFooter>
+        </form.Root>
+      </form.AppForm>
+    </>
   );
 };
+
+/**
+ * The comment of a Reservation, in a dialog, or a sheet on a phone: it
+ * reserves `wish` while nobody has, and edits the caller's comment otherwise.
+ * Refused because the page is out of date, it closes, and the Wishlist is
+ * read again. The form starts over at each opening: the content unmounts.
+ */
+export const ReservationDialog = ({
+  controller,
+  ownerName,
+  wish,
+}: {
+  readonly controller: ResponsiveDialogController;
+  readonly ownerName: string;
+  readonly wish: ReservableWish | undefined;
+}) => (
+  <ResponsiveDialog controller={controller}>
+    <ResponsiveDialogContent>
+      {wish !== undefined && (
+        <ReservationDialogBody
+          controller={controller}
+          ownerName={ownerName}
+          wish={wish}
+        />
+      )}
+    </ResponsiveDialogContent>
+  </ResponsiveDialog>
+);

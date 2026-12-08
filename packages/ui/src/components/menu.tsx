@@ -20,7 +20,7 @@ import { MenuCheckboxIndicator } from "#/lib/menu-checkbox-indicator.tsx";
 import { MenuEndIndicator } from "#/lib/menu-end-indicator.tsx";
 
 const popupClassName =
-  "z-50 max-h-(--available-height) min-w-48 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-3xl bg-popover p-1.5 text-popover-foreground shadow-lg ring-1 ring-foreground/5 dark:ring-foreground/10 outline-none transition-[opacity,scale] duration-150 ease-out data-ending-style:duration-100 motion-safe:data-ending-style:scale-95 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-95 data-starting-style:opacity-0";
+  "z-50 max-h-(--available-height) min-w-48 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-3xl bg-popover p-1.5 scroll-py-1.5 text-popover-foreground shadow-lg ring-1 ring-foreground/5 dark:ring-foreground/10 outline-none transition-[opacity,scale] duration-150 ease-out data-ending-style:duration-100 motion-safe:data-ending-style:scale-95 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-95 data-starting-style:opacity-0";
 
 const itemClassName =
   "relative flex cursor-default items-center gap-2.5 rounded-2xl px-3 py-2 text-sm font-medium pointer-coarse:py-2.5 outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";

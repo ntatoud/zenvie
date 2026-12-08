@@ -20,8 +20,6 @@ body,
 @theme {
   --shadow-tab-bar: 0 4px 12px -6px
     color-mix(in oklab, var(--foreground) 12%, transparent);
-  --shadow-action: 0 4px 12px
-    color-mix(in oklab, var(--primary) 22%, transparent);
 }
 
 /* The inset alone (`pb-safe`), or added to a spacing step (`pb-safe-4`). */
@@ -107,6 +105,7 @@ body,
 }
 
 @utility animate-rise {
+  /* stylelint-disable-next-line systomic/animation-duration -- the Tour's entrance, exempt as in oxlint.config.ts */
   animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -125,6 +124,7 @@ body,
 /* The children pop into place one after the other, past it and back: a Tour scene coming in. */
 @utility animate-pop-in {
   & > * {
+    /* stylelint-disable-next-line systomic/animation-duration -- the Tour's entrance, exempt as in oxlint.config.ts */
     animation: pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
 
@@ -230,6 +230,7 @@ body,
     :active-view-transition-type(next, previous, open, close) {
       &::view-transition-old(root),
       &::view-transition-new(root) {
+        /* stylelint-disable-next-line systomic/animation-duration -- systomic 0.3 reads `:active-view-transition-type` as `:active` */
         animation-duration: 0.35s;
         animation-timing-function: var(--ease-drawer);
         mix-blend-mode: normal;

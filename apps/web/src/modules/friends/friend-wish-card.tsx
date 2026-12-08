@@ -42,7 +42,7 @@ const ReserveButton = ({
   return (
     <>
       <Button
-        className="shadow-action relative z-10 w-full font-semibold"
+        className="relative z-10 w-full font-semibold"
         onClick={async () => {
           await dialog.open();
         }}
@@ -235,13 +235,11 @@ export const FriendWishDetail = <Wish extends CardWish>({
           </>
         )}
       </WishDetail>
-      {wish !== undefined && (
-        <ReservationDialog
-          controller={reservationDialog}
-          ownerName={ownerName}
-          wish={wish}
-        />
-      )}
+      <ReservationDialog
+        controller={reservationDialog}
+        ownerName={ownerName}
+        wish={wish}
+      />
     </>
   );
 };

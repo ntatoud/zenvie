@@ -68,6 +68,8 @@ catalog:
   oxc-parser: ^0.148.0
   msw: 3.0.9
   aws4fetch: 1.0.20
+  stylelint: 18.2.0
+  systomic: 0.3.0
 
 overrides:
   vite@*: "catalog:"

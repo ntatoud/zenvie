@@ -142,7 +142,7 @@ export const WishDetail = <Wish extends WishContent>({
         <>
           <WishImage large url={wish.imageUrl} />
           <ResponsiveDialogHeader className="gap-2 text-left">
-            <ResponsiveDialogTitle className="font-heading text-xl leading-snug font-bold tracking-tight break-words">
+            <ResponsiveDialogTitle size="lg">
               {wish.title}
             </ResponsiveDialogTitle>
             {wish.price !== null && (

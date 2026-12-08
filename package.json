@@ -17,6 +17,7 @@
     "test": "vp run --no-cache -r --parallel test --changed origin/main",
     "test:all": "vp run -r --parallel test",
     "typecheck": "vp run -r typecheck",
+    "lint:css": "stylelint \"apps/*/src/**/*.css\" \"packages/*/src/**/*.css\"",
     "static": "vp run @zenvie/i18n#compile && effect-tsgo vp check && vp run fallow && vp run tolerated && vp run -r typecheck && vp run -r build",
     "fallow": "sh scripts/fallow.sh",
     "tolerated": "node scripts/check-tolerated.ts",
@@ -38,6 +39,8 @@
     "oxlint-plugin-react-doctor": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "portless": "catalog:",
+    "stylelint": "catalog:",
+    "systomic": "catalog:",
     "typescript": "catalog:",
     "ultracite": "catalog:",
     "vite-plus": "catalog:"

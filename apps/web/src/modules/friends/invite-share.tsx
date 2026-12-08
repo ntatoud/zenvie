@@ -173,7 +173,7 @@ const LinkRow = ({
     <div className="bg-muted flex items-center rounded-full p-1">
       <Button
         aria-label={m.friends_invite_copy()}
-        className="min-w-0 flex-1 justify-between rounded-full pr-2 pl-2 font-normal"
+        className="min-w-0 flex-1 justify-between pr-2 pl-2 font-normal"
         onClick={copy}
         size="sm"
         variant="ghost"
@@ -268,18 +268,18 @@ const ShareTargets = ({
         </a>
       ))}
       {canShareNatively() ? (
-        <Button
-          className={`${tileClassName} h-auto justify-start border-0 px-0 font-normal hover:bg-transparent dark:hover:bg-transparent`}
-          onClick={async () => {
-            await shareNatively(shareText(content.message, content.url));
+        <button
+          className={`${tileClassName} cursor-pointer select-none`}
+          onClick={() => {
+            void shareNatively(shareText(content.message, content.url));
           }}
-          variant="ghost"
+          type="button"
         >
           <TileIcon>
             <RiMoreLine aria-hidden />
           </TileIcon>
           {m.friends_invite_send_more()}
-        </Button>
+        </button>
       ) : null}
     </div>
   </section>

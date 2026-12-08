@@ -1,6 +1,7 @@
 "use client";
 
 import type { DrawerContentState } from "@ui-sdk/react/drawer";
+import { cn } from "cn";
 import { createContext, use } from "react";
 import type { ComponentProps, PointerEvent, ReactNode } from "react";
 
@@ -46,6 +47,7 @@ const dismissPastExit =
     }
   };
 
+/** @systomic-parts ResponsiveDialogContent ResponsiveDialogTitle */
 function ResponsiveDialog<Payload = unknown>({
   onOpenChange,
   children,
@@ -147,11 +149,23 @@ function ResponsiveDialogFooter(props: ComponentProps<"div">) {
   );
 }
 
-function ResponsiveDialogTitle(props: PartProps) {
+const titleSizes = {
+  default: undefined,
+  lg: "text-xl leading-snug font-bold tracking-tight break-words",
+};
+
+/** @systomic-allow className layout */
+function ResponsiveDialogTitle({
+  className,
+  size = "default",
+  ...props
+}: PartProps & { size?: keyof typeof titleSizes | undefined }) {
+  const classes = cn(titleSizes[size], className);
+
   return use(AsDrawer) ? (
-    <DrawerTitle {...props} />
+    <DrawerTitle className={classes} {...props} />
   ) : (
-    <DialogTitle {...props} />
+    <DialogTitle className={classes} {...props} />
   );
 }
 

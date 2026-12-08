@@ -18,6 +18,7 @@ const inputVariants = cva(
   }
 );
 
+/** @systomic-allow className layout */
 function Input({
   className,
   type,
