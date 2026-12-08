@@ -1,8 +1,14 @@
-import { useRef, useState } from "react";
+import { RiCameraLine, RiImageAddLine } from "@remixicon/react";
+import { useState } from "react";
 
 import { m } from "@zenvie/i18n/messages";
 import { Button } from "@zenvie/ui/button";
-import { FieldDescription, FieldLegend, FieldSet } from "@zenvie/ui/field";
+import { FieldLegend, FieldSet } from "@zenvie/ui/field";
+import {
+  FileUpload,
+  FileUploadDropzone,
+  FileUploadTrigger,
+} from "@zenvie/ui/file-upload";
 
 import {
   ACCEPTED_IMAGE_TYPES,
@@ -17,6 +23,8 @@ import type { WishPictureDraft } from "#/modules/wishlists/wish-picture-draft.ts
 
 const MAX_PICKED_BYTES = 20_971_520;
 
+const NO_FILES: File[] = [];
+
 const refusalOf = (file: File) =>
   pickedImageRefusal(file, {
     maxBytes: MAX_PICKED_BYTES,
@@ -25,9 +33,9 @@ const refusalOf = (file: File) =>
   });
 
 /**
- * The Wish picture in the Wish form: its preview, framed whole, and buttons
- * to pick, change or remove it. Nothing reaches the server until the form is
- * submitted.
+ * The Wish picture in the Wish form: a drop zone that shows the picture,
+ * framed whole, with buttons to pick, change or remove it, and to take a photo
+ * on a phone. Nothing reaches the server until the form is submitted.
  */
 export const WishPictureField = ({
   draft,
@@ -38,17 +46,27 @@ export const WishPictureField = ({
   readonly onChange: (draft: WishPictureDraft) => void;
   readonly pictureUrl: string | null;
 }) => {
-  const input = useRef<HTMLInputElement>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const shown = shownPicture(draft, pictureUrl);
 
-  const pick = (file: File) => {
-    const refused = refusalOf(file);
-    setRefusal(refused);
+  const picking = {
+    accept: ACCEPTED_IMAGE_TYPES,
+    onReject: () => {
+      setRefusal(m.wishes_picture_unsupported());
+    },
+    onValueChange: ([file]: File[]) => {
+      if (file === undefined) {
+        return;
+      }
 
-    if (refused === null) {
-      onChange({ kind: "set", src: URL.createObjectURL(file) });
-    }
+      const refused = refusalOf(file);
+      setRefusal(refused);
+
+      if (refused === null) {
+        onChange({ kind: "set", src: URL.createObjectURL(file) });
+      }
+    },
+    value: NO_FILES,
   };
 
   return (
@@ -56,49 +74,50 @@ export const WishPictureField = ({
       <FieldLegend className="mb-0" variant="label">
         {m.wishes_picture_label()}
       </FieldLegend>
-      <div className="flex items-center gap-3">
-        {shown !== null && (
-          <img
-            alt={m.wishes_picture_preview()}
-            className="bg-foreground/5 size-24 shrink-0 rounded-xl object-contain"
-            src={shown}
-          />
-        )}
-        <Button
-          onClick={() => input.current?.click()}
-          size="sm"
-          variant="outline"
-        >
-          {shown === null ? m.wishes_picture_add() : m.wishes_picture_change()}
-        </Button>
-        {shown !== null && (
-          <Button
-            onClick={() => {
-              onChange(pictureUrl === null ? KEEP_PICTURE : REMOVE_PICTURE);
-            }}
-            size="sm"
-            variant="ghost"
-          >
-            {m.wishes_picture_remove()}
-          </Button>
-        )}
-      </div>
-      <FieldDescription>{m.wishes_picture_description()}</FieldDescription>
-      <input
-        accept={ACCEPTED_IMAGE_TYPES.join(",")}
-        aria-label={m.wishes_picture_file_label()}
-        hidden
-        onChange={(event) => {
-          const [file] = event.currentTarget.files ?? [];
-          event.currentTarget.value = "";
-
-          if (file !== undefined) {
-            pick(file);
-          }
-        }}
-        ref={input}
-        type="file"
-      />
+      <FileUpload {...picking}>
+        <FileUploadDropzone>
+          {shown === null ? (
+            <>
+              <RiImageAddLine aria-hidden className="size-8" />
+              <p>{m.wishes_picture_drop()}</p>
+            </>
+          ) : (
+            <img
+              alt={m.wishes_picture_preview()}
+              className="bg-foreground/5 size-32 rounded-xl object-contain"
+              src={shown}
+            />
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <FileUploadTrigger>
+              {shown === null
+                ? m.wishes_picture_add()
+                : m.wishes_picture_change()}
+            </FileUploadTrigger>
+            <FileUpload
+              capture="environment"
+              className="hidden pointer-coarse:flex"
+              {...picking}
+            >
+              <FileUploadTrigger>
+                <RiCameraLine aria-hidden data-icon="inline-start" />
+                {m.wishes_picture_take()}
+              </FileUploadTrigger>
+            </FileUpload>
+            {shown !== null && (
+              <Button
+                onClick={() => {
+                  onChange(pictureUrl === null ? KEEP_PICTURE : REMOVE_PICTURE);
+                }}
+                size="sm"
+                variant="ghost"
+              >
+                {m.wishes_picture_remove()}
+              </Button>
+            )}
+          </div>
+        </FileUploadDropzone>
+      </FileUpload>
       {refusal !== null && (
         <p className="text-destructive text-sm" role="alert">
           {refusal}

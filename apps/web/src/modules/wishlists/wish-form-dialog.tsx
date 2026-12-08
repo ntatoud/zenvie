@@ -155,20 +155,6 @@ const WishForm = ({
               </field.Root>
             )}
           </form.AppField>
-          <form.AppField name="imageUrl">
-            {(field) => (
-              <field.Root>
-                <field.Label>{m.wishes_image_label()}</field.Label>
-                <field.Text
-                  placeholder={m.wishes_url_placeholder()}
-                  type="url"
-                />
-                <field.Description>
-                  {m.wishes_image_description()}
-                </field.Description>
-              </field.Root>
-            )}
-          </form.AppField>
           <WishPictureField
             draft={picture}
             onChange={setPicture}

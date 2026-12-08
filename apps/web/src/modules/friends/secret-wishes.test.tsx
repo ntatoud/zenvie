@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { photo, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import {
+  fileInputOf,
+  photo,
+  renderRoutes,
+  stubApi,
+} from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendWishlist } from "#/modules/friends/friend-wishlist.tsx";
 import {
@@ -199,10 +204,9 @@ describe("adding a Secret Wish", () => {
 
     await renderPage();
     await addScarf(async () => {
-      await page
-        .getByRole("dialog")
-        .getByLabelText("Image for the Wish's picture")
-        .upload(file);
+      await fileInputOf(
+        page.getByRole("dialog").getByRole("button", { name: "Add a picture" })
+      ).upload(file);
     });
 
     await expect

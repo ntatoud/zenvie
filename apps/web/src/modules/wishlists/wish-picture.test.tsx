@@ -4,7 +4,12 @@ import { page } from "vite-plus/test/browser";
 
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 
-import { photo, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import {
+  fileInputOf,
+  photo,
+  renderRoutes,
+  stubApi,
+} from "#/lib/test-utils.tsx";
 import type { SentRequest } from "#/lib/test-utils.tsx";
 import { webpBytesOf } from "#/modules/account/crop-to-webp.ts";
 import { OwnedWishlist } from "#/modules/wishlists/owned-wishlist.tsx";
@@ -60,7 +65,9 @@ const renderSection = async () =>
 const dialog = () => page.getByRole("dialog");
 
 const pickPicture = async (file: File) => {
-  await dialog().getByLabelText("Image for the Wish's picture").upload(file);
+  await fileInputOf(
+    dialog().getByRole("button", { name: "Add a picture" })
+  ).upload(file);
 };
 
 const uploadOf = (sent: readonly SentRequest[]) =>
@@ -97,6 +104,29 @@ describe("a Wish picture, from the Wish form", () => {
       width: 1200,
     });
     expect(sent.map(({ method }) => method)).toStrictEqual(["POST", "PUT"]);
+  });
+
+  it("takes a photo with the back camera on a phone, and sends it once the Wish is added", async () => {
+    const sent = serve([]);
+    await renderSection();
+
+    await page.getByRole("button", { name: "Add a Wish" }).first().click();
+    await dialog().getByRole("textbox", { name: "Title" }).fill("A boat");
+
+    const camera = fileInputOf(
+      dialog().getByRole("button", {
+        includeHidden: true,
+        name: "Take a photo",
+      })
+    );
+
+    await expect.element(camera).toHaveAttribute("capture", "environment");
+    await camera.upload(await photo(400, 300));
+    await dialog().getByRole("button", { exact: true, name: "Add" }).click();
+
+    await expect
+      .poll(() => uploadOf(sent)?.path)
+      .toBe(`/api/wishes/${ADDED_ID}/picture`);
   });
 
   it("keeps a small photo's own size", async () => {

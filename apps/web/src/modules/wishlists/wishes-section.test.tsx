@@ -323,16 +323,13 @@ describe("a Wish, added", () => {
     await page
       .getByRole("textbox", { name: "Price in EUR (optional)" })
       .fill("12.5");
-    await page
-      .getByRole("textbox", { name: "Image link (optional)" })
-      .fill("https://example.com/kite.png");
     await page.getByRole("button", { exact: true, name: "Add" }).click();
 
     await expect
       .poll(() => sent.find(({ method }) => method === "POST"))
       .toStrictEqual({
         body: {
-          imageUrl: "https://example.com/kite.png",
+          imageUrl: null,
           note: null,
           price: 1250,
           title: "A kite",
