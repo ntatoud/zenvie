@@ -37,7 +37,6 @@ const ownedFields = (wish: WishFields) => ({
   contentUpdatedAt: wish.contentUpdatedAt,
   createdAt: wish.createdAt,
   id: wish.id,
-  imageUrl: wish.imageUrl,
   note: wish.note,
   pictureUrl: wish.pictureUrl,
   price: wish.price,

@@ -36,7 +36,6 @@ interface OwnedWishJson {
   readonly contentUpdatedAt: string;
   readonly createdAt: string;
   readonly id: string;
-  readonly imageUrl: string | null;
   readonly note: string | null;
   readonly pictureUrl: string | null;
   readonly price: number | null;
@@ -48,7 +47,6 @@ export const bikeWish: OwnedWishJson = {
   contentUpdatedAt: "2026-11-30T10:00:00.000Z",
   createdAt: "2026-11-30T10:00:00.000Z",
   id: "0196f0c4-0000-7000-8000-000000000b01",
-  imageUrl: null,
   note: "The blue one",
   pictureUrl: null,
   price: 24_999,

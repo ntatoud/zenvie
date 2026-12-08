@@ -66,7 +66,6 @@ export const useAddWish = (wishlistId: string) => {
             contentUpdatedAt: now,
             createdAt: now,
             id: unsavedId,
-            imageUrl: null,
             pictureUrl: null,
           })
         );
