@@ -13,9 +13,7 @@ const decodeSignIn = Schema.decodeSync(SignInInput);
 
 const emptySignIn: typeof SignInInput.Encoded = { login: "", password: "" };
 
-// A login with an `@` past its first character is an email; a Handle may
-// start with one.
-const emailOf = (login: string): string | undefined =>
+const emailOf = (login: string) =>
   login.slice(1).includes("@") ? login.trim() : undefined;
 
 const ForgotPasswordLink = ({ login }: { readonly login: string }) => (

@@ -8,7 +8,6 @@ interface AuthIdentifiers {
   verified_at: string | null;
 }
 
-// The columns this migration writes, as they were when it was written.
 const db = postgres<{ auth_identifiers: AuthIdentifiers }>();
 
 /**

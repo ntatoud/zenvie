@@ -16,11 +16,8 @@ import {
   signUpUser,
   TEST_APP_URL,
   testApp,
-} from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
 
-// Two requests on a real Postgres, both started while a third connection
-// keeps every write to the table waiting. Skipped without RACE_DATABASE_URL.
-// Long enough for a request held up by the race to finish.
 const ANSWER_MILLIS = 500;
 
 describe.skipIf(!hasRacePostgres)("racing two Password reset requests", () => {
@@ -28,7 +25,6 @@ describe.skipIf(!hasRacePostgres)("racing two Password reset requests", () => {
   const emails = recordedEmails();
 
   const handler = testApp(
-    // The password-reset flag on, as a Release flag is in dev.
     Layer.effectDiscard(seedReleaseFlags).pipe(
       Layer.provideMerge(database.layer)
     ),
@@ -51,17 +47,10 @@ describe.skipIf(!hasRacePostgres)("racing two Password reset requests", () => {
       })
     );
 
-  // One after the other, as the limits count them.
-  const requestInTurn = async (
-    requests: readonly (readonly [string, string])[]
-  ): Promise<void> => {
-    const [next, ...rest] = requests;
-
-    if (next !== undefined) {
-      await requestReset(...next);
-      await requestInTurn(rest);
-    }
-  };
+  const requestAll = async (requests: readonly (readonly [string, string])[]) =>
+    await Promise.all(
+      requests.map(async (request) => await requestReset(...request))
+    );
 
   const race = async (
     first: readonly [string, string],
@@ -77,22 +66,20 @@ describe.skipIf(!hasRacePostgres)("racing two Password reset requests", () => {
     return await both;
   };
 
-  /** The Reset emails `email` received; Sign-up sent it a Welcome email too. */
   const sentTo = (email: string) =>
     emails.sent.filter(
       ({ subject, to }) =>
         to === email && subject === "Reset your Zenvie password"
     ).length;
 
-  // yielded's own buckets, in this one process's memory, would hold the
-  // extra email back: the rows show what our limit let through.
+  // WARNING: yielded's in-memory buckets hold the extra email back in one process; only the rows prove our limit.
   const admitted = async () =>
     await database.countRows("password_reset_requests");
 
   it("lets only one request past the last place of an email's limit", async () => {
     await signUpUser(handler, "race_reset");
 
-    await requestInTurn(
+    await requestAll(
       Array.from(
         { length: PASSWORD_RESET_EMAIL_LIMIT - 1 },
         (_, request) =>
@@ -116,7 +103,7 @@ describe.skipIf(!hasRacePostgres)("racing two Password reset requests", () => {
     const network = "203.0.113.9";
     const before = await admitted();
 
-    await requestInTurn(
+    await requestAll(
       Array.from(
         { length: PASSWORD_RESET_NETWORK_LIMIT - 1 },
         (_, stranger) => [`stranger${stranger}@example.com`, network] as const

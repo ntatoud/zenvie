@@ -63,7 +63,6 @@ const PasswordResetEmail = ({
   );
 };
 
-// The preview server renders the default export with these props.
 PasswordResetEmail.PreviewProps = {
   language: "en",
   resetUrl: "https://zenvie.netlify.app/reset-password#eal1.preview",

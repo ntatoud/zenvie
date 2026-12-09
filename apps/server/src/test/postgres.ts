@@ -75,8 +75,6 @@ export const makeRaceDatabase = () => {
     await admin.dispose();
   };
 
-  // Runs `statement` in a transaction of its own, held open until the
-  // function it returns commits it.
   const holdWith = async (
     statement: (
       sql: SqlClient.SqlClient
@@ -107,21 +105,11 @@ export const makeRaceDatabase = () => {
     };
   };
 
-  /**
-   * Locks the row `id` of `table` `for update` until the function it returns
-   * commits. A transaction that reaches the row waits there, holding every
-   * lock it took before.
-   */
   const holdRow = async (table: string, id: string) =>
     await holdWith(
       (sql) => sql`SELECT id FROM ${sql(table)} WHERE id = ${id} FOR UPDATE`
     );
 
-  /**
-   * Locks `table` against writes until the function it returns commits: a
-   * transaction that writes to it waits there, holding every lock it took
-   * before. Reads go on.
-   */
   const holdWrites = async (table: string) =>
     await holdWith((sql) => sql`LOCK TABLE ${sql(table)} IN EXCLUSIVE MODE`);
 

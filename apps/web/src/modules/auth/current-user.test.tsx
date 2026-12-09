@@ -16,7 +16,11 @@ import {
 } from "#/modules/auth/current-user.ts";
 import { featureFlagsQueryOptions } from "#/modules/feature-flags/feature-flags.ts";
 
-const TOUR_ON = { "christmas-theme": false, tour: true };
+const TOUR_ON = {
+  "christmas-theme": false,
+  "password-reset": false,
+  tour: true,
+};
 
 const SwitchButton = () => {
   const switchUser = useSwitchUser();
