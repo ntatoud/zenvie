@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { expect, onTestFinished } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import type { Locator } from "vite-plus/test/browser";
-import { render } from "vitest-browser-react";
+import { cleanup, render } from "vitest-browser-react";
 
 import { getLocale, overwriteGetLocale } from "@zenvie/i18n/runtime";
 import { elementOf } from "@zenvie/ui/testing/dom";
@@ -235,6 +235,13 @@ export const renderRoutes = async (
         timeout: TOAST_EXIT_WAIT_MS,
       })
       .toBeNull();
+  });
+
+  // WARNING: a collection outlives its page and keeps reading; unstopped, its reads land in the next test's API stub.
+  onTestFinished(async () => {
+    await cleanup();
+    await client.cancelQueries();
+    client.clear();
   });
 
   await render(
