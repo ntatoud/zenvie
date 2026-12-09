@@ -15,7 +15,7 @@ import {
   sampleOwnedWishes,
   sampleReservedBoots,
   sampleSecretWishes,
-  sampleSecretWishTarget,
+  sampleFriendWishlistTarget,
   sampleWishlist,
 } from "#/modules/tour/tour-samples.ts";
 import { WishCard } from "#/modules/wishlists/wish-card-body.tsx";
@@ -81,8 +81,7 @@ const ReservationsScene = () => (
       <figure className="flex -rotate-2 flex-col gap-2">
         <ul className="flex-1">
           <FriendWishCard
-            currency={SAMPLE_CURRENCY}
-            ownerName=""
+            target={sampleFriendWishlistTarget()}
             wish={sampleReservedBoots()}
           />
         </ul>
@@ -101,7 +100,7 @@ const ReservationsScene = () => (
 const SecretWishesScene = () => (
   <Stage sticker={<RiEyeOffLine aria-hidden />} tone="bg-logo-bow">
     <SecretWishes
-      target={sampleSecretWishTarget()}
+      target={sampleFriendWishlistTarget()}
       wishes={sampleSecretWishes()}
     />
   </Stage>

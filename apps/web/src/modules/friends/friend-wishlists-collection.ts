@@ -237,7 +237,8 @@ export const friendWishlistsOf = (rows: readonly FriendWishlistsRow[]) => {
   });
 };
 
-type FriendWishlistRow =
+/** A row of an opened Friend's Wishlist: its heading, a Wish, or a Secret Wish. */
+export type FriendWishlistRow =
   | {
       readonly heading: typeof FriendWishlistHeader.Encoded;
       readonly key: "heading";
@@ -372,6 +373,28 @@ export const forgetFriend = async (
     await visits.delete(left).when("settled");
   }
 };
+
+const savedIds = new Map<string, string | undefined>();
+
+/** Notes `temporaryId`, the id of a Secret Wish shown before the server added it. */
+export const noteUnsaved = (temporaryId: string) => {
+  savedIds.set(temporaryId, undefined);
+};
+
+export const noteSaved = (temporaryId: string, savedId: string) => {
+  savedIds.set(temporaryId, savedId);
+};
+
+/** The id the server gave the Secret Wish shown under `temporaryId`, once it did. */
+export const savedIdOf = (temporaryId: string) => savedIds.get(temporaryId);
+
+/** The ids of the Secret Wishes of `rows` the server has not added yet. */
+export const unsavedIdsOf = (rows: readonly FriendWishlistRow[]) =>
+  new Set(
+    rows.flatMap((row) =>
+      row.kind === "secret" && savedIds.has(row.wish.id) ? [row.wish.id] : []
+    )
+  );
 
 /** The opened Wishlist the rows keep, `null` without its heading. */
 export const openedFriendWishlistOf = (rows: readonly FriendWishlistRow[]) => {

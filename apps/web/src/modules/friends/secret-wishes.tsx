@@ -15,8 +15,8 @@ import {
   FriendWishCard,
   FriendWishDetail,
 } from "#/modules/friends/friend-wish-card.tsx";
+import type { FriendWishlistTarget } from "#/modules/friends/friend-wish-changes.ts";
 import { SecretWishDialog } from "#/modules/friends/secret-wish-dialog.tsx";
-import type { SecretWishTarget } from "#/modules/friends/secret-wish-dialog.tsx";
 import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { WishGrid } from "#/modules/wishlists/wish-card-body.tsx";
 import { useWishDetail } from "#/modules/wishlists/wish-detail.tsx";
@@ -39,13 +39,16 @@ interface SecretWishActions {
 
 const MySecretWishActions = ({
   actions,
+  unsaved,
   wish,
 }: {
   readonly actions: SecretWishActions;
+  readonly unsaved: boolean;
   readonly wish: SecretWish;
 }) => (
   <>
     <WriteButton
+      disabled={unsaved}
       onClick={async () => {
         await actions.edit.open({ payload: wish });
       }}
@@ -55,6 +58,7 @@ const MySecretWishActions = ({
       {m.wishes_edit()}
     </WriteButton>
     <WriteButton
+      disabled={unsaved}
       onClick={async () => {
         await actions.remove(wish);
       }}
@@ -66,19 +70,25 @@ const MySecretWishActions = ({
   </>
 );
 
+/**
+ * The Secret Wishes of `target`, and what I can do with them; one of
+ * `unsavedIds`, not added by the server yet, offers nothing to change.
+ */
 export const SecretWishes = ({
   detail: pageDetail,
   target,
+  unsavedIds,
   wishes,
 }: {
   readonly detail?: WishDetailState | undefined;
-  readonly target: SecretWishTarget;
+  readonly target: FriendWishlistTarget;
+  readonly unsavedIds?: ReadonlySet<string>;
   readonly wishes: readonly SecretWish[];
 }) => {
   const headingId = useId();
   const wishForm = useResponsiveDialogController<SecretWish | null>();
   const confirmDelete = useConfirm<SecretWish>();
-  const remove = useDeleteSecretWish(confirmDelete);
+  const remove = useDeleteSecretWish(confirmDelete, target);
   const name = target.ownerName;
   const detail = useWishDetail(pageDetail);
 
@@ -122,26 +132,32 @@ export const SecretWishes = ({
           {(wish, open) => (
             <FriendWishCard
               byline={<AddedBy wish={wish} />}
-              currency={target.currency}
               onOpen={open}
-              ownerName={name}
+              target={target}
+              unsaved={unsavedIds?.has(wish.id)}
               wish={wish}
             />
           )}
         </WishGrid>
       )}
       <FriendWishDetail
-        currency={target.currency}
         detail={detail}
-        renderMore={(wish) =>
-          wish.isMine && <MySecretWishActions actions={actions} wish={wish} />
+        renderMore={(wish, unsaved) =>
+          wish.isMine && (
+            <MySecretWishActions
+              actions={actions}
+              unsaved={unsaved}
+              wish={wish}
+            />
+          )
         }
         noteLabel={(wish) =>
           wish.isMine
             ? m.wishes_detail_note()
             : m.friends_wish_detail_note({ name: wish.addedBy.displayName })
         }
-        ownerName={name}
+        target={target}
+        unsavedIds={unsavedIds}
         wishes={wishes}
       />
       <SecretWishDialog controller={wishForm} target={target} />

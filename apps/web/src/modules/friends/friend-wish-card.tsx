@@ -5,8 +5,10 @@ import type { FriendWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { m } from "@zenvie/i18n/messages";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
-import { useCancelReservation } from "#/modules/friends/friend-wishes.ts";
+import { useReservationChanges } from "#/modules/friends/friend-wish-changes.ts";
+import type { FriendWishlistTarget } from "#/modules/friends/friend-wish-changes.ts";
 import { ReservationDialog } from "#/modules/friends/reservation-dialog.tsx";
+import type { SaveReservation } from "#/modules/friends/reservation-dialog.tsx";
 import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { UpdatedSinceReserved } from "#/modules/reserved/updated-since-reserved.tsx";
 import { WishCard } from "#/modules/wishlists/wish-card-body.tsx";
@@ -27,20 +29,36 @@ const reservedBy = (reservation: Reservation) =>
     ? m.friends_wish_reserved_by_you()
     : m.friends_wish_reserved_by({ name: reservation.reserver.displayName });
 
+const useSaveReservation = (target: FriendWishlistTarget) => {
+  const changes = useReservationChanges(target);
+
+  const save: SaveReservation = async (wish, comment) => {
+    await (wish.reservation === null
+      ? changes.reserve(wish.id, comment)
+      : changes.editComment(wish.id, comment));
+  };
+
+  return { cancel: changes.cancel, save };
+};
+
 const ReserveButton = ({
-  ownerName,
+  target,
+  unsaved,
   wish,
 }: {
-  readonly ownerName: string;
+  readonly target: FriendWishlistTarget;
+  readonly unsaved: boolean;
   readonly wish: CardWish;
 }) => {
   const dialog = useResponsiveDialogController();
+  const { save } = useSaveReservation(target);
 
   return (
     <>
       <WriteButton
-        className="relative z-10 w-full font-semibold"
-        wrapperClassName="grid w-full"
+        className="w-full font-semibold"
+        disabled={unsaved}
+        wrapperClassName="relative z-10 grid w-full"
         onClick={async () => {
           await dialog.open();
         }}
@@ -50,7 +68,8 @@ const ReserveButton = ({
       </WriteButton>
       <ReservationDialog
         controller={dialog}
-        ownerName={ownerName}
+        ownerName={target.ownerName}
+        save={save}
         wish={wish}
       />
     </>
@@ -73,16 +92,18 @@ const ReservedStatus = ({
 );
 
 const CardReservation = ({
-  ownerName,
+  target,
+  unsaved,
   wish,
 }: {
-  readonly ownerName: string;
+  readonly target: FriendWishlistTarget;
+  readonly unsaved: boolean;
   readonly wish: CardWish;
 }) => {
   const { reservation } = wish;
 
   if (reservation === null) {
-    return <ReserveButton ownerName={ownerName} wish={wish} />;
+    return <ReserveButton target={target} unsaved={unsaved} wish={wish} />;
   }
 
   return (
@@ -95,23 +116,24 @@ const CardReservation = ({
   );
 };
 
+/** A Wish of `target`; `unsaved` while the server has not added it yet, which leaves nothing to change. */
 export const FriendWishCard = ({
   byline,
-  currency,
   onOpen,
-  ownerName,
+  target,
+  unsaved = false,
   wish,
 }: {
   readonly byline?: ReactNode;
-  readonly currency: string;
   readonly onOpen?: () => void;
-  readonly ownerName: string;
+  readonly target: FriendWishlistTarget;
+  readonly unsaved?: boolean;
   readonly wish: CardWish;
 }) => (
   <WishCard
     byline={byline}
-    currency={currency}
-    footer={<CardReservation ownerName={ownerName} wish={wish} />}
+    currency={target.currency}
+    footer={<CardReservation target={target} unsaved={unsaved} wish={wish} />}
     onOpen={onOpen}
     wish={wish}
   />
@@ -147,30 +169,32 @@ const ReservationBox = ({
   </div>
 );
 
+const NONE_UNSAVED: ReadonlySet<string> = new Set();
+
 /**
- * The detail of the open Wish of a Friend's Wishlist: its Reservation, and
- * what I can do with it. Reserving or editing my comment opens its dialog
- * stacked on the detail; cancelling keeps the detail open, now unreserved.
- * `renderMore` adds the actions of a Secret Wish I added.
+ * The detail of the open Wish of a Friend's Wishlist, its dialogs stacked on
+ * it. `renderMore` adds the actions of a Secret Wish I added. A Wish of
+ * `unsavedIds`, not added by the server yet, offers nothing to change.
  */
 export const FriendWishDetail = <Wish extends CardWish>({
-  currency,
   detail,
   renderMore,
   noteLabel,
-  ownerName,
+  target,
+  unsavedIds = NONE_UNSAVED,
   wishes,
 }: {
-  readonly currency: string;
   readonly detail: WishDetailState;
-  readonly renderMore?: (wish: Wish) => ReactNode;
+  readonly renderMore?: (wish: Wish, unsaved: boolean) => ReactNode;
   readonly noteLabel: (wish: Wish) => string;
-  readonly ownerName: string;
+  readonly target: FriendWishlistTarget;
+  readonly unsavedIds?: ReadonlySet<string>;
   readonly wishes: readonly Wish[];
 }) => {
   const { open, wish } = useShownWish(wishes, detail.openId);
   const reservationDialog = useResponsiveDialogController();
-  const cancel = useCancelReservation();
+  const { cancel, save } = useSaveReservation(target);
+  const unsaved = wish !== undefined && unsavedIds.has(wish.id);
 
   const close = () => {
     detail.onOpenChange(null);
@@ -181,7 +205,7 @@ export const FriendWishDetail = <Wish extends CardWish>({
   return (
     <>
       <WishDetail
-        currency={currency}
+        currency={target.currency}
         noteLabel={noteLabel}
         onClose={close}
         open={open}
@@ -195,6 +219,7 @@ export const FriendWishDetail = <Wish extends CardWish>({
             <WishDetailActions>
               {reservation === null && (
                 <WriteButton
+                  disabled={unsaved}
                   onClick={async () => {
                     await reservationDialog.open();
                   }}
@@ -209,6 +234,7 @@ export const FriendWishDetail = <Wish extends CardWish>({
               {reservation?.isMine === true && (
                 <>
                   <WriteButton
+                    disabled={unsaved}
                     onClick={async () => {
                       await reservationDialog.open();
                     }}
@@ -219,9 +245,9 @@ export const FriendWishDetail = <Wish extends CardWish>({
                   </WriteButton>
                   <WriteButton
                     className="text-destructive hover:text-destructive"
-                    disabled={cancel.isPending}
+                    disabled={unsaved}
                     onClick={() => {
-                      cancel.mutate({ params: { id: wish.id } });
+                      cancel(wish.id).catch(reportError);
                     }}
                     size="lg"
                     variant="ghost"
@@ -230,14 +256,15 @@ export const FriendWishDetail = <Wish extends CardWish>({
                   </WriteButton>
                 </>
               )}
-              {renderMore?.(wish)}
+              {renderMore?.(wish, unsaved)}
             </WishDetailActions>
           </>
         )}
       </WishDetail>
       <ReservationDialog
         controller={reservationDialog}
-        ownerName={ownerName}
+        ownerName={target.ownerName}
+        save={save}
         wish={wish}
       />
     </>

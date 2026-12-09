@@ -89,7 +89,7 @@ export const sampleSecretWishes = () => [
   }),
 ];
 
-export const sampleSecretWishTarget = () => ({
+export const sampleFriendWishlistTarget = () => ({
   currency: SAMPLE_CURRENCY,
   handle: "tom",
   ownerName: m.tour_sample_friend_tom(),

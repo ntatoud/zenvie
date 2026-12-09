@@ -1,27 +1,21 @@
 import type { QueryKey } from "@tanstack/react-query";
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 
+import type { WishInput } from "@zenvie/contracts/wishlists/wish";
 import { useMutation } from "@zenvie/effect-query/use-mutation";
 import { failSubmit } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
+import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
 import { invalidateOnSettled, toastingFailure } from "#/lib/invalidate.ts";
+import type { WishSubmission } from "#/modules/wishlists/wish-form-dialog.tsx";
 import type { WishPictureChange } from "#/modules/wishlists/wish-picture-draft.ts";
 
 const quietly = <A, E>(sent: Effect.Effect<A, E>) =>
   sent.pipe(Effect.asVoid, Effect.ignore);
 
-/**
- * Saves a Wish, `failure` the form's message when that fails, then sends the
- * form's picture change to the Owner's Wish or, with `secret`, to a Secret
- * Wish, or the address the server copies it from. A failed picture leaves
- * the Wish saved and says so in a toast: the form closes on it.
- */
-export const useWishPictureChange = (
-  secret: boolean,
-  keys: readonly QueryKey[]
-) => {
+const useWishPictureChange = (secret: boolean, keys: readonly QueryKey[]) => {
   const options = {
     ...invalidateOnSettled(...keys),
     ...toastingFailure(() => m.wishes_picture_failed()),
@@ -90,11 +84,55 @@ export const useWishPictureChange = (
 
   return <E>(
     saved: Effect.Effect<{ readonly id: string }, E>,
-    failure: string,
     change: WishPictureChange
-  ) =>
-    saved.pipe(
-      Effect.catch(failSubmit(failure)),
-      Effect.flatMap(({ id }) => send(id, change))
-    );
+  ) => saved.pipe(Effect.flatMap(({ id }) => send(id, change)));
+};
+
+type Saved = Result.Result<string, string | undefined>;
+
+type Save = (payload: typeof WishInput.Type, giving: boolean) => Promise<Saved>;
+
+type Failed = (refusalTag: string | undefined) => string;
+
+const toastIfRefused = async (saving: Promise<Saved>, failed: Failed) => {
+  const saved = await saving;
+
+  if (Result.isFailure(saved)) {
+    toast.error(failed(saved.failure));
+  }
+};
+
+/**
+ * A Wish form's submit for `save`, which shows at once and resolves with the
+ * saved id or the refusal's `_tag`: the form closes, and `failed` of the tag
+ * shows in a toast. A picture change waits, and shows it in the form.
+ */
+export const useOptimisticWishSubmit = (
+  secret: boolean,
+  keys: readonly QueryKey[]
+) => {
+  const saveWithPicture = useWishPictureChange(secret, keys);
+
+  return (save: Save, failed: Failed) =>
+    ({ giving, payload, picture }: WishSubmission) => {
+      const saving = save(payload, giving);
+
+      if (picture.kind === "keep") {
+        toastIfRefused(saving, failed).catch(reportError);
+
+        return Effect.void;
+      }
+
+      const saved = Effect.promise(async () => await saving).pipe(
+        Effect.flatMap(
+          Result.match({
+            onFailure: (refusalTag) =>
+              failSubmit(failed(refusalTag))(refusalTag),
+            onSuccess: (id) => Effect.succeed({ id }),
+          })
+        )
+      );
+
+      return saveWithPicture(saved, picture);
+    };
 };

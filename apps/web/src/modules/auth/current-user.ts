@@ -1,4 +1,5 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { Effect } from "effect";
@@ -44,6 +45,20 @@ export const currentUserQueryOptions = queryOptions({
   },
   queryKey: ["currentUser"],
 });
+
+/**
+ * The signed-in User the root route read, for a change shown before the
+ * server answers it. Only a page under `_authenticated` asks.
+ */
+export const signedInUser = (queryClient: QueryClient) => {
+  const user = queryClient.getQueryData(currentUserQueryOptions.queryKey);
+
+  if (user === undefined || user === null) {
+    throw new Error("No signed-in User");
+  }
+
+  return user;
+};
 
 /**
  * After a Sign-in, Sign-up or Sign-out: erases the browser's copy, drops

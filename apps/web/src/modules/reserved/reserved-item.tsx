@@ -4,7 +4,6 @@ import {
   RiMessage2Line,
   RiPencilLine,
 } from "@remixicon/react";
-import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import type {
@@ -15,16 +14,10 @@ import { formatPrice } from "@zenvie/i18n/format";
 import { m } from "@zenvie/i18n/messages";
 import { Badge } from "@zenvie/ui/badge";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
-import { toast } from "@zenvie/ui/toast";
 
-import { api } from "#/lib/api.ts";
-import { invalidateOnSettled, toastingFailure } from "#/lib/invalidate.ts";
-import {
-  RESERVATION_KEYS,
-  useCancelReservation,
-} from "#/modules/friends/friend-wishes.ts";
 import { ReservationDialog } from "#/modules/friends/reservation-dialog.tsx";
 import { WriteButton } from "#/modules/offline/write-button.tsx";
+import { useReservedChanges } from "#/modules/reserved/reserved-changes.ts";
 import { whyNotActive } from "#/modules/reserved/reserved-reasons.ts";
 import { UpdatedSinceReserved } from "#/modules/reserved/updated-since-reserved.tsx";
 import { WishImage } from "#/modules/wishlists/wish-image.tsx";
@@ -109,8 +102,7 @@ const ActiveItem = ({
   readonly reservation: Reservation;
 }) => {
   const edit = useResponsiveDialogController();
-
-  const cancel = useCancelReservation();
+  const { cancel, editComment } = useReservedChanges();
 
   return (
     <PicturedItem reservation={reservation}>
@@ -129,9 +121,8 @@ const ActiveItem = ({
           {m.friends_wish_edit_comment()}
         </WriteButton>
         <WriteButton
-          disabled={cancel.isPending}
           onClick={() => {
-            cancel.mutate({ params: { id: reservation.wishId } });
+            cancel(reservation.wishId).catch(reportError);
           }}
           size="sm"
           variant="ghost"
@@ -142,6 +133,9 @@ const ActiveItem = ({
       <ReservationDialog
         controller={edit}
         ownerName={owner.displayName}
+        save={async (wish, comment) => {
+          await editComment(wish.id, comment);
+        }}
         wish={{
           id: reservation.wishId,
           reservation: { comment: reservation.comment },
@@ -174,15 +168,7 @@ const DeletedItem = ({
   readonly reason: string;
   readonly reservation: Reservation;
 }) => {
-  const dismiss = useMutation(
-    api.wishlists.dismissReservation.mutationOptions({
-      ...toastingFailure(m.reserved_dismiss_failed),
-      ...invalidateOnSettled(...RESERVATION_KEYS),
-      onSuccess: () => {
-        toast.success(m.reserved_dismissed_toast());
-      },
-    })
-  );
+  const { dismiss } = useReservedChanges();
 
   return (
     <li className="bg-muted/40 text-muted-foreground flex items-center gap-3 p-3">
@@ -196,9 +182,8 @@ const DeletedItem = ({
       </div>
       <WriteButton
         aria-label={m.reserved_dismiss({ title: reservation.title })}
-        disabled={dismiss.isPending}
         onClick={() => {
-          dismiss.mutate({ params: { id: reservation.wishId } });
+          dismiss(reservation.wishId).catch(reportError);
         }}
         size="icon-sm"
         variant="ghost"
