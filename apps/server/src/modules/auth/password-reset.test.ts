@@ -16,11 +16,10 @@ import {
   signUpUser,
   TEST_APP_URL,
   testApp,
-} from "#/modules/testing/index.ts";
+} from "#/test/harness.ts";
 
 const emails = recordedEmails();
 
-// Short, so the suite stays quick, yet longer than a send to `emails` takes.
 const ANSWER_MILLIS = 500;
 
 const handler = testApp(SeededDatabase, {
@@ -30,10 +29,6 @@ const handler = testApp(SeededDatabase, {
 
 let networks = 0;
 
-/**
- * A Password reset request for `email`, as the web app sends it, from a
- * network of its own unless `network` says which.
- */
 const requestReset = async (
   email: string,
   headers: Record<string, string> = {}
@@ -53,10 +48,6 @@ const requestReset = async (
   );
 };
 
-/**
- * The status of a Password reset request for each of `addresses`, sent one after
- * the other, as the limits count them.
- */
 const requestInTurn = async (
   addresses: readonly string[],
   headers: Record<string, string> = {}
@@ -202,12 +193,12 @@ describe("a Password reset request", () => {
 
       const network = { "x-nf-client-connection-ip": "198.51.100.7" };
 
-      await requestInTurn(
+      await Promise.all(
         Array.from(
           { length: PASSWORD_RESET_NETWORK_LIMIT },
-          (_, stranger) => `stranger${stranger}@example.com`
-        ),
-        network
+          async (_, stranger) =>
+            await requestReset(`stranger${stranger}@example.com`, network)
+        )
       );
 
       const response = await requestReset("reset_dora@example.com", network);

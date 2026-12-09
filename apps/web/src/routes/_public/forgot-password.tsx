@@ -12,9 +12,6 @@ const ForgotPasswordRoute = () => <ForgotPasswordPage {...Route.useSearch()} />;
 /** Asks for a Reset email. A 404 while the password-reset flag is off (ADR 0008). */
 export const Route = createFileRoute("/_public/forgot-password")({
   validateSearch: Schema.toStandardSchemaV1(ForgotPasswordSearch),
-  // Rendered in the browser only: a server-rendered form drops what is typed
-  // before hydration.
-  ssr: false,
   beforeLoad: ({ context: { featureFlags } }) => {
     if (!featureFlags["password-reset"]) {
       notFound({ throw: true });

@@ -27,23 +27,15 @@ type AuthClient = Effect.Success<typeof AppAuth>;
 
 const WINDOW = Duration.hours(PASSWORD_RESET_WINDOW_HOURS);
 
-/**
- * yielded binds a reset to its flow and its email: the page the link opens,
- * on any device, finishes it with this same flow and the email.
- */
 const PASSWORD_RESET_FLOW = "password-reset";
 
-/** The address Netlify saw the request come from; it overwrites any sent. */
 const CLIENT_IP_HEADER = "x-nf-client-connection-ip";
 
 /**
- * The network a request comes from: Netlify's client address, else the
- * socket's, else one key shared by every request without either (tests, and
- * `vp dev` behind its proxy).
+ * Netlify's client address, else the socket's, else one key shared by every
+ * request without either (tests, and `vp dev` behind its proxy).
  */
-export const requestNetwork = (
-  request: HttpServerRequest.HttpServerRequest
-): string =>
+export const requestNetwork = (request: HttpServerRequest.HttpServerRequest) =>
   request.headers[CLIENT_IP_HEADER] ??
   Option.getOrElse(request.remoteAddress, () => "unknown");
 
@@ -57,7 +49,7 @@ export const ResetAnswerTime = Context.Reference<Duration.Duration>(
   { defaultValue: () => Duration.sum(SEND_TIMEOUT, Duration.seconds(1)) }
 );
 
-const digestOf = (value: string): string =>
+const digestOf = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 
 const resetLockKeys = (email: string, network: string) => ({
@@ -69,7 +61,6 @@ const makeResetRequestQueries = Effect.gen(function* makeResetRequestQueries() {
   const execute = yield* executor;
   const countRows = yield* makeCountRows;
 
-  // Held until the transaction ends: two requests for one key take turns.
   const lock = (key: string) =>
     execute(
       db.selectNoFrom(sql`pg_advisory_xact_lock(hashtext(${key}))`.as("locked"))
@@ -96,8 +87,6 @@ const makeResetRequestQueries = Effect.gen(function* makeResetRequestQueries() {
       execute(db.insertInto("passwordResetRequests").values(row)).pipe(
         Effect.orDie
       ),
-    // Always the email's lock first, then the network's: two requests never
-    // wait on each other's.
     lock,
     prune: (before: Date) =>
       execute(
@@ -108,8 +97,7 @@ const makeResetRequestQueries = Effect.gen(function* makeResetRequestQueries() {
   };
 });
 
-// yielded refuses to issue inside a transaction it does not own, so the
-// Reset email is asked for once `admit` has committed.
+// WARNING: yielded refuses to issue inside a transaction it does not own: send only once `admit` has committed.
 const sendResetEmail = (
   auth: AuthClient,
   email: string,
@@ -129,8 +117,7 @@ const sendResetEmail = (
         Effect.succeed({ networkKey: Redacted.make(network) })
       ),
       Effect.ignore({ log: "Warn", message: "Reset email not sent" }),
-      // A render that failed is a defect, which yielded passes on: it must
-      // answer as a send that went, or a 500 would tell a User's email apart.
+      // WARNING: a failed render is a defect; a 500 would tell a User's email apart.
       Effect.catchDefect((defect) =>
         Effect.logError("Reset email not sent", defect)
       )
@@ -145,7 +132,6 @@ export const makePasswordResets = Effect.gen(function* makePasswordResets() {
   const queries = yield* makeResetRequestQueries;
   const sqlClient = yield* SqlClient.SqlClient;
 
-  // Whether the request is within both limits; it then counts.
   const admit = Effect.fn("PasswordResets.admit")(function* admit(
     email: string,
     network: string,
@@ -157,6 +143,7 @@ export const makePasswordResets = Effect.gen(function* makePasswordResets() {
 
     const keys = resetLockKeys(email, network);
 
+    // WARNING: the email's lock before the network's, so two requests never wait on each other's.
     yield* queries.lock(keys.email);
     yield* queries.lock(keys.network);
 
@@ -198,8 +185,6 @@ export const makePasswordResets = Effect.gen(function* makePasswordResets() {
 
     const admitted = yield* admit(email, network, now);
 
-    // Every email's rows past the window, outside the locks: no row outlives
-    // the window by more than the next request.
     yield* queries.prune(
       DateTime.toDateUtc(DateTime.subtractDuration(now, WINDOW))
     );

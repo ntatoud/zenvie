@@ -165,8 +165,7 @@ const makeUserWriteQueries = Effect.gen(function* makeUserWriteQueries() {
       ),
   });
 
-  // yielded sends a Reset email only to an email it holds as verified, and
-  // Sign-up checks no inbox: Sign-up marks it verified itself.
+  // WARNING: yielded sends a Reset email only to a verified email, and Sign-up checks no inbox.
   const verifyEmail = SqlSchema.void({
     Request: Schema.String,
     execute: (id) =>

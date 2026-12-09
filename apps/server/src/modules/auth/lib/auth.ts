@@ -11,18 +11,10 @@ const HOUR_MILLIS = 3_600_000;
 
 const FIVE_MINUTES_MILLIS = 300_000;
 
-/**
- * Where yielded points the link of a Reset email. It is fixed here, before
- * the environment is read, so it cannot be `AppUrl`: the Reset email's
- * renderer moves the link's proof onto `AppUrl` (`reset-email.ts`).
- */
+// WARNING: fixed before the environment is read, so not `AppUrl`: reset-email.ts moves the link's proof onto it.
 const RESET_LINK_PLACEHOLDER = "https://reset.zenvie.invalid/";
 
-/**
- * A link works once, for an hour; a newer one or a password change ends it.
- * No cooldown: our limits, in the database (`password-reset.ts`), hold the
- * counts; yielded's buckets, in each instance's memory, only back them up.
- */
+// WARNING: yielded's buckets live in each instance's memory; the database limits of password-reset.ts hold the counts.
 const RESET_POLICY = {
   abuse: {
     actionAttempts: { limit: 1000, windowMillis: FIVE_MINUTES_MILLIS },

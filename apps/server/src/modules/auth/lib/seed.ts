@@ -47,4 +47,6 @@ export const seedDevUsers = Effect.gen(function* seedDevUsers() {
 
     yield* Effect.logInfo(`Created ${email}`);
   }
-}).pipe(Effect.provide(ScriptAuthLive.pipe(Layer.provideMerge(PlaceholderFiles))));
+}).pipe(
+  Effect.provide(ScriptAuthLive.pipe(Layer.provideMerge(PlaceholderFiles)))
+);
