@@ -100,7 +100,7 @@ const seenThenOffline = async () => {
   await expect.element(birthdayLink()).toBeVisible();
   api.reachable = false;
   await closeTabs();
-  await openMyWishlists(device);
+  await openMyWishlists(device, 0);
 
   return api;
 };
