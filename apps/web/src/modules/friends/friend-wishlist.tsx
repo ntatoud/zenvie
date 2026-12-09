@@ -18,6 +18,7 @@ import {
   FriendWishCard,
   FriendWishDetail,
 } from "#/modules/friends/friend-wish-card.tsx";
+import type { FriendWishlistTarget } from "#/modules/friends/friend-wish-changes.ts";
 import {
   friendWishlistHeading,
   isWishlistId,
@@ -32,22 +33,21 @@ import { WishGrid } from "#/modules/wishlists/wish-card-body.tsx";
 import { WishCardsSkeleton } from "#/modules/wishlists/wish-cards-skeleton.tsx";
 import {
   useCloseUnknownWish,
+  useFollowSavedWish,
   useWishDetail,
 } from "#/modules/wishlists/wish-detail.tsx";
 import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
 
 const WishesSection = ({
-  currency,
   detail,
   empty,
-  ownerName,
+  target,
   title,
   wishes,
 }: {
-  readonly currency: string;
   readonly detail: WishDetailState;
   readonly empty: string;
-  readonly ownerName: string;
+  readonly target: FriendWishlistTarget;
   readonly title: string;
   readonly wishes: readonly FriendWish[];
 }) => {
@@ -68,12 +68,7 @@ const WishesSection = ({
           wishes={wishes}
         >
           {(wish, open) => (
-            <FriendWishCard
-              currency={currency}
-              onOpen={open}
-              ownerName={ownerName}
-              wish={wish}
-            />
+            <FriendWishCard onOpen={open} target={target} wish={wish} />
           )}
         </WishGrid>
       )}
@@ -82,16 +77,16 @@ const WishesSection = ({
 };
 
 const Wishes = ({
-  currency,
   detail,
-  name,
+  target,
   wishes,
 }: {
-  readonly currency: string;
   readonly detail: WishDetailState;
-  readonly name: string;
+  readonly target: FriendWishlistTarget;
   readonly wishes: readonly FriendWish[];
 }) => {
+  const name = target.ownerName;
+
   if (wishes.length === 0) {
     return (
       <EmptyState
@@ -107,26 +102,23 @@ const Wishes = ({
   return (
     <div className="flex flex-col gap-8">
       <WishesSection
-        currency={currency}
         detail={detail}
         empty={m.friends_wishlist_available_none()}
-        ownerName={name}
+        target={target}
         title={m.friends_wishlist_available()}
         wishes={available}
       />
       <WishesSection
-        currency={currency}
         detail={detail}
         empty={m.friends_wishlist_reserved_none()}
-        ownerName={name}
+        target={target}
         title={m.friends_wishlist_reserved()}
         wishes={reserved}
       />
       <FriendWishDetail
-        currency={currency}
         detail={detail}
         noteLabel={() => m.friends_wish_detail_note({ name })}
-        ownerName={name}
+        target={target}
         wishes={wishes}
       />
     </div>
@@ -145,16 +137,34 @@ const FriendWishlistSkeleton = () => (
 const FriendWishlistLoaded = ({
   data,
   detail: pageDetail,
+  handle,
+  saved,
 }: {
   readonly data: typeof OpenedFriendWishlist.Type;
   readonly detail: WishDetailState | undefined;
+  readonly handle: string;
+  readonly saved: Pick<
+    ReturnType<typeof useOpenedFriendWishlist>,
+    "followSaved" | "unsavedIds"
+  >;
 }) => {
   const { owner, wishlist } = data;
   const name = owner.displayName;
   const { subtitle, title } = friendWishlistHeading(data);
 
   usePageTitle(title, m.friends_title());
-  const detail = useWishDetail(pageDetail);
+
+  const detail = useFollowSavedWish(
+    useWishDetail(pageDetail),
+    saved.followSaved
+  );
+
+  const target: FriendWishlistTarget = {
+    currency: wishlist.currency,
+    handle,
+    ownerName: name,
+    wishlistId: wishlist.id,
+  };
 
   useCloseUnknownWish(detail, [...wishlist.wishes, ...wishlist.secretWishes]);
 
@@ -173,20 +183,11 @@ const FriendWishlistLoaded = ({
       {wishlist.sharedWithAllFriends ? null : (
         <NotSharedWithAll className="text-sm" name={name} />
       )}
-      <Wishes
-        currency={wishlist.currency}
-        detail={detail}
-        name={name}
-        wishes={wishlist.wishes}
-      />
+      <Wishes detail={detail} target={target} wishes={wishlist.wishes} />
       <SecretWishes
         detail={detail}
-        target={{
-          currency: wishlist.currency,
-          handle: owner.handle,
-          ownerName: name,
-          wishlistId: wishlist.id,
-        }}
+        target={target}
+        unsavedIds={saved.unsavedIds}
         wishes={wishlist.secretWishes}
       />
     </FriendPageFrame>
@@ -202,7 +203,10 @@ const OpenFriendWishlist = ({
   readonly handle: string;
   readonly wishlistId: string;
 }) => {
-  const { onRetry, read } = useOpenedFriendWishlist(handle, wishlistId);
+  const { onRetry, read, ...saved } = useOpenedFriendWishlist(
+    handle,
+    wishlistId
+  );
 
   return (
     <LiveStates
@@ -220,7 +224,12 @@ const OpenFriendWishlist = ({
         data === null ? (
           <NotAFriend />
         ) : (
-          <FriendWishlistLoaded data={data} detail={detail} />
+          <FriendWishlistLoaded
+            data={data}
+            detail={detail}
+            handle={handle}
+            saved={saved}
+          />
         )
       }
     </LiveStates>

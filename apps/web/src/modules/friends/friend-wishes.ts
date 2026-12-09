@@ -1,5 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
-import type { MutationFunctionContext } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
 
@@ -15,10 +13,8 @@ import {
 import { WishNotFound } from "@zenvie/contracts/wishlists/wish";
 import { WishlistId } from "@zenvie/contracts/wishlists/wishlist";
 import { m } from "@zenvie/i18n/messages";
-import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
-import { invalidate } from "#/lib/invalidate.ts";
 
 export const splitByReservation = (wishes: readonly FriendWish[]) => ({
   available: wishes.filter(({ reservation }) => reservation === null),
@@ -59,51 +55,27 @@ export const RESERVATION_KEYS = [
   api.wishlists.reserved.key(),
 ] as const;
 
-const StaleRefusalSchema = Schema.Union([
-  WishAlreadyReserved,
-  WishArchived,
-  WishNotFound,
-  ReservationNotFound,
-]);
-
-export const isStaleRefusal = Schema.is(StaleRefusalSchema);
-
-export type StaleRefusal = typeof StaleRefusalSchema.Type;
-
-const staleRefusalMessage = ({ _tag: tag }: StaleRefusal) =>
-  tag === "WishAlreadyReserved"
-    ? m.friends_wish_already_reserved_toast()
-    : m.friends_wish_gone_toast();
+const isStaleRefusal = Schema.is(
+  Schema.Union([
+    WishAlreadyReserved,
+    WishArchived,
+    WishNotFound,
+    ReservationNotFound,
+  ])
+);
 
 /**
- * Answers a Reservation mutation refused as stale, from its `onError`: a
- * toast says why, and every Friend's Wishlist is read again.
+ * The toast of a change to a Friend's Wishlist the server refused, from the
+ * `_tag` of its refusal: someone reserved the Wish first, it is gone, or
+ * `failed` for any other.
  */
-export const settleStaleRefusal = async (
-  refusal: StaleRefusal,
-  context: Pick<MutationFunctionContext, "client">
-) => {
-  toast.error(staleRefusalMessage(refusal));
-  await invalidate(context, ...RESERVATION_KEYS);
-};
+export const refusalMessage =
+  (failed: () => string) => (refusalTag: string | undefined) => {
+    if (refusalTag === "WishAlreadyReserved") {
+      return m.friends_wish_already_reserved_toast();
+    }
 
-/**
- * Cancels the Reservation of a Wish: a toast says it is done, and every
- * Friend's Wishlist is read again. Refused as stale, see `settleStaleRefusal`.
- */
-export const useCancelReservation = () =>
-  useMutation(
-    api.wishlists.cancelReservation.mutationOptions({
-      onError: async (error, _variables, _onMutateResult, context) => {
-        if (isStaleRefusal(error)) {
-          await settleStaleRefusal(error, context);
-        } else {
-          toast.error(m.friends_wish_cancel_failed());
-        }
-      },
-      onSuccess: async (_data, _variables, _onMutateResult, context) => {
-        toast.success(m.friends_wish_cancelled_toast());
-        await invalidate(context, ...RESERVATION_KEYS);
-      },
-    })
-  );
+    return isStaleRefusal({ _tag: refusalTag })
+      ? m.friends_wish_gone_toast()
+      : failed();
+  };

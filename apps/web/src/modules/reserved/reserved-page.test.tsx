@@ -1,7 +1,18 @@
-import { describe, expect, it } from "vite-plus/test";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
+import { cleanup } from "vitest-browser-react";
 
-import { calls, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import { closeLocalCopy, openLocalCopy } from "#/lib/local-database.ts";
+import {
+  calls,
+  holdAnswers,
+  newDevice,
+  renderRoutes,
+  requestsSent,
+  stubApi,
+} from "#/lib/test-utils.tsx";
+import type { Answer } from "#/lib/test-utils.tsx";
 import { ReservedPage } from "#/modules/reserved/reserved-page.tsx";
 
 const ALICE = {
@@ -67,7 +78,7 @@ interface Group {
 
 const serve = (
   reads: readonly (readonly Group[])[],
-  status: number,
+  change: Answer,
   { loadFails = false }: { readonly loadFails?: boolean } = {}
 ) => {
   let count = 0;
@@ -76,7 +87,7 @@ const serve = (
     if (method !== "GET") {
       count += 1;
 
-      return { status };
+      return change;
     }
 
     if (loadFails) {
@@ -97,7 +108,7 @@ const item = (text: string) =>
 
 describe("the Reserved page, its Reservations", () => {
   it("says nothing is reserved yet", async () => {
-    serve([[]], 500);
+    serve([[]], { status: 500 });
 
     await renderPage();
 
@@ -105,7 +116,7 @@ describe("the Reserved page, its Reservations", () => {
   });
 
   it("offers to try again when the load fails", async () => {
-    serve([[]], 500, { loadFails: true });
+    serve([[]], { status: 500 }, { loadFails: true });
 
     await renderPage();
 
@@ -125,7 +136,7 @@ describe("the Reserved page, its Reservations", () => {
           { owner: BOB, reservations: [{ ...tent, title: "A drum" }] },
         ],
       ],
-      500
+      { status: 500 }
     );
 
     await renderPage();
@@ -146,7 +157,7 @@ describe("the Reserved page, its Reservations", () => {
   });
 
   it("shows an active Reservation with its comment, whether it changed, Edit comment and Cancel", async () => {
-    serve([[{ owner: ALICE, reservations: [lamp] }]], 500);
+    serve([[{ owner: ALICE, reservations: [lamp] }]], { status: 500 });
 
     await renderPage();
 
@@ -166,7 +177,9 @@ describe("the Reserved page, its Reservations", () => {
 
   it("shows the Wish's picture, framed whole", async () => {
     const pictureUrl = "/pictures/placeholder.webp";
-    serve([[{ owner: ALICE, reservations: [{ ...lamp, pictureUrl }] }]], 500);
+    serve([[{ owner: ALICE, reservations: [{ ...lamp, pictureUrl }] }]], {
+      status: 500,
+    });
 
     await renderPage();
 
@@ -187,7 +200,7 @@ describe("the Reserved page, its Reservations", () => {
       wishId: "0196f0c4-0000-7000-8000-000000000c05",
     };
 
-    serve([[{ owner: ALICE, reservations: [lamp, drum] }]], 500);
+    serve([[{ owner: ALICE, reservations: [lamp, drum] }]], { status: 500 });
 
     await renderPage();
 
@@ -220,7 +233,7 @@ describe("the Reserved page, its Reservations", () => {
           },
         ],
       ],
-      500
+      { status: 500 }
     );
 
     await renderPage();
@@ -247,7 +260,7 @@ describe("the Reserved page, its Reservations", () => {
 
 describe("the Reserved page, left and cancelled Reservations", () => {
   it("shows why an archived Wish left, with no Cancel", async () => {
-    serve([[{ owner: ALICE, reservations: [tent] }]], 500);
+    serve([[{ owner: ALICE, reservations: [tent] }]], { status: 500 });
 
     await renderPage();
 
@@ -265,7 +278,7 @@ describe("the Reserved page, left and cancelled Reservations", () => {
         [{ owner: ALICE, reservations: [kite, scarf] }],
         [{ owner: ALICE, reservations: [scarf] }],
       ],
-      204
+      { status: 204 }
     );
 
     await renderPage();
@@ -282,13 +295,16 @@ describe("the Reserved page, left and cancelled Reservations", () => {
     await expect
       .element(page.getByText("A kite, removed by Alice"))
       .not.toBeInTheDocument();
-    expect(calls(sent)).toStrictEqual([
+    await expect.element(page.getByText("Dismissed.")).toBeVisible();
+    expect(calls(await requestsSent(sent, 1))).toStrictEqual([
       `DELETE /api/reservations/${kite.wishId}`,
     ]);
   });
 
   it("cancels an active Reservation", async () => {
-    const sent = serve([[{ owner: ALICE, reservations: [lamp] }], []], 204);
+    const sent = serve([[{ owner: ALICE, reservations: [lamp] }], []], {
+      status: 204,
+    });
 
     await renderPage();
     await item("A lamp")
@@ -296,8 +312,152 @@ describe("the Reserved page, left and cancelled Reservations", () => {
       .click();
 
     await expect.element(page.getByText("Nothing reserved yet")).toBeVisible();
-    expect(calls(sent)).toStrictEqual([
+    await expect
+      .element(page.getByText("Reservation cancelled."))
+      .toBeVisible();
+    expect(calls(await requestsSent(sent, 1))).toStrictEqual([
       `DELETE /api/wishes/${lamp.wishId}/reservation`,
     ]);
+  });
+});
+
+const goOffline = () => {
+  onTestFinished(() => {
+    onlineManager.setOnline(true);
+  });
+  onlineManager.setOnline(false);
+};
+
+const editLampComment = async (comment: string) => {
+  await item("A lamp").getByRole("button", { name: "Edit comment" }).click();
+  await page.getByLabelText("Comment (optional)").fill(comment);
+  await page.getByRole("button", { name: "Save" }).click();
+};
+
+describe("the Reserved page, changed at once", () => {
+  it("shows my new comment before the server answers", async () => {
+    const { held } = holdAnswers();
+    serve([[{ owner: ALICE, reservations: [lamp] }]], {
+      after: held,
+      body: { comment: "Alone", wishId: lamp.wishId },
+      status: 200,
+    });
+
+    await renderPage();
+    await editLampComment("Alone");
+
+    await expect.element(item("A lamp").getByText("Alone")).toBeVisible();
+  });
+
+  it("puts my comment back when the server fails", async () => {
+    serve([[{ owner: ALICE, reservations: [lamp] }]], { status: 500 });
+
+    await renderPage();
+    await editLampComment("Alone");
+
+    await expect
+      .element(page.getByText("Could not save your comment. Try again."))
+      .toBeVisible();
+    await expect.element(item("A lamp").getByText("With Sam")).toBeVisible();
+  });
+
+  it("takes a cancelled Reservation away before the server answers", async () => {
+    const { held } = holdAnswers();
+    serve([[{ owner: ALICE, reservations: [lamp] }]], {
+      after: held,
+      status: 204,
+    });
+
+    await renderPage();
+    await item("A lamp")
+      .getByRole("button", { name: "Cancel Reservation" })
+      .click();
+
+    await expect.element(page.getByText("Nothing reserved yet")).toBeVisible();
+  });
+
+  it("puts a dismissed Reservation back when the server fails", async () => {
+    serve([[{ owner: ALICE, reservations: [kite] }]], { status: 500 });
+
+    await renderPage();
+    await page.getByRole("button", { name: "Dismiss A kite" }).click();
+
+    await expect
+      .element(page.getByText("Could not dismiss it. Try again."))
+      .toBeVisible();
+    await expect
+      .element(page.getByText("A kite, removed by Alice"))
+      .toBeVisible();
+  });
+});
+
+describe("the Reserved page, offline", () => {
+  it("disables editing, cancelling and dismissing, saying why", async () => {
+    serve([[{ owner: ALICE, reservations: [lamp, kite] }]], { status: 500 });
+
+    await renderPage();
+    await expect.element(item("A lamp")).toBeVisible();
+    goOffline();
+
+    const cancel = item("A lamp").getByRole("button", {
+      name: "Cancel Reservation",
+    });
+
+    await expect
+      .element(item("A lamp").getByRole("button", { name: "Edit comment" }))
+      .toBeDisabled();
+    await expect.element(cancel).toBeDisabled();
+    await expect
+      .element(page.getByRole("button", { name: "Dismiss A kite" }))
+      .toBeDisabled();
+    await cancel.click({ force: true });
+    await expect
+      .element(
+        page.getByRole("listitem", {
+          name: "You are offline: this needs a connection.",
+        })
+      )
+      .toBeVisible();
+  });
+});
+
+const ADA = "0196f0c4-0000-7000-8000-0000000000a1";
+
+const openTabs: QueryClient[] = [];
+
+const closeTabs = async () => {
+  await cleanup();
+  await Promise.all(openTabs.splice(0).map(closeLocalCopy));
+};
+
+const openReserved = async (device: string) => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retryDelay: 0 } },
+  });
+
+  openTabs.push(client);
+  onTestFinished(closeTabs);
+  await openLocalCopy(client, ADA, { name: device });
+
+  await renderRoutes({ "/": ReservedPage }, { client });
+};
+
+describe("the Reserved page kept on the device", () => {
+  it("shows my Reservations again while the server is down", async () => {
+    let answering = true;
+    stubApi(() =>
+      answering
+        ? { body: [{ owner: ALICE, reservations: [lamp] }], status: 200 }
+        : { status: 503 }
+    );
+    const device = newDevice();
+
+    await openReserved(device);
+    await expect.element(item("A lamp")).toBeVisible();
+    answering = false;
+    await closeTabs();
+    await openReserved(device);
+
+    await expect.element(item("A lamp").getByText("With Sam")).toBeVisible();
   });
 });

@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vite-plus/test";
+import { onlineManager } from "@tanstack/react-query";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import {
   fileInputOf,
+  holdAnswers,
   photo,
   renderRoutes,
+  requestsSent,
   stubApi,
 } from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
@@ -15,6 +18,7 @@ import {
   friendWishlist,
   ME,
   reservation,
+  signedInClient,
   WISHLIST_ID,
 } from "#/modules/friends/test-utils.tsx";
 import type { SecretWishJson } from "#/modules/friends/test-utils.tsx";
@@ -61,7 +65,7 @@ const renderPage = async () =>
         <FriendWishlist handle={ALICE.handle} wishlistId={WISHLIST_ID} />
       ),
     },
-    { toasts: true }
+    { client: signedInClient(), toasts: true }
   );
 
 const section = () => page.getByRole("region", { name: "Added by Friends" });
@@ -170,7 +174,7 @@ describe("adding a Secret Wish", () => {
         .toBeChecked();
     });
 
-    expect(sent).toStrictEqual([
+    await expect(requestsSent(sent, 1)).resolves.toStrictEqual([
       {
         body: {
           note: null,
@@ -193,7 +197,9 @@ describe("adding a Secret Wish", () => {
       await page.getByRole("radio", { name: "Just so you know" }).click();
     });
 
-    expect(sent[0]?.body).toMatchObject({ reserve: false, title: "A scarf" });
+    const [request] = await requestsSent(sent, 1);
+
+    expect(request?.body).toMatchObject({ reserve: false, title: "A scarf" });
   });
 
   it("sends its picture to the Secret Wish once added", async () => {
@@ -234,7 +240,7 @@ describe("changing a Secret Wish I added", () => {
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect.element(dialog).not.toBeInTheDocument();
 
-    expect(sent).toStrictEqual([
+    await expect(requestsSent(sent, 1)).resolves.toStrictEqual([
       {
         body: {
           note: "The red one she saw",
@@ -270,12 +276,121 @@ describe("changing a Secret Wish I added", () => {
       )
       .toBeVisible();
     await expect.element(page.getByRole("alertdialog")).not.toBeInTheDocument();
-    expect(sent).toStrictEqual([
+    await expect.element(card("A scarf")).toBeVisible();
+    await expect(requestsSent(sent, 1)).resolves.toStrictEqual([
       {
         method: "DELETE",
         path: `/api/secret-wishes/${scarf.id}`,
       },
     ]);
+  });
+});
+
+const goOffline = () => {
+  onTestFinished(() => {
+    onlineManager.setOnline(true);
+  });
+  onlineManager.setOnline(false);
+};
+
+const justSoYouKnow = async () => {
+  await page.getByRole("radio", { name: "Just so you know" }).click();
+};
+
+const deleteScarf = async () => {
+  await openerOf("A scarf").click();
+  await detailAction("Delete").click();
+  await page
+    .getByRole("alertdialog", { name: "Delete A scarf?" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+};
+
+describe("a Secret Wish, changed at once", () => {
+  it("shows one I add before the server answers, nothing to change on it until then", async () => {
+    const { answer, held } = holdAnswers();
+    serveSecretWishes([], { after: held, body: addedScarf, status: 201 });
+
+    await renderPage();
+    await addScarf(justSoYouKnow);
+
+    await expect
+      .element(card("A scarf").getByRole("button", { name: "Reserve" }))
+      .toBeDisabled();
+    await openerOf("A scarf").click();
+    await expect.element(detailAction("Edit")).toBeDisabled();
+    await expect.element(detailAction("Delete")).toBeDisabled();
+
+    answer();
+
+    await expect.element(detailAction("Edit")).toBeEnabled();
+    await expect.element(detailAction("Delete")).toBeEnabled();
+  });
+
+  it("takes one I add back, saying so, when the server fails", async () => {
+    serveSecretWishes([], { status: 500 });
+
+    await renderPage();
+    await addScarf(justSoYouKnow);
+
+    await expect
+      .element(page.getByText("Could not add this Secret Wish. Try again."))
+      .toBeVisible();
+    await expect.element(card("A scarf")).not.toBeInTheDocument();
+  });
+
+  it("shows my edit before the server answers", async () => {
+    const { held } = holdAnswers();
+    serveSecretWishes([scarf], { after: held, body: scarf, status: 200 });
+
+    await renderPage();
+    await openerOf("A scarf").click();
+    await detailAction("Edit").click();
+
+    const dialog = page.getByRole("dialog", { name: "Edit this Secret Wish" });
+
+    await dialog.getByLabelText("Title").fill("A red scarf");
+    await dialog.getByRole("button", { name: "Save" }).click();
+
+    await expect
+      .element(page.getByRole("dialog", { name: "A red scarf" }))
+      .toBeVisible();
+  });
+
+  it("takes one I delete away before the server answers", async () => {
+    const { held } = holdAnswers();
+    serveSecretWishes([scarf, book], { after: held, status: 204 });
+
+    await renderPage();
+    await deleteScarf();
+
+    await expect.element(card("A scarf")).not.toBeInTheDocument();
+    await expect.element(card("A book")).toBeVisible();
+  });
+});
+
+describe("the Secret Wishes, offline", () => {
+  it("disables adding, editing and deleting one, saying why", async () => {
+    serveSecretWishes([scarf], { status: 500 });
+
+    await renderPage();
+    await expect.element(card("A scarf")).toBeVisible();
+    goOffline();
+
+    const add = section().getByRole("button", { name: "Add a Secret Wish" });
+
+    await expect.element(add).toBeDisabled();
+    await add.click({ force: true });
+    await expect
+      .element(
+        page.getByRole("listitem", {
+          name: "You are offline: this needs a connection.",
+        })
+      )
+      .toBeVisible();
+    await openerOf("A scarf").click();
+    await expect.element(detailAction("Edit")).toBeDisabled();
+    await expect.element(detailAction("Delete")).toBeDisabled();
   });
 });
 

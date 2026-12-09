@@ -1,51 +1,18 @@
 import type { FriendSecretWish } from "@zenvie/contracts/wishlists/friend-wishlist";
-import { useMutation } from "@zenvie/effect-query/use-mutation";
 import { m } from "@zenvie/i18n/messages";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
-import { api } from "#/lib/api.ts";
-import { invalidateOnSuccess } from "#/lib/invalidate.ts";
-import {
-  isStaleRefusal,
-  RESERVATION_KEYS,
-  settleStaleRefusal,
-} from "#/modules/friends/friend-wishes.ts";
-import { useWishPictureChange } from "#/modules/wishlists/use-wish-picture-change.ts";
+import { useSecretWishChanges } from "#/modules/friends/friend-wish-changes.ts";
+import type { FriendWishlistTarget } from "#/modules/friends/friend-wish-changes.ts";
+import { RESERVATION_KEYS } from "#/modules/friends/friend-wishes.ts";
+import { useOptimisticWishSubmit } from "#/modules/wishlists/use-wish-picture-change.ts";
 import { WishFormDialog } from "#/modules/wishlists/wish-form-dialog.tsx";
-import type { WishSubmission } from "#/modules/wishlists/wish-form-dialog.tsx";
-
-export interface SecretWishTarget {
-  readonly currency: string;
-  readonly handle: string;
-  readonly ownerName: string;
-  readonly wishlistId: string;
-}
 
 type SecretWish = typeof FriendSecretWish.Type;
 
-const useSecretWishMutation = (
-  target: SecretWishTarget,
-  controller: ResponsiveDialogController<SecretWish | null>
-) => {
-  const add = useMutation(
-    api.wishlists.addSecretWish.mutationOptions(
-      invalidateOnSuccess(...RESERVATION_KEYS)
-    )
-  );
-
-  const edit = useMutation(
-    api.wishlists.editSecretWish.mutationOptions({
-      onError: async (error, _variables, _onMutateResult, context) => {
-        if (isStaleRefusal(error)) {
-          controller.close();
-          await settleStaleRefusal(error, context);
-        }
-      },
-      ...invalidateOnSuccess(...RESERVATION_KEYS),
-    })
-  );
-
-  const saveWithPicture = useWishPictureChange(true, RESERVATION_KEYS);
+const useSecretWishSetup = (target: FriendWishlistTarget) => {
+  const changes = useSecretWishChanges(target);
+  const submit = useOptimisticWishSubmit(true, RESERVATION_KEYS);
 
   const description = m.friends_secret_wish_add_description({
     name: target.ownerName,
@@ -55,15 +22,7 @@ const useSecretWishMutation = (
     if (wish === null) {
       return {
         offerGiving: true,
-        onSubmit: ({ giving, payload, picture }: WishSubmission) =>
-          saveWithPicture(
-            add.mutate({
-              params: { handle: target.handle, id: target.wishlistId },
-              payload: { ...payload, reserve: giving },
-            }),
-            m.friends_secret_wish_add_failed(),
-            picture
-          ),
+        onSubmit: submit(changes.add, m.friends_secret_wish_add_failed()),
         words: {
           description,
           submit: m.wishes_add_submit(),
@@ -74,12 +33,10 @@ const useSecretWishMutation = (
 
     return {
       offerGiving: false,
-      onSubmit: ({ payload, picture }: WishSubmission) =>
-        saveWithPicture(
-          edit.mutate({ params: { id: wish.id }, payload }),
-          m.friends_secret_wish_edit_failed(),
-          picture
-        ),
+      onSubmit: submit(
+        async (payload) => await changes.edit(wish.id, payload),
+        m.friends_secret_wish_edit_failed()
+      ),
       words: {
         description,
         submit: m.wishes_edit_submit(),
@@ -91,17 +48,17 @@ const useSecretWishMutation = (
 
 /**
  * Opened with `null`, adds a Secret Wish to `target`'s Wishlist; with a Secret
- * Wish, edits it. An edit refused because the page is out of date closes the
- * dialog and reads the Wishlist again.
+ * Wish, edits it. The change shows at once and the form closes on submit,
+ * unless the form changes the picture, which waits for the saved Secret Wish.
  */
 export const SecretWishDialog = ({
   controller,
   target,
 }: {
   readonly controller: ResponsiveDialogController<SecretWish | null>;
-  readonly target: SecretWishTarget;
+  readonly target: FriendWishlistTarget;
 }) => {
-  const setup = useSecretWishMutation(target, controller);
+  const setup = useSecretWishSetup(target);
 
   return (
     <WishFormDialog

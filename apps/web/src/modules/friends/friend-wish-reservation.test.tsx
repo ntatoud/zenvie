@@ -1,7 +1,13 @@
-import { describe, expect, it } from "vite-plus/test";
+import { onlineManager } from "@tanstack/react-query";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { renderRoutes, requestsSent, stubApi } from "#/lib/test-utils.tsx";
+import {
+  holdAnswers,
+  renderRoutes,
+  requestsSent,
+  stubApi,
+} from "#/lib/test-utils.tsx";
 import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendWishlist } from "#/modules/friends/friend-wishlist.tsx";
 import {
@@ -10,6 +16,7 @@ import {
   friendWishlist,
   myReservation,
   reservation,
+  signedInClient,
   WISHLIST_ID,
 } from "#/modules/friends/test-utils.tsx";
 import type { FriendWishJson } from "#/modules/friends/test-utils.tsx";
@@ -54,7 +61,7 @@ const renderWishlist = async () =>
         <FriendWishlist handle={ALICE.handle} wishlistId={WISHLIST_ID} />
       ),
     },
-    { toasts: true }
+    { client: signedInClient(), toasts: true }
   );
 
 const card = (title: string) => page.getByRole("article", { name: title });
@@ -65,6 +72,25 @@ const openDetail = async (title: string) => {
 
 const detailAction = (name: string) =>
   page.getByRole("dialog").getByRole("button", { exact: true, name });
+
+const section = (name: string) => page.getByRole("region", { name });
+
+const goOffline = () => {
+  onTestFinished(() => {
+    onlineManager.setOnline(true);
+  });
+  onlineManager.setOnline(false);
+};
+
+const reserveLamp = async (comment: string) => {
+  await card("A lamp").getByRole("button", { name: "Reserve" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Reserve A lamp" });
+
+  await dialog.getByLabelText("Comment (optional)").fill(comment);
+  await dialog.getByRole("button", { name: "Reserve" }).click();
+  await expect.element(dialog).not.toBeInTheDocument();
+};
 
 const tapped = (element: Element) => {
   const { height, left, top, width } = element.getBoundingClientRect();
@@ -193,6 +219,35 @@ describe("reading a Wish of a Friend's Wishlist in full", () => {
 });
 
 describe("reserving a Wish of a Friend's Wishlist", () => {
+  it("shows my Reservation at once, before the server answers", async () => {
+    const { answer, held } = holdAnswers();
+
+    const reservedLamp = friendWish({
+      reservation: myReservation({ comment: "With Sam" }),
+    });
+
+    serve([[lamp], [reservedLamp]], {
+      after: held,
+      body: { comment: "With Sam", wishId: lamp.id },
+      status: 201,
+    });
+
+    await renderWishlist();
+    await reserveLamp("With Sam");
+
+    await expect
+      .element(section("Already reserved"))
+      .toHaveTextContent("Already reservedA lampReserved by you");
+    await openDetail("A lamp");
+    await expect
+      .element(
+        page.getByRole("dialog", { name: "A lamp" }).getByText("With Sam")
+      )
+      .toBeVisible();
+    answer();
+    await expect.element(page.getByText("Reserved.")).toBeVisible();
+  });
+
   it("reserves with the comment typed in the dialog", async () => {
     const reservedLamp = friendWish({
       reservation: myReservation({ comment: "With Sam" }),
@@ -245,32 +300,90 @@ describe("reserving a Wish of a Friend's Wishlist", () => {
 });
 
 describe("reserving a Wish someone reserved first", () => {
-  it("reloads the Wishlist with a toast when someone reserved it first", async () => {
+  it("undoes my Reservation with the server's message, and shows who reserved it", async () => {
+    const { answer, held } = holdAnswers();
     const takenLamp = friendWish({ reservation: reservation() });
 
     serve([[lamp], [takenLamp]], {
+      after: held,
       body: { _tag: "WishAlreadyReserved" },
       status: 409,
     });
 
     await renderWishlist();
-    await card("A lamp").getByRole("button", { name: "Reserve" }).click();
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Reserve" })
-      .click();
+    await reserveLamp("");
+    await expect
+      .element(section("Already reserved"))
+      .toHaveTextContent("Already reservedA lampReserved by you");
+    answer();
 
     await expect
       .element(page.getByText("Someone reserved it just before you."))
       .toBeVisible();
     await expect
-      .element(page.getByRole("region", { name: "Already reserved" }))
+      .element(section("Already reserved"))
       .toHaveTextContent("Already reservedA lampReserved by Bob");
-    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("puts the Wish back as available when the server fails", async () => {
+    serve([[lamp]], { status: 500 });
+
+    await renderWishlist();
+    await reserveLamp("");
+
+    await expect
+      .element(page.getByText("Could not reserve it. Try again."))
+      .toBeVisible();
+    await expect
+      .element(
+        section("Still available").getByRole("button", { name: "Reserve" })
+      )
+      .toBeVisible();
   });
 });
 
 describe("editing my Reservation", () => {
+  it("shows my new comment at once, before the server answers", async () => {
+    const { held } = holdAnswers();
+
+    serve([[kite]], {
+      after: held,
+      body: { comment: "Red one", wishId: kite.id },
+      status: 200,
+    });
+
+    await renderWishlist();
+    await openDetail("A kite");
+    await detailAction("Edit comment").click();
+    await page.getByLabelText("Comment (optional)").fill("Red one");
+    await page.getByRole("button", { name: "Save" }).click();
+
+    await expect
+      .element(
+        page.getByRole("dialog", { name: "A kite" }).getByText("Red one")
+      )
+      .toBeVisible();
+  });
+
+  it("puts my comment back when the server fails", async () => {
+    serve([[kite]], { status: 500 });
+
+    await renderWishlist();
+    await openDetail("A kite");
+    await detailAction("Edit comment").click();
+    await page.getByLabelText("Comment (optional)").fill("Red one");
+    await page.getByRole("button", { name: "Save" }).click();
+
+    await expect
+      .element(page.getByText("Could not save your comment. Try again."))
+      .toBeVisible();
+    await expect
+      .element(
+        page.getByRole("dialog", { name: "A kite" }).getByText("Blue one")
+      )
+      .toBeVisible();
+  });
+
   it("edits my comment, starting from the one I wrote", async () => {
     const sent = serve([[kite]], {
       body: { comment: "Red one", wishId: kite.id },
@@ -306,6 +419,36 @@ describe("editing my Reservation", () => {
 });
 
 describe("cancelling my Reservation", () => {
+  it("shows the Wish available at once, before the server answers", async () => {
+    const { held } = holdAnswers();
+
+    serve([[kite]], { after: held, status: 204 });
+
+    await renderWishlist();
+    await openDetail("A kite");
+    await detailAction("Cancel Reservation").click();
+
+    await expect.element(detailAction("Reserve")).toBeVisible();
+    await expect
+      .element(
+        section("Still available").getByRole("button", { name: "Reserve" })
+      )
+      .toBeVisible();
+  });
+
+  it("puts my Reservation back, saying why, when the Wish is gone", async () => {
+    serve([[kite], []], { body: { _tag: "WishNotFound" }, status: 404 });
+
+    await renderWishlist();
+    await openDetail("A kite");
+    await detailAction("Cancel Reservation").click();
+
+    await expect
+      .element(page.getByText("This Wish is no longer on the Wishlist."))
+      .toBeVisible();
+    await expect.element(card("A kite")).not.toBeInTheDocument();
+  });
+
   it("cancels my Reservation", async () => {
     const sent = serve([[kite], [{ ...kite, reservation: null }]], {
       status: 204,
@@ -325,11 +468,36 @@ describe("cancelling my Reservation", () => {
           .getByRole("button", { name: "Reserve" })
       )
       .toBeVisible();
-    expect(sent).toStrictEqual([
+    await expect(requestsSent(sent, 1)).resolves.toStrictEqual([
       {
         method: "DELETE",
         path: `/api/wishes/${kite.id}/reservation`,
       },
     ]);
+  });
+});
+
+describe("a Friend's Wishlist, offline", () => {
+  it("disables reserving, editing my comment and cancelling, saying why", async () => {
+    serve([[lamp, kite]], { status: 500 });
+
+    await renderWishlist();
+    await expect.element(card("A lamp")).toBeVisible();
+    goOffline();
+
+    const reserve = card("A lamp").getByRole("button", { name: "Reserve" });
+
+    await expect.element(reserve).toBeDisabled();
+    await reserve.click({ force: true });
+    await expect
+      .element(
+        page.getByRole("listitem", {
+          name: "You are offline: this needs a connection.",
+        })
+      )
+      .toBeVisible();
+    await openDetail("A kite");
+    await expect.element(detailAction("Edit comment")).toBeDisabled();
+    await expect.element(detailAction("Cancel Reservation")).toBeDisabled();
   });
 });

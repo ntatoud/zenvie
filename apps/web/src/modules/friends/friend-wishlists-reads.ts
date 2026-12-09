@@ -7,6 +7,8 @@ import {
   friendWishlistsCollection,
   friendWishlistsOf,
   openedFriendWishlistOf,
+  savedIdOf,
+  unsavedIdsOf,
 } from "#/modules/friends/friend-wishlists-collection.ts";
 
 const liveReadOf = <Data>(
@@ -41,9 +43,10 @@ export const useFriendWishlists = (handle: string) => {
 };
 
 /**
- * One of a Friend's Wishlists from the collection, `null` once out of reach,
- * and how to read it again. `handle` is one `friendHandle` returned, and
- * `wishlistId` names a Wishlist.
+ * One of a Friend's Wishlists from the collection, a change not yet confirmed
+ * included, `null` once out of reach; how to read it again; the ids of the
+ * Secret Wishes the server has not added yet, and the id one got once added.
+ * `handle` is one `friendHandle` returned, and `wishlistId` names a Wishlist.
  */
 export const useOpenedFriendWishlist = (handle: string, wishlistId: string) => {
   const collection = friendWishlistCollection(
@@ -54,5 +57,9 @@ export const useOpenedFriendWishlist = (handle: string, wishlistId: string) => {
 
   const live = useLiveQuery(collection);
 
-  return liveReadOf(collection, live, openedFriendWishlistOf(live.data));
+  return {
+    ...liveReadOf(collection, live, openedFriendWishlistOf(live.data)),
+    followSaved: savedIdOf,
+    unsavedIds: unsavedIdsOf(live.data),
+  };
 };

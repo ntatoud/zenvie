@@ -1,15 +1,8 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 
 import type { FriendWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { ReservationComment } from "@zenvie/contracts/wishlists/reservation";
-import { useMutation } from "@zenvie/effect-query/use-mutation";
-import {
-  failSubmit,
-  optionalText,
-  schemaFormOptions,
-  useAppForm,
-} from "@zenvie/form";
+import { optionalText, schemaFormOptions, useAppForm } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 import {
   ResponsiveDialog,
@@ -19,15 +12,6 @@ import {
   ResponsiveDialogTitle,
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
-import { toast } from "@zenvie/ui/toast";
-
-import { api } from "#/lib/api.ts";
-import { invalidate, invalidateOnSuccess } from "#/lib/invalidate.ts";
-import {
-  RESERVATION_KEYS,
-  settleStaleRefusal,
-} from "#/modules/friends/friend-wishes.ts";
-import type { StaleRefusal } from "#/modules/friends/friend-wishes.ts";
 
 const ReservationForm = Schema.Struct({
   comment: optionalText(ReservationComment),
@@ -43,82 +27,36 @@ const valuesOf = (wish: ReservableWish) => ({
   comment: wish.reservation?.comment ?? "",
 });
 
-const useReservationMutations = (controller: ResponsiveDialogController) => {
-  const client = useQueryClient();
-
-  const reserve = useMutation(
-    api.wishlists.reserveWish.mutationOptions({
-      onSuccess: async (_data, _variables, _onMutateResult, context) => {
-        toast.success(m.friends_wish_reserved_toast());
-        await invalidate(context, ...RESERVATION_KEYS);
-      },
-    })
-  );
-
-  const edit = useMutation(
-    api.wishlists.editReservation.mutationOptions(
-      invalidateOnSuccess(...RESERVATION_KEYS)
-    )
-  );
-
-  const settleStale = (refusal: StaleRefusal) =>
-    Effect.promise(async () => {
-      controller.close();
-      await settleStaleRefusal(refusal, { client });
-    });
-
-  return { edit, reserve, settleStale };
-};
+export type SaveReservation = (
+  wish: ReservableWish,
+  comment: string | null
+) => Promise<void>;
 
 const useReservationForm = (
   wish: ReservableWish,
-  controller: ResponsiveDialogController
-) => {
-  const { edit, reserve, settleStale } = useReservationMutations(controller);
-
-  return useAppForm({
+  controller: ResponsiveDialogController,
+  save: SaveReservation
+) =>
+  useAppForm({
     ...schemaFormOptions(ReservationForm, valuesOf(wish)),
-    onSubmit: async ({ value }) => {
-      const request = { params: { id: wish.id }, payload: decode(value) };
-
-      await (wish.reservation === null
-        ? Effect.runPromise(
-            reserve
-              .mutate(request)
-              .pipe(
-                Effect.tapErrorTag(
-                  ["WishAlreadyReserved", "WishArchived", "WishNotFound"],
-                  settleStale
-                ),
-                Effect.catch(failSubmit(m.friends_wish_reserve_failed()))
-              )
-          )
-        : Effect.runPromise(
-            edit
-              .mutate(request)
-              .pipe(
-                Effect.tapErrorTag(
-                  ["ReservationNotFound", "WishNotFound"],
-                  settleStale
-                ),
-                Effect.catch(failSubmit(m.friends_wish_edit_comment_failed()))
-              )
-          ));
+    onSubmit: ({ value }) => {
+      save(wish, decode(value).comment).catch(reportError);
       controller.close();
     },
   });
-};
 
 const ReservationDialogBody = ({
   controller,
   ownerName,
+  save,
   wish,
 }: {
   readonly controller: ResponsiveDialogController;
   readonly ownerName: string;
+  readonly save: SaveReservation;
   readonly wish: ReservableWish;
 }) => {
-  const form = useReservationForm(wish, controller);
+  const form = useReservationForm(wish, controller, save);
 
   const words =
     wish.reservation === null
@@ -161,18 +99,20 @@ const ReservationDialogBody = ({
 };
 
 /**
- * The comment of a Reservation, in a dialog, or a sheet on a phone: it
+ * The comment of a Reservation, in a dialog, or a sheet on a phone: `save`
  * reserves `wish` while nobody has, and edits the caller's comment otherwise.
- * Refused because the page is out of date, it closes, and the Wishlist is
- * read again. The form starts over at each opening: the content unmounts.
+ * It closes on submit; the change shows at once. The form starts over at each
+ * opening: the content unmounts.
  */
 export const ReservationDialog = ({
   controller,
   ownerName,
+  save,
   wish,
 }: {
   readonly controller: ResponsiveDialogController;
   readonly ownerName: string;
+  readonly save: SaveReservation;
   readonly wish: ReservableWish | undefined;
 }) => (
   <ResponsiveDialog controller={controller}>
@@ -181,6 +121,7 @@ export const ReservationDialog = ({
         <ReservationDialogBody
           controller={controller}
           ownerName={ownerName}
+          save={save}
           wish={wish}
         />
       )}

@@ -3,12 +3,16 @@ import { RiBookmarkLine } from "@remixicon/react";
 import { m } from "@zenvie/i18n/messages";
 import { Skeleton } from "@zenvie/ui/skeleton";
 
-import { api } from "#/lib/api.ts";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { ListSkeleton } from "#/modules/app/list-skeleton.tsx";
 import { PageHeader } from "#/modules/app/page-header.tsx";
-import { ListQueryStates } from "#/modules/app/query-states.tsx";
+import { LiveListStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
+import {
+  groupedByOwner,
+  IN_SERVER_ORDER,
+  useLiveReserved,
+} from "#/modules/reserved/reserved-collection.ts";
 import { ReservedGroup } from "#/modules/reserved/reserved-group.tsx";
 
 const MESSAGES = {
@@ -40,22 +44,27 @@ const ReservedSkeleton = () => (
   </div>
 );
 
-export const ReservedPage = () => (
-  <div className="flex flex-1 flex-col gap-6">
-    <PageHeader title={m.reserved_title()} />
-    <ListQueryStates
-      empty={<NothingReserved />}
-      messages={MESSAGES}
-      options={api.wishlists.reserved.queryOptions()}
-      skeleton={<ReservedSkeleton />}
-    >
-      {(groups) => (
-        <div className="flex flex-col gap-6">
-          {groups.map((group) => (
-            <ReservedGroup group={group} key={group.owner.id} />
-          ))}
-        </div>
-      )}
-    </ListQueryStates>
-  </div>
-);
+export const ReservedPage = () => {
+  const { onRetry, read } = useLiveReserved(IN_SERVER_ORDER);
+
+  return (
+    <div className="flex flex-1 flex-col gap-6">
+      <PageHeader title={m.reserved_title()} />
+      <LiveListStates
+        empty={<NothingReserved />}
+        messages={MESSAGES}
+        onRetry={onRetry}
+        read={read}
+        skeleton={<ReservedSkeleton />}
+      >
+        {(kept) => (
+          <div className="flex flex-col gap-6">
+            {groupedByOwner(kept).map((group) => (
+              <ReservedGroup group={group} key={group.owner.id} />
+            ))}
+          </div>
+        )}
+      </LiveListStates>
+    </div>
+  );
+};

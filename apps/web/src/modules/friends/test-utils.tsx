@@ -1,4 +1,9 @@
+import { QueryClient } from "@tanstack/react-query";
+
+import type { User } from "@zenvie/contracts/auth/current-user";
 import type { OpenedFriendWishlist } from "@zenvie/contracts/wishlists/friend-wishlist";
+
+import { currentUserQueryOptions } from "#/modules/auth/current-user.ts";
 
 export type FriendWishlistJson = typeof OpenedFriendWishlist.Encoded;
 
@@ -22,6 +27,26 @@ export const ME = {
   displayName: "Me",
   id: "0196f0c4-0000-7000-8000-0000000000e0",
 } as const;
+
+/** A client signed in as `ME`, as `_authenticated` leaves it; no delay before a retry. */
+export const signedInClient = () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retryDelay: 0 } },
+  });
+
+  const user = {
+    ...ME,
+    email: "me@example.com",
+    findableByName: true,
+    handle: "me",
+    pictureUrl: null,
+    role: null,
+  } satisfies typeof User.Type;
+
+  client.setQueryData(currentUserQueryOptions.queryKey, user);
+
+  return client;
+};
 
 export const BOB = {
   displayName: "Bob",
