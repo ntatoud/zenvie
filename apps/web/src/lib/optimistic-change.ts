@@ -3,7 +3,7 @@ import {
   UpdateOperationItemNotFoundError,
 } from "@tanstack/query-db-collection";
 import { createOptimisticAction } from "@tanstack/react-db";
-import { Option, Schema } from "effect";
+import { Option, Result, Schema } from "effect";
 
 import { toast } from "@zenvie/ui/toast";
 
@@ -28,6 +28,18 @@ export const unlessGone = async (write: Promise<void>) => {
 const decodeRefusal = Schema.decodeUnknownOption(
   Schema.Struct({ _tag: Schema.String })
 );
+
+/**
+ * What a change `settleOptimistically` settled with `refusal` saved as: `id`,
+ * or the `_tag` of the endpoint's refusal.
+ */
+export const savedAs = (
+  refusal: Option.Option<string | undefined>,
+  id: string | undefined
+) =>
+  Option.isNone(refusal) && id !== undefined
+    ? Result.succeed(id)
+    : Result.fail(Option.getOrUndefined(refusal));
 
 interface OptimisticChange {
   readonly change: () => void;

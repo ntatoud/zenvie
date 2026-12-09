@@ -4,7 +4,10 @@ import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { useSecretWishChanges } from "#/modules/friends/friend-wish-changes.ts";
 import type { FriendWishlistTarget } from "#/modules/friends/friend-wish-changes.ts";
-import { RESERVATION_KEYS } from "#/modules/friends/friend-wishes.ts";
+import {
+  RESERVATION_KEYS,
+  refusalMessage,
+} from "#/modules/friends/friend-wishes.ts";
 import { useOptimisticWishSubmit } from "#/modules/wishlists/use-wish-picture-change.ts";
 import { WishFormDialog } from "#/modules/wishlists/wish-form-dialog.tsx";
 
@@ -22,7 +25,7 @@ const useSecretWishSetup = (target: FriendWishlistTarget) => {
     if (wish === null) {
       return {
         offerGiving: true,
-        onSubmit: submit(changes.add, m.friends_secret_wish_add_failed()),
+        onSubmit: submit(changes.add, () => m.friends_secret_wish_add_failed()),
         words: {
           description,
           submit: m.wishes_add_submit(),
@@ -35,7 +38,7 @@ const useSecretWishSetup = (target: FriendWishlistTarget) => {
       offerGiving: false,
       onSubmit: submit(
         async (payload) => await changes.edit(wish.id, payload),
-        m.friends_secret_wish_edit_failed()
+        refusalMessage(m.friends_secret_wish_edit_failed)
       ),
       words: {
         description,

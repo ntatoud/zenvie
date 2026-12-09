@@ -357,6 +357,30 @@ describe("a Secret Wish, changed at once", () => {
       .toBeVisible();
   });
 
+  it.each([
+    {
+      answer: { body: { _tag: "WishNotFound" }, status: 404 },
+      says: "This Wish is no longer on the Wishlist.",
+    },
+    {
+      answer: { status: 500 },
+      says: "Could not save this Secret Wish. Try again.",
+    },
+  ])("puts my edit back, saying $says", async ({ answer, says }) => {
+    serveSecretWishes([scarf], answer);
+
+    await renderPage();
+    await openerOf("A scarf").click();
+    await detailAction("Edit").click();
+
+    const dialog = page.getByRole("dialog", { name: "Edit this Secret Wish" });
+
+    await dialog.getByLabelText("Title").fill("A red scarf");
+    await dialog.getByRole("button", { name: "Save" }).click();
+
+    await expect.element(page.getByText(says)).toBeVisible();
+  });
+
   it("takes one I delete away before the server answers", async () => {
     const { held } = holdAnswers();
     serveSecretWishes([scarf, book], { after: held, status: 204 });

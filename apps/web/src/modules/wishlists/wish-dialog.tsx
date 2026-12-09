@@ -17,7 +17,7 @@ const useWishSetup = (wishlist: Wishlist) => {
     if (wish === null) {
       return {
         offerGiving: false,
-        onSubmit: submit(add, m.wishes_add_failed()),
+        onSubmit: submit(add, () => m.wishes_add_failed()),
         words: { submit: m.wishes_add_submit(), title: m.wishes_add_title() },
       };
     }
@@ -26,7 +26,7 @@ const useWishSetup = (wishlist: Wishlist) => {
       offerGiving: false,
       onSubmit: submit(
         async (payload) => await edit(wish.id, payload),
-        m.wishes_edit_failed()
+        () => m.wishes_edit_failed()
       ),
       words: { submit: m.wishes_edit_submit(), title: m.wishes_edit_title() },
     };

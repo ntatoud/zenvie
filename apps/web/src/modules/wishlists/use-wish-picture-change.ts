@@ -1,5 +1,5 @@
 import type { QueryKey } from "@tanstack/react-query";
-import { Effect, Option } from "effect";
+import { Effect, Result } from "effect";
 
 import type { WishInput } from "@zenvie/contracts/wishlists/wish";
 import { useMutation } from "@zenvie/effect-query/use-mutation";
@@ -84,33 +84,28 @@ const useWishPictureChange = (secret: boolean, keys: readonly QueryKey[]) => {
 
   return <E>(
     saved: Effect.Effect<{ readonly id: string }, E>,
-    failure: string,
     change: WishPictureChange
-  ) =>
-    saved.pipe(
-      Effect.catch(failSubmit(failure)),
-      Effect.flatMap(({ id }) => send(id, change))
-    );
+  ) => saved.pipe(Effect.flatMap(({ id }) => send(id, change)));
 };
 
-type Save = (
-  payload: typeof WishInput.Type,
-  giving: boolean
-) => Promise<Option.Option<string>>;
+type Saved = Result.Result<string, string | undefined>;
 
-const toastIfRefused = async (
-  saving: Promise<Option.Option<string>>,
-  failed: string
-) => {
-  if (Option.isNone(await saving)) {
-    toast.error(failed);
+type Save = (payload: typeof WishInput.Type, giving: boolean) => Promise<Saved>;
+
+type Failed = (refusalTag: string | undefined) => string;
+
+const toastIfRefused = async (saving: Promise<Saved>, failed: Failed) => {
+  const saved = await saving;
+
+  if (Result.isFailure(saved)) {
+    toast.error(failed(saved.failure));
   }
 };
 
 /**
  * A Wish form's submit for `save`, which shows at once and resolves with the
- * saved id: the form closes, and a refusal shows `failed` in a toast. With a
- * picture change, it waits for the saved Wish and shows `failed` in the form.
+ * saved id or the refusal's `_tag`: the form closes, and `failed` of the tag
+ * shows in a toast. A picture change waits, and shows it in the form.
  */
 export const useOptimisticWishSubmit = (
   secret: boolean,
@@ -118,7 +113,7 @@ export const useOptimisticWishSubmit = (
 ) => {
   const saveWithPicture = useWishPictureChange(secret, keys);
 
-  return (save: Save, failed: string) =>
+  return (save: Save, failed: Failed) =>
     ({ giving, payload, picture }: WishSubmission) => {
       const saving = save(payload, giving);
 
@@ -130,13 +125,14 @@ export const useOptimisticWishSubmit = (
 
       const saved = Effect.promise(async () => await saving).pipe(
         Effect.flatMap(
-          Option.match({
-            onNone: () => Effect.fail(failed),
-            onSome: (id) => Effect.succeed({ id }),
+          Result.match({
+            onFailure: (refusalTag) =>
+              failSubmit(failed(refusalTag))(refusalTag),
+            onSuccess: (id) => Effect.succeed({ id }),
           })
         )
       );
 
-      return saveWithPicture(saved, failed, picture);
+      return saveWithPicture(saved, picture);
     };
 };

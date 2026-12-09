@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UseMutationOptions } from "@tanstack/react-query";
-import { DateTime, Option } from "effect";
+import { DateTime } from "effect";
 
 import type { ArchiveReason } from "@zenvie/contracts/wishlists/archived-wish";
 import type { WishInput } from "@zenvie/contracts/wishlists/wish";
@@ -10,6 +10,7 @@ import { api } from "#/lib/api.ts";
 import { invalidateOnSuccess } from "#/lib/invalidate.ts";
 import {
   optimistically,
+  savedAs,
   settleOptimistically,
   unlessGone,
 } from "#/lib/optimistic-change.ts";
@@ -44,7 +45,7 @@ type Payload = typeof WishInput.Type;
 
 /**
  * Shows the new Wish at once, under a temporary id, and adds it. Resolves
- * with the server's id, or `Option.none()` once a refusal took it back out.
+ * with the server's id, or the refusal's `_tag` once it took it back out.
  */
 export const useAddWish = (wishlistId: string) => {
   const { recount, wishes } = useWishChanges(wishlistId);
@@ -85,15 +86,13 @@ export const useAddWish = (wishlistId: string) => {
       },
     });
 
-    return Option.isNone(refusal)
-      ? Option.fromUndefinedOr(savedId)
-      : Option.none();
+    return savedAs(refusal, savedId);
   };
 };
 
 /**
  * Shows the Wish's new fields at once and saves them. Resolves with the
- * Wish's id, or `Option.none()` once a refusal put the old fields back.
+ * Wish's id, or the refusal's `_tag` once it put the old fields back.
  */
 export const useEditWish = (wishlistId: string) => {
   const { wishes } = useWishChanges(wishlistId);
@@ -116,7 +115,7 @@ export const useEditWish = (wishlistId: string) => {
       },
     });
 
-    return Option.isNone(refusal) ? Option.some(id) : Option.none();
+    return savedAs(refusal, id);
   };
 };
 

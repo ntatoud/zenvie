@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import { Option, Schema } from "effect";
+import { Schema } from "effect";
 
 import { FriendSecretWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 import type { FriendReservation } from "@zenvie/contracts/wishlists/friend-wishlist";
@@ -12,6 +12,7 @@ import { api } from "#/lib/api.ts";
 import { invalidateOnSettled } from "#/lib/invalidate.ts";
 import {
   optimistically,
+  savedAs,
   settleOptimistically,
   unlessGone,
 } from "#/lib/optimistic-change.ts";
@@ -268,9 +269,7 @@ const useAddSecretWish = (place: FriendWishlistPlace) => {
       },
     });
 
-    return Option.isNone(refusal)
-      ? Option.fromUndefinedOr(savedId)
-      : Option.none();
+    return savedAs(refusal, savedId);
   };
 };
 
@@ -303,7 +302,7 @@ const useEditSecretWish = (place: FriendWishlistPlace) => {
       },
     });
 
-    return Option.isNone(refusal) ? Option.some(id) : Option.none();
+    return savedAs(refusal, id);
   };
 };
 
@@ -339,7 +338,7 @@ const useDeleteSecretWish = (place: FriendWishlistPlace) => {
  * Adds, edits or deletes a Secret Wish of an opened Friend's Wishlist: each
  * shows at once, and a refusal takes it back with a toast that says why. A
  * new one shows under a temporary id until the server added it; `add` and
- * `edit` resolve with its id once saved, `Option.none()` once refused.
+ * `edit` resolve with its id once saved, the refusal's `_tag` once refused.
  */
 export const useSecretWishChanges = (place: FriendWishlistPlace) => ({
   add: useAddSecretWish(place),
