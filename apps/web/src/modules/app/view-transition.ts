@@ -54,6 +54,48 @@ if (typeof window !== "undefined" && "navigation" in window) {
   });
 }
 
+let tappedThrough: Element | null = null;
+
+// WARNING: while a view transition runs, every pointer event targets <html>.
+const tapThroughTransitions = () => {
+  addEventListener(
+    "pointerdown",
+    (event) => {
+      const running = document.activeViewTransition;
+
+      if (!running) {
+        tappedThrough = null;
+
+        return;
+      }
+
+      running.skipTransition();
+      tappedThrough = document.elementFromPoint(event.clientX, event.clientY);
+    },
+    { capture: true }
+  );
+
+  addEventListener(
+    "click",
+    (event) => {
+      const target = tappedThrough;
+      tappedThrough = null;
+
+      if (
+        target instanceof HTMLElement &&
+        event.target === document.documentElement
+      ) {
+        target.click();
+      }
+    },
+    { capture: true }
+  );
+};
+
+if (typeof window !== "undefined") {
+  tapThroughTransitions();
+}
+
 /**
  * The router's `defaultViewTransition`, typed by hand: the router does not
  * export `ViewTransitionOptions`.
