@@ -65,6 +65,7 @@
   "friends_empty_description": "Partagez votre lien d'invitation : qui l'accepte devient votre ami·e.",
   "friends_since": "Ami·es depuis le {date}",
   "friends_load_failed": "Impossible de charger vos ami·es.",
+  "friends_requests_load_failed": "Impossible de charger vos demandes d'ami·e.",
   "friends_loading": "Chargement de vos ami·es…",
   "friends_refresh_failed": "Impossible d'actualiser vos ami·es.",
   "friends_search": "Rechercher",

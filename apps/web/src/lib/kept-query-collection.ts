@@ -7,12 +7,17 @@ import type {
   QueryKey,
 } from "@tanstack/react-query";
 
-import { localPersistence, markSynced } from "#/lib/local-database.ts";
+import {
+  localPersistence,
+  markSynced,
+  wasSynced,
+} from "#/lib/local-database.ts";
 
 /**
  * A collection read by `queryFn` under `queryKey` (ADR 0019), its rows kept
  * on the device under `id` while the client has a copy, in memory otherwise.
- * Each successful read counts as a sync of the copy.
+ * Each successful read counts as a sync of the copy. Once synced, it opens
+ * from the device before the server answers, even with no row.
  */
 export const keptQueryCollection = <Row extends object, Key extends QueryKey>(
   queryClient: QueryClient,
@@ -35,7 +40,7 @@ export const keptQueryCollection = <Row extends object, Key extends QueryKey>(
     queryClient,
     queryFn: async (context: QueryFunctionContext<Key>) => {
       const rows = await queryFn(context);
-      markSynced(queryClient);
+      markSynced(queryClient, id);
 
       return rows;
     },
@@ -53,6 +58,16 @@ export const keptQueryCollection = <Row extends object, Key extends QueryKey>(
           id,
           initialRender: { networkTimeoutMs: 0, strategy: "network-first" },
           persistence,
+          sync: {
+            ...options.sync,
+            sync: (params) => {
+              if (wasSynced(queryClient, id)) {
+                params.markReady();
+              }
+
+              return options.sync.sync(params);
+            },
+          },
         })
       );
 };
