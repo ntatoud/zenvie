@@ -1,3 +1,4 @@
+import { Deferred, Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -216,6 +217,43 @@ describe("the Friends page", () => {
       await expect
         .element(page.getByText("No Friends yet"))
         .not.toBeInTheDocument();
+    });
+
+    it("lists the Friends while the requests still load", async () => {
+      const requests = Effect.runSync(Deferred.make<RequestsJson>());
+
+      stubApi(async ({ path }) =>
+        path === "/api/friend-requests"
+          ? {
+              body: await Effect.runPromise(Deferred.await(requests)),
+              status: 200,
+            }
+          : { body: [alice], status: 200 }
+      );
+
+      await renderPage();
+
+      await expect
+        .element(page.getByRole("link", { name: /Alice/u }))
+        .toBeVisible();
+      Effect.runSync(Deferred.succeed(requests, NO_REQUESTS));
+    });
+
+    it("lists the Friends and offers a retry when the requests fail", async () => {
+      stubApi(({ path }) =>
+        path === "/api/friend-requests"
+          ? { body: { _tag: "Boom" }, status: 500 }
+          : { body: [alice], status: 200 }
+      );
+
+      await renderPage();
+
+      await expect
+        .element(page.getByRole("link", { name: /Alice/u }))
+        .toBeVisible();
+      await expect
+        .element(page.getByText("Could not load your Friend requests."))
+        .toBeVisible();
     });
 
     it("shows no section without a received one", async () => {

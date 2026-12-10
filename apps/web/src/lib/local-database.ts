@@ -31,6 +31,7 @@ const Label = Schema.Struct({
   owner: Schema.String,
   schemaVersion: Schema.Number,
   signedInUser: Schema.optional(User),
+  synced: Schema.optional(Schema.Array(Schema.String)),
   syncedAt: Schema.Number,
 });
 
@@ -370,9 +371,35 @@ const relabel = (
   }
 };
 
-/** Records a successful sync: the copy lives 7 days from the last one. */
-export const markSynced = (queryClient: QueryClient) => {
-  relabel(queryClient, (label) => ({ ...label, syncedAt: Date.now() }));
+/**
+ * Records a successful sync of the collection saved under `id`: the copy
+ * lives 7 days from the last one.
+ */
+export const markSynced = (queryClient: QueryClient, id: string) => {
+  relabel(queryClient, (label) => {
+    const synced = label.synced ?? [];
+
+    return {
+      ...label,
+      synced: synced.includes(id) ? synced : [...synced, id],
+      syncedAt: Date.now(),
+    };
+  });
+};
+
+/**
+ * Whether the collection saved under `id` synced once into `queryClient`'s
+ * copy: its rows on the device, even none, are the last ones the server gave.
+ */
+export const wasSynced = (queryClient: QueryClient, id: string) => {
+  const copy = copies.get(queryClient);
+  const label = copy === undefined ? undefined : readLabel(copy.name);
+
+  return (
+    copy !== undefined &&
+    label?.owner === copy.owner &&
+    (label.synced?.includes(id) ?? false)
+  );
 };
 
 /**

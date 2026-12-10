@@ -1,4 +1,5 @@
 import { RiGroupLine } from "@remixicon/react";
+import { useQuery } from "@tanstack/react-query";
 import { DateTime } from "effect";
 
 import type { Friend } from "@zenvie/contracts/friends/friend";
@@ -11,8 +12,9 @@ import { Skeleton } from "@zenvie/ui/skeleton";
 import { api } from "#/lib/api.ts";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { ListSkeleton } from "#/modules/app/list-skeleton.tsx";
-import { LiveListStates, QueryStates } from "#/modules/app/query-states.tsx";
+import { LiveListStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
+import { RetryAlert } from "#/modules/app/retry-alert.tsx";
 import { FriendLink } from "#/modules/friends/friend-link.tsx";
 import { FriendMenu } from "#/modules/friends/friend-menu.tsx";
 import { useMyFriends } from "#/modules/friends/friends-collection.ts";
@@ -20,6 +22,7 @@ import { InviteShare } from "#/modules/friends/invite-share.tsx";
 import { NameAndHandle } from "#/modules/friends/name-and-handle.tsx";
 import { PendingRequestRow } from "#/modules/friends/pending-request-row.tsx";
 import { ReceivedRequests } from "#/modules/friends/received-requests.tsx";
+import { useOffline } from "#/modules/offline/connection.ts";
 
 const MESSAGES = {
   loadFailed: m.friends_load_failed,
@@ -107,17 +110,24 @@ export const FriendsList = ({
   </LiveListStates>
 );
 
-export const FriendsAndRequests = () => (
-  <QueryStates
-    messages={MESSAGES}
-    options={api.friends.requests.queryOptions()}
-    skeleton={<FriendsSkeleton />}
-  >
-    {({ received, sent }) => (
-      <div className="flex flex-1 flex-col gap-6">
-        <ReceivedRequests received={received} />
-        <FriendsList sent={sent} />
-      </div>
-    )}
-  </QueryStates>
-);
+export const FriendsAndRequests = () => {
+  const requests = useQuery(api.friends.requests.queryOptions());
+  const offline = useOffline();
+  const showRetry = requests.isLoadingError && !offline;
+
+  return (
+    <div className="flex flex-1 flex-col gap-6">
+      {showRetry ? (
+        <RetryAlert
+          isRetrying={requests.isFetching}
+          message={m.friends_requests_load_failed()}
+          onRetry={async () => {
+            await requests.refetch();
+          }}
+        />
+      ) : null}
+      <ReceivedRequests received={requests.data?.received ?? []} />
+      <FriendsList sent={requests.data?.sent ?? NO_REQUESTS} />
+    </div>
+  );
+};
