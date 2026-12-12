@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
 import { Notification } from "@zenvie/contracts/notifications/notification";
+import { FriendSecretWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 
 import {
   addWish,
@@ -13,6 +14,7 @@ import {
   makeRaceDatabase,
   signUpUser,
   statusOf,
+  TEST_PASSWORD,
   testApp,
   withFlagsOn,
 } from "#/test/harness.ts";
@@ -138,6 +140,76 @@ describe.skipIf(!hasRacePostgres)("racing a Contribution", () => {
         await statusOf(
           callAs(handler, bob, "DELETE", `/friends/${alice.handle}`)
         )
+    );
+
+    expect(statuses).toStrictEqual([201, 204]);
+    await expect(cancelledFor(carol)).resolves.toBe(1);
+  });
+
+  const deleted = async (user: TestUser) =>
+    await statusOf(
+      callAs(handler, user, "POST", "/me/delete", { password: TEST_PASSWORD })
+    );
+
+  it("tells a Friend whose Contribution commits while the reserver deletes themselves", async () => {
+    const { bob, carol, wishId } = await openReservation();
+
+    const statuses = await queuedAfter(
+      wishId,
+      async () => await contribute(carol, wishId),
+      async () => await deleted(bob)
+    );
+
+    expect(statuses).toStrictEqual([201, 204]);
+    await expect(cancelledFor(carol)).resolves.toBe(1);
+  });
+
+  it("tells a Friend whose Contribution commits while the Owner deletes themselves", async () => {
+    const { alice, carol, wishId } = await openReservation();
+
+    const statuses = await queuedAfter(
+      wishId,
+      async () => await contribute(carol, wishId),
+      async () => await deleted(alice)
+    );
+
+    const notifications = await bodyOf(
+      Schema.Array(Notification),
+      callAs(handler, carol, "GET", "/notifications")
+    );
+
+    expect(statuses).toStrictEqual([201, 204]);
+    expect(notifications).toContainEqual(
+      expect.objectContaining({ contributed: true, kind: "friend-left" })
+    );
+  });
+
+  it("tells a Friend whose Contribution commits while the Secret Wish is deleted", async () => {
+    const { alice, bob, carol } = await openReservation();
+
+    const { id: wishlistId } = await createWishlist(handler, alice);
+
+    const { id } = await bodyOf(
+      FriendSecretWish,
+      callAs(
+        handler,
+        bob,
+        "POST",
+        `/friends/${alice.handle}/wishlists/${wishlistId}/secret-wishes`,
+        { note: null, price: null, reserve: true, title: "A lamp", url: null }
+      ),
+      201
+    );
+
+    await callAs(handler, bob, "PUT", `/wishes/${id}/reservation/sharing`, {
+      openToSharing: true,
+    });
+
+    const statuses = await queuedAfter(
+      id,
+      async () => await contribute(carol, id),
+      async () =>
+        await statusOf(callAs(handler, bob, "DELETE", `/secret-wishes/${id}`))
     );
 
     expect(statuses).toStrictEqual([201, 204]);

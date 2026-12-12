@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 
+import type { ContributionInput } from "@zenvie/contracts/wishlists/contribution";
 import { ReservationComment } from "@zenvie/contracts/wishlists/reservation";
 import { optionalText, schemaFormOptions, useAppForm } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
@@ -20,10 +21,7 @@ const contributionForm = (currency: string) =>
     comment: optionalText(ReservationComment),
   });
 
-interface Contribution {
-  readonly amount: number | null;
-  readonly comment: string | null;
-}
+type Contribution = typeof ContributionInput.Type;
 
 export interface ContributedWish {
   readonly id: string;

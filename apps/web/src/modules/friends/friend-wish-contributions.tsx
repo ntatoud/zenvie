@@ -75,6 +75,37 @@ const SharingSwitch = ({
   );
 };
 
+const SharingLine = ({
+  reservation,
+  target,
+  wishId,
+}: {
+  readonly reservation: Reservation;
+  readonly target: FriendWishlistTarget;
+  readonly wishId: string;
+}) => {
+  if (reservation.isMine) {
+    return (
+      <SharingSwitch
+        reservation={reservation}
+        target={target}
+        wishId={wishId}
+      />
+    );
+  }
+
+  if (!reservation.openToSharing) {
+    return null;
+  }
+
+  return (
+    <span className="flex items-center gap-1.5 text-sm">
+      <RiGroupLine aria-hidden className="size-4 shrink-0" />
+      {m.friends_wish_open_to_sharing()}
+    </span>
+  );
+};
+
 /**
  * The sharing of a Reservation and its Contributions, in the Wish's detail:
  * its reserver opens or closes it, others see whether it is open. Nothing
@@ -101,20 +132,7 @@ export const ReservationSharing = ({
 
   return (
     <>
-      {reservation.isMine ? (
-        <SharingSwitch
-          reservation={reservation}
-          target={target}
-          wishId={wishId}
-        />
-      ) : (
-        reservation.openToSharing && (
-          <span className="flex items-center gap-1.5 text-sm">
-            <RiGroupLine aria-hidden className="size-4 shrink-0" />
-            {m.friends_wish_open_to_sharing()}
-          </span>
-        )
-      )}
+      <SharingLine reservation={reservation} target={target} wishId={wishId} />
       {contributions.length > 0 && (
         <div className="bg-background/60 flex flex-col gap-2 rounded-md px-3 py-2">
           <span className="text-xs opacity-75">
@@ -190,14 +208,17 @@ export const ContributionActions = ({
     await dialog.open();
   };
 
+  const mine = contributed?.mine ?? null;
+  const canAdd = contributed !== null && mine === null;
+
   return (
     <>
-      {contributed?.mine === null && (
+      {canAdd && (
         <WriteButton disabled={unsaved} onClick={open} size="lg">
           {m.friends_contribution_add()}
         </WriteButton>
       )}
-      {contributed !== null && contributed.mine !== null && (
+      {mine !== null && (
         <>
           <WriteButton
             disabled={unsaved}

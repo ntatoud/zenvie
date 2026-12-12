@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { DataExport } from "@zenvie/contracts/auth/data-export";
 import { FriendRemoval } from "@zenvie/contracts/friends/friend";
 import { Notification } from "@zenvie/contracts/notifications/notification";
+import { FriendSecretWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 
 import {
   addWish,
@@ -173,6 +174,109 @@ describe("Contributions, once a User deletes themselves", () => {
       ownerName: "Alice",
       wishlistName: "Birthday",
     });
+  });
+});
+
+type Ending = (
+  users: Awaited<ReturnType<typeof bobSharesAliceWishWithCarol>>
+) => Promise<void>;
+
+const ENDINGS: readonly (readonly [string, Ending])[] = [
+  [
+    "a cancel",
+    async ({ bob, wishId }) => {
+      await ok(204, bob, "DELETE", `/wishes/${wishId}/reservation`);
+    },
+  ],
+  [
+    "a dismiss of a deleted Wish",
+    async ({ alice, bob, wishId }) => {
+      await ok(204, alice, "DELETE", `/wishes/${wishId}`);
+      await ok(204, bob, "DELETE", `/reservations/${wishId}`);
+    },
+  ],
+  [
+    "the end of the reserver's Friendship with the Owner",
+    async ({ alice, bob }) => {
+      await ok(204, bob, "DELETE", `/friends/${alice.handle}`);
+    },
+  ],
+  [
+    "the reserver's delete",
+    async ({ bob }) => {
+      await deleteUser(bob);
+    },
+  ],
+];
+
+describe("Contributions, on every path that ends their Reservation", () => {
+  it.each(ENDINGS)(
+    "cancels them on %s, and tells each contributing Friend",
+    async (_path, end) => {
+      const users = await bobSharesAliceWishWithCarol();
+
+      await end(users);
+
+      await expect(notificationsOf(users.carol)).resolves.toContainEqual({
+        kind: "contribution-cancelled",
+        ownerName: "Alice",
+        reserverName: "Bob",
+        wishTitle: "A bike",
+      });
+    }
+  );
+
+  it("cancels them when a Friend deletes the Secret Wish they reserved, and tells each contributing Friend", async () => {
+    const { alice, bob, carol, wishlistId } =
+      await bobSharesAliceWishWithCarol();
+
+    const { id } = await bodyOf(
+      FriendSecretWish,
+      callAs(
+        handler,
+        bob,
+        "POST",
+        `/friends/${alice.handle}/wishlists/${wishlistId}/secret-wishes`,
+        { note: null, price: null, reserve: true, title: "A lamp", url: null }
+      ),
+      201
+    );
+
+    await ok(200, bob, "PUT", `/wishes/${id}/reservation/sharing`, {
+      openToSharing: true,
+    });
+    await ok(201, carol, "POST", `/wishes/${id}/contribution`, NOTHING);
+    await ok(204, bob, "DELETE", `/secret-wishes/${id}`);
+
+    await expect(notificationsOf(carol)).resolves.toContainEqual({
+      kind: "contribution-cancelled",
+      ownerName: "Alice",
+      reserverName: "Bob",
+      wishTitle: "A lamp",
+    });
+  });
+});
+
+describe("a Contribution on the contributor's Reserved page", () => {
+  it("shows the Contribution's own comment, never the reserver's", async () => {
+    const { alice, bob, dave, wishlistId } =
+      await bobSharesAliceWishWithCarol();
+
+    const { id } = await addWish(handler, alice, wishlistId, {
+      title: "A kite",
+    });
+
+    await ok(201, bob, "POST", `/wishes/${id}/reservation`, {
+      comment: "From Bob",
+      openToSharing: true,
+    });
+    await ok(201, dave, "POST", `/wishes/${id}/contribution`, NOTHING);
+
+    const reserved = await callAs(handler, dave, "GET", "/reservations");
+
+    await expect(reserved.json()).resolves.toMatchObject([
+      { reservations: [{ comment: null, title: "A kite" }] },
+    ]);
   });
 });
 

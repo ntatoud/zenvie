@@ -80,19 +80,6 @@ const makeContributionReadQueries = Effect.gen(
         ),
     });
 
-    // WARNING: wait for a Contribution under way to commit, so it is read and told before its Reservation goes.
-    const lockReservation = SqlSchema.void({
-      Request: Schema.String,
-      execute: (wishId) =>
-        execute(
-          db
-            .selectFrom("reservations")
-            .select("wishId")
-            .where("wishId", "=", wishId)
-            .forUpdate()
-        ),
-    });
-
     const contributionOf = SqlSchema.findOneOption({
       Request: ByUser,
       Result: Schema.Struct({ reserverId: Schema.String }),
@@ -188,8 +175,6 @@ const makeContributionReadQueries = Effect.gen(
       exportedBy: (userId: string) => exportedBy(userId).pipe(Effect.orDie),
       heldReservation: (wishId: string) =>
         heldReservation(wishId).pipe(Effect.orDie),
-      lockReservation: (wishId: string) =>
-        lockReservation(wishId).pipe(Effect.orDie),
     };
   }
 );

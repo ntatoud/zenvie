@@ -103,7 +103,6 @@ const groupByOwner = (
   return [...groups.values()];
 };
 
-// WARNING: hold the Friendship until the insert commits, so a racing removal deletes the new Reservation too.
 type Queries = Effect.Success<typeof makeReservationQueries>;
 
 interface Deps {
@@ -120,6 +119,7 @@ interface Reserving {
   readonly openToSharing?: boolean;
 }
 
+// WARNING: hold the Friendship until the insert commits, so a racing removal deletes the new Reservation too.
 const reserve = Effect.fn("Reservations.reserve")(function* reserve(
   deps: Deps,
   userId: string,
@@ -188,9 +188,7 @@ const cancel = Effect.fn("Reservations.cancel")(function* cancel(
     return yield* Effect.fail(WishArchived.make({}));
   }
 
-  yield* deps.contributions.lockReservation(wishId);
-
-  const ended = yield* deps.contributors.endedWithWish(wishId);
+  const ended = yield* deps.contributors.endingWithWish(wishId);
 
   yield* deps.queries
     .remove({ userId, wishId })
@@ -202,7 +200,7 @@ const cancel = Effect.fn("Reservations.cancel")(function* cancel(
 });
 
 const dismiss = Effect.fn("Reservations.dismiss")(function* dismiss(
-  { queries }: Deps,
+  { contributors, notifications, queries }: Deps,
   userId: string,
   wishId: string
 ) {
@@ -216,7 +214,11 @@ const dismiss = Effect.fn("Reservations.dismiss")(function* dismiss(
     return yield* Effect.fail(ReservationStillLive.make({}));
   }
 
-  return yield* queries.remove({ userId, wishId }).pipe(Effect.asVoid);
+  const ended = yield* contributors.endingWithWish(wishId);
+
+  yield* queries.remove({ userId, wishId });
+
+  return yield* tellEndedContributions(notifications, userId, ended);
 });
 
 const makeReservations = Effect.gen(function* makeReservations() {
@@ -238,7 +240,8 @@ const makeReservations = Effect.gen(function* makeReservations() {
   return {
     cancel: (userId: string, wishId: string) =>
       cancel(deps, userId, wishId).pipe(inTransaction(sql)),
-    dismiss: (userId: string, wishId: string) => dismiss(deps, userId, wishId),
+    dismiss: (userId: string, wishId: string) =>
+      dismiss(deps, userId, wishId).pipe(inTransaction(sql)),
     editComment: (userId: string, wishId: string, comment: string | null) =>
       editComment(deps, userId, wishId, comment),
     reserve: (userId: string, wishId: string, reserving: Reserving) =>

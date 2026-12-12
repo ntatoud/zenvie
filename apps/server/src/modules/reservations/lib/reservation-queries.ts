@@ -47,8 +47,12 @@ const reservedByQuery = ({ userId, withContributions }: typeof Reader.Type) =>
     )
     .select((eb) => [
       "wishes.archiveReason",
-      eb.fn
-        .coalesce("contributions.comment", "reservations.comment")
+      eb
+        .case()
+        .when("contributions.userId", "is not", null)
+        .then(eb.ref("contributions.comment"))
+        .else(eb.ref("reservations.comment"))
+        .end()
         .as("comment"),
       "contributions.amount as contributionAmount",
       eb("contributions.userId", "is not", null).as("contributed"),

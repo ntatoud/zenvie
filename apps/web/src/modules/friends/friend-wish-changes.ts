@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { Schema } from "effect";
 
+import type { ContributionInput } from "@zenvie/contracts/wishlists/contribution";
 import { FriendSecretWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 import type { FriendReservation } from "@zenvie/contracts/wishlists/friend-wishlist";
 import type { WishInput } from "@zenvie/contracts/wishlists/wish";
@@ -265,10 +266,7 @@ export const useReservationChanges = (place: FriendWishlistPlace) => {
 
 type ContributionJson = ReservationJson["contributions"][number];
 
-interface ContributionValues {
-  readonly amount: number | null;
-  readonly comment: string | null;
-}
+type ContributionValues = typeof ContributionInput.Type;
 
 const withMyContribution = (
   reservation: ReservationJson,

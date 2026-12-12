@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
+import { sql } from "kysely";
 
 import { executor } from "@zenvie/effect-kysely/kysely";
 
@@ -93,6 +94,36 @@ export const makeContributorQueries = Effect.gen(
         ),
     });
 
+    // WARNING: lock before reading, so a Contribution under way commits first and is read and told before its Reservation goes.
+    const lockReservation = SqlSchema.void({
+      Request: Schema.String,
+      execute: (wishId) =>
+        execute(
+          db
+            .selectFrom("reservations")
+            .select("wishId")
+            .where("wishId", "=", wishId)
+            .forUpdate()
+        ),
+    });
+
+    const lockReservationsOfUser = SqlSchema.void({
+      Request: Schema.String,
+      execute: (userId) =>
+        execute(
+          reservationsOnWishlists()
+            .select("reservations.wishId")
+            .where((eb) =>
+              eb.or([
+                eb("reservations.userId", "=", userId),
+                eb("wishlists.ownerId", "=", userId),
+              ])
+            )
+            .orderBy("reservations.wishId")
+            .modifyEnd(sql`for update of reservations`)
+        ),
+    });
+
     const endedWithWish = SqlSchema.findAll({
       Request: Schema.String,
       Result: EndedContribution,
@@ -147,10 +178,16 @@ export const makeContributorQueries = Effect.gen(
         ),
       endedBetween: (pair: typeof Pair.Type) =>
         endedBetween(pair).pipe(Effect.orDie),
-      endedWithReserver: (reserverId: string) =>
-        endedWithReserver(reserverId).pipe(Effect.orDie),
-      endedWithWish: (wishId: string) =>
-        endedWithWish(wishId).pipe(Effect.orDie),
+      endingWithUser: (userId: string) =>
+        lockReservationsOfUser(userId).pipe(
+          Effect.andThen(endedWithReserver(userId)),
+          Effect.orDie
+        ),
+      endingWithWish: (wishId: string) =>
+        lockReservation(wishId).pipe(
+          Effect.andThen(endedWithWish(wishId)),
+          Effect.orDie
+        ),
     };
   }
 );

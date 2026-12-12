@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
+import type { ContributionInput } from "@zenvie/contracts/wishlists/contribution";
 import type { ReservedWish } from "@zenvie/contracts/wishlists/reserved";
 import { m } from "@zenvie/i18n/messages";
 import { toast } from "@zenvie/ui/toast";
@@ -17,10 +18,7 @@ const READ_AGAIN = invalidateOnSettled(...RESERVATION_KEYS);
 
 type Reservation = typeof ReservedWish.Type;
 
-interface ContributionValues {
-  readonly amount: number | null;
-  readonly comment: string | null;
-}
+type ContributionValues = typeof ContributionInput.Type;
 
 const withValues = (
   reservation: Reservation,

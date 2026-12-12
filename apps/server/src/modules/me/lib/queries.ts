@@ -70,7 +70,7 @@ export const makeMeQueries = Effect.gen(function* makeMeQueries() {
   return {
     contributorsOf: (yield* makeContributorQueries).contributorsOfOwner,
     dataExportOf,
-    endedWithReserver: (yield* makeContributorQueries).endedWithReserver,
+    endingWithUser: (yield* makeContributorQueries).endingWithUser,
     reserversOf: (yield* makeReserverQueries).reserversOfOwner,
   };
 });
