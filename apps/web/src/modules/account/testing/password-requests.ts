@@ -48,6 +48,7 @@ export const watchDownloads = () => {
 
 export const ADA_EXPORT = {
   circles: [],
+  contributions: [],
   exportedAt: "2026-12-03T09:30:00.000Z",
   format: "zenvie-data-export",
   friendRequests: { received: [], sent: [] },
