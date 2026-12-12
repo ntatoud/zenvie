@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
+import type { ReservedWish } from "@zenvie/contracts/wishlists/reserved";
 import { m } from "@zenvie/i18n/messages";
 import { toast } from "@zenvie/ui/toast";
 
@@ -14,9 +15,28 @@ import { useReservedCollection } from "#/modules/reserved/reserved-collection.ts
 
 const READ_AGAIN = invalidateOnSettled(...RESERVATION_KEYS);
 
+type Reservation = typeof ReservedWish.Type;
+
+interface ContributionValues {
+  readonly amount: number | null;
+  readonly comment: string | null;
+}
+
+const withValues = (
+  reservation: Reservation,
+  { amount, comment }: ContributionValues
+) => ({
+  ...reservation,
+  comment,
+  contribution:
+    reservation.contribution === null
+      ? null
+      : { ...reservation.contribution, amount },
+});
+
 /**
  * Edits the comment of one of my Reservations, cancels it, or dismisses one
- * left on a deleted Wish: each shows at once in Reserved, and a refusal puts
+ * left on a deleted Wish; edits or withdraws one of my Contributions: each shows at once in Reserved, and a refusal puts
  * it back with a toast that says why. Every Friend's Wishlist and Reserved
  * are read again once the server answered.
  */
@@ -33,6 +53,14 @@ export const useReservedChanges = () => {
 
   const dismissReservation = useMutation(
     api.wishlists.dismissReservation.mutationOptions(READ_AGAIN)
+  );
+
+  const editContribution = useMutation(
+    api.wishlists.editContribution.mutationOptions(READ_AGAIN)
+  );
+
+  const withdrawContribution = useMutation(
+    api.wishlists.withdrawContribution.mutationOptions(READ_AGAIN)
   );
 
   const editComment = async (wishId: string, comment: string | null) => {
@@ -99,5 +127,41 @@ export const useReservedChanges = () => {
     m.reserved_dismiss_failed
   );
 
-  return { cancel, dismiss, editComment };
+  const withdraw = removing(
+    async (id) => {
+      await withdrawContribution.mutateAsync({ params: { id } });
+    },
+    m.friends_contribution_withdrawn_toast,
+    m.friends_contribution_withdraw_failed
+  );
+
+  const editMine = async (wishId: string, values: ContributionValues) => {
+    await optimistically({
+      change: () => {
+        reserved.update(wishId, (draft) => {
+          draft.reservation = withValues(draft.reservation, values);
+        });
+      },
+      failed: refusalMessage(m.friends_contribution_edit_failed),
+      save: async () => {
+        const saved = await editContribution.mutateAsync({
+          params: { id: wishId },
+          payload: values,
+        });
+
+        const row = reserved.get(wishId);
+
+        if (row !== undefined) {
+          await unlessGone(
+            reserved.utils.writeUpdate({
+              id: wishId,
+              reservation: withValues(row.reservation, saved),
+            })
+          );
+        }
+      },
+    });
+  };
+
+  return { cancel, dismiss, editComment, editMine, withdraw };
 };

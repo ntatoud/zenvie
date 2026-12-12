@@ -29,6 +29,7 @@ const BOB = {
 
 const lamp = {
   comment: "With Sam",
+  contribution: null,
   currency: "EUR",
   note: null,
   pictureUrl: null,
@@ -66,10 +67,18 @@ const scarf = {
   wishlistName: "Christmas",
 };
 
+interface Contribution {
+  readonly amount: number | null;
+  readonly reserver: { readonly displayName: string; readonly id: string };
+}
+
 type Reservation = Omit<
   typeof lamp | typeof tent | typeof kite | typeof scarf,
-  "pictureUrl"
-> & { readonly pictureUrl: string | null };
+  "contribution" | "pictureUrl"
+> & {
+  readonly contribution: Contribution | null;
+  readonly pictureUrl: string | null;
+};
 
 interface Group {
   readonly owner: typeof ALICE;
@@ -317,6 +326,68 @@ describe("the Reserved page, left and cancelled Reservations", () => {
       .toBeVisible();
     expect(calls(await requestsSent(sent, 1))).toStrictEqual([
       `DELETE /api/wishes/${lamp.wishId}/reservation`,
+    ]);
+  });
+});
+
+const cup = {
+  ...lamp,
+  comment: "I'll bring the card",
+  contribution: { amount: 1500, reserver: BOB },
+  title: "A cup",
+  updatedSinceReserved: false,
+  wishId: "0196f0c4-0000-7000-8000-000000000c05",
+} satisfies Reservation;
+
+describe("the Reserved page, my Contributions", () => {
+  it("shows whose Reservation I contribute to, and withdraws my Contribution", async () => {
+    const sent = serve([[{ owner: ALICE, reservations: [cup] }], []], {
+      status: 204,
+    });
+
+    await renderPage();
+
+    await expect
+      .element(
+        item("A cup").getByText(
+          /^You contribute to Bob's Reservation · €15\.00$/u
+        )
+      )
+      .toBeVisible();
+    await expect
+      .element(item("A cup").getByText("I'll bring the card"))
+      .toBeVisible();
+    await expect
+      .element(
+        item("A cup").getByRole("button", { name: "Cancel Reservation" })
+      )
+      .not.toBeInTheDocument();
+    await item("A cup")
+      .getByRole("button", { name: "Withdraw contribution" })
+      .click();
+
+    await expect.element(page.getByText("Nothing reserved yet")).toBeVisible();
+    await expect
+      .element(page.getByText("Contribution withdrawn."))
+      .toBeVisible();
+    expect(calls(await requestsSent(sent, 1))).toStrictEqual([
+      `DELETE /api/wishes/${cup.wishId}/contribution`,
+    ]);
+  });
+
+  it("withdraws a Contribution left on a deleted Wish when I dismiss it", async () => {
+    const gone = { ...cup, state: { _tag: "WishDeleted" } };
+
+    const sent = serve([[{ owner: ALICE, reservations: [gone] }], []], {
+      status: 204,
+    });
+
+    await renderPage();
+    await page.getByRole("button", { name: "Dismiss A cup" }).click();
+
+    await expect.element(page.getByText("Nothing reserved yet")).toBeVisible();
+    expect(calls(await requestsSent(sent, 1))).toStrictEqual([
+      `DELETE /api/wishes/${cup.wishId}/contribution`,
     ]);
   });
 });

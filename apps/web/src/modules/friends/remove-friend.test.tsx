@@ -18,9 +18,11 @@ const friends = [{ ...ALICE, friendsSince: "2026-11-30T10:00:00.000Z" }];
 
 const serve = ({
   answer = { status: 204 },
+  contributions = 0,
   reservations,
 }: {
   readonly answer?: Answer;
+  readonly contributions?: number;
   readonly reservations: number;
 }) =>
   stubApi(({ method, path }) => {
@@ -34,7 +36,7 @@ const serve = ({
 
     return {
       body: path.endsWith("/removal")
-        ? { reservations }
+        ? { contributions, reservations }
         : { owner: ALICE, wishlists: [] },
       status: 200,
     };
@@ -121,6 +123,29 @@ describe("the warning of removing a Friend", () => {
   );
 });
 
+describe("the warning of removing a Friend I contribute to", () => {
+  it.each([
+    [1, "Your Contribution on Alice's Wishlist will be cancelled."],
+    [3, "Your 3 Contributions on Alice's Wishlist will be cancelled."],
+  ])(
+    "counts my %i Contributions on their Wishlists",
+    async (contributions, line) => {
+      serve({ contributions, reservations: 1 });
+      await renderAt(() => <FriendWishlists handle="alice" />);
+
+      await openRemoval();
+
+      await expect
+        .poll(cancelledLines)
+        .toStrictEqual([
+          "Your Reservation on Alice's Wishlist will be cancelled.",
+          line,
+          "Any Reservation Alice made on your Wishlist will be cancelled.",
+        ]);
+    }
+  );
+});
+
 describe("removing a Friend, cancelled", () => {
   it("removes nothing when the User cancels", async () => {
     const sent = serve({ reservations: 0 });
@@ -203,7 +228,7 @@ const serveHeld = (gate: Promise<undefined>, answer: Answer) => {
 
       return {
         body: path.endsWith("/removal")
-          ? { reservations: 0 }
+          ? { contributions: 0, reservations: 0 }
           : { owner: ALICE, wishlists: [] },
         status: 200,
       };
