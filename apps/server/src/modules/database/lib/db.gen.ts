@@ -106,6 +106,15 @@ export interface Circles {
   updatedAt: Generated<Timestamp>;
 }
 
+export interface Contributions {
+  amount: number | null;
+  comment: string | null;
+  createdAt: Generated<Timestamp>;
+  updatedAt: Generated<Timestamp>;
+  userId: string;
+  wishId: string;
+}
+
 export interface FeatureFlags {
   enabled: boolean;
   name: string;
@@ -143,6 +152,7 @@ export interface Notifications {
 export interface Reservations {
   comment: string | null;
   createdAt: Generated<Timestamp>;
+  openToSharing: Generated<boolean>;
   updatedAt: Generated<Timestamp>;
   userId: string;
   wishId: string;
@@ -211,6 +221,7 @@ export interface DB {
   authSessions: AuthSessions;
   circleMembers: CircleMembers;
   circles: Circles;
+  contributions: Contributions;
   featureFlags: FeatureFlags;
   feedbackSends: FeedbackSends;
   friendRequests: FriendRequests;
