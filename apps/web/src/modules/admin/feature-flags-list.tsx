@@ -36,6 +36,10 @@ const FLAG_TEXTS = {
     description: m.admin_feature_flags_christmas_theme_description,
     label: m.admin_feature_flags_christmas_theme_label,
   },
+  contributions: {
+    description: m.admin_feature_flags_contributions_description,
+    label: m.admin_feature_flags_contributions_label,
+  },
   tour: {
     description: m.admin_feature_flags_tour_description,
     label: m.admin_feature_flags_tour_label,

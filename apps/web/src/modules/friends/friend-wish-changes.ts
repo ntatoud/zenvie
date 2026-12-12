@@ -30,6 +30,14 @@ import type { FriendWishlistRow } from "#/modules/friends/friend-wishlists-colle
 
 type ReservationJson = typeof FriendReservation.Encoded;
 
+type MutableReservation = {
+  -readonly [
+    Key in keyof ReservationJson
+  ]: ReservationJson[Key] extends readonly (infer Item)[]
+    ? Item[]
+    : ReservationJson[Key];
+};
+
 type WishRow = Exclude<FriendWishlistRow, { readonly kind: "heading" }>;
 
 type Payload = typeof WishInput.Type;
@@ -80,6 +88,32 @@ const useOpened = ({ handle, wishlistId }: FriendWishlistPlace) => {
   return { confirm, keyOf, opened, queryClient };
 };
 
+const myReservation = (
+  reserver: ReservationJson["reserver"],
+  comment: string | null,
+  openToSharing: boolean
+) =>
+  ({
+    comment,
+    contributions: [],
+    isMine: true,
+    openToSharing,
+    reserver,
+    updatedSinceReserved: false,
+  }) satisfies ReservationJson;
+
+type Opened = ReturnType<typeof useOpened>;
+
+const useUpdateReservation =
+  (opened: Opened["opened"], keyOf: Opened["keyOf"]) =>
+  (wishId: string, change: (reservation: MutableReservation) => void) => {
+    opened.update(keyOf(wishId), (draft) => {
+      if (draft.kind !== "heading" && draft.wish.reservation !== null) {
+        change(draft.wish.reservation);
+      }
+    });
+  };
+
 const withReservation = (row: WishRow, reservation: ReservationJson | null) => {
   const changed: WishRow =
     row.kind === "wish"
@@ -110,27 +144,32 @@ export const useReservationChanges = (place: FriendWishlistPlace) => {
     api.wishlists.cancelReservation.mutationOptions(READ_AGAIN)
   );
 
+  const setReservationSharing = useMutation(
+    api.wishlists.setReservationSharing.mutationOptions(READ_AGAIN)
+  );
+
+  const updateReservation = useUpdateReservation(opened, keyOf);
+
   const setReservation = (
     wishId: string,
     reservation: ReservationJson | null
   ) => {
     opened.update(keyOf(wishId), (draft) => {
       if (draft.kind !== "heading") {
-        draft.wish.reservation = reservation;
+        draft.wish.reservation =
+          reservation === null
+            ? null
+            : { ...reservation, contributions: [...reservation.contributions] };
       }
     });
   };
 
-  const mine = (comment: string | null) =>
-    ({
-      comment,
-      isMine: true,
-      reserver: me(queryClient),
-      updatedSinceReserved: false,
-    }) satisfies ReservationJson;
-
-  const reserve = async (wishId: string, comment: string | null) => {
-    const reservation = mine(comment);
+  const reserve = async (
+    wishId: string,
+    comment: string | null,
+    openToSharing = false
+  ) => {
+    const reservation = myReservation(me(queryClient), comment, openToSharing);
 
     await optimistically({
       change: () => {
@@ -140,12 +179,16 @@ export const useReservationChanges = (place: FriendWishlistPlace) => {
       save: async () => {
         const saved = await reserveWish.mutateAsync({
           params: { id: wishId },
-          payload: { comment },
+          payload: openToSharing ? { comment, openToSharing } : { comment },
         });
 
         toast.success(m.friends_wish_reserved_toast());
         await confirm(keyOf(wishId), (row) =>
-          withReservation(row, { ...reservation, comment: saved.comment })
+          withReservation(row, {
+            ...reservation,
+            comment: saved.comment,
+            openToSharing: saved.openToSharing,
+          })
         );
       },
     });
@@ -154,10 +197,8 @@ export const useReservationChanges = (place: FriendWishlistPlace) => {
   const editComment = async (wishId: string, comment: string | null) => {
     await optimistically({
       change: () => {
-        opened.update(keyOf(wishId), (draft) => {
-          if (draft.kind !== "heading" && draft.wish.reservation !== null) {
-            draft.wish.reservation.comment = comment;
-          }
+        updateReservation(wishId, (reservation) => {
+          reservation.comment = comment;
         });
       },
       failed: refusalMessage(m.friends_wish_edit_comment_failed),
@@ -193,7 +234,154 @@ export const useReservationChanges = (place: FriendWishlistPlace) => {
     });
   };
 
-  return { cancel, editComment, reserve };
+  const setSharing = async (wishId: string, openToSharing: boolean) => {
+    await optimistically({
+      change: () => {
+        updateReservation(wishId, (reservation) => {
+          reservation.openToSharing = openToSharing;
+        });
+      },
+      failed: refusalMessage(m.friends_wish_sharing_failed),
+      save: async () => {
+        const saved = await setReservationSharing.mutateAsync({
+          params: { id: wishId },
+          payload: { openToSharing },
+        });
+
+        await confirm(keyOf(wishId), (row) =>
+          withReservation(
+            row,
+            row.wish.reservation === null
+              ? null
+              : { ...row.wish.reservation, ...saved }
+          )
+        );
+      },
+    });
+  };
+
+  return { cancel, editComment, reserve, setSharing };
+};
+
+type ContributionJson = ReservationJson["contributions"][number];
+
+interface ContributionValues {
+  readonly amount: number | null;
+  readonly comment: string | null;
+}
+
+const withMyContribution = (
+  reservation: ReservationJson,
+  mine: ContributionJson | null
+) => ({
+  ...reservation,
+  contributions: [
+    ...reservation.contributions.filter(({ isMine }) => !isMine),
+    ...(mine === null ? [] : [mine]),
+  ],
+});
+
+/**
+ * Adds, changes or withdraws my Contribution to another Friend's
+ * Reservation of a Wish of an opened Friend's Wishlist: each shows at once,
+ * and a refusal puts it back with a toast that says why.
+ */
+export const useContributionChanges = (place: FriendWishlistPlace) => {
+  const { confirm, keyOf, opened, queryClient } = useOpened(place);
+  const updateReservation = useUpdateReservation(opened, keyOf);
+
+  const contribute = useMutation(
+    api.wishlists.contribute.mutationOptions(READ_AGAIN)
+  );
+
+  const editContribution = useMutation(
+    api.wishlists.editContribution.mutationOptions(READ_AGAIN)
+  );
+
+  const withdrawContribution = useMutation(
+    api.wishlists.withdrawContribution.mutationOptions(READ_AGAIN)
+  );
+
+  const setMine = (wishId: string, mine: ContributionJson | null) => {
+    updateReservation(wishId, (reservation) => {
+      reservation.contributions = withMyContribution(
+        reservation,
+        mine
+      ).contributions;
+    });
+  };
+
+  const confirmMine = async (wishId: string, mine: ContributionJson | null) => {
+    await confirm(keyOf(wishId), (row) =>
+      withReservation(
+        row,
+        row.wish.reservation === null
+          ? null
+          : withMyContribution(row.wish.reservation, mine)
+      )
+    );
+  };
+
+  const mine = (values: ContributionValues) =>
+    ({
+      ...values,
+      contributor: me(queryClient),
+      isMine: true,
+    }) satisfies ContributionJson;
+
+  const save = async (
+    wishId: string,
+    values: ContributionValues,
+    editing: boolean
+  ) => {
+    await optimistically({
+      change: () => {
+        setMine(wishId, mine(values));
+      },
+      failed: refusalMessage(
+        editing
+          ? m.friends_contribution_edit_failed
+          : m.friends_contribution_add_failed
+      ),
+      save: async () => {
+        const request = { params: { id: wishId }, payload: values };
+
+        const saved = await (editing
+          ? editContribution.mutateAsync(request)
+          : contribute.mutateAsync(request));
+
+        if (!editing) {
+          toast.success(m.friends_contribution_added_toast());
+        }
+
+        await confirmMine(wishId, mine(saved));
+      },
+    });
+  };
+
+  const withdraw = async (wishId: string) => {
+    await optimistically({
+      change: () => {
+        setMine(wishId, null);
+      },
+      failed: refusalMessage(m.friends_contribution_withdraw_failed),
+      save: async () => {
+        await withdrawContribution.mutateAsync({ params: { id: wishId } });
+        toast.success(m.friends_contribution_withdrawn_toast());
+        await confirmMine(wishId, null);
+      },
+    });
+  };
+
+  return {
+    add: async (wishId: string, values: ContributionValues) => {
+      await save(wishId, values, false);
+    },
+    edit: async (wishId: string, values: ContributionValues) => {
+      await save(wishId, values, true);
+    },
+    withdraw,
+  };
 };
 
 const NEWEST_FIRST = -1;
@@ -242,14 +430,7 @@ const useAddSecretWish = (place: FriendWishlistPlace) => {
               id: unsavedId,
               isMine: true,
               pictureUrl: null,
-              reservation: giving
-                ? {
-                    comment: null,
-                    isMine: true,
-                    reserver,
-                    updatedSinceReserved: false,
-                  }
-                : null,
+              reservation: giving ? myReservation(reserver, null, false) : null,
             },
             position
           )

@@ -228,7 +228,7 @@ describe("reserving a Wish of a Friend's Wishlist", () => {
 
     serve([[lamp], [reservedLamp]], {
       after: held,
-      body: { comment: "With Sam", wishId: lamp.id },
+      body: { comment: "With Sam", openToSharing: false, wishId: lamp.id },
       status: 201,
     });
 
@@ -254,7 +254,7 @@ describe("reserving a Wish of a Friend's Wishlist", () => {
     });
 
     const sent = serve([[lamp], [reservedLamp]], {
-      body: { comment: "With Sam", wishId: lamp.id },
+      body: { comment: "With Sam", openToSharing: false, wishId: lamp.id },
       status: 201,
     });
 
@@ -281,7 +281,7 @@ describe("reserving a Wish of a Friend's Wishlist", () => {
 
   it("sends no comment when the field stays blank", async () => {
     const sent = serve([[lamp]], {
-      body: { comment: null, wishId: lamp.id },
+      body: { comment: null, openToSharing: false, wishId: lamp.id },
       status: 201,
     });
 
@@ -348,7 +348,7 @@ describe("editing my Reservation", () => {
 
     serve([[kite]], {
       after: held,
-      body: { comment: "Red one", wishId: kite.id },
+      body: { comment: "Red one", openToSharing: false, wishId: kite.id },
       status: 200,
     });
 
@@ -386,7 +386,7 @@ describe("editing my Reservation", () => {
 
   it("edits my comment, starting from the one I wrote", async () => {
     const sent = serve([[kite]], {
-      body: { comment: "Red one", wishId: kite.id },
+      body: { comment: "Red one", openToSharing: false, wishId: kite.id },
       status: 200,
     });
 

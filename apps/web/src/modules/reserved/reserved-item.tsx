@@ -1,5 +1,6 @@
 import {
   RiCloseLine,
+  RiGroupLine,
   RiListUnordered,
   RiMessage2Line,
   RiPencilLine,
@@ -15,6 +16,7 @@ import { m } from "@zenvie/i18n/messages";
 import { Badge } from "@zenvie/ui/badge";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
+import { ContributionDialog } from "#/modules/friends/contribution-dialog.tsx";
 import { ReservationDialog } from "#/modules/friends/reservation-dialog.tsx";
 import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { useReservedChanges } from "#/modules/reserved/reserved-changes.ts";
@@ -64,8 +66,34 @@ const WishlistName = ({ name }: { readonly name: string }) => (
   </p>
 );
 
+const Contributed = ({
+  contribution,
+  currency,
+}: {
+  readonly contribution: NonNullable<Reservation["contribution"]>;
+  readonly currency: string;
+}) => (
+  <p className="flex items-start gap-1 text-xs break-words">
+    <RiGroupLine aria-hidden className="mt-0.5 size-3 shrink-0" />
+    <span className="min-w-0">
+      {m.reserved_contribution({ name: contribution.reserver.displayName })}
+      {contribution.amount !== null && (
+        <span className="tabular-nums">
+          {` · ${formatPrice(contribution.amount, currency)}`}
+        </span>
+      )}
+    </span>
+  </p>
+);
+
 const Details = ({ reservation }: { readonly reservation: Reservation }) => (
   <>
+    {reservation.contribution !== null && (
+      <Contributed
+        contribution={reservation.contribution}
+        currency={reservation.currency}
+      />
+    )}
     {reservation.note !== null && (
       <p className="text-muted-foreground line-clamp-2 text-xs break-words">
         {reservation.note}
@@ -93,6 +121,59 @@ const PicturedItem = ({
     <div className="flex min-w-0 flex-1 flex-col gap-1">{children}</div>
   </li>
 );
+
+const ContributionItem = ({
+  contribution,
+  reservation,
+}: {
+  readonly contribution: NonNullable<Reservation["contribution"]>;
+  readonly reservation: Reservation;
+}) => {
+  const edit = useResponsiveDialogController();
+  const { editMine, withdraw } = useReservedChanges();
+
+  return (
+    <PicturedItem reservation={reservation}>
+      <Heading reservation={reservation} />
+      <WishlistName name={reservation.wishlistName} />
+      <Details reservation={reservation} />
+      <div className="mt-1 flex flex-wrap gap-2">
+        <WriteButton
+          onClick={async () => {
+            await edit.open();
+          }}
+          size="sm"
+          variant="outline"
+        >
+          <RiPencilLine aria-hidden />
+          {m.friends_contribution_edit()}
+        </WriteButton>
+        <WriteButton
+          onClick={() => {
+            withdraw(reservation.wishId).catch(reportError);
+          }}
+          size="sm"
+          variant="ghost"
+        >
+          {m.friends_contribution_withdraw()}
+        </WriteButton>
+      </div>
+      <ContributionDialog
+        controller={edit}
+        currency={reservation.currency}
+        save={async (wish, values) => {
+          await editMine(wish.id, values);
+        }}
+        wish={{
+          id: reservation.wishId,
+          mine: { amount: contribution.amount, comment: reservation.comment },
+          reserverName: contribution.reserver.displayName,
+          title: reservation.title,
+        }}
+      />
+    </PicturedItem>
+  );
+};
 
 const ActiveItem = ({
   owner,
@@ -168,7 +249,8 @@ const DeletedItem = ({
   readonly reason: string;
   readonly reservation: Reservation;
 }) => {
-  const { dismiss } = useReservedChanges();
+  const { dismiss, withdraw } = useReservedChanges();
+  const remove = reservation.contribution === null ? dismiss : withdraw;
 
   return (
     <li className="bg-muted/40 text-muted-foreground flex items-center gap-3 p-3">
@@ -183,7 +265,7 @@ const DeletedItem = ({
       <WriteButton
         aria-label={m.reserved_dismiss({ title: reservation.title })}
         onClick={() => {
-          dismiss(reservation.wishId).catch(reportError);
+          remove(reservation.wishId).catch(reportError);
         }}
         size="icon-sm"
         variant="ghost"
@@ -202,6 +284,15 @@ export const ReservedItem = ({
   readonly reservation: Reservation;
 }) => {
   const reason = whyNotActive(reservation, owner);
+
+  if (reason === null && reservation.contribution !== null) {
+    return (
+      <ContributionItem
+        contribution={reservation.contribution}
+        reservation={reservation}
+      />
+    );
+  }
 
   if (reason === null) {
     return <ActiveItem owner={owner} reservation={reservation} />;

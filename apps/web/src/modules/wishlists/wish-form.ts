@@ -18,7 +18,11 @@ const withoutSpaces = SchemaTransformation.transform<string, string>({
   encode: (text) => text,
 });
 
-const PriceText = (currency: string) => {
+/**
+ * An amount in `currency` as typed, `25` or `25,50`, decoded to minor units:
+ * blank is `null`.
+ */
+export const PriceText = (currency: string) => {
   const digits = currencyFractionDigits(currency);
   const scale = minorUnitsPerMajor(currency);
 

@@ -6,6 +6,10 @@ import type {
   OpenedFriendWishlist,
 } from "@zenvie/contracts/wishlists/friend-wishlist";
 import {
+  ContributionNotFound,
+  OwnReservation,
+} from "@zenvie/contracts/wishlists/contribution";
+import {
   ReservationNotFound,
   WishAlreadyReserved,
   WishArchived,
@@ -61,18 +65,28 @@ const isStaleRefusal = Schema.is(
     WishArchived,
     WishNotFound,
     ReservationNotFound,
+    ContributionNotFound,
+    OwnReservation,
   ])
 );
 
 /**
  * The toast of a change to a Friend's Wishlist the server refused, from the
- * `_tag` of its refusal: someone reserved the Wish first, it is gone, or
- * `failed` for any other.
+ * `_tag` of its refusal: someone reserved the Wish first, its Reservation
+ * closed to sharing, it is gone, or `failed` for any other.
  */
 export const refusalMessage =
   (failed: () => string) => (refusalTag: string | undefined) => {
     if (refusalTag === "WishAlreadyReserved") {
       return m.friends_wish_already_reserved_toast();
+    }
+
+    if (refusalTag === "NotOpenToSharing") {
+      return m.friends_contribution_closed_toast();
+    }
+
+    if (refusalTag === "AlreadyContributing") {
+      return m.friends_contribution_already_toast();
     }
 
     return isStaleRefusal({ _tag: refusalTag })
