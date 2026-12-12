@@ -96,20 +96,34 @@ allowBuilds:
 
 permissions:
   "@tanstack/devtools-vite":
+    skills: false
+  "@tanstack/db":
+    skills:
+      - db-core
+      - db-core/collection-setup
+      - db-core/live-queries
+      - db-core/mutations-optimistic
+      - db-core/persistence
+  "@tanstack/markdown":
+    skills: [render-markdown]
+  "@tanstack/react-db":
+    skills: false
+  "@tanstack/react-hotkeys":
     skills: true
   "@tanstack/react-router":
-    skills: [react-router, router-query]
+    skills: false
   "@tanstack/react-start":
     skills: false
   "@ui-sdk/core":
     skills: true
   ultracite:
-    skills: true
+    skills: false
+  fallow:
+    skills: [fallow]
 
 skills:
   dirs:
     - .agents/skills
-    - .claude/skills
 
 minimumReleaseAgeExclude:
   - "@voidzero-dev/vite-plus-core@8.4.0"

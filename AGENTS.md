@@ -1,29 +1,47 @@
 # Zenvie
 
-A pnpm monorepo on Vite+ (`vp`, see `CLAUDE.md`). `apps/web` is the TanStack Start UI and serves the API of `apps/server`, an Effect `HttpApi` app, under `/api`. Shared code lives in `packages/*`.
+A pnpm monorepo on Vite+. `apps/web` is the TanStack Start UI and serves the API of `apps/server`, an Effect `HttpApi` app, under `/api`. Shared code lives in `packages/*`.
+
+## Vite+
+
+Every tool runs through the `vp` CLI, the package manager included: `vp install` (after pulling too), `vp add`, `vp dlx` for a one-off binary. `vp help` lists the commands; `vpr <script>` is `vp run <script>`, and a `package.json` script whose name a `vp` command takes (`test`) runs only through `vpr`. Vitest, Oxlint, Oxfmt and tsdown come bundled: run them as `vp test`, `vp lint`, `vp fmt`, `vp pack`, and import `defineConfig` from `vite-plus` and test helpers from `vite-plus/test`.
 
 ## Read first
 
 Read the matching file before changing code in that area; the factory's Review enforces them.
 
-| Area                                  | Read first                |
-| ------------------------------------- | ------------------------- |
-| UI, routes, forms in an app           | `apps/web/AGENTS.md`      |
-| API, modules, database                | `apps/server/AGENTS.md`   |
-| Components and the Tailwind theme     | `packages/ui/AGENTS.md`   |
-| Form controls                         | `packages/form/AGENTS.md` |
-| Decisions and their reasons           | `docs/adr/`               |
-| Software factory (`factory:*` labels) | `factory/README.md`       |
+| Area                                  | Read first                           |
+| ------------------------------------- | ------------------------------------ |
+| UI, routes, forms in an app           | `apps/web/AGENTS.md`                 |
+| API, modules, database                | `apps/server/AGENTS.md`              |
+| Components and the Tailwind theme     | `packages/ui/AGENTS.md`              |
+| Form controls                         | `packages/form/AGENTS.md`            |
+| Writing or reviewing a test           | `.agents/skills/test-first/SKILL.md` |
+| Decisions and their reasons           | `docs/adr/`                          |
+| Software factory (`factory:*` labels) | `factory/README.md`                  |
+
+A library's skill, linked into `.agents/skills` by `vp install` as `pnpm-workspace.yaml` allows, describes the library at its installed version; where it differs from an `AGENTS.md` or an ADR (rendering on the server, comments), the repo wins.
 
 `packages/ui`, `packages/form` and `packages/brand` come from ntatoud/quack-starter and keep its style (see the override in `oxlint.config.ts`).
 
 ## Verifying
 
-`vp check`, `vpr fallow` and `vp test`. `pnpm exec ultracite fix` fixes lint and format; the Write/Edit hook already runs it.
+While you work, check what the change touches: `vp test <files>` and `vp check <paths>`. Before you push, `vpr ready` runs what CI runs: `static` (format, lint, `fallow`, `tolerated`, typecheck, build), then the tests of the packages changed since `origin/main`. A change is verified when it exits 0; a diff that touches SQL, a lock, a migration or a trigger also needs `vpr race`, which `ready` skips. The Write/Edit hook fixes lint and format in the file you edit; to fix other files, pass their paths to `vpr fix`, never the whole repo.
 
 `vpr fallow` fails on unused files, exports, types and dependencies, on any clone group and on a function over the complexity limits (`.fallowrc.jsonc`). Fix the finding: delete the dead code, or extract the shared code. Files no import reaches but a tool runs go in `supportEntry`. A suppression (`// fallow-ignore-next-line <kind> -- <reason>`) needs its reason, and fits only a clone whose shared form would lose its types.
 
 `vpr tolerated` (in `static`) checks every suppression (`oxlint-disable`, `fallow-ignore`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` outside tests) against `tolerated.ts`, per file and rule, and their total against its `LIMIT`. A new one goes in the list for review; a fix lowers the list and `LIMIT`. Never raise `LIMIT`: fix another suppression, or hand off for a human's sign-off.
+
+## Hit every surface
+
+The defect to look for is the change that works on the path you tried and is missing on the others. Before calling a change done, check which of these it reaches:
+
+- **Languages**: every word in English and French (`packages/i18n/messages/*.json`).
+- **Offline**: a control that writes and a load that fails, as `apps/web/AGENTS.md` says.
+- **Widths**: a phone, with its safe areas, and a desktop.
+- **Permissions**: the endpoint's Permission, the page's guard, and the UI it shows or hides.
+- **Contract**: a wire change goes in `packages/contracts`, so the server and the web app move together.
+- **Reverse states**: every way in has a way out and shows it (add a Friend, remove them).
 
 ## Code graph
 
@@ -31,7 +49,7 @@ Read the matching file before changing code in that area; the factory's Review e
 
 ## Documentation
 
-An `AGENTS.md` holds what an agent would get wrong from reading the code alone: conventions, traps, and the reason behind a choice. Before adding a line, ask what an agent would break without it; if the code answers the question, leave the line out.
+An `AGENTS.md` holds what an agent would get wrong from reading the code alone: conventions, traps, and the reason behind a choice. Before adding a line, ask what an agent would break without it; if the code answers the question, leave the line out. Every run reads this text, so it has a budget: `agent-context.json` counts its bytes by when they load: every turn (root docs, the description of each skill a model may invoke), with an area, or on demand (skills, `factory/`); `vpr agent-context --write` after an edit, and CI fails a pull request that grows a count unless a human adds the `agent-context-increase` label.
 
 - Keep out anything that drifts with each feature: lists of modules, components, routes, endpoints, exports or fields, step-by-step accounts of how a feature works, and PR summaries. The code records them.
 - A feature PR changes an `AGENTS.md` only when it adds or changes a convention. Rewrite the rule in place, and delete what it replaces; never append an account of the new feature.

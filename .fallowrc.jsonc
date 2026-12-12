@@ -6,6 +6,8 @@
     "factory/callers.ts",
     // `vpr tolerated` runs it, in `static`: the suppressions against `tolerated.ts`.
     "scripts/check-tolerated.ts",
+    // `vpr agent-context` runs it, in `static`: `agent-context.json` against the agent text it measures.
+    "scripts/agent-context.ts",
     // The "Deploy prod" T3 Code script runs it: tags a version and ships production.
     "scripts/deploy-prod.ts",
     // `apps/web/scripts/build-deploy-preview.sh` runs it (ADR 0006).

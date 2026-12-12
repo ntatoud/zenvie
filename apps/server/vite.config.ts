@@ -8,18 +8,22 @@ export default defineConfig({
     tasks: {
       "db:gen": {
         cache: false,
-        command: "kysely-codegen --env-file ../../.env",
-        dependsOn: ["db:migrate"],
+        command: "sh ../../scripts/db-gen.sh",
       },
       "db:migrate": {
         cache: false,
         command:
           "node --env-file-if-exists=../../.env src/modules/database/lib/migrate-main.ts",
+        dependsOn: ["db:worktree"],
       },
       "db:seed": {
         cache: false,
         command: "node --env-file-if-exists=../../.env src/seed-main.ts",
-        dependsOn: ["@zenvie/i18n#compile"],
+        dependsOn: ["@zenvie/i18n#compile", "db:worktree"],
+      },
+      "db:worktree": {
+        cache: false,
+        command: "sh ../../scripts/worktree-database.sh",
       },
     },
   },

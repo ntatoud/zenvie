@@ -19,7 +19,7 @@ An issue's Implement thread and the Review threads of its PR share one T3 Code t
 
 A PR that closes no issue gets no group. A Review that passes deletes the group: it takes the Implement thread out, then every Review thread, since a group lives only while a thread carries its id.
 
-The skills the runs follow live in `.claude/skills/`: `implement-issue`, `test-first`, and `open-pr` for Implement, `review` for Review, and `adhd-writing` for every text both post.
+The skills the runs follow live in `.agents/skills/` (`.claude/skills` links to it): `implement-issue`, `test-first`, and `open-pr` for Implement, `review` for Review, and `adhd-writing` for every text both post.
 
 ## How an issue moves
 

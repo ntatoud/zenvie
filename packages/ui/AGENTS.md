@@ -2,7 +2,7 @@
 
 The components of the repo and the Tailwind theme (`src/styles/globals.css`). The font, radius, and colors the theme draws with come from `@zenvie/brand/theme.css`: change or add a color there, then map it in `globals.css`. A component is built on ui-sdk (`@ui-sdk/react`, `@ui-sdk/core`), with the look of the theme.
 
-Before using ui-sdk, follow the `ui-sdk` skill and read `node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search `node_modules/@ui-sdk/react/docs/core.md` by heading, and read `rendering.md` next to it.
+The `ui-sdk` skill says how to read its docs. Where it and this repo differ, the repo wins: no prose comments (`landmines/no-comments`), and `vp check` in place of its `tsc` and `svelte-check`.
 
 - Style a part by its ui-sdk `data-slot` and state attributes (`data-open`, `data-pressed`), read from the rendered DOM.
 - Write a component by hand: the `shadcn` package stays only for `shadcn/tailwind.css`, and its CLI is not used.
