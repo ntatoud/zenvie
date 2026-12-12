@@ -1,7 +1,7 @@
 # pnpm
-/devtools-vite-plugin
-/react-router
-/router-query
+/db-core
+/fallow
+/react-hotkeys
+/render-markdown
 /ui-sdk
-/ultracite
 # pnpm end

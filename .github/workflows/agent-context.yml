@@ -1,0 +1,53 @@
+name: Agent context
+
+# Fails when a pull request grows a count of agent-context.json past main's: the bytes
+# of agent text loaded on every turn, with an area, or on demand. `vpr static` keeps that file
+# equal to the text, so editing the file cannot hide the growth. To accept growth on
+# purpose, a human adds the agent-context-increase label.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  budget:
+    name: Agent context
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BUDGET: agent-context.json
+      ALLOW_INCREASE: ${{ contains(github.event.pull_request.labels.*.name, 'agent-context-increase') }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: agent-context.json
+          sparse-checkout-cone-mode: false
+          fetch-depth: 2
+
+      # HEAD is the pull request merged onto main, and its first parent the main it was
+      # built on: a fresh fetch of main may hold lower counts the pull request never saw.
+      - name: Compare with main
+        run: |
+          if ! git cat-file -e "HEAD^1:$BUDGET" 2>/dev/null; then
+            echo "main has no $BUDGET yet."
+            exit 0
+          fi
+          git show "HEAD^1:$BUDGET" > "$RUNNER_TEMP/main.json"
+          grown=$(jq -r --slurpfile main "$RUNNER_TEMP/main.json" '
+            to_entries[]
+            | select($main[0][.key] != null and .value > $main[0][.key])
+            | "\(.key): \($main[0][.key]) -> \(.value) (+\(.value - $main[0][.key]))"
+          ' "$BUDGET")
+          if [ -z "$grown" ]; then
+            echo "The agent context is no larger than main's."
+            exit 0
+          fi
+          printf 'The agent context grew past main:\n%s\n' "$grown"
+          if [ "$ALLOW_INCREASE" = "true" ]; then
+            echo "Accepted by the agent-context-increase label."
+            exit 0
+          fi
+          echo "::error file=$BUDGET::The agent context grew past main. Cut the text you added, or ask a human to add the agent-context-increase label."
+          exit 1

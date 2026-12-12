@@ -8,7 +8,7 @@ Build the issue that [`factory/tasks/implement.md`](../../../factory/tasks/imple
 
 ## Done when
 
-- Every behaviour the issue's "Done when" asks for has a green test at a seam, or, where no test fits, a line for the PR's Evidence that says how you checked it.
+- Every behaviour the issue's "Done when" asks for has proof, as [test-first](../test-first/SKILL.md) says: a kept test at a seam when it clears the keep bar, otherwise a line for the PR's Evidence that says how you checked it.
 - The seams are written down, each with what it catches and what it misses: the PR's Summary carries the list, so the Review and the human can judge where the tests sit.
 - Every caller of an existing symbol you changed still works. graphify `affected` lists them before you change it; `vpr callers` prints the PR's Callers section once the diff is written ([open-pr](../open-pr/SKILL.md)).
 - The commits are small and conventional, each ending in `(#<n>)`: a Review round reads them one by one.

@@ -12,12 +12,12 @@ The thread stays open after you end: Review runs send it their findings, the PR 
 
 1. Link the issue to this thread (`link_issue` with URL), and put this thread in the issue's [thread group](../README.md#thread-group). Run `vp install` when `node_modules` is missing.
 2. When the issue changes a screen that exists, [capture](#capture-the-ui) it now, before you change any code: that is the Before.
-3. Follow [implement-issue](../../.claude/skills/implement-issue/SKILL.md).
+3. Follow [implement-issue](../../.agents/skills/implement-issue/SKILL.md).
 4. Run the checks: `vp run ready` from the repo root, the command CI runs (format, lint, typecheck, test, build). Done when it exits 0. Never loosen a check to pass it: no lint rule turned off, no `oxlint-disable`, no test skipped; when only a looser config would pass, say so in the PR body and leave it for the human. Give yourself at most 3 rounds of fixes after the first full run, then hand off. When the diff adds or changes a migration, run `vp run db:gen` too and commit the regenerated `db.gen.ts`. When the diff touches SQL, a lock, a migration or a trigger under `apps/server/src`, run `vp run race` too: `vp run ready` skips every race test.
 5. When the diff changes what a screen shows or does (`apps/web/src`, `packages/ui/src`, outside tests), [capture](#capture-the-ui) the After. Tests do not replace it: they prove the behaviour, the capture shows the human what changed. Done when you hold an After file, and a Before file unless the screen is new.
 6. Open the PR against `main`, ready for review, with `pull_request_create` (`base` `main`): it pushes BRANCH and links the PR to this thread.
    - title `<type>(<scope>): <summary> (#ISSUE)`;
-   - body written as [open-pr](../../.claude/skills/open-pr/SKILL.md) says, with `Closes #ISSUE`, and as its last line `<!-- factory:thread <id> -->`, where `<id>` is this thread's id (`currentThreadId` in the answer of `t3_thread_list`). A Review run finds this thread by that line.
+   - body written as [open-pr](../../.agents/skills/open-pr/SKILL.md) says, with `Closes #ISSUE`, and as its last line `<!-- factory:thread <id> -->`, where `<id>` is this thread's id (`currentThreadId` in the answer of `t3_thread_list`). A Review run finds this thread by that line.
 
 7. With captures from step 5, [attach them](#attach-captures). `pull_request_create` takes no files. Done when `gh pr view <pr> --json body` shows each capture as a `github.com/user-attachments` link, not a local path. A Review fails a UI change whose Evidence has none.
 
@@ -36,7 +36,7 @@ A Review run sends you the PR, the commit it reviewed, its review, its round, ho
 
    A `bug` finding names one input; fix the class it belongs to. Name the class (every separator, every Unicode case, every interleaving of the paths ADR 0022 orders), test it with a table of cases or a race test per path pair, and fix every member, so the next round finds none of them.
 
-   Fix a non-blocking finding when the fix is small, or leave it. Name a finding by its ID as the review writes it, round included: `R2-BUG-1`. Write every reply and comment as [adhd-writing](../../.claude/skills/adhd-writing/SKILL.md) says.
+   Fix a non-blocking finding when the fix is small, or leave it. Name a finding by its ID as the review writes it, round included: `R2-BUG-1`. Write every reply and comment as [adhd-writing](../../.agents/skills/adhd-writing/SKILL.md) says.
 
 4. Run the checks as in Build step 4.
 5. Commit the fixes (`fix: <finding IDs> (#ISSUE)`) and push.
@@ -88,4 +88,4 @@ When a tool here is missing or errors, write in the PR's Evidence which one and 
 
 ## Hand off
 
-Commit and push what you have. Comment on the issue what blocks you and what a human must decide (`gh issue comment ISSUE --repo ntatoud/zenvie`), as [adhd-writing](../../.claude/skills/adhd-writing/SKILL.md) says. Swap its labels: `gh issue edit ISSUE --repo ntatoud/zenvie --remove-label factory:building --add-label factory:needs-human`. Open no PR; one already open stays as it is, and you stop watching it (`unwatch_pull_request`). End with the comment's URL.
+Commit and push what you have. Comment on the issue what blocks you and what a human must decide (`gh issue comment ISSUE --repo ntatoud/zenvie`), as [adhd-writing](../../.agents/skills/adhd-writing/SKILL.md) says. Swap its labels: `gh issue edit ISSUE --repo ntatoud/zenvie --remove-label factory:building --add-label factory:needs-human`. Open no PR; one already open stays as it is, and you stop watching it (`unwatch_pull_request`). End with the comment's URL.
