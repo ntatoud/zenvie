@@ -13,8 +13,11 @@ import {
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
+import { useContributionsOn } from "#/modules/friends/contributions-on.ts";
+
 const ReservationForm = Schema.Struct({
   comment: optionalText(ReservationComment),
+  openToSharing: Schema.Boolean,
 });
 
 const decode = Schema.decodeSync(ReservationForm);
@@ -25,11 +28,14 @@ type ReservableWish = Pick<FriendWish, "id" | "title"> & {
 
 const valuesOf = (wish: ReservableWish) => ({
   comment: wish.reservation?.comment ?? "",
+  openToSharing: false,
 });
 
+/** `openToSharing` counts only for a new Reservation. */
 export type SaveReservation = (
   wish: ReservableWish,
-  comment: string | null
+  comment: string | null,
+  openToSharing: boolean
 ) => Promise<void>;
 
 const useReservationForm = (
@@ -40,7 +46,9 @@ const useReservationForm = (
   useAppForm({
     ...schemaFormOptions(ReservationForm, valuesOf(wish)),
     onSubmit: ({ value }) => {
-      save(wish, decode(value).comment).catch(reportError);
+      const { comment, openToSharing } = decode(value);
+
+      save(wish, comment, openToSharing).catch(reportError);
       controller.close();
     },
   });
@@ -57,6 +65,7 @@ const ReservationDialogBody = ({
   readonly wish: ReservableWish;
 }) => {
   const form = useReservationForm(wish, controller, save);
+  const offerSharing = useContributionsOn() && wish.reservation === null;
 
   const words =
     wish.reservation === null
@@ -89,6 +98,21 @@ const ReservationDialogBody = ({
               </field.Root>
             )}
           </form.AppField>
+          {offerSharing && (
+            <form.AppField name="openToSharing">
+              {(field) => (
+                <field.Root>
+                  <div className="flex items-center justify-between gap-4">
+                    <field.Label>{m.friends_wish_sharing_label()}</field.Label>
+                    <field.Switch />
+                  </div>
+                  <field.Description>
+                    {m.friends_wish_sharing_description()}
+                  </field.Description>
+                </field.Root>
+              )}
+            </form.AppField>
+          )}
           <form.DialogFooter>
             <form.SubmitButton>{words.submit}</form.SubmitButton>
           </form.DialogFooter>

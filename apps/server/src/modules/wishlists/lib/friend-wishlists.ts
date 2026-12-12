@@ -3,16 +3,19 @@ import { Context, Effect, Layer, Option } from "effect";
 import { FriendNotFound } from "@zenvie/contracts/friends/friend";
 import type { FriendWishlistHeader } from "@zenvie/contracts/wishlists/friend-wishlist";
 
+import { FeatureFlags } from "#/modules/feature-flags/index.ts";
 import { Friends } from "#/modules/friends/index.ts";
 import {
   friendSecretWish,
   friendWish,
 } from "#/modules/wishlists/lib/friend-wish.ts";
 import { makeFriendWishlistQueries } from "#/modules/wishlists/lib/friend-wishlist-queries.ts";
+import { makeSeenContributions } from "#/modules/wishlists/lib/seen-contributions.ts";
 
 const makeFriendWishlists = Effect.gen(function* makeFriendWishlists() {
   const queries = yield* makeFriendWishlistQueries;
   const friends = yield* Friends;
+  const seenContributions = yield* makeSeenContributions;
 
   const ownerOf = (userId: string, handle: string) =>
     friends.friend(userId, handle).pipe(
@@ -36,12 +39,18 @@ const makeFriendWishlists = Effect.gen(function* makeFriendWishlists() {
       const wishes = yield* queries.visibleWishesOf(wishlist.value.id);
       const secretWishes = yield* queries.secretWishesOf(wishlist.value.id);
 
+      const contributions = yield* seenContributions(
+        [...wishes, ...secretWishes].flatMap(({ id, reserverId }) =>
+          reserverId === null ? [] : [id]
+        )
+      );
+
       return {
         ...wishlist.value,
         secretWishes: secretWishes.map((wish) =>
-          friendSecretWish(userId, wish)
+          friendSecretWish(userId, wish, contributions)
         ),
-        wishes: wishes.map((wish) => friendWish(userId, wish)),
+        wishes: wishes.map((wish) => friendWish(userId, wish, contributions)),
       };
     }
   );
@@ -96,5 +105,5 @@ export class FriendWishlists extends Context.Service<FriendWishlists>()(
   static readonly layer = Layer.effect(
     FriendWishlists,
     makeFriendWishlists
-  ).pipe(Layer.provide(Friends.layer));
+  ).pipe(Layer.provide([FeatureFlags.layer, Friends.layer]));
 }

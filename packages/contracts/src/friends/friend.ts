@@ -47,11 +47,14 @@ export const AcceptedInvite = Schema.Struct({ inviterHandle: Schema.String });
 
 /**
  * What removing a Friend cancels, as the caller is warned before: how many
- * Reservations the caller holds on the Friend's Wishes. The Friend's on the
- * caller's own Wishes go too, but are never counted: the caller may not know
- * who reserved what.
+ * Reservations and Contributions the caller holds on the Friend's Wishes. The
+ * Friend's on the caller's own Wishes go too, but are never counted: the
+ * caller may not know who reserved what.
  */
-export const FriendRemoval = Schema.Struct({ reservations: Schema.Int });
+export const FriendRemoval = Schema.Struct({
+  contributions: Schema.Int,
+  reservations: Schema.Int,
+});
 
 /** The User is not the caller's Friend, or no User has that Handle. A plain tagged struct on the wire. */
 export const FriendNotFound = Schema.TaggedStruct("FriendNotFound", {});

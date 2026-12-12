@@ -6,20 +6,31 @@ type Archived = Extract<
   { readonly kind: "wish-archived" }
 >;
 
-const archivedWording = ({ ownerName, reason, wishTitle }: Archived) => {
+const archivedWording = ({
+  contributed,
+  ownerName,
+  reason,
+  wishTitle,
+}: Archived) => {
   const words = { owner: ownerName, wish: wishTitle };
 
   switch (reason) {
     case "Received": {
-      return m.notifications_wish_archived_received(words);
+      return contributed === true
+        ? m.notifications_wish_archived_received_contributed(words)
+        : m.notifications_wish_archived_received(words);
     }
 
     case "AlreadyHave": {
-      return m.notifications_wish_archived_already_have(words);
+      return contributed === true
+        ? m.notifications_wish_archived_already_have_contributed(words)
+        : m.notifications_wish_archived_already_have(words);
     }
 
     case "NoLongerWanted": {
-      return m.notifications_wish_archived_no_longer_wanted(words);
+      return contributed === true
+        ? m.notifications_wish_archived_no_longer_wanted_contributed(words)
+        : m.notifications_wish_archived_no_longer_wanted(words);
     }
 
     default: {
@@ -54,10 +65,14 @@ export const wordingOf = (notification: PlainNotification) => {
     }
 
     case "wish-changed": {
-      return m.notifications_wish_changed({
+      const words = {
         owner: notification.ownerName,
         wish: notification.wishTitle,
-      });
+      };
+
+      return notification.contributed === true
+        ? m.notifications_wish_changed_contributed(words)
+        : m.notifications_wish_changed(words);
     }
 
     case "wish-archived": {
@@ -65,27 +80,63 @@ export const wordingOf = (notification: PlainNotification) => {
     }
 
     case "wish-deleted": {
-      return m.notifications_wish_deleted({
+      const words = {
         owner: notification.ownerName,
+        wish: notification.wishTitle,
+      };
+
+      return notification.contributed === true
+        ? m.notifications_wish_deleted_contributed(words)
+        : m.notifications_wish_deleted(words);
+    }
+
+    case "wishlist-deleted": {
+      const words = {
+        owner: notification.ownerName,
+        wishlist: notification.wishlistName,
+      };
+
+      return notification.contributed === true
+        ? m.notifications_wishlist_deleted_contributed(words)
+        : m.notifications_wishlist_deleted(words);
+    }
+
+    case "reservations-cancelled": {
+      const words = { friend: notification.friendName };
+
+      return notification.contributed === true
+        ? m.notifications_reservations_cancelled_contributed(words)
+        : m.notifications_reservations_cancelled(words);
+    }
+
+    case "friend-left": {
+      const words = { friend: notification.friendName };
+
+      return notification.contributed === true
+        ? m.notifications_friend_left_contributed(words)
+        : m.notifications_friend_left(words);
+    }
+
+    case "contribution-added": {
+      return m.notifications_contribution_added({
+        contributor: notification.contributorName,
         wish: notification.wishTitle,
       });
     }
 
-    case "wishlist-deleted": {
-      return m.notifications_wishlist_deleted({
+    case "contribution-withdrawn": {
+      return m.notifications_contribution_withdrawn({
+        contributor: notification.contributorName,
+        wish: notification.wishTitle,
+      });
+    }
+
+    case "contribution-cancelled": {
+      return m.notifications_contribution_cancelled({
         owner: notification.ownerName,
-        wishlist: notification.wishlistName,
+        reserver: notification.reserverName,
+        wish: notification.wishTitle,
       });
-    }
-
-    case "reservations-cancelled": {
-      return m.notifications_reservations_cancelled({
-        friend: notification.friendName,
-      });
-    }
-
-    case "friend-left": {
-      return m.notifications_friend_left({ friend: notification.friendName });
     }
 
     default: {

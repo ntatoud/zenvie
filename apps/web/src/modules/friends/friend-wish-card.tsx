@@ -7,6 +7,10 @@ import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { useReservationChanges } from "#/modules/friends/friend-wish-changes.ts";
 import type { FriendWishlistTarget } from "#/modules/friends/friend-wish-changes.ts";
+import {
+  ContributionActions,
+  ReservationSharing,
+} from "#/modules/friends/friend-wish-contributions.tsx";
 import { ReservationDialog } from "#/modules/friends/reservation-dialog.tsx";
 import type { SaveReservation } from "#/modules/friends/reservation-dialog.tsx";
 import { WriteButton } from "#/modules/offline/write-button.tsx";
@@ -32,9 +36,9 @@ const reservedBy = (reservation: Reservation) =>
 const useSaveReservation = (target: FriendWishlistTarget) => {
   const changes = useReservationChanges(target);
 
-  const save: SaveReservation = async (wish, comment) => {
+  const save: SaveReservation = async (wish, comment, openToSharing) => {
     await (wish.reservation === null
-      ? changes.reserve(wish.id, comment)
+      ? changes.reserve(wish.id, comment, openToSharing)
       : changes.editComment(wish.id, comment));
   };
 
@@ -140,9 +144,15 @@ export const FriendWishCard = ({
 );
 
 const ReservationBox = ({
+  currency,
   reservation,
+  target,
+  wishId,
 }: {
+  readonly currency: string;
   readonly reservation: Reservation;
+  readonly target: FriendWishlistTarget;
+  readonly wishId: string;
 }) => (
   <div
     className={`flex flex-col gap-2.5 rounded-lg px-4 py-3 ${reservation.isMine ? "bg-secondary text-secondary-foreground" : "bg-muted/60"}`}
@@ -166,6 +176,12 @@ const ReservationBox = ({
         </p>
       </div>
     )}
+    <ReservationSharing
+      currency={currency}
+      reservation={reservation}
+      target={target}
+      wishId={wishId}
+    />
   </div>
 );
 
@@ -214,7 +230,12 @@ export const FriendWishDetail = <Wish extends CardWish>({
         {wish !== undefined && (
           <>
             {reservation !== null && (
-              <ReservationBox reservation={reservation} />
+              <ReservationBox
+                currency={target.currency}
+                reservation={reservation}
+                target={target}
+                wishId={wish.id}
+              />
             )}
             <WishDetailActions>
               {reservation === null && (
@@ -256,6 +277,11 @@ export const FriendWishDetail = <Wish extends CardWish>({
                   </WriteButton>
                 </>
               )}
+              <ContributionActions
+                target={target}
+                unsaved={unsaved}
+                wish={wish}
+              />
               {renderMore?.(wish, unsaved)}
             </WishDetailActions>
           </>

@@ -19,7 +19,7 @@ const DATABASE_NAME = "zenvie-copy.sqlite";
  * The shape of the rows the copy keeps. Raise it when a collection's rows
  * change shape: a copy saved under another version is erased on load.
  */
-export const COPY_SCHEMA_VERSION = 1;
+export const COPY_SCHEMA_VERSION = 2;
 
 const LIFETIME_DAYS = 7;
 

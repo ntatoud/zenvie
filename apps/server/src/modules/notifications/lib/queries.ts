@@ -53,6 +53,15 @@ const holdsReservation = (eb: NotificationsTable) =>
     reserverIdOf(eb.ref("notifications.subjectId"))
   );
 
+const contributes = (eb: NotificationsTable) =>
+  eb.exists(
+    eb
+      .selectFrom("contributions")
+      .select("contributions.userId")
+      .whereRef("contributions.wishId", "=", "notifications.subjectId")
+      .whereRef("contributions.userId", "=", "notifications.userId")
+  );
+
 const hasPendingRequest = (eb: NotificationsTable) =>
   eb.exists(
     eb
@@ -86,6 +95,13 @@ const isVisible = (eb: NotificationsTable) =>
     ]),
     eb.and([
       eb("notifications.kind", "in", ["wish-changed", "wish-archived"]),
+      eb.or([holdsReservation(eb), contributes(eb)]),
+    ]),
+    eb.and([
+      eb("notifications.kind", "in", [
+        "contribution-added",
+        "contribution-withdrawn",
+      ]),
       holdsReservation(eb),
     ]),
     eb("notifications.kind", "in", [
@@ -93,6 +109,7 @@ const isVisible = (eb: NotificationsTable) =>
       "wishlist-deleted",
       "reservations-cancelled",
       "friend-left",
+      "contribution-cancelled",
     ]),
   ]);
 

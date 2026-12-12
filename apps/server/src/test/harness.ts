@@ -8,6 +8,7 @@ import { afterAll, beforeAll, inject } from "vite-plus/test";
 
 import { DEV_USER_PASSWORD } from "@zenvie/contracts/auth/dev-sign-in";
 import { Circle } from "@zenvie/contracts/circles/circle";
+import type { FeatureFlag } from "@zenvie/contracts/feature-flags/feature-flag";
 import { InviteLink } from "@zenvie/contracts/friends/friend";
 import { HTTP_CREATED } from "@zenvie/contracts/http-status";
 import { ProfilePictureUrl } from "@zenvie/contracts/profile-pictures/profile-picture";
@@ -22,6 +23,7 @@ import { AppLayer } from "#/app.ts";
 import { nameTransforms } from "#/modules/database/index.ts";
 import { EmailNotSent, Emails } from "#/modules/emails/index.ts";
 import type { Email } from "#/modules/emails/index.ts";
+import { FeatureFlags } from "#/modules/feature-flags/index.ts";
 import {
   FileNotDeleted,
   FileStore,
@@ -57,6 +59,19 @@ export const TestDatabase = fromTemplate("migrated");
 
 /** A fresh database holding the dev Users, as after `pnpm db:seed`. */
 export const SeededDatabase = fromTemplate("seeded");
+
+/** `database`, with each of `flags` turned on before the first request. */
+export const withFlagsOn = (
+  flags: readonly (typeof FeatureFlag.Type)[],
+  database: Layer.Layer<SqlClient.SqlClient> = TestDatabase
+) =>
+  Layer.effectDiscard(
+    FeatureFlags.use((featureFlags) =>
+      Effect.forEach(flags, (flag) => featureFlags.set(flag, true), {
+        discard: true,
+      })
+    )
+  ).pipe(Layer.provide(FeatureFlags.layer), Layer.provideMerge(database));
 
 export const TEST_APP_URL = "http://localhost:3000";
 

@@ -2,7 +2,6 @@ import { Context, Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 
 import {
-  OwnWish,
   ReservationNotFound,
   WishAlreadyReserved,
   WishArchived,
@@ -12,13 +11,23 @@ import type {
   ReservedGroup,
   ReservedWishState,
 } from "@zenvie/contracts/wishlists/reserved";
-import { WishNotFound } from "@zenvie/contracts/wishlists/wish";
 
 import { inTransaction } from "#/modules/database/index.ts";
+import { FeatureFlags } from "#/modules/feature-flags/index.ts";
 import { Friends } from "#/modules/friends/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
-import { makeReservationQueries } from "#/modules/reservations/index.ts";
+import {
+  makeContributionQueries,
+  makeContributorQueries,
+  makeReservationQueries,
+  tellEndedContributions,
+} from "#/modules/reservations/index.ts";
 import { makeWishPictureUrl } from "#/modules/wish-pictures/index.ts";
+import {
+  friendWish,
+  kept,
+  reservedWish,
+} from "#/modules/wishlists/lib/friend-wish-lookup.ts";
 
 type State = typeof ReservedWishState.Type;
 
@@ -66,6 +75,15 @@ const groupByOwner = (
         ...group.reservations,
         {
           comment: row.comment,
+          contribution: row.contributed
+            ? {
+                amount: row.contributionAmount,
+                reserver: {
+                  displayName: row.reserverDisplayName,
+                  id: row.reserverId,
+                },
+              }
+            : null,
           currency: row.currency,
           note: row.note,
           pictureUrl: pictureUrlOf(row),
@@ -85,72 +103,28 @@ const groupByOwner = (
   return [...groups.values()];
 };
 
-const kept = (comment: string | null) =>
-  comment === null || comment === "" ? null : comment;
-
+// WARNING: hold the Friendship until the insert commits, so a racing removal deletes the new Reservation too.
 type Queries = Effect.Success<typeof makeReservationQueries>;
 
 interface Deps {
   readonly queries: Queries;
+  readonly contributions: Effect.Success<typeof makeContributionQueries>;
+  readonly contributors: Effect.Success<typeof makeContributorQueries>;
+  readonly flags: FeatureFlags["Service"];
   readonly friends: Friends["Service"];
   readonly notifications: Notifications["Service"];
 }
 
-type Sight = "audience" | "reserver";
-
-interface Lookup {
-  readonly userId: string;
-  readonly wishId: string;
-  readonly hold?: boolean;
-  readonly sight?: Sight;
+interface Reserving {
+  readonly comment: string | null;
+  readonly openToSharing?: boolean;
 }
 
-const friendWish = Effect.fn(function* friendWish(
-  { friends, queries }: Deps,
-  { hold = false, sight = "audience", userId, wishId }: Lookup
-) {
-  const wish = yield* queries
-    .liveWish({ userId, wishId })
-    .pipe(Effect.flatMap(Effect.fromOption(() => WishNotFound.make({}))));
-
-  if (wish.ownerId === userId) {
-    return yield* Effect.fail(
-      wish.secret ? WishNotFound.make({}) : OwnWish.make({})
-    );
-  }
-
-  const friend = hold
-    ? yield* friends.holdFriendship(userId, wish.ownerId)
-    : wish.friend;
-
-  if (!friend) {
-    return yield* Effect.fail(WishNotFound.make({}));
-  }
-
-  const keptByReserver = sight === "reserver" && wish.reserverId === userId;
-
-  if (!(wish.seen || keptByReserver)) {
-    return yield* Effect.fail(WishNotFound.make({}));
-  }
-
-  return wish;
-});
-
-const reservedWish = (deps: Deps, lookup: Lookup) =>
-  friendWish(deps, lookup).pipe(
-    Effect.catchTag("OwnWish", () => Effect.fail(WishNotFound.make({}))),
-    Effect.filterOrFail(
-      ({ reserverId }) => reserverId === lookup.userId,
-      () => ReservationNotFound.make({})
-    )
-  );
-
-// WARNING: hold the Friendship until the insert commits, so a racing removal deletes the new Reservation too.
 const reserve = Effect.fn("Reservations.reserve")(function* reserve(
   deps: Deps,
   userId: string,
   wishId: string,
-  comment: string | null
+  { comment, openToSharing = false }: Reserving
 ) {
   const wish = yield* friendWish(deps, { hold: true, userId, wishId });
 
@@ -160,6 +134,8 @@ const reserve = Effect.fn("Reservations.reserve")(function* reserve(
 
   const inserted = yield* deps.queries.insert({
     comment: kept(comment),
+    openToSharing:
+      openToSharing && (yield* deps.flags.isEnabled("contributions")),
     userId,
     wishId,
   });
@@ -202,18 +178,27 @@ const cancel = Effect.fn("Reservations.cancel")(function* cancel(
   userId: string,
   wishId: string
 ) {
-  const wish = yield* reservedWish(deps, { sight: "reserver", userId, wishId });
+  const wish = yield* reservedWish(deps, {
+    keptByReserver: true,
+    userId,
+    wishId,
+  });
 
   if (wish.archived) {
     return yield* Effect.fail(WishArchived.make({}));
   }
 
-  return yield* deps.queries
+  yield* deps.contributions.lockReservation(wishId);
+
+  const ended = yield* deps.contributors.endedWithWish(wishId);
+
+  yield* deps.queries
     .remove({ userId, wishId })
     .pipe(
-      Effect.flatMap(Effect.fromOption(() => ReservationNotFound.make({}))),
-      Effect.asVoid
+      Effect.flatMap(Effect.fromOption(() => ReservationNotFound.make({})))
     );
+
+  return yield* tellEndedContributions(deps.notifications, userId, ended);
 });
 
 const dismiss = Effect.fn("Reservations.dismiss")(function* dismiss(
@@ -236,6 +221,9 @@ const dismiss = Effect.fn("Reservations.dismiss")(function* dismiss(
 
 const makeReservations = Effect.gen(function* makeReservations() {
   const deps = {
+    contributions: yield* makeContributionQueries,
+    contributors: yield* makeContributorQueries,
+    flags: yield* FeatureFlags,
     friends: yield* Friends,
     notifications: yield* Notifications,
     queries: yield* makeReservationQueries,
@@ -248,16 +236,22 @@ const makeReservations = Effect.gen(function* makeReservations() {
     withPictureUrl({ id: wishId, pictureHash }).pictureUrl;
 
   return {
-    cancel: (userId: string, wishId: string) => cancel(deps, userId, wishId),
+    cancel: (userId: string, wishId: string) =>
+      cancel(deps, userId, wishId).pipe(inTransaction(sql)),
     dismiss: (userId: string, wishId: string) => dismiss(deps, userId, wishId),
     editComment: (userId: string, wishId: string, comment: string | null) =>
       editComment(deps, userId, wishId, comment),
-    reserve: (userId: string, wishId: string, comment: string | null) =>
-      reserve(deps, userId, wishId, comment).pipe(inTransaction(sql)),
+    reserve: (userId: string, wishId: string, reserving: Reserving) =>
+      reserve(deps, userId, wishId, reserving).pipe(inTransaction(sql)),
     reserved: Effect.fn("Reservations.reserved")(function* reserved(
       userId: string
     ) {
-      return groupByOwner(yield* deps.queries.reservedBy(userId), pictureUrlOf);
+      const rows = yield* deps.queries.reservedBy({
+        userId,
+        withContributions: yield* deps.flags.isEnabled("contributions"),
+      });
+
+      return groupByOwner(rows, pictureUrlOf);
     }),
   };
 });
@@ -269,6 +263,6 @@ export class Reservations extends Context.Service<Reservations>()(
   }
 ) {
   static readonly layer = Layer.effect(Reservations, makeReservations).pipe(
-    Layer.provide([Friends.layer, Notifications.layer])
+    Layer.provide([FeatureFlags.layer, Friends.layer, Notifications.layer])
   );
 }

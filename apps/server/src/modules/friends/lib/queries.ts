@@ -11,7 +11,10 @@ import { makeRequestQueries } from "#/modules/friends/lib/request-queries.ts";
 import { makeSearchQueries } from "#/modules/friends/lib/search-queries.ts";
 import { UserRow } from "#/modules/friends/lib/user-row.ts";
 import { makePictureUrls } from "#/modules/profile-pictures/index.ts";
-import { makeReservationsBetweenQueries } from "#/modules/reservations/index.ts";
+import {
+  makeContributorQueries,
+  makeReservationsBetweenQueries,
+} from "#/modules/reservations/index.ts";
 
 const Token = Schema.Struct({ inviteToken: Schema.String });
 
@@ -382,6 +385,7 @@ const makeFriendReservationQueries = Effect.gen(
           Effect.map((user) => user.displayName),
           Effect.orDie
         ),
+      endedBetween: (yield* makeContributorQueries).endedBetween,
     };
   }
 );

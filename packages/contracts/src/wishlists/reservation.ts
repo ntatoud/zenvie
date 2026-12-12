@@ -28,8 +28,19 @@ export const ReservationInput = Schema.Struct({
   comment: Schema.NullOr(ReservationComment),
 });
 
+/**
+ * What a Friend writes to reserve a Wish: `openToSharing` opens the
+ * Reservation to Contributions at once; ignored while the `contributions`
+ * Feature flag is off.
+ */
+export const ReserveInput = Schema.Struct({
+  ...ReservationInput.fields,
+  openToSharing: Schema.optionalKey(Schema.Boolean),
+});
+
 export const MyReservation = Schema.Struct({
   comment: Schema.NullOr(Schema.String),
+  openToSharing: Schema.Boolean,
   wishId: Schema.String,
 });
 

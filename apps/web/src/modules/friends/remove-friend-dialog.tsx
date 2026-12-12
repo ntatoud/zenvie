@@ -27,17 +27,28 @@ import { WriteButton } from "#/modules/offline/write-button.tsx";
 
 const isFriendNotFound = Schema.is(FriendNotFound);
 
-const mineOf = (reservations: number, name: string) => {
-  if (reservations === 0) {
-    return [];
-  }
+const counted =
+  (
+    one: (words: { name: string }) => string,
+    many: (words: { count: number; name: string }) => string
+  ) =>
+  (count: number, name: string) => {
+    if (count === 0) {
+      return [];
+    }
 
-  if (reservations === 1) {
-    return [m.friends_remove_warning_mine_one({ name })];
-  }
+    return count === 1 ? [one({ name })] : [many({ count, name })];
+  };
 
-  return [m.friends_remove_warning_mine_many({ count: reservations, name })];
-};
+const mineOf = counted(
+  m.friends_remove_warning_mine_one,
+  m.friends_remove_warning_mine_many
+);
+
+const contributionsOf = counted(
+  m.friends_remove_warning_contributions_one,
+  m.friends_remove_warning_contributions_many
+);
 
 const useRemoveFriend = (
   { displayName: name, handle, id: friendId }: NamedFriend,
@@ -159,6 +170,7 @@ const RemoveFriendBody = ({
     Pending: () => [m.friends_remove_loading()],
     Success: ({ data }) => [
       ...mineOf(data.reservations, name),
+      ...contributionsOf(data.contributions, name),
       m.friends_remove_warning_theirs({ name }),
     ],
   });

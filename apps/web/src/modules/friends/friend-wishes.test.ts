@@ -16,7 +16,9 @@ const wish = (id: string, reserved: boolean) =>
     reservation: reserved
       ? {
           comment: null,
+          contributions: [],
           isMine: false,
+          openToSharing: false,
           reserver: { displayName: "Bob", id: "b" },
           updatedSinceReserved: false,
         }

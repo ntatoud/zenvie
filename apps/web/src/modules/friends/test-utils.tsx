@@ -72,7 +72,9 @@ export const friendWish = (overrides: Partial<FriendWishJson> = {}) =>
 export const reservation = (overrides: Partial<ReservationJson> = {}) =>
   ({
     comment: null,
+    contributions: [],
     isMine: false,
+    openToSharing: false,
     reserver: BOB,
     updatedSinceReserved: false,
     ...overrides,

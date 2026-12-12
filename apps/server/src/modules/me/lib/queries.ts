@@ -12,6 +12,8 @@ import { makeCircleExportQueries } from "#/modules/circles/index.ts";
 import { makeFriendExportQueries } from "#/modules/friends/index.ts";
 import { ProfilePictures } from "#/modules/profile-pictures/index.ts";
 import {
+  makeContributionQueries,
+  makeContributorQueries,
   makeReservationQueries,
   makeReserverQueries,
 } from "#/modules/reservations/index.ts";
@@ -23,6 +25,7 @@ export const makeMeQueries = Effect.gen(function* makeMeQueries() {
   const friends = yield* makeFriendExportQueries;
   const pictures = yield* ProfilePictures;
   const reservations = yield* makeReservationQueries;
+  const contributions = yield* makeContributionQueries;
   const wishlists = yield* makeWishlistExportQueries;
 
   const profilePicture = (id: string) =>
@@ -44,6 +47,7 @@ export const makeMeQueries = Effect.gen(function* makeMeQueries() {
   ) {
     const sections = yield* Effect.all({
       circles: circles.circlesOf(id),
+      contributions: contributions.exportedBy(id),
       exportedAt: DateTime.now,
       friendRequests: friends.friendRequestsOf(id),
       friends: friends.friendsOf(id),
@@ -64,7 +68,9 @@ export const makeMeQueries = Effect.gen(function* makeMeQueries() {
   });
 
   return {
+    contributorsOf: (yield* makeContributorQueries).contributorsOfOwner,
     dataExportOf,
+    endedWithReserver: (yield* makeContributorQueries).endedWithReserver,
     reserversOf: (yield* makeReserverQueries).reserversOfOwner,
   };
 });

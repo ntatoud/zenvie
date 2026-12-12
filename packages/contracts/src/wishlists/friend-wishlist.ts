@@ -3,16 +3,34 @@ import { Schema } from "effect";
 import { PictureUrl } from "#/profile-pictures/profile-picture.ts";
 import { OwnedWish } from "#/wishlists/wish.ts";
 
+const Someone = Schema.Struct({
+  displayName: Schema.String,
+  id: Schema.String,
+});
+
 /**
- * Who reserved a Wish, their comment, and whether the caller made it. Only a
- * Friend of the Owner ever receives one, never the Owner.
- * `updatedSinceReserved` is set on the caller's own Reservation once the
- * Owner changed the Wish's content after it; always false on another's.
+ * A Friend's share in someone else's Reservation: `amount` in minor units of
+ * the Wishlist's currency, or `null`, and whether the caller made it.
+ */
+export const FriendContribution = Schema.Struct({
+  amount: Schema.NullOr(Schema.Int),
+  comment: Schema.NullOr(Schema.String),
+  contributor: Someone,
+  isMine: Schema.Boolean,
+});
+
+/**
+ * A Reservation, sent only to the Owner's Friends, never the Owner.
+ * `updatedSinceReserved`: the Owner changed the Wish since; false on another's.
+ * `openToSharing` and `contributions` (oldest first) stay false and empty
+ * while the `contributions` Feature flag is off.
  */
 export const FriendReservation = Schema.Struct({
   comment: Schema.NullOr(Schema.String),
+  contributions: Schema.Array(FriendContribution),
   isMine: Schema.Boolean,
-  reserver: Schema.Struct({ displayName: Schema.String, id: Schema.String }),
+  openToSharing: Schema.Boolean,
+  reserver: Someone,
   updatedSinceReserved: Schema.Boolean,
 });
 
@@ -35,7 +53,7 @@ export class FriendWish extends Schema.Class<
  */
 export const FriendSecretWish = Schema.Struct({
   ...FriendWish.fields,
-  addedBy: Schema.Struct({ displayName: Schema.String, id: Schema.String }),
+  addedBy: Someone,
   isMine: Schema.Boolean,
 });
 

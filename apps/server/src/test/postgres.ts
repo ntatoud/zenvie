@@ -74,7 +74,7 @@ export const makeRaceDatabase = () => {
     await admin.dispose();
   };
 
-  const holdRow = async (table: string, id: string) => {
+  const holdRow = async (table: string, id: string, key = "id") => {
     const locked = Deferred.makeUnsafe<boolean>();
     const released = Deferred.makeUnsafe<boolean>();
 
@@ -84,7 +84,7 @@ export const makeRaceDatabase = () => {
 
         yield* sql.withTransaction(
           Effect.gen(function* holdInTransaction() {
-            yield* sql`SELECT id FROM ${sql(table)} WHERE id = ${id} FOR UPDATE`;
+            yield* sql`SELECT ${sql(key)} FROM ${sql(table)} WHERE ${sql(key)} = ${id} FOR UPDATE`;
             yield* Deferred.succeed(locked, true);
             yield* Deferred.await(released);
           })

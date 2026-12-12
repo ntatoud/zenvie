@@ -39,6 +39,7 @@
     "./validation-message": "./src/validation-message.ts",
     "./wishlists/archived-wish": "./src/wishlists/archived-wish.ts",
     "./wishlists/audience": "./src/wishlists/audience.ts",
+    "./wishlists/contribution": "./src/wishlists/contribution.ts",
     "./wishlists/friend-wishlist": "./src/wishlists/friend-wishlist.ts",
     "./wishlists/listed-wishlist": "./src/wishlists/listed-wishlist.ts",
     "./wishlists/reservation": "./src/wishlists/reservation.ts",
