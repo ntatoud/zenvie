@@ -6,6 +6,7 @@ import { MyContribution } from "@zenvie/contracts/wishlists/contribution";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
+import { deleteOwn } from "#/modules/reservations/lib/fragments.ts";
 
 const ByUser = Schema.Struct({ userId: Schema.String, wishId: Schema.String });
 
@@ -176,7 +177,6 @@ const makeContributionReadQueries = Effect.gen(
     });
 
     return {
-      exportedBy: (userId: string) => exportedBy(userId).pipe(Effect.orDie),
       contributedWish: (byUser: typeof ByUser.Type) =>
         contributedWish(byUser).pipe(Effect.orDie),
       contributionOf: (byUser: typeof ByUser.Type) =>
@@ -185,6 +185,7 @@ const makeContributionReadQueries = Effect.gen(
         wishIds.length === 0
           ? Effect.succeed([])
           : contributionsTo(wishIds).pipe(Effect.orDie),
+      exportedBy: (userId: string) => exportedBy(userId).pipe(Effect.orDie),
       heldReservation: (wishId: string) =>
         heldReservation(wishId).pipe(Effect.orDie),
       lockReservation: (wishId: string) =>
@@ -229,14 +230,7 @@ const makeContributionWriteQueries = Effect.gen(
     const remove = SqlSchema.findOneOption({
       Request: ByUser,
       Result: Schema.Struct({ wishId: Schema.String }),
-      execute: ({ userId, wishId }) =>
-        execute(
-          db
-            .deleteFrom("contributions")
-            .where("wishId", "=", wishId)
-            .where("userId", "=", userId)
-            .returning("wishId")
-        ),
+      execute: (byUser) => execute(deleteOwn("contributions", byUser)),
     });
 
     const setSharing = SqlSchema.findOneOption({

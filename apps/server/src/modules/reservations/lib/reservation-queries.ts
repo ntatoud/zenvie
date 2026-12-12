@@ -12,7 +12,10 @@ import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { areFriends, friendSees } from "#/modules/audiences/index.ts";
 import { db } from "#/modules/database/index.ts";
-import { reservationsOnWishlists } from "#/modules/reservations/lib/fragments.ts";
+import {
+  deleteOwn,
+  reservationsOnWishlists,
+} from "#/modules/reservations/lib/fragments.ts";
 
 const ByUser = Schema.Struct({ userId: Schema.String, wishId: Schema.String });
 
@@ -33,10 +36,7 @@ const Reader = Schema.Struct({
   withContributions: Schema.Boolean,
 });
 
-const reservedByQuery = ({
-  userId,
-  withContributions,
-}: typeof Reader.Type) =>
+const reservedByQuery = ({ userId, withContributions }: typeof Reader.Type) =>
   reservationsOnWishlists()
     .innerJoin("users", "users.id", "wishlists.ownerId")
     .innerJoin("users as reservers", "reservers.id", "reservations.userId")
@@ -85,7 +85,10 @@ const reservedByQuery = ({
     .orderBy(
       sql`case when wishes.deleted_at is not null or wishlists.deleted_at is not null then 2 when wishes.archived_at is not null then 1 else 0 end`
     )
-    .orderBy(sql`coalesce(contributions.created_at, reservations.created_at)`, "desc")
+    .orderBy(
+      sql`coalesce(contributions.created_at, reservations.created_at)`,
+      "desc"
+    )
     .orderBy("wishes.id", "desc");
 
 const makeReservationReadQueries = Effect.gen(
@@ -206,14 +209,7 @@ const makeReservationWriteQueries = Effect.gen(
     const remove = SqlSchema.findOneOption({
       Request: ByUser,
       Result: Schema.Struct({ wishId: Schema.String }),
-      execute: ({ userId, wishId }) =>
-        execute(
-          db
-            .deleteFrom("reservations")
-            .where("wishId", "=", wishId)
-            .where("userId", "=", userId)
-            .returning("wishId")
-        ),
+      execute: (byUser) => execute(deleteOwn("reservations", byUser)),
     });
 
     return {

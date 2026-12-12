@@ -20,11 +20,9 @@ export const FriendContribution = Schema.Struct({
 });
 
 /**
- * Who reserved a Wish, their comment, and whether the caller made it. Only a
- * Friend of the Owner ever receives one, never the Owner.
- * `updatedSinceReserved` is set on the caller's own Reservation once the
- * Owner changed the Wish's content after it; always false on another's.
- * `openToSharing` and `contributions`, oldest first, stay false and empty
+ * A Reservation, sent only to the Owner's Friends, never the Owner.
+ * `updatedSinceReserved`: the Owner changed the Wish since; false on another's.
+ * `openToSharing` and `contributions` (oldest first) stay false and empty
  * while the `contributions` Feature flag is off.
  */
 export const FriendReservation = Schema.Struct({

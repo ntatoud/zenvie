@@ -4,9 +4,7 @@ import type { Notifications } from "#/modules/notifications/index.ts";
 import type { makeContributorQueries } from "#/modules/reservations/lib/contributor-queries.ts";
 
 type Ended = Effect.Success<
-  ReturnType<
-    Effect.Success<typeof makeContributorQueries>["endedWithWish"]
-  >
+  ReturnType<Effect.Success<typeof makeContributorQueries>["endedWithWish"]>
 >[number];
 
 /**

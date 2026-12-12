@@ -14,12 +14,10 @@ export const ReservedWishState = Schema.Union([
 ]);
 
 /**
- * One of the caller's Reservations, as its author sees it in Reserved, or
- * one of their Contributions: then `contribution` holds its amount and who
- * reserved the Wish, and `comment` is the Contribution's. The Wishlist's name
- * survives its deletion. `updatedSinceReserved`: the Owner
- * changed the Wish's content after the Reservation. `secret`: a Secret Wish a
- * Friend added, which its Owner never learns of.
+ * A Reservation or, with `contribution` set, a Contribution of the caller's,
+ * whose `comment` it then holds. The Wishlist's name survives its deletion.
+ * `updatedSinceReserved`: the Owner changed the Wish since. `secret`: a Secret
+ * Wish a Friend added, which its Owner never learns of.
  */
 export const ReservedWish = Schema.Struct({
   comment: Schema.NullOr(Schema.String),

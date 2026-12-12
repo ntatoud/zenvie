@@ -8,8 +8,8 @@ import { afterAll, beforeAll, inject } from "vite-plus/test";
 
 import { DEV_USER_PASSWORD } from "@zenvie/contracts/auth/dev-sign-in";
 import { Circle } from "@zenvie/contracts/circles/circle";
-import { InviteLink } from "@zenvie/contracts/friends/friend";
 import type { FeatureFlag } from "@zenvie/contracts/feature-flags/feature-flag";
+import { InviteLink } from "@zenvie/contracts/friends/friend";
 import { HTTP_CREATED } from "@zenvie/contracts/http-status";
 import { ProfilePictureUrl } from "@zenvie/contracts/profile-pictures/profile-picture";
 import {
@@ -22,8 +22,8 @@ import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { AppLayer } from "#/app.ts";
 import { nameTransforms } from "#/modules/database/index.ts";
 import { EmailNotSent, Emails } from "#/modules/emails/index.ts";
-import { FeatureFlags } from "#/modules/feature-flags/index.ts";
 import type { Email } from "#/modules/emails/index.ts";
+import { FeatureFlags } from "#/modules/feature-flags/index.ts";
 import {
   FileNotDeleted,
   FileStore,

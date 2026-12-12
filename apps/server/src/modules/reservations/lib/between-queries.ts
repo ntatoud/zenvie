@@ -3,10 +3,13 @@ import { SqlSchema } from "effect/sql";
 import { sql } from "kysely";
 import type { ExpressionBuilder, Kysely } from "kysely";
 
+import { FriendRemoval } from "@zenvie/contracts/friends/friend";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { db } from "#/modules/database/index.ts";
 import { reservationsOnWishlists } from "#/modules/reservations/lib/fragments.ts";
+
+const count = sql<number>`count(*)::int`.as("count");
 
 const Pair = Schema.Struct({
   firstUserId: Schema.String,
@@ -56,12 +59,17 @@ export const makeReservationsBetweenQueries = Effect.gen(
 
     const countAcross = SqlSchema.findOne({
       Request: Schema.Struct({ ownerId: Schema.String, userId: Schema.String }),
-      Result: Schema.Struct({ count: Schema.Int }),
+      Result: FriendRemoval,
       execute: ({ ownerId, userId }) =>
         execute(
-          reservationsAcross(userId, ownerId).select(
-            sql<number>`count(*)::int`.as("count")
-          )
+          db.selectNoFrom([
+            contributionsAcross(userId, ownerId)
+              .select(count)
+              .as("contributions"),
+            reservationsAcross(userId, ownerId)
+              .select(count)
+              .as("reservations"),
+          ])
         ),
     });
 
@@ -82,22 +90,7 @@ export const makeReservationsBetweenQueries = Effect.gen(
     const deleteBetween = SqlSchema.void({
       Request: Pair,
       execute: (pair) =>
-        execute(
-          db
-            .deleteFrom("reservations")
-            .where(reservedBetween(pair))
-        ),
-    });
-
-    const countContributionsAcross = SqlSchema.findOne({
-      Request: Schema.Struct({ ownerId: Schema.String, userId: Schema.String }),
-      Result: Schema.Struct({ count: Schema.Int }),
-      execute: ({ ownerId, userId }) =>
-        execute(
-          contributionsAcross(userId, ownerId).select(
-            sql<number>`count(*)::int`.as("count")
-          )
-        ),
+        execute(db.deleteFrom("reservations").where(reservedBetween(pair))),
     });
 
     const deleteContributions = SqlSchema.void({
@@ -134,22 +127,14 @@ export const makeReservationsBetweenQueries = Effect.gen(
     });
 
     return {
-      countContributions: (userId: string, ownerId: string) =>
-        countContributionsAcross({ ownerId, userId }).pipe(
-          Effect.map(({ count }) => count),
-          Effect.orDie
-        ),
-      lockReservationsBetween: (pair: typeof Pair.Type) =>
-        lockBetween(pair).pipe(Effect.orDie),
+      countHeld: (userId: string, ownerId: string) =>
+        countAcross({ ownerId, userId }).pipe(Effect.orDie),
       deleteContributionsBetween: (pair: typeof Pair.Type) =>
         deleteContributions(pair).pipe(Effect.orDie),
-      countReservations: (userId: string, ownerId: string) =>
-        countAcross({ ownerId, userId }).pipe(
-          Effect.map(({ count }) => count),
-          Effect.orDie
-        ),
       deleteReservationsBetween: (pair: typeof Pair.Type) =>
         deleteBetween(pair).pipe(Effect.orDie),
+      lockReservationsBetween: (pair: typeof Pair.Type) =>
+        lockBetween(pair).pipe(Effect.orDie),
     };
   }
 );

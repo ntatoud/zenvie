@@ -115,7 +115,8 @@ describe("Contributions, once a Friendship ends", () => {
   });
 
   it("cancels the Contributions to a Reservation that ends with it, and tells each contributing Friend", async () => {
-    const { alice, bob, carol, dave, wishId } = await bobSharesAliceWishWithCarol();
+    const { alice, bob, carol, dave, wishId } =
+      await bobSharesAliceWishWithCarol();
 
     await ok(204, bob, "DELETE", `/friends/${alice.handle}`);
 
@@ -133,7 +134,8 @@ describe("Contributions, once a Friendship ends", () => {
 
 describe("Contributions, once a User deletes themselves", () => {
   it("cancels the Contributions to the Reservations of a User who deletes themselves, and tells each contributing Friend", async () => {
-    const { alice, bob, carol, dave, wishId } = await bobSharesAliceWishWithCarol();
+    const { alice, bob, carol, dave, wishId } =
+      await bobSharesAliceWishWithCarol();
 
     await deleteUser(bob);
 

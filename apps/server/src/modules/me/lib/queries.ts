@@ -68,8 +68,8 @@ export const makeMeQueries = Effect.gen(function* makeMeQueries() {
   });
 
   return {
-    dataExportOf,
     contributorsOf: (yield* makeContributorQueries).contributorsOfOwner,
+    dataExportOf,
     endedWithReserver: (yield* makeContributorQueries).endedWithReserver,
     reserversOf: (yield* makeReserverQueries).reserversOfOwner,
   };

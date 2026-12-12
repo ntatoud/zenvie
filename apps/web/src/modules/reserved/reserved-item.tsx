@@ -15,6 +15,7 @@ import { formatPrice } from "@zenvie/i18n/format";
 import { m } from "@zenvie/i18n/messages";
 import { Badge } from "@zenvie/ui/badge";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
+import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { ContributionDialog } from "#/modules/friends/contribution-dialog.tsx";
 import { ReservationDialog } from "#/modules/friends/reservation-dialog.tsx";
@@ -122,6 +123,42 @@ const PicturedItem = ({
   </li>
 );
 
+const ItemActions = ({
+  edit,
+  editLabel,
+  remove,
+  removeLabel,
+  wishId,
+}: {
+  readonly edit: ResponsiveDialogController;
+  readonly editLabel: string;
+  readonly remove: (wishId: string) => Promise<void>;
+  readonly removeLabel: string;
+  readonly wishId: string;
+}) => (
+  <div className="mt-1 flex flex-wrap gap-2">
+    <WriteButton
+      onClick={async () => {
+        await edit.open();
+      }}
+      size="sm"
+      variant="outline"
+    >
+      <RiPencilLine aria-hidden />
+      {editLabel}
+    </WriteButton>
+    <WriteButton
+      onClick={() => {
+        remove(wishId).catch(reportError);
+      }}
+      size="sm"
+      variant="ghost"
+    >
+      {removeLabel}
+    </WriteButton>
+  </div>
+);
+
 const ContributionItem = ({
   contribution,
   reservation,
@@ -137,27 +174,13 @@ const ContributionItem = ({
       <Heading reservation={reservation} />
       <WishlistName name={reservation.wishlistName} />
       <Details reservation={reservation} />
-      <div className="mt-1 flex flex-wrap gap-2">
-        <WriteButton
-          onClick={async () => {
-            await edit.open();
-          }}
-          size="sm"
-          variant="outline"
-        >
-          <RiPencilLine aria-hidden />
-          {m.friends_contribution_edit()}
-        </WriteButton>
-        <WriteButton
-          onClick={() => {
-            withdraw(reservation.wishId).catch(reportError);
-          }}
-          size="sm"
-          variant="ghost"
-        >
-          {m.friends_contribution_withdraw()}
-        </WriteButton>
-      </div>
+      <ItemActions
+        editLabel={m.friends_contribution_edit()}
+        edit={edit}
+        remove={withdraw}
+        wishId={reservation.wishId}
+        removeLabel={m.friends_contribution_withdraw()}
+      />
       <ContributionDialog
         controller={edit}
         currency={reservation.currency}
@@ -190,27 +213,13 @@ const ActiveItem = ({
       <Heading reservation={reservation} />
       <WishlistName name={reservation.wishlistName} />
       <Details reservation={reservation} />
-      <div className="mt-1 flex flex-wrap gap-2">
-        <WriteButton
-          onClick={async () => {
-            await edit.open();
-          }}
-          size="sm"
-          variant="outline"
-        >
-          <RiPencilLine aria-hidden />
-          {m.friends_wish_edit_comment()}
-        </WriteButton>
-        <WriteButton
-          onClick={() => {
-            cancel(reservation.wishId).catch(reportError);
-          }}
-          size="sm"
-          variant="ghost"
-        >
-          {m.friends_wish_cancel()}
-        </WriteButton>
-      </div>
+      <ItemActions
+        editLabel={m.friends_wish_edit_comment()}
+        edit={edit}
+        remove={cancel}
+        wishId={reservation.wishId}
+        removeLabel={m.friends_wish_cancel()}
+      />
       <ReservationDialog
         controller={edit}
         ownerName={owner.displayName}

@@ -31,10 +31,7 @@ export const WishlistsHandlers = HttpApiBuilder.group(
 
     const withContributions = <A, E, R>(
       run: (id: string) => Effect.Effect<A, E, R>
-    ) =>
-      flags
-        .requireOn("contributions")
-        .pipe(Effect.andThen(asUser(run)));
+    ) => flags.requireOn("contributions").pipe(Effect.andThen(asUser(run)));
 
     return handlers.handleAll({
       addSecretWish: ({ params, payload }) =>
@@ -43,15 +40,15 @@ export const WishlistsHandlers = HttpApiBuilder.group(
         asUser((id) => wishes.add(id, params.id, payload)),
       archiveWish: ({ params, payload }) =>
         asUser((id) => wishes.archive(id, params.id, payload.reason)),
-      contribute: ({ params, payload }) =>
-        withContributions((id) =>
-          contributions.contribute(id, params.id, payload)
-        ),
       cancelReservation: ({ params }) =>
         asUser((id) => reservations.cancel(id, params.id)),
       changeCurrency: ({ params, payload }) =>
         asUser((id) =>
           wishlists.changeCurrency(id, params.id, payload.currency)
+        ),
+      contribute: ({ params, payload }) =>
+        withContributions((id) =>
+          contributions.contribute(id, params.id, payload)
         ),
       copySecretWishPicture: ({ params, payload }) =>
         asUser((userId) =>
@@ -102,20 +99,18 @@ export const WishlistsHandlers = HttpApiBuilder.group(
         asUser((id) => wishlists.rename(id, params.id, payload.name)),
       reserveWish: ({ params, payload }) =>
         asUser((id) => reservations.reserve(id, params.id, payload)),
-      withdrawContribution: ({ params }) =>
-        withContributions((id) => contributions.withdraw(id, params.id)),
       reserved: () => asUser((id) => reservations.reserved(id)),
       restoreWish: ({ params }) =>
         asUser((id) => wishes.restore(id, params.id)),
-      setReservationSharing: ({ params, payload }) =>
-        withContributions((id) =>
-          contributions.setSharing(id, params.id, payload.openToSharing)
-        ),
       setAudience: ({ params, payload }) =>
         asUser((id) => wishlists.setAudience(id, params.id, payload.audience)),
       setEventDate: ({ params, payload }) =>
         asUser((id) =>
           wishlists.setEventDate(id, params.id, payload.eventDate)
+        ),
+      setReservationSharing: ({ params, payload }) =>
+        withContributions((id) =>
+          contributions.setSharing(id, params.id, payload.openToSharing)
         ),
       setSecretWishPicture: ({ params, payload }) =>
         asUser((userId) =>
@@ -126,6 +121,8 @@ export const WishlistsHandlers = HttpApiBuilder.group(
           pictures.set({ secret: false, userId, wishId: params.id }, payload)
         ),
       wishes: ({ params }) => asUser((id) => wishes.live(id, params.id)),
+      withdrawContribution: ({ params }) =>
+        withContributions((id) => contributions.withdraw(id, params.id)),
     });
   })
 );

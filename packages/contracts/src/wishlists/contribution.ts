@@ -31,7 +31,6 @@ export const MyContribution = Schema.Struct({
   wishId: Schema.String,
 });
 
-/** Whether the caller's Reservation is open to sharing, to set or as saved. */
 export const ReservationSharing = Schema.Struct({
   openToSharing: Schema.Boolean,
 });

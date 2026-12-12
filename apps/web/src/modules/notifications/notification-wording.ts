@@ -16,19 +16,19 @@ const archivedWording = ({
 
   switch (reason) {
     case "Received": {
-      return contributed
+      return contributed === true
         ? m.notifications_wish_archived_received_contributed(words)
         : m.notifications_wish_archived_received(words);
     }
 
     case "AlreadyHave": {
-      return contributed
+      return contributed === true
         ? m.notifications_wish_archived_already_have_contributed(words)
         : m.notifications_wish_archived_already_have(words);
     }
 
     case "NoLongerWanted": {
-      return contributed
+      return contributed === true
         ? m.notifications_wish_archived_no_longer_wanted_contributed(words)
         : m.notifications_wish_archived_no_longer_wanted(words);
     }
@@ -69,7 +69,8 @@ export const wordingOf = (notification: PlainNotification) => {
         owner: notification.ownerName,
         wish: notification.wishTitle,
       };
-      return notification.contributed
+
+      return notification.contributed === true
         ? m.notifications_wish_changed_contributed(words)
         : m.notifications_wish_changed(words);
     }
@@ -83,7 +84,8 @@ export const wordingOf = (notification: PlainNotification) => {
         owner: notification.ownerName,
         wish: notification.wishTitle,
       };
-      return notification.contributed
+
+      return notification.contributed === true
         ? m.notifications_wish_deleted_contributed(words)
         : m.notifications_wish_deleted(words);
     }
@@ -93,21 +95,24 @@ export const wordingOf = (notification: PlainNotification) => {
         owner: notification.ownerName,
         wishlist: notification.wishlistName,
       };
-      return notification.contributed
+
+      return notification.contributed === true
         ? m.notifications_wishlist_deleted_contributed(words)
         : m.notifications_wishlist_deleted(words);
     }
 
     case "reservations-cancelled": {
       const words = { friend: notification.friendName };
-      return notification.contributed
+
+      return notification.contributed === true
         ? m.notifications_reservations_cancelled_contributed(words)
         : m.notifications_reservations_cancelled(words);
     }
 
     case "friend-left": {
       const words = { friend: notification.friendName };
-      return notification.contributed
+
+      return notification.contributed === true
         ? m.notifications_friend_left_contributed(words)
         : m.notifications_friend_left(words);
     }

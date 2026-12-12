@@ -5,7 +5,6 @@ import { SqlClient } from "effect/sql";
 import {
   AcceptedInvite,
   FriendNotFound,
-  FriendRemoval,
   INVITE_TOKEN_PATTERN,
   Invite,
   InviteLink,
@@ -277,10 +276,7 @@ const removal = Effect.fn("Friends.removal")(function* removal(
 ) {
   const { id } = yield* friend(queries, userId, handle);
 
-  return FriendRemoval.make({
-    contributions: yield* queries.countContributions(userId, id),
-    reservations: yield* queries.countReservations(userId, id),
-  });
+  return yield* queries.countHeld(userId, id);
 });
 
 const remove = Effect.fn("Friends.remove")(function* remove(
@@ -297,8 +293,7 @@ const remove = Effect.fn("Friends.remove")(function* remove(
     return yield* Effect.fail(FriendNotFound.make({}));
   }
 
-  const reservations = yield* queries.countReservations(id, userId);
-  const contributions = yield* queries.countContributions(id, userId);
+  const { contributions, reservations } = yield* queries.countHeld(id, userId);
 
   if (reservations + contributions > 0) {
     const friendName = yield* queries.displayName(userId);

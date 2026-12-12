@@ -89,14 +89,12 @@ export const FriendDetails = Schema.Struct({
   friendName: Schema.String,
 });
 
-/** Who added or withdrew a Contribution to the User's Reservation, and of which Wish. */
 export const ContributionDetails = Schema.Struct({
   contributorName: Schema.String,
   ownerName: Schema.String,
   wishTitle: Schema.String,
 });
 
-/** Whose Reservation ended, taking the User's Contribution with it. */
 export const ContributionCancelledDetails = Schema.Struct({
   ownerName: Schema.String,
   reserverName: Schema.String,
@@ -163,14 +161,12 @@ export const SecretWishReservedNotification = Schema.Struct({
   wishlistId: Schema.String,
 });
 
-/** A Friend added a Contribution to the User's Reservation. */
 export const ContributionAddedNotification = Schema.Struct({
   ...notificationFields,
   ...ContributionDetails.fields,
   kind: NotificationKind.pick(["contribution-added"]),
 });
 
-/** A Friend withdrew their Contribution to the User's Reservation. */
 export const ContributionWithdrawnNotification = Schema.Struct({
   ...notificationFields,
   ...ContributionDetails.fields,

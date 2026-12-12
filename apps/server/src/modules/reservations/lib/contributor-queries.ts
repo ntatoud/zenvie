@@ -13,7 +13,6 @@ const contributionsOnWishlists = () =>
     "reservations.wishId"
   );
 
-/** A Contribution that ends with its Reservation, and what its Notification says. */
 const EndedContribution = Schema.Struct({
   contributorId: Schema.String,
   ownerName: Schema.String,
@@ -40,6 +39,9 @@ const Pair = Schema.Struct({
   firstUserId: Schema.String,
   secondUserId: Schema.String,
 });
+
+const userIds = (rows: readonly { readonly userId: string }[]) =>
+  rows.map(({ userId }) => userId);
 
 /**
  * The queries that find who contributes to a Reservation on a Wish, a
@@ -132,9 +134,6 @@ export const makeContributorQueries = Effect.gen(
             .where("wishlists.deletedAt", "is", null)
         ),
     });
-
-    const userIds = (rows: readonly { readonly userId: string }[]) =>
-      rows.map(({ userId }) => userId);
 
     return {
       contributorsOfOwner: (ownerId: string) =>
