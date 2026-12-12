@@ -128,9 +128,7 @@ const edit = Effect.fn("Contributions.edit")(function* edit(
     wishId,
   });
 
-  return yield* Effect.fromOption(updated, () =>
-    ContributionNotFound.make({})
-  );
+  return yield* Effect.fromOption(updated, () => ContributionNotFound.make({}));
 });
 
 const withdraw = Effect.fn("Contributions.withdraw")(function* withdraw(
@@ -156,7 +154,7 @@ const withdraw = Effect.fn("Contributions.withdraw")(function* withdraw(
       Effect.flatMap(Effect.fromOption(() => ContributionNotFound.make({})))
     );
 
-  yield* tellReserver(deps, "contribution-withdrawn", userId, wishId);
+  return yield* tellReserver(deps, "contribution-withdrawn", userId, wishId);
 });
 
 const makeContributions = Effect.gen(function* makeContributions() {

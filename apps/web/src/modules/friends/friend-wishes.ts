@@ -1,14 +1,14 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
 
-import type {
-  FriendWish,
-  OpenedFriendWishlist,
-} from "@zenvie/contracts/wishlists/friend-wishlist";
 import {
   ContributionNotFound,
   OwnReservation,
 } from "@zenvie/contracts/wishlists/contribution";
+import type {
+  FriendWish,
+  OpenedFriendWishlist,
+} from "@zenvie/contracts/wishlists/friend-wishlist";
 import {
   ReservationNotFound,
   WishAlreadyReserved,

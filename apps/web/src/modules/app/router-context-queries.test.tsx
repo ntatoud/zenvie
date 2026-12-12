@@ -26,7 +26,12 @@ describe("the queries read into the router context", () => {
   it("keep the Feature flags with no component observing them", async () => {
     vi.useFakeTimers();
     const queryClient = new QueryClient();
-    const flags = { "christmas-theme": true, contributions: false, tour: false };
+
+    const flags = {
+      "christmas-theme": true,
+      contributions: false,
+      tour: false,
+    };
 
     await queryClient.query({
       ...featureFlagsQueryOptions,

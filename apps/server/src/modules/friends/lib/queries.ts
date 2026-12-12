@@ -380,12 +380,12 @@ const makeFriendReservationQueries = Effect.gen(
 
     return {
       ...(yield* makeReservationsBetweenQueries),
-      endedBetween: (yield* makeContributorQueries).endedBetween,
       displayName: (userId: string) =>
         displayName(userId).pipe(
           Effect.map((user) => user.displayName),
           Effect.orDie
         ),
+      endedBetween: (yield* makeContributorQueries).endedBetween,
     };
   }
 );

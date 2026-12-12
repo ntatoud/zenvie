@@ -35,10 +35,10 @@ const changed = (
   before.price !== after.price ||
   before.note !== after.note;
 
-const contributedTo = (subject: WishSubject): WishSubject =>
-  subject.kind === "wish-archived"
-    ? { ...subject, details: { ...subject.details, contributed: true } }
-    : { ...subject, details: { ...subject.details, contributed: true } };
+const contributedTo = <Subject extends WishSubject>(subject: Subject) => ({
+  ...subject,
+  details: { ...subject.details, contributed: true },
+});
 
 const makeWishes = Effect.gen(function* makeWishes() {
   const queries = yield* makeWishQueries;

@@ -6,11 +6,9 @@ import { executor, postgres } from "@zenvie/effect-kysely/kysely";
 const { schema } = postgres();
 
 /**
- * `reservations.open_to_sharing`: whether other Friends may add a
- * Contribution to it; off for every Reservation, existing ones included.
- * One row per Contribution: at most one per User and Reservation, deleted
- * with its Reservation or its User. `amount` is in minor units of the
- * Wishlist's currency.
+ * `reservations.open_to_sharing`, off for existing ones too, and one row per
+ * Contribution: at most one per User and Reservation, deleted with either.
+ * `amount` is in minor units of the Wishlist's currency.
  */
 export const createContributions = Effect.gen(function* createContributions() {
   const execute = yield* executor;
@@ -27,10 +25,7 @@ export const createContributions = Effect.gen(function* createContributions() {
     schema
       .createTable("contributions")
       .addColumn("wish_id", "uuid", (column) =>
-        column
-          .notNull()
-          .references("reservations.wish_id")
-          .onDelete("cascade")
+        column.notNull().references("reservations.wish_id").onDelete("cascade")
       )
       .addColumn("user_id", "uuid", (column) =>
         column.notNull().references("users.id").onDelete("cascade")

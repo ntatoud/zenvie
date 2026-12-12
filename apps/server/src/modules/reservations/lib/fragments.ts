@@ -3,7 +3,7 @@ import type { Expression } from "kysely";
 
 import { db } from "#/modules/database/index.ts";
 
-export const updatedSinceReserved =
+const updatedSinceReserved =
   sql<boolean>`wishes.content_updated_at > reservations.created_at`.as(
     "updatedSinceReserved"
   );
@@ -32,3 +32,13 @@ export const reserverIdOf = (wishId: string | Expression<string | null>) =>
     .selectFrom("reservations")
     .select("reservations.userId")
     .where("reservations.wishId", "=", wishId);
+
+export const deleteOwn = (
+  table: "contributions" | "reservations",
+  { userId, wishId }: { readonly userId: string; readonly wishId: string }
+) =>
+  db
+    .deleteFrom(table)
+    .where("wishId", "=", wishId)
+    .where("userId", "=", userId)
+    .returning("wishId");

@@ -143,18 +143,24 @@ describe("/api/wishes/:id/reservation/sharing", () => {
   it("lets only the User who reserved the Wish open it", async () => {
     const lamp = await newWish("A lamp");
 
-    await expect(refusalOf(setSharing(carol, lamp, true))).resolves.toStrictEqual({
+    await expect(
+      refusalOf(setSharing(carol, lamp, true))
+    ).resolves.toStrictEqual({
       status: 404,
       tag: "ReservationNotFound",
     });
 
     await reserve(bob, lamp);
 
-    await expect(refusalOf(setSharing(carol, lamp, true))).resolves.toStrictEqual({
+    await expect(
+      refusalOf(setSharing(carol, lamp, true))
+    ).resolves.toStrictEqual({
       status: 404,
       tag: "ReservationNotFound",
     });
-    await expect(refusalOf(setSharing(alice, lamp, true))).resolves.toStrictEqual({
+    await expect(
+      refusalOf(setSharing(alice, lamp, true))
+    ).resolves.toStrictEqual({
       status: 404,
       tag: "WishNotFound",
     });

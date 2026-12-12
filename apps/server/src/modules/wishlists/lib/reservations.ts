@@ -23,7 +23,6 @@ import {
   tellEndedContributions,
 } from "#/modules/reservations/index.ts";
 import { makeWishPictureUrl } from "#/modules/wish-pictures/index.ts";
-
 import {
   friendWish,
   kept,
@@ -199,7 +198,7 @@ const cancel = Effect.fn("Reservations.cancel")(function* cancel(
       Effect.flatMap(Effect.fromOption(() => ReservationNotFound.make({})))
     );
 
-  yield* tellEndedContributions(deps.notifications, userId, ended);
+  return yield* tellEndedContributions(deps.notifications, userId, ended);
 });
 
 const dismiss = Effect.fn("Reservations.dismiss")(function* dismiss(

@@ -43,7 +43,9 @@ const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
       });
     }
 
-    for (const userId of contributors.filter((id) => !reservers.includes(id))) {
+    const told = new Set(reservers);
+
+    for (const userId of contributors.filter((id) => !told.has(id))) {
       yield* notifications.leave({
         causedBy: user.id,
         details: { contributed: true, friendName: user.displayName },

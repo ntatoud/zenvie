@@ -122,7 +122,6 @@ export const ExportedFriendRequests = Schema.Struct({
   sent: Schema.Array(ExportedFriendRequest),
 });
 
-/** Another Friend's Contribution to a Reservation the User made. */
 export const ExportedReceivedContribution = Schema.Struct({
   amount: Schema.NullOr(Schema.Int),
   comment: Schema.NullOr(Schema.String),
