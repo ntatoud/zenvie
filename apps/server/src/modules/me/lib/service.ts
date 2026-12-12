@@ -8,6 +8,7 @@ import { inTransaction } from "#/modules/database/index.ts";
 import { makeMeQueries } from "#/modules/me/lib/queries.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
 import { ProfilePictures } from "#/modules/profile-pictures/index.ts";
+import { tellEndedContributions } from "#/modules/reservations/index.ts";
 import { WishPictures } from "#/modules/wish-pictures/index.ts";
 
 type Queries = Effect.Success<typeof makeMeQueries>;
@@ -29,7 +30,10 @@ const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
   yield* accounts.confirmPassword(user, password);
 
   const leaveAndDelete = Effect.gen(function* leaveAndDelete() {
-    for (const userId of yield* queries.reserversOf(user.id)) {
+    const reservers = yield* queries.reserversOf(user.id);
+    const contributors = yield* queries.contributorsOf(user.id);
+
+    for (const userId of reservers) {
       yield* notifications.leave({
         causedBy: user.id,
         details: { friendName: user.displayName },
@@ -38,6 +42,22 @@ const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
         userId,
       });
     }
+
+    for (const userId of contributors.filter((id) => !reservers.includes(id))) {
+      yield* notifications.leave({
+        causedBy: user.id,
+        details: { contributed: true, friendName: user.displayName },
+        kind: "friend-left",
+        subjectId: user.id,
+        userId,
+      });
+    }
+
+    yield* tellEndedContributions(
+      notifications,
+      user.id,
+      yield* queries.endedWithReserver(user.id)
+    );
 
     const dropped = yield* wishPictures.dropOfUser(user.id);
 

@@ -15,6 +15,9 @@ export const NotificationKind = Schema.Literals([
   "secret-wish-reserved",
   "friend-request",
   "friend-request-accepted",
+  "contribution-added",
+  "contribution-withdrawn",
+  "contribution-cancelled",
 ]);
 
 const OtherUser = Schema.Struct({
@@ -61,9 +64,11 @@ export const FriendRequestAcceptedNotification = Schema.Struct({
 /**
  * What a Reservation Notification is worded from, kept as it was when it was
  * left: the Wish, Wishlist or Friend may be gone by the time it is read.
- * Names are display names, never Handles.
+ * Names are display names, never Handles. `contributed`: the User only
+ * contributed to the Reservation, or Reservations, it is about.
  */
 export const WishDetails = Schema.Struct({
+  contributed: Schema.optionalKey(Schema.Boolean),
   ownerName: Schema.String,
   wishTitle: Schema.String,
 });
@@ -74,11 +79,29 @@ export const WishArchivedDetails = Schema.Struct({
 });
 
 export const WishlistDetails = Schema.Struct({
+  contributed: Schema.optionalKey(Schema.Boolean),
   ownerName: Schema.String,
   wishlistName: Schema.String,
 });
 
-export const FriendDetails = Schema.Struct({ friendName: Schema.String });
+export const FriendDetails = Schema.Struct({
+  contributed: Schema.optionalKey(Schema.Boolean),
+  friendName: Schema.String,
+});
+
+/** Who added or withdrew a Contribution to the User's Reservation, and of which Wish. */
+export const ContributionDetails = Schema.Struct({
+  contributorName: Schema.String,
+  ownerName: Schema.String,
+  wishTitle: Schema.String,
+});
+
+/** Whose Reservation ended, taking the User's Contribution with it. */
+export const ContributionCancelledDetails = Schema.Struct({
+  ownerName: Schema.String,
+  reserverName: Schema.String,
+  wishTitle: Schema.String,
+});
 
 export const WishChangedNotification = Schema.Struct({
   ...notificationFields,
@@ -140,6 +163,30 @@ export const SecretWishReservedNotification = Schema.Struct({
   wishlistId: Schema.String,
 });
 
+/** A Friend added a Contribution to the User's Reservation. */
+export const ContributionAddedNotification = Schema.Struct({
+  ...notificationFields,
+  ...ContributionDetails.fields,
+  kind: NotificationKind.pick(["contribution-added"]),
+});
+
+/** A Friend withdrew their Contribution to the User's Reservation. */
+export const ContributionWithdrawnNotification = Schema.Struct({
+  ...notificationFields,
+  ...ContributionDetails.fields,
+  kind: NotificationKind.pick(["contribution-withdrawn"]),
+});
+
+/**
+ * The Reservation the User contributed to ended: its User cancelled it, left
+ * Zenvie, or is no longer Friends with the Owner. The Contribution went with it.
+ */
+export const ContributionCancelledNotification = Schema.Struct({
+  ...notificationFields,
+  ...ContributionCancelledDetails.fields,
+  kind: NotificationKind.pick(["contribution-cancelled"]),
+});
+
 export const Notification = Schema.Union([
   NewFriendNotification,
   WishChangedNotification,
@@ -152,6 +199,9 @@ export const Notification = Schema.Union([
   SecretWishReservedNotification,
   FriendRequestNotification,
   FriendRequestAcceptedNotification,
+  ContributionAddedNotification,
+  ContributionWithdrawnNotification,
+  ContributionCancelledNotification,
 ]);
 
 export const UnreadCount = Schema.Struct({ count: Schema.Int });

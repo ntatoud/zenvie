@@ -10,6 +10,7 @@ export interface ValidationMessages {
   readonly validation_circle_name_forbidden_character: undefined;
   readonly validation_circle_name_required: undefined;
   readonly validation_circle_name_too_long: { readonly max: number };
+  readonly validation_contribution_amount_too_high: undefined;
   readonly validation_currency_invalid: undefined;
   readonly validation_current_password_required: undefined;
   readonly validation_display_name_required: undefined;
