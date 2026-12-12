@@ -63,7 +63,9 @@ export const sampleReservedBoots = () =>
     ...boots(),
     reservation: {
       comment: m.tour_sample_reservation_comment(),
+      contributions: [],
       isMine: false,
+      openToSharing: false,
       reserver: { displayName: m.tour_sample_friend_lea(), id: IDS.lea },
       updatedSinceReserved: false,
     },
@@ -82,7 +84,9 @@ export const sampleSecretWishes = () => [
     isMine: false,
     reservation: {
       comment: null,
+      contributions: [],
       isMine: false,
+      openToSharing: false,
       reserver: { displayName: m.tour_sample_friend_ines(), id: IDS.ines },
       updatedSinceReserved: false,
     },
