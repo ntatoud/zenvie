@@ -1,18 +1,18 @@
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Struct } from "effect";
 import { SqlSchema } from "effect/sql";
 import { sql } from "kysely";
 
-import { ExportedReservation } from "@zenvie/contracts/auth/data-export";
+import {
+  ExportedReceivedContribution,
+  ExportedReservation,
+} from "@zenvie/contracts/auth/data-export";
 import { ArchiveReason } from "@zenvie/contracts/wishlists/archived-wish";
 import { MyReservation } from "@zenvie/contracts/wishlists/reservation";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
 import { areFriends, friendSees } from "#/modules/audiences/index.ts";
 import { db } from "#/modules/database/index.ts";
-import {
-  reservationsOnWishlists,
-  updatedSinceReserved,
-} from "#/modules/reservations/lib/fragments.ts";
+import { reservationsOnWishlists } from "#/modules/reservations/lib/fragments.ts";
 
 const ByUser = Schema.Struct({ userId: Schema.String, wishId: Schema.String });
 
@@ -21,14 +21,37 @@ const Written = Schema.Struct({
   comment: Schema.NullOr(Schema.String),
 });
 
+const Reserving = Schema.Struct({
+  ...Written.fields,
+  openToSharing: Schema.Boolean,
+});
+
 const secret = sql<boolean>`wishes.added_by_id is not null`.as("secret");
 
-const reservedByQuery = (userId: string) =>
+const Reader = Schema.Struct({
+  userId: Schema.String,
+  withContributions: Schema.Boolean,
+});
+
+const reservedByQuery = ({
+  userId,
+  withContributions,
+}: typeof Reader.Type) =>
   reservationsOnWishlists()
     .innerJoin("users", "users.id", "wishlists.ownerId")
+    .innerJoin("users as reservers", "reservers.id", "reservations.userId")
+    .leftJoin("contributions", (join) =>
+      join
+        .onRef("contributions.wishId", "=", "reservations.wishId")
+        .on("contributions.userId", "=", userId)
+    )
     .select((eb) => [
       "wishes.archiveReason",
-      "reservations.comment",
+      eb.fn
+        .coalesce("contributions.comment", "reservations.comment")
+        .as("comment"),
+      "contributions.amount as contributionAmount",
+      eb("contributions.userId", "is not", null).as("contributed"),
       "wishlists.currency",
       "wishes.note",
       "users.displayName as ownerDisplayName",
@@ -36,22 +59,33 @@ const reservedByQuery = (userId: string) =>
       "users.id as ownerId",
       "wishes.pictureHash",
       "wishes.price",
+      "reservers.displayName as reserverDisplayName",
+      "reservers.id as reserverId",
       secret,
       "wishes.title",
-      updatedSinceReserved,
+      sql<boolean>`wishes.content_updated_at > coalesce(contributions.created_at, reservations.created_at)`.as(
+        "updatedSinceReserved"
+      ),
       "wishes.url",
       eb("wishes.deletedAt", "is not", null).as("wishDeleted"),
       "wishes.id as wishId",
       eb("wishlists.deletedAt", "is not", null).as("wishlistDeleted"),
       "wishlists.name as wishlistName",
     ])
-    .where("reservations.userId", "=", userId)
+    .where((eb) =>
+      withContributions
+        ? eb.or([
+            eb("reservations.userId", "=", userId),
+            eb("contributions.userId", "is not", null),
+          ])
+        : eb("reservations.userId", "=", userId)
+    )
     .orderBy("users.displayName")
     .orderBy("users.id")
     .orderBy(
       sql`case when wishes.deleted_at is not null or wishlists.deleted_at is not null then 2 when wishes.archived_at is not null then 1 else 0 end`
     )
-    .orderBy("reservations.createdAt", "desc")
+    .orderBy(sql`coalesce(contributions.created_at, reservations.created_at)`, "desc")
     .orderBy("wishes.id", "desc");
 
 const makeReservationReadQueries = Effect.gen(
@@ -63,6 +97,7 @@ const makeReservationReadQueries = Effect.gen(
       Result: Schema.Struct({
         addedById: Schema.NullOr(Schema.String),
         archived: Schema.Boolean,
+        contributes: Schema.Boolean,
         friend: Schema.Boolean,
         ownerId: Schema.String,
         reserverId: Schema.NullOr(Schema.String),
@@ -78,6 +113,15 @@ const makeReservationReadQueries = Effect.gen(
             .select((eb) => [
               "wishes.addedById",
               eb("wishes.archivedAt", "is not", null).as("archived"),
+              eb
+                .exists(
+                  eb
+                    .selectFrom("contributions")
+                    .select("contributions.userId")
+                    .whereRef("contributions.wishId", "=", "wishes.id")
+                    .where("contributions.userId", "=", userId)
+                )
+                .as("contributes"),
               areFriends(userId, eb.ref("wishlists.ownerId")).as("friend"),
               "wishlists.ownerId",
               "reservations.userId as reserverId",
@@ -123,7 +167,7 @@ const makeReservationWriteQueries = Effect.gen(
     const execute = yield* executor;
 
     const insert = SqlSchema.findOneOption({
-      Request: Written,
+      Request: Reserving,
       Result: MyReservation,
       execute: (values) =>
         execute(
@@ -131,7 +175,7 @@ const makeReservationWriteQueries = Effect.gen(
             .insertInto("reservations")
             .values(values)
             .onConflict((conflict) => conflict.column("wishId").doNothing())
-            .returning(["wishId", "comment"])
+            .returning(["wishId", "comment", "openToSharing"])
         ),
     });
 
@@ -155,7 +199,7 @@ const makeReservationWriteQueries = Effect.gen(
             .set({ comment, updatedAt: new Date() })
             .where("wishId", "=", wishId)
             .where("userId", "=", userId)
-            .returning(["wishId", "comment"])
+            .returning(["wishId", "comment", "openToSharing"])
         ),
     });
 
@@ -173,7 +217,7 @@ const makeReservationWriteQueries = Effect.gen(
     });
 
     return {
-      insert: (values: typeof Written.Type) =>
+      insert: (values: typeof Reserving.Type) =>
         insert(values).pipe(Effect.orDie),
       remove: (byUser: typeof ByUser.Type) => remove(byUser).pipe(Effect.orDie),
       reserveNew: (byUser: typeof ByUser.Type) =>
@@ -188,10 +232,12 @@ const makeReservedQueries = Effect.gen(function* makeReservedQueries() {
   const execute = yield* executor;
 
   const reservedBy = SqlSchema.findAll({
-    Request: Schema.String,
+    Request: Reader,
     Result: Schema.Struct({
       archiveReason: Schema.NullOr(ArchiveReason),
       comment: Schema.NullOr(Schema.String),
+      contributed: Schema.Boolean,
+      contributionAmount: Schema.NullOr(Schema.Int),
       currency: Schema.String,
       note: Schema.NullOr(Schema.String),
       ownerDisplayName: Schema.String,
@@ -199,6 +245,8 @@ const makeReservedQueries = Effect.gen(function* makeReservedQueries() {
       ownerId: Schema.String,
       pictureHash: Schema.NullOr(Schema.String),
       price: Schema.NullOr(Schema.Finite),
+      reserverDisplayName: Schema.String,
+      reserverId: Schema.String,
       secret: Schema.Boolean,
       title: Schema.String,
       updatedSinceReserved: Schema.Boolean,
@@ -208,12 +256,15 @@ const makeReservedQueries = Effect.gen(function* makeReservedQueries() {
       wishlistDeleted: Schema.Boolean,
       wishlistName: Schema.String,
     }),
-    execute: (userId) => execute(reservedByQuery(userId)),
+    execute: (reader) => execute(reservedByQuery(reader)),
   });
 
   const exportedBy = SqlSchema.findAll({
     Request: Schema.String,
-    Result: ExportedReservation,
+    Result: Schema.Struct({
+      ...Struct.omit(ExportedReservation.fields, ["contributions"]),
+      wishId: Schema.String,
+    }),
     execute: (userId) =>
       execute(
         reservationsOnWishlists()
@@ -221,14 +272,17 @@ const makeReservedQueries = Effect.gen(function* makeReservedQueries() {
           .select((eb) => [
             eb("wishes.archivedAt", "is not", null).as("archived"),
             "reservations.comment",
+            "wishlists.currency",
             eb
               .or([
                 eb("wishes.deletedAt", "is not", null),
                 eb("wishlists.deletedAt", "is not", null),
               ])
               .as("deleted"),
+            "reservations.openToSharing",
             "users.handle as ownerHandle",
             "reservations.createdAt as reservedAt",
+            "wishes.id as wishId",
             "wishes.title as wishTitle",
           ])
           .where("reservations.userId", "=", userId)
@@ -237,9 +291,57 @@ const makeReservedQueries = Effect.gen(function* makeReservedQueries() {
       ),
   });
 
+  const exportedContributionsTo = SqlSchema.findAll({
+    Request: Schema.String,
+    Result: Schema.Struct({
+      ...ExportedReceivedContribution.fields,
+      wishId: Schema.String,
+    }),
+    execute: (userId) =>
+      execute(
+        db
+          .selectFrom("contributions")
+          .innerJoin(
+            "reservations",
+            "reservations.wishId",
+            "contributions.wishId"
+          )
+          .innerJoin("users", "users.id", "contributions.userId")
+          .select([
+            "contributions.amount",
+            "contributions.comment",
+            "contributions.createdAt as contributedAt",
+            "users.handle as contributorHandle",
+            "contributions.wishId",
+          ])
+          .where("reservations.userId", "=", userId)
+          .orderBy("contributions.createdAt")
+          .orderBy("contributions.userId")
+      ),
+  });
+
+  const exportedWithContributions = Effect.fn(
+    function* exportedWithContributions(userId: string) {
+      const reservations = yield* exportedBy(userId);
+      const contributions = yield* exportedContributionsTo(userId);
+
+      return reservations.map(({ wishId, ...reservation }) =>
+        ExportedReservation.make({
+          ...reservation,
+          contributions: contributions.flatMap(
+            ({ wishId: contributedTo, ...contribution }) =>
+              contributedTo === wishId ? [contribution] : []
+          ),
+        })
+      );
+    }
+  );
+
   return {
-    exportedBy: (userId: string) => exportedBy(userId).pipe(Effect.orDie),
-    reservedBy: (userId: string) => reservedBy(userId).pipe(Effect.orDie),
+    exportedBy: (userId: string) =>
+      exportedWithContributions(userId).pipe(Effect.orDie),
+    reservedBy: (reader: typeof Reader.Type) =>
+      reservedBy(reader).pipe(Effect.orDie),
   };
 });
 

@@ -14,7 +14,10 @@ import type { NewWishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { makeAudienceQueries } from "#/modules/audiences/index.ts";
 import { inTransaction } from "#/modules/database/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
-import { makeReserverQueries } from "#/modules/reservations/index.ts";
+import {
+  makeContributorQueries,
+  makeReserverQueries,
+} from "#/modules/reservations/index.ts";
 import { WishPictures } from "#/modules/wish-pictures/index.ts";
 import { todayUtc } from "#/modules/wishlists/lib/order.ts";
 import { makeWishlistQueries } from "#/modules/wishlists/lib/queries.ts";
@@ -35,6 +38,7 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
   const audiences = yield* makeAudienceQueries;
   const sql = yield* SqlClient.SqlClient;
   const reservers = yield* makeReserverQueries;
+  const contributors = yield* makeContributorQueries;
   const notifications = yield* Notifications;
   const pictures = yield* WishPictures;
 
@@ -160,6 +164,35 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
     return changed;
   }, inTransaction(sql));
 
+  const tellContributors = Effect.fn(function* tellContributors(
+    ownerId: string,
+    id: string,
+    held: Effect.Success<ReturnType<typeof reservers.reserversOfWishlist>>
+  ) {
+    const told = new Set(held.map(({ reserverId }) => reserverId));
+    const [first] = held;
+    const userIds = yield* contributors.contributorsOfWishlist(id);
+
+    if (first === undefined) {
+      return;
+    }
+
+    const { ownerName, wishlistName } = first;
+
+    yield* Effect.forEach(
+      userIds.filter((userId) => !told.has(userId)),
+      (userId) =>
+        notifications.leave({
+          causedBy: ownerId,
+          details: { contributed: true, ownerName, wishlistName },
+          kind: "wishlist-deleted",
+          subjectId: id,
+          userId,
+        }),
+      { discard: true }
+    );
+  });
+
   const remove = Effect.fn("Wishlists.delete")(function* remove(
     ownerId: string,
     id: string
@@ -180,6 +213,8 @@ const makeWishlists = Effect.gen(function* makeWishlists() {
         }),
       { discard: true }
     );
+
+    yield* tellContributors(ownerId, id, held);
 
     return yield* pictures.dropOfWishlist(id);
   }, inTransaction(sql));

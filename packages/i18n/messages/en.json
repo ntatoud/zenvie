@@ -479,6 +479,7 @@
   "validation_wish_url_too_long": "Keep it to {max} characters.",
   "validation_wish_price_invalid": "Enter an amount, such as 25 or 25.50.",
   "validation_wish_price_too_high": "Enter a lower price.",
+  "validation_contribution_amount_too_high": "Enter a lower amount.",
   "validation_wish_forbidden_character": "Remove the invisible character.",
   "validation_reservation_comment_too_long": "Keep it to {max} characters.",
   "validation_reservation_forbidden_character": "Remove the invisible character.",

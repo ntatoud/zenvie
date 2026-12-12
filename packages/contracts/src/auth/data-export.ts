@@ -122,17 +122,46 @@ export const ExportedFriendRequests = Schema.Struct({
   sent: Schema.Array(ExportedFriendRequest),
 });
 
+/** Another Friend's Contribution to a Reservation the User made. */
+export const ExportedReceivedContribution = Schema.Struct({
+  amount: Schema.NullOr(Schema.Int),
+  comment: Schema.NullOr(Schema.String),
+  contributedAt: Schema.DateTimeUtcFromDate,
+  contributorHandle: Schema.String,
+});
+
 /**
  * A Reservation the User made, with the Wish it reserves as the User last
  * saw it, and whether its Owner archived or deleted it since. A Wish on a
- * deleted Wishlist counts as deleted.
+ * deleted Wishlist counts as deleted. `contributions`, oldest first, are
+ * other Friends' shares in it, their amounts in minor units of `currency`.
  */
 export const ExportedReservation = Schema.Struct({
   archived: Schema.Boolean,
   comment: Schema.NullOr(Schema.String),
+  contributions: Schema.Array(ExportedReceivedContribution),
+  currency: Schema.String,
   deleted: Schema.Boolean,
+  openToSharing: Schema.Boolean,
   ownerHandle: Schema.String,
   reservedAt: Schema.DateTimeUtcFromDate,
+  wishTitle: Schema.String,
+});
+
+/**
+ * A Contribution the User made to another Friend's Reservation: `amount` in
+ * minor units of `currency`, the Wishlist's. As for a Reservation, a Wish on
+ * a deleted Wishlist counts as deleted.
+ */
+export const ExportedContribution = Schema.Struct({
+  amount: Schema.NullOr(Schema.Int),
+  archived: Schema.Boolean,
+  comment: Schema.NullOr(Schema.String),
+  contributedAt: Schema.DateTimeUtcFromDate,
+  currency: Schema.String,
+  deleted: Schema.Boolean,
+  ownerHandle: Schema.String,
+  reserverHandle: Schema.String,
   wishTitle: Schema.String,
 });
 
@@ -169,6 +198,7 @@ export const ExportedProfilePicture = Schema.Struct({
  */
 export const DataExport = Schema.Struct({
   circles: Schema.Array(ExportedCircle),
+  contributions: Schema.Array(ExportedContribution),
   exportedAt: Schema.DateTimeUtcFromDate,
   format: Schema.Literal("zenvie-data-export"),
   friendRequests: ExportedFriendRequests,

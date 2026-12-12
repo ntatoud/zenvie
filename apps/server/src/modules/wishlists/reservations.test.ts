@@ -92,6 +92,7 @@ describe("/api/wishes/:id/reservation", () => {
     expect(response.status).toBe(201);
     await expect(response.json()).resolves.toStrictEqual({
       comment: "Split with Sam",
+      openToSharing: false,
       wishId: bike,
     });
 
@@ -99,7 +100,9 @@ describe("/api/wishes/:id/reservation", () => {
       reservationSeenBy(handler, bob, alice.handle, bike)
     ).resolves.toStrictEqual({
       comment: "Split with Sam",
+      contributions: [],
       isMine: true,
+      openToSharing: false,
       reserver: { displayName: "Bob", id: bob.id },
       updatedSinceReserved: false,
     });
@@ -107,7 +110,9 @@ describe("/api/wishes/:id/reservation", () => {
       reservationSeenBy(handler, carol, alice.handle, bike)
     ).resolves.toStrictEqual({
       comment: "Split with Sam",
+      contributions: [],
       isMine: false,
+      openToSharing: false,
       reserver: { displayName: "Bob", id: bob.id },
       updatedSinceReserved: false,
     });
@@ -124,6 +129,7 @@ describe("/api/wishes/:id/reservation", () => {
     expect(blank.status).toBe(201);
     await expect(blank.json()).resolves.toStrictEqual({
       comment: null,
+      openToSharing: false,
       wishId: book,
     });
 
@@ -235,6 +241,7 @@ describe("/api/wishes/:id/reservation, editing the comment", () => {
     expect(edited.status).toBe(200);
     await expect(edited.json()).resolves.toStrictEqual({
       comment: "Blue",
+      openToSharing: false,
       wishId: hat,
     });
     await expect(
@@ -247,6 +254,7 @@ describe("/api/wishes/:id/reservation, editing the comment", () => {
 
     await expect(cleared.json()).resolves.toStrictEqual({
       comment: null,
+      openToSharing: false,
       wishId: hat,
     });
   });

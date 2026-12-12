@@ -25,6 +25,7 @@ import { HANDLE_PATTERN } from "@zenvie/contracts/users/handle";
 import { inTransaction } from "#/modules/database/index.ts";
 import { makeFriendsQueries } from "#/modules/friends/lib/queries.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
+import { tellEndedContributions } from "#/modules/reservations/index.ts";
 import { WishPictures } from "#/modules/wish-pictures/index.ts";
 
 const TOKEN_BYTES = 16;
@@ -277,6 +278,7 @@ const removal = Effect.fn("Friends.removal")(function* removal(
   const { id } = yield* friend(queries, userId, handle);
 
   return FriendRemoval.make({
+    contributions: yield* queries.countContributions(userId, id),
     reservations: yield* queries.countReservations(userId, id),
   });
 });
@@ -295,10 +297,16 @@ const remove = Effect.fn("Friends.remove")(function* remove(
     return yield* Effect.fail(FriendNotFound.make({}));
   }
 
-  if ((yield* queries.countReservations(id, userId)) > 0) {
+  const reservations = yield* queries.countReservations(id, userId);
+  const contributions = yield* queries.countContributions(id, userId);
+
+  if (reservations + contributions > 0) {
+    const friendName = yield* queries.displayName(userId);
+
     yield* notifications.leave({
       causedBy: userId,
-      details: { friendName: yield* queries.displayName(userId) },
+      details:
+        reservations === 0 ? { contributed: true, friendName } : { friendName },
       kind: "reservations-cancelled",
       subjectId: userId,
       userId: id,
@@ -312,10 +320,15 @@ const remove = Effect.fn("Friends.remove")(function* remove(
     yield* queries.deleteSecretWishesBetween(pair)
   );
 
-  return {
-    dropped,
-    removed: yield* queries.deleteReservationsBetween(pair),
-  };
+  yield* queries.lockReservationsBetween(pair);
+
+  const ended = yield* queries.endedBetween(pair);
+
+  yield* queries.deleteReservationsBetween(pair);
+  yield* queries.deleteContributionsBetween(pair);
+  yield* tellEndedContributions(notifications, userId, ended);
+
+  return { dropped };
 });
 
 const search = Effect.fn("Friends.search")(function* search(
@@ -368,8 +381,7 @@ const makeFriends = Effect.gen(function* makeFriends() {
     remove: (userId: string, handle: string) =>
       remove(queries, notifications, pictures, userId, handle).pipe(
         inTransaction(sql),
-        Effect.tap(({ dropped }) => pictures.deleteAll(dropped)),
-        Effect.map(({ removed }) => removed)
+        Effect.flatMap(({ dropped }) => pictures.deleteAll(dropped))
       ),
     requests: (userId: string) =>
       queries.requestsOf(userId).pipe(Effect.withSpan("Friends.requests")),

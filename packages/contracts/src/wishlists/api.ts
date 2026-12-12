@@ -9,6 +9,7 @@ import {
 import { Authenticated } from "#/auth/authenticated.ts";
 import { documented } from "#/auth/permissions.ts";
 import { CircleNotFound } from "#/circles/circle.ts";
+import { FeatureOff } from "#/feature-flags/feature-flag.ts";
 import { FriendNotFound } from "#/friends/friend.ts";
 import {
   HTTP_CONFLICT,
@@ -26,6 +27,15 @@ import {
 import { ArchivedWish, ArchiveWish } from "#/wishlists/archived-wish.ts";
 import { SetAudience } from "#/wishlists/audience.ts";
 import {
+  AlreadyContributing,
+  ContributionInput,
+  ContributionNotFound,
+  MyContribution,
+  NotOpenToSharing,
+  OwnReservation,
+  ReservationSharing,
+} from "#/wishlists/contribution.ts";
+import {
   FriendSecretWish,
   FriendWishlistList,
   OpenedFriendWishlist,
@@ -36,6 +46,7 @@ import {
   OwnWish,
   ReservationInput,
   ReservationNotFound,
+  ReserveInput,
   WishAlreadyReserved,
   WishArchived,
 } from "#/wishlists/reservation.ts";
@@ -90,6 +101,12 @@ const reservationNotFound = ReservationNotFound.pipe(
 );
 
 const wishArchived = WishArchived.pipe(HttpApiSchema.status(HTTP_CONFLICT));
+
+const featureOff = FeatureOff.pipe(HttpApiSchema.status(HTTP_NOT_FOUND));
+
+const contributionNotFound = ContributionNotFound.pipe(
+  HttpApiSchema.status(HTTP_NOT_FOUND)
+);
 
 const setPicture = <
   const Name extends string,
@@ -351,12 +368,12 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
         wishArchived,
       ],
       params: wishParams,
-      payload: ReservationInput,
+      payload: ReserveInput,
       success: MyReservation.pipe(HttpApiSchema.status(HTTP_CREATED)),
     }).annotateMerge(
       documented(
         "reservations:create",
-        "Reserves a Wish of a Friend, with an optional comment: trimmed, empty means none. 404 for a Wish that is not a Friend's live Wish, or whose Wishlist's Audience leaves out the caller; 403 for the caller's own; 409 when someone already reserved it, or when it is archived."
+        "Reserves a Wish of a Friend, with an optional comment: trimmed, empty means none. `openToSharing` opens it to Contributions at once, unless the `contributions` Feature flag is off. 404 for a Wish that is not a Friend's live Wish, or whose Wishlist's Audience leaves out the caller; 403 for the caller's own; 409 when someone already reserved it, or when it is archived."
       )
     )
   )
@@ -385,12 +402,74 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
     )
   )
   .add(
+    HttpApiEndpoint.put(
+      "setReservationSharing",
+      "/wishes/:id/reservation/sharing",
+      {
+        error: [wishNotFound, reservationNotFound, wishArchived, featureOff],
+        params: wishParams,
+        payload: ReservationSharing,
+        success: ReservationSharing,
+      }
+    ).annotateMerge(
+      documented(
+        "reservations:update",
+        "Opens the caller's Reservation of a Friend's Wish to sharing, or closes it: closing stops new Contributions and keeps those made. 404 as for a comment, and while the `contributions` Feature flag is off; 409 once the Wish is archived."
+      )
+    )
+  )
+  .add(
+    HttpApiEndpoint.post("contribute", "/wishes/:id/contribution", {
+      error: [
+        wishNotFound,
+        OwnWish.pipe(HttpApiSchema.status(HTTP_FORBIDDEN)),
+        OwnReservation.pipe(HttpApiSchema.status(HTTP_FORBIDDEN)),
+        NotOpenToSharing.pipe(HttpApiSchema.status(HTTP_CONFLICT)),
+        AlreadyContributing.pipe(HttpApiSchema.status(HTTP_CONFLICT)),
+        wishArchived,
+        featureOff,
+      ],
+      params: wishParams,
+      payload: ContributionInput,
+      success: MyContribution.pipe(HttpApiSchema.status(HTTP_CREATED)),
+    }).annotateMerge(
+      documented(
+        "contributions:create",
+        "Adds the caller's Contribution to the Reservation of a Friend's Wish, open to sharing: an optional amount in minor units of the Wishlist's currency, and an optional comment. 404 as for a Reservation, and while the `contributions` Feature flag is off; 403 for the caller's own Wish or Reservation; 409 when nobody reserved it, its Reservation is not open to sharing, the caller already contributes, or the Wish is archived."
+      )
+    )
+  )
+  .add(
+    HttpApiEndpoint.put("editContribution", "/wishes/:id/contribution", {
+      error: [wishNotFound, contributionNotFound, featureOff],
+      params: wishParams,
+      payload: ContributionInput,
+      success: MyContribution,
+    }).annotateMerge(
+      documented(
+        "contributions:update",
+        "Replaces the amount and comment of the caller's Contribution, even once its Reservation is closed to sharing. 404 when the caller has none, once its Wishlist's Audience leaves them out, and while the `contributions` Feature flag is off."
+      )
+    )
+  )
+  .add(
+    HttpApiEndpoint.delete("withdrawContribution", "/wishes/:id/contribution", {
+      error: [wishNotFound, contributionNotFound, wishArchived, featureOff],
+      params: wishParams,
+    }).annotateMerge(
+      documented(
+        "contributions:delete",
+        "Withdraws the caller's Contribution, even once its Wishlist's Audience leaves them out, or its Wish or Wishlist is deleted. 404 when the caller has none, and while the `contributions` Feature flag is off; 409 once the Wish is archived."
+      )
+    )
+  )
+  .add(
     HttpApiEndpoint.get("reserved", "/reservations", {
       success: Schema.Array(ReservedGroup),
     }).annotateMerge(
       documented(
         "reservations:read",
-        "The caller's Reservations, grouped by the Owner of their Wish, by Owner name: active, archived with the reason, or left on a deleted Wish or Wishlist. Active ones come first, then archived, then deleted; newest first within each."
+        "The caller's Reservations, and their Contributions while the `contributions` Feature flag is on, grouped by the Owner of their Wish, by Owner name: active, archived with the reason, or left on a deleted Wish or Wishlist. Active ones come first, then archived, then deleted; newest first within each."
       )
     )
   )

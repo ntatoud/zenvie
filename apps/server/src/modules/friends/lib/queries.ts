@@ -11,7 +11,10 @@ import { makeRequestQueries } from "#/modules/friends/lib/request-queries.ts";
 import { makeSearchQueries } from "#/modules/friends/lib/search-queries.ts";
 import { UserRow } from "#/modules/friends/lib/user-row.ts";
 import { makePictureUrls } from "#/modules/profile-pictures/index.ts";
-import { makeReservationsBetweenQueries } from "#/modules/reservations/index.ts";
+import {
+  makeContributorQueries,
+  makeReservationsBetweenQueries,
+} from "#/modules/reservations/index.ts";
 
 const Token = Schema.Struct({ inviteToken: Schema.String });
 
@@ -377,6 +380,7 @@ const makeFriendReservationQueries = Effect.gen(
 
     return {
       ...(yield* makeReservationsBetweenQueries),
+      endedBetween: (yield* makeContributorQueries).endedBetween,
       displayName: (userId: string) =>
         displayName(userId).pipe(
           Effect.map((user) => user.displayName),

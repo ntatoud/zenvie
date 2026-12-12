@@ -116,9 +116,11 @@ describe("removing a Friend", () => {
 
   it("counts only the caller's own Reservations on the Friend's Wishes, archived and deleted ones included", async () => {
     await expect(removal(alice, bob)).resolves.toStrictEqual({
+      contributions: 0,
       reservations: 3,
     });
     await expect(removal(bob, alice)).resolves.toStrictEqual({
+      contributions: 0,
       reservations: 1,
     });
   });
@@ -175,9 +177,11 @@ describe("once Alice removes Bob", () => {
     await befriendUsers(handler, bob, alice);
 
     await expect(removal(alice, bob)).resolves.toStrictEqual({
+      contributions: 0,
       reservations: 0,
     });
     await expect(removal(bob, alice)).resolves.toStrictEqual({
+      contributions: 0,
       reservations: 0,
     });
     await expect(
