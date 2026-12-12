@@ -30,6 +30,7 @@ const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
   yield* accounts.confirmPassword(user, password);
 
   const leaveAndDelete = Effect.gen(function* leaveAndDelete() {
+    const dropped = yield* wishPictures.dropOfUser(user.id);
     const ended = yield* queries.endingWithUser(user.id);
     const reservers = yield* queries.reserversOf(user.id);
     const contributors = yield* queries.contributorsOf(user.id);
@@ -55,8 +56,6 @@ const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
         userId,
       });
     }
-
-    const dropped = yield* wishPictures.dropOfUser(user.id);
 
     yield* accounts.deleteUser(user.id);
     yield* tellEndedContributions(notifications, user.id, ended);

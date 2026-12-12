@@ -215,4 +215,19 @@ describe.skipIf(!hasRacePostgres)("racing a Contribution", () => {
     expect(statuses).toStrictEqual([201, 204]);
     await expect(cancelledFor(carol)).resolves.toBe(1);
   });
+
+  it("queues a Friendship's end behind the reserver's delete, never deadlocking", async () => {
+    const { alice, bob, wishId } = await openReservation();
+
+    const statuses = await queuedAfter(
+      wishId,
+      async () => await deleted(bob),
+      async () =>
+        await statusOf(
+          callAs(handler, alice, "DELETE", `/friends/${bob.handle}`)
+        )
+    );
+
+    expect(statuses).toStrictEqual([204, 404]);
+  });
 });
