@@ -8,12 +8,12 @@ import type { ReactNode } from "react";
 export const SwitchPageLink = ({
   children,
   prompt,
-  redirect,
+  redirect = "/",
   to,
 }: {
   readonly children: ReactNode;
   readonly prompt: string;
-  readonly redirect: string;
+  readonly redirect?: string;
   readonly to: "/sign-in" | "/sign-up";
 }) => (
   <p className="text-muted-foreground text-sm">

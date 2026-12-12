@@ -70,6 +70,22 @@ _Avoid_: login, log in
 
 _French_: connexion, se connecter
 
+## Password reset
+
+Choosing a new password without knowing the current one, offered from Sign-in. Someone gives an email; if it belongs to a User, that User receives a Reset email. The answer is the same whether or not a User has that email, and at most five Reset emails go to one email per hour. Setting a new password through the link ends every Session the User has, then signs them in on that device.
+
+_Avoid_: password recovery, forgot password
+
+_French_: réinitialisation du mot de passe
+
+## Reset email
+
+The email holding the link of a Password reset, in the Language of the request. The link works once, for one hour, and stops working as soon as a newer Reset email is sent or the password changes.
+
+_Avoid_: recovery email, forgot-password email
+
+_French_: email de réinitialisation
+
 ## Sign-out
 
 Ending the Session on the current device only. Sessions on the User's other devices stay active. It also erases what that device kept of the app's data, in every open tab; so does another User signing in there.

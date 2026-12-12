@@ -617,5 +617,20 @@
   "offline_banner": "Hors ligne",
   "offline_write_disabled": "Vous êtes hors ligne : il faut une connexion pour ceci.",
   "offline_not_available_title": "Indisponible hors ligne",
-  "offline_not_available_description": "Ouvrez cette page une fois avec une connexion pour la voir ici sans connexion."
+  "offline_not_available_description": "Ouvrez cette page une fois avec une connexion pour la voir ici sans connexion.",
+  "auth_forgot_password_link": "Mot de passe oublié ?",
+  "auth_forgot_password_title": "Réinitialiser le mot de passe",
+  "auth_forgot_password_intro": "Indiquez l'e-mail de votre compte : nous y envoyons un lien pour choisir un nouveau mot de passe.",
+  "auth_forgot_password_submit": "Envoyer le lien",
+  "auth_forgot_password_sent": "Si un compte existe pour cet e-mail, nous avons envoyé un lien.",
+  "auth_forgot_password_failed": "Impossible d'envoyer le lien. Réessayez.",
+  "auth_forgot_password_back_prompt": "Ça vous revient ?",
+  "email_password_reset_subject": "Réinitialisez votre mot de passe Zenvie",
+  "email_password_reset_preview": "Choisissez un nouveau mot de passe. Le lien fonctionne pendant une heure.",
+  "email_password_reset_intro": "Quelqu'un a demandé à réinitialiser le mot de passe du compte Zenvie lié à cet e-mail. Si c'est vous, choisissez un nouveau mot de passe :",
+  "email_password_reset_cta": "Choisir un nouveau mot de passe",
+  "email_password_reset_expiry": "Le lien fonctionne une seule fois, pendant une heure. Si vous n'avez rien demandé, ignorez cet e-mail : votre mot de passe reste le même.",
+  "email_password_reset_signoff": "L'équipe Zenvie",
+  "admin_feature_flags_password_reset_label": "Réinitialisation du mot de passe",
+  "admin_feature_flags_password_reset_description": "Propose « Mot de passe oublié ? » sur la connexion, pour demander un e-mail de réinitialisation."
 }
