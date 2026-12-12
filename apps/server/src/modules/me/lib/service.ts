@@ -53,15 +53,12 @@ const deleteMe = Effect.fn("Me.deleteMe")(function* deleteMe(
       });
     }
 
-    yield* tellEndedContributions(
-      notifications,
-      user.id,
-      yield* queries.endedWithReserver(user.id)
-    );
+    const ended = yield* queries.endedWithReserver(user.id);
 
     const dropped = yield* wishPictures.dropOfUser(user.id);
 
     yield* accounts.deleteUser(user.id);
+    yield* tellEndedContributions(notifications, user.id, ended);
 
     return dropped;
   }).pipe(inTransaction(sql));
