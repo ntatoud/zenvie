@@ -28,7 +28,7 @@ A transaction takes its row locks (`for update`, `for share`, an `update` or `de
 ## Known exceptions
 
 - A User's delete locks its Friendships, Audience rows, Wishlists and Wishes (steps 2 to 7, with its Wish pictures), then the Reservations it ends (step 8), before its cascade takes the `users` row. It upserts `contribution-cancelled` (step 10) after the delete; the Reservations it locked keep any Contribution from arriving in between; the limit paths take no lock after `users`, and the upsert touches only other Users' Notifications, so neither waits on it the other way.
-- Notifications are upserted before Friendships in a User's delete, and before Wishes in a Friendship's end and a Wishlist's or Wish's delete. Each path upserts its own kind, so the `(userId, kind, subjectId)` key keeps two of them off one row; a change that lets two paths upsert one kind moves both to step 10.
+- Notifications are upserted before Wishes in a Friendship's end and a Wishlist's or Wish's delete. Each path upserts its own kind, so the `(userId, kind, subjectId)` key keeps two of them off one row; a change that lets two paths upsert one kind moves both to step 10.
 
 ## Consequences
 
