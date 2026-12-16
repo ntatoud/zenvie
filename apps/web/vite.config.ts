@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
@@ -10,7 +11,8 @@ import viteReact from "@vitejs/plugin-react";
 import { msw } from "msw/vite";
 import { defineConfig } from "vite-plus";
 import type { Plugin } from "vite-plus";
-import { playwright } from "vite-plus/test/browser-playwright";
+
+import { testBrowser } from "@zenvie/ui/testing/browser";
 
 import lint from "./oxlint.config.ts";
 import { pictureSweepFunction } from "./src/modules/picture-sweep/netlify-function.ts";
@@ -100,6 +102,8 @@ if (onNetlify) {
   }
 }
 
+const MAX_TEST_WORKERS = 4;
+
 export default defineConfig({
   define: { ...netlifyDefines, ...versionDefines({ onNetlify }) },
   experimental: { bundledDev: process.env.VITEST === undefined },
@@ -131,6 +135,10 @@ export default defineConfig({
   // WARNING: bundled, sharp looks for its native binary next to the bundle and fails to load.
   ssr: { external: ["sharp"] },
   test: {
+    maxWorkers: Math.max(
+      1,
+      Math.min(MAX_TEST_WORKERS, availableParallelism() - 1)
+    ),
     projects: [
       {
         extends: true,
@@ -147,12 +155,7 @@ export default defineConfig({
         extends: true,
         plugins: [msw({ mode: "worker-only" })],
         test: {
-          browser: {
-            enabled: true,
-            headless: true,
-            instances: [{ browser: "chromium" }],
-            provider: playwright(),
-          },
+          browser: testBrowser,
           include: ["src/**/*.test.tsx"],
           name: "browser",
           setupFiles: ["src/styles.css", "src/lib/test-setup.ts"],

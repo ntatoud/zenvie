@@ -1,6 +1,10 @@
+import { availableParallelism } from "node:os";
+
 import { defineConfig } from "vite-plus";
 
 import lint from "./oxlint.config.ts";
+
+const MAX_TEST_WORKERS = 3;
 
 export default defineConfig({
   lint,
@@ -30,5 +34,9 @@ export default defineConfig({
   test: {
     globalSetup: ["src/test/global-setup.ts"],
     isolate: false,
+    maxWorkers: Math.max(
+      1,
+      Math.min(MAX_TEST_WORKERS, availableParallelism() - 1)
+    ),
   },
 });
