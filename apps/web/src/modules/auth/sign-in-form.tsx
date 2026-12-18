@@ -18,7 +18,7 @@ const emailOf = (login: string) =>
 
 const ForgotPasswordLink = ({ login }: { readonly login: string }) => (
   <Link
-    className="text-muted-foreground hover:text-primary self-start text-sm underline underline-offset-4 transition-colors"
+    className="text-muted-foreground hover:text-primary text-sm underline underline-offset-4 transition-colors"
     search={{ email: emailOf(login) }}
     to="/forgot-password"
   >
@@ -68,16 +68,18 @@ export const SignInForm = ({
           <form.AppField name="password">
             {(field) => (
               <field.Root>
-                <field.Label>{m.auth_password_label()}</field.Label>
+                <div className="flex items-baseline justify-between gap-4">
+                  <field.Label>{m.auth_password_label()}</field.Label>
+                  {passwordReset && (
+                    <form.Subscribe selector={(state) => state.values.login}>
+                      {(login) => <ForgotPasswordLink login={login} />}
+                    </form.Subscribe>
+                  )}
+                </div>
                 <field.Password autoComplete="current-password" />
               </field.Root>
             )}
           </form.AppField>
-          {passwordReset && (
-            <form.Subscribe selector={(state) => state.values.login}>
-              {(login) => <ForgotPasswordLink login={login} />}
-            </form.Subscribe>
-          )}
         </div>
         <form.SubmitButton>{m.auth_sign_in_submit()}</form.SubmitButton>
       </form.Root>
