@@ -10,6 +10,7 @@ import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import type { WishInput } from "@zenvie/contracts/wishlists/wish";
 import { executor } from "@zenvie/effect-kysely/kysely";
 
+import { friendSees } from "#/modules/audiences/index.ts";
 import { db } from "#/modules/database/index.ts";
 import { makeWishPictureUrl } from "#/modules/wish-pictures/index.ts";
 import {
@@ -91,6 +92,8 @@ export const contentChange = (content: typeof Content.Type) => ({
   updatedAt: new Date(),
 });
 
+const SeenBy = Schema.Struct({ id: Schema.String, userId: Schema.String });
+
 const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
   const execute = yield* executor;
   const { toArchived, toOwned } = yield* makeToWish;
@@ -109,7 +112,7 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
   });
 
   const copySource = SqlSchema.findOneOption({
-    Request: OwnedBy,
+    Request: SeenBy,
     Result: Schema.Struct({
       currency: Schema.String,
       pictureHash: Schema.NullOr(Schema.String),
@@ -118,7 +121,7 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
       url: Content.fields.url,
       wishlistId: Schema.String,
     }),
-    execute: ({ id, ownerId }) =>
+    execute: ({ id, userId }) =>
       execute(
         db
           .selectFrom("wishes")
@@ -132,10 +135,21 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
             "wishlists.currency",
           ])
           .where("wishes.id", "=", id)
-          .where("wishes.addedById", "is", null)
           .where("wishes.deletedAt", "is", null)
-          .where("wishlists.ownerId", "=", ownerId)
           .where("wishlists.deletedAt", "is", null)
+          .where((eb) =>
+            eb.or([
+              eb.and([
+                eb("wishlists.ownerId", "=", userId),
+                eb("wishes.addedById", "is", null),
+              ]),
+              eb.and([
+                eb("wishlists.ownerId", "!=", userId),
+                eb("wishes.archivedAt", "is", null),
+                friendSees(userId)(eb),
+              ]),
+            ])
+          )
           .forShare("wishes")
       ),
   });
@@ -176,8 +190,8 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
         Effect.map((rows) => rows.map(toArchived)),
         Effect.orDie
       ),
-    copySource: (owned: typeof OwnedBy.Type) =>
-      copySource(owned).pipe(Effect.orDie),
+    copySource: (seen: typeof SeenBy.Type) =>
+      copySource(seen).pipe(Effect.orDie),
     copyTarget: (owned: typeof OwnedBy.Type) =>
       copyTarget(owned).pipe(Effect.orDie),
     liveOf: (wishlistId: string) =>
@@ -281,10 +295,9 @@ const makeWishArchiveQueries = Effect.gen(function* makeWishArchiveQueries() {
 });
 
 /**
- * The queries of the Wishes of an Owner. Each one sees only live Wishes (not
- * deleted) on live Wishlists of the given Owner; `liveOf` only those not
- * archived, `archivedOf` only the archived ones, `copySource` either. A
- * SqlError, or a row that does not decode, is a defect.
+ * The queries of an Owner's live Wishes on their live Wishlists: `liveOf` not
+ * archived, `archivedOf` archived, `copySource` either, or a Friend's live Wish
+ * the User sees. A SqlError, or a row that does not decode, is a defect.
  */
 export const makeWishQueries = Effect.gen(function* makeWishQueries() {
   return {

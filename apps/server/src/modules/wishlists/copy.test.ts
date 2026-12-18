@@ -1,8 +1,12 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
+import { Notification } from "@zenvie/contracts/notifications/notification";
 import { ArchivedWish } from "@zenvie/contracts/wishlists/archived-wish";
-import { OpenedFriendWishlist } from "@zenvie/contracts/wishlists/friend-wishlist";
+import {
+  FriendSecretWish,
+  OpenedFriendWishlist,
+} from "@zenvie/contracts/wishlists/friend-wishlist";
 import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 
 import {
@@ -15,6 +19,7 @@ import {
   pictureRequest,
   recordedFiles,
   refusalOf,
+  reservationSeenBy,
   setWishPicture,
   signUpNext,
   statusOf,
@@ -277,6 +282,199 @@ describe("POST /api/wishes/:id/copy when the store fails to copy the picture", (
       )
     ).resolves.toStrictEqual([]);
     expect([...failing.held]).toStrictEqual([keyIn(sourceUrl)]);
+  });
+});
+
+const notificationsOf = async (user: TestUser) =>
+  await bodyOf(
+    Schema.Array(Notification),
+    callAs(handler, user, "GET", "/notifications")
+  );
+
+const friendAndMe = async () => {
+  const friend = await signUpNext(handler, "friend");
+  const me = await signUpNext(handler, "copier");
+  await befriendUsers(handler, friend, me);
+  const theirs = await createWishlist(handler, friend);
+  const mine = await createWishlist(handler, me, { name: "Mine" });
+  const wish = await addWish(handler, friend, theirs.id, book);
+
+  return { friend, me, mine, theirs, wish };
+};
+
+const addSecret = async (
+  adder: TestUser,
+  owner: TestUser,
+  wishlistId: string
+) =>
+  await bodyOf(
+    FriendSecretWish,
+    callAs(
+      handler,
+      adder,
+      "POST",
+      `/friends/${owner.handle}/wishlists/${wishlistId}/secret-wishes`,
+      { ...book, reserve: false, title: "A secret" }
+    ),
+    HTTP_CREATED
+  );
+
+describe("POST /api/wishes/:id/copy of a Friend's Wish", () => {
+  it("adds its title, link and price to my Wishlist, never its note; the Friend's Wishlist and Notifications stay as they were", async () => {
+    const { friend, me, mine, theirs, wish } = await friendAndMe();
+    const toldBefore = await notificationsOf(friend);
+
+    const copy = await copied(me, wish.id, mine.id);
+
+    expect(copy).toMatchObject({
+      note: null,
+      price: 1999,
+      title: "A book",
+      url: "https://example.com/book",
+    });
+    await expect(wishesOf(me, mine.id)).resolves.toStrictEqual([copy]);
+    await expect(wishesOf(friend, theirs.id)).resolves.toStrictEqual([wish]);
+    await expect(notificationsOf(friend)).resolves.toStrictEqual(toldBefore);
+  });
+
+  it("leaves the price out when my Wishlist has another currency", async () => {
+    const { me, wish } = await friendAndMe();
+    const dollars = await createWishlist(handler, me, { currency: "USD" });
+
+    await expect(copied(me, wish.id, dollars.id)).resolves.toMatchObject({
+      price: null,
+    });
+  });
+
+  it("gives the copy a stored picture of its own, the same as the Friend's", async () => {
+    const { friend, me, mine, wish } = await friendAndMe();
+    const sourceUrl = await setWishPicture(handler, friend, wish.id);
+
+    const copy = await copied(me, wish.id, mine.id);
+
+    const hash = sourceUrl.split("/").at(-1);
+    expect(copy.pictureUrl).toBe(`${FILES_URL}/wish/${copy.id}/${hash}`);
+    expect(files.held).toContain(keyIn(copy.pictureUrl));
+  });
+
+  it("keeps my Reservation on the Friend's Wish, and the copy has none", async () => {
+    const { friend, me, mine, wish } = await friendAndMe();
+    await callAs(handler, me, "POST", `/wishes/${wish.id}/reservation`, {
+      comment: "Got it",
+      openToSharing: false,
+    });
+
+    await copied(me, wish.id, mine.id);
+
+    await expect(
+      reservationSeenBy(handler, me, friend.handle, wish.id)
+    ).resolves.toMatchObject({ comment: "Got it", isMine: true });
+  });
+
+  it("copies a Secret Wish I see, another Friend's or mine", async () => {
+    const { friend, me, mine, theirs } = await friendAndMe();
+    const other = await signUpNext(handler, "other");
+    await befriendUsers(handler, friend, other);
+    const othersSecret = await addSecret(other, friend, theirs.id);
+    const mySecret = await addSecret(me, friend, theirs.id);
+
+    const copies = [
+      await copied(me, othersSecret.id, mine.id),
+      await copied(me, mySecret.id, mine.id),
+    ];
+
+    expect(copies).toMatchObject([
+      { note: null, title: "A secret" },
+      { note: null, title: "A secret" },
+    ]);
+  });
+
+  it.each([
+    [
+      "outside its Wishlist's Audience",
+      async () => {
+        const { friend, me, mine, theirs, wish } = await friendAndMe();
+
+        await callAs(
+          handler,
+          friend,
+          "PUT",
+          `/wishlists/${theirs.id}/audience`,
+          {
+            audience: { kind: "only-me" },
+          }
+        );
+
+        return await copyRequest(me, wish.id, mine.id);
+      },
+    ],
+    [
+      "archived by its Owner",
+      async () => {
+        const { friend, me, mine, wish } = await friendAndMe();
+
+        await callAs(handler, friend, "POST", `/wishes/${wish.id}/archive`, {
+          reason: "Received",
+        });
+
+        return await copyRequest(me, wish.id, mine.id);
+      },
+    ],
+    [
+      "once our Friendship ended",
+      async () => {
+        const { friend, me, mine, wish } = await friendAndMe();
+
+        await callAs(handler, me, "DELETE", `/friends/${friend.handle}`);
+
+        return await copyRequest(me, wish.id, mine.id);
+      },
+    ],
+    [
+      "of a User who is not my Friend",
+      async () => {
+        const { wish } = await friendAndMe();
+        const stranger = await signUpNext(handler, "stranger");
+        const strangers = await createWishlist(handler, stranger);
+
+        return await copyRequest(stranger, wish.id, strangers.id);
+      },
+    ],
+    [
+      "added in secret to my own Wishlist",
+      async () => {
+        const { friend, me, mine } = await friendAndMe();
+        const secret = await addSecret(friend, me, mine.id);
+        const other = await createWishlist(handler, me, { name: "Other" });
+
+        return await copyRequest(me, secret.id, other.id);
+      },
+    ],
+    [
+      "that does not exist",
+      async () => {
+        const { me, mine } = await friendAndMe();
+
+        return await copyRequest(me, NO_ID, mine.id);
+      },
+    ],
+  ])(
+    "refuses a Wish %s with the WishNotFound of one that does not exist",
+    async (_case, request) => {
+      await expect(refusalOf(request())).resolves.toStrictEqual({
+        status: 404,
+        tag: "WishNotFound",
+      });
+    }
+  );
+
+  it("refuses a target Wishlist that is not mine", async () => {
+    const { friend, me, theirs, wish } = await friendAndMe();
+
+    await expect(
+      refusalOf(copyRequest(me, wish.id, theirs.id))
+    ).resolves.toStrictEqual({ status: 404, tag: "WishlistNotFound" });
+    await expect(wishesOf(friend, theirs.id)).resolves.toStrictEqual([wish]);
   });
 });
 

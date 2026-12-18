@@ -147,16 +147,16 @@ const makeWishes = Effect.gen(function* makeWishes() {
   }, inTransaction(sql));
 
   const copy = Effect.fn("Wishes.copy")(function* copy(
-    ownerId: string,
+    userId: string,
     id: string,
     wishlistId: string
   ) {
     const target = yield* queries
-      .copyTarget({ id: wishlistId, ownerId })
+      .copyTarget({ id: wishlistId, ownerId: userId })
       .pipe(Effect.flatMap(wishlistFound));
 
     const source = yield* queries
-      .copySource({ id, ownerId })
+      .copySource({ id, userId })
       .pipe(Effect.flatMap(wishFound));
 
     if (source.wishlistId === wishlistId) {
