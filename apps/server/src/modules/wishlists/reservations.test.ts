@@ -93,6 +93,7 @@ describe("/api/wishes/:id/reservation", () => {
     await expect(response.json()).resolves.toStrictEqual({
       comment: "Split with Sam",
       openToSharing: false,
+      purchasePrice: null,
       wishId: bike,
     });
 
@@ -132,6 +133,7 @@ describe("/api/wishes/:id/reservation", () => {
     await expect(blank.json()).resolves.toStrictEqual({
       comment: null,
       openToSharing: false,
+      purchasePrice: null,
       wishId: book,
     });
 
@@ -244,6 +246,7 @@ describe("/api/wishes/:id/reservation, editing the comment", () => {
     await expect(edited.json()).resolves.toStrictEqual({
       comment: "Blue",
       openToSharing: false,
+      purchasePrice: null,
       wishId: hat,
     });
     await expect(
@@ -257,6 +260,7 @@ describe("/api/wishes/:id/reservation, editing the comment", () => {
     await expect(cleared.json()).resolves.toStrictEqual({
       comment: null,
       openToSharing: false,
+      purchasePrice: null,
       wishId: hat,
     });
   });

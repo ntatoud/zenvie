@@ -28,8 +28,14 @@ import {
   noteUnsaved,
 } from "#/modules/friends/friend-wishlists-collection.ts";
 import type { FriendWishlistRow } from "#/modules/friends/friend-wishlists-collection.ts";
+import type { NewReservation } from "#/modules/friends/reservation-dialog.tsx";
 
 type ReservationJson = typeof FriendReservation.Encoded;
+
+const NOT_SHARED: NewReservation = {
+  openToSharing: false,
+  purchasePrice: null,
+};
 
 type MutableReservation = {
   -readonly [
@@ -96,14 +102,14 @@ const useOpened = ({ handle, wishlistId }: FriendWishlistPlace) => {
 const myReservation = (
   reserver: ReservationJson["reserver"],
   comment: string | null,
-  openToSharing: boolean
+  { openToSharing, purchasePrice }: NewReservation
 ) =>
   ({
     comment,
     contributions: [],
     isMine: true,
     openToSharing,
-    purchasePrice: null,
+    purchasePrice,
     reserver,
     updatedSinceReserved: false,
   }) satisfies ReservationJson;
@@ -177,9 +183,10 @@ export const useReservationChanges = (place: FriendWishlistPlace) => {
   const reserve = async (
     wishId: string,
     comment: string | null,
-    openToSharing = false
+    reserving: NewReservation
   ) => {
-    const reservation = myReservation(me(queryClient), comment, openToSharing);
+    const reservation = myReservation(me(queryClient), comment, reserving);
+    const { openToSharing, purchasePrice } = reserving;
 
     await optimistically({
       change: () => {
@@ -189,7 +196,11 @@ export const useReservationChanges = (place: FriendWishlistPlace) => {
       save: async () => {
         const saved = await reserveWish.mutateAsync({
           params: { id: wishId },
-          payload: openToSharing ? { comment, openToSharing } : { comment },
+          payload: {
+            comment,
+            ...(openToSharing && { openToSharing }),
+            ...(purchasePrice !== null && { purchasePrice }),
+          },
         });
 
         toast.success(m.friends_wish_reserved_toast());
@@ -198,6 +209,7 @@ export const useReservationChanges = (place: FriendWishlistPlace) => {
             ...reservation,
             comment: saved.comment,
             openToSharing: saved.openToSharing,
+            purchasePrice: saved.purchasePrice,
           })
         );
       },
@@ -468,7 +480,9 @@ const useAddSecretWish = (place: FriendWishlistPlace) => {
               id: unsavedId,
               isMine: true,
               pictureUrl: null,
-              reservation: giving ? myReservation(reserver, null, false) : null,
+              reservation: giving
+                ? myReservation(reserver, null, NOT_SHARED)
+                : null,
             },
             position
           )

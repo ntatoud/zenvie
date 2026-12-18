@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { schemaFormOptions, useAppForm } from "@zenvie/form";
+import { schemaFormOptions, useAppForm, withFieldGroup } from "@zenvie/form";
 import { m } from "@zenvie/i18n/messages";
 import {
   ResponsiveDialog,
@@ -23,6 +23,26 @@ type SavePurchasePrice = (
   wishId: string,
   purchasePrice: number | null
 ) => Promise<void>;
+
+/** The Purchase price in `currency`, as text: blank means none. */
+export const PurchasePriceField = withFieldGroup({
+  defaultValues: { purchasePrice: "" },
+  props: { currency: "" },
+  render: function render({ currency, group }) {
+    return (
+      <group.AppField name="purchasePrice">
+        {(field) => (
+          <field.Root>
+            <field.Label>
+              {m.friends_purchase_price_field({ currency })}
+            </field.Label>
+            <field.Text inputMode="decimal" />
+          </field.Root>
+        )}
+      </group.AppField>
+    );
+  },
+});
 
 const purchasePriceForm = (currency: string) =>
   Schema.Struct({ purchasePrice: PriceText(currency) });
@@ -65,16 +85,11 @@ const PurchasePriceDialogBody = ({
       </ResponsiveDialogHeader>
       <form.AppForm>
         <form.Root className="flex flex-col gap-6">
-          <form.AppField name="purchasePrice">
-            {(field) => (
-              <field.Root>
-                <field.Label>
-                  {m.friends_purchase_price_field({ currency })}
-                </field.Label>
-                <field.Text inputMode="decimal" />
-              </field.Root>
-            )}
-          </form.AppField>
+          <PurchasePriceField
+            currency={currency}
+            fields={{ purchasePrice: "purchasePrice" }}
+            form={form}
+          />
           <form.DialogFooter>
             <form.SubmitButton>
               {m.friends_purchase_price_submit()}

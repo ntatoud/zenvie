@@ -54,11 +54,20 @@ const contribution = (wishId: string) => `/wishes/${wishId}/contribution`;
 const setPrice = async (user: TestUser, wishId: string, price: number | null) =>
   await ask(user, "PUT", purchasePrice(wishId), { purchasePrice: price });
 
-const reserve = async (user: TestUser, wishId: string) =>
-  await ok(201, user, "POST", `/wishes/${wishId}/reservation`, {
+const reserveAt = async (user: TestUser, wishId: string, priced?: ApiBody) =>
+  await ask(user, "POST", `/wishes/${wishId}/reservation`, {
     comment: null,
     openToSharing: true,
+    ...priced,
   });
+
+const reserve = async (user: TestUser, wishId: string) => {
+  const response = await reserveAt(user, wishId);
+
+  expect(response.status, `reserve ${wishId}`).toBe(201);
+
+  return response;
+};
 
 const give = async (user: TestUser, wishId: string, amount: number | null) =>
   await ask(user, "POST", contribution(wishId), { amount, comment: null });
@@ -107,6 +116,12 @@ const setUp = async () => {
 };
 
 const ABOVE = { status: 409, tag: "AbovePurchasePrice" };
+
+const INVALID_PRICES = [
+  ["a negative price", -1],
+  ["a fraction of a minor unit", 12.5],
+  ["a price over the largest price", 100_000_000],
+] as const;
 
 describe("/api/wishes/:id/reservation/purchase-price", () => {
   beforeAll(setUp);
@@ -160,11 +175,7 @@ describe("/api/wishes/:id/reservation/purchase-price", () => {
     await expect(priceSeenBy(carol, kite)).resolves.toBeNull();
   });
 
-  it.each([
-    ["a negative price", -1],
-    ["a fraction of a minor unit", 12.5],
-    ["a price over the largest price", 100_000_000],
-  ])("refuses %s with 400", async (_case, price) => {
+  it.each(INVALID_PRICES)("refuses %s with 400", async (_case, price) => {
     const scarf = await newWish(`A scarf ${String(price)}`);
 
     await reserve(bob, scarf);
@@ -185,6 +196,64 @@ describe("/api/wishes/:id/reservation/purchase-price", () => {
       tag: "WishArchived",
     });
   });
+});
+
+describe("/api/wishes/:id/reservation, with a Purchase price", () => {
+  beforeAll(setUp);
+
+  it("stores it with the Reservation, which every Friend then sees with what is left to cover", async () => {
+    const bike = await newWish("A bike", 20_000);
+
+    const reserved = await reserveAt(bob, bike, { purchasePrice: 12_000 });
+
+    expect(reserved.status).toBe(201);
+    await expect(reserved.json()).resolves.toMatchObject({
+      openToSharing: true,
+      purchasePrice: 12_000,
+    });
+    await ok(201, carol, "POST", contribution(bike), {
+      amount: 5000,
+      comment: null,
+    });
+
+    await expect(
+      reservationSeenBy(handler, dave, alice.handle, bike)
+    ).resolves.toMatchObject({
+      contributions: [expect.objectContaining({ amount: 5000 })],
+      purchasePrice: 12_000,
+    });
+    await expect(refusalOf(give(dave, bike, 7001))).resolves.toStrictEqual(
+      ABOVE
+    );
+  });
+
+  it.each([
+    ["no Purchase price", {}],
+    ["a blank Purchase price", { purchasePrice: null }],
+  ])("stores none from %s, never the Wish's price", async (name, priced) => {
+    const lamp = await newWish(`A lamp from ${name}`, 5000);
+
+    const reserved = await reserveAt(bob, lamp, priced);
+
+    await expect(reserved.json()).resolves.toMatchObject({
+      purchasePrice: null,
+    });
+    await expect(priceSeenBy(carol, lamp)).resolves.toBeNull();
+  });
+
+  it.each(INVALID_PRICES)(
+    "refuses %s with 400, and reserves nothing",
+    async (_case, price) => {
+      const scarf = await newWish(`A reserved scarf ${String(price)}`);
+
+      await expect(
+        statusOf(reserveAt(bob, scarf, { purchasePrice: price }))
+      ).resolves.toBe(400);
+      await expect(
+        reservationSeenBy(handler, carol, alice.handle, scarf)
+      ).resolves.toBeNull();
+    }
+  );
 });
 
 describe("Contributions, under a Purchase price", () => {
@@ -282,9 +351,11 @@ describe("A Purchase price, as the Owner sees it", () => {
 
   it("leaves no trace of it in what the Owner receives", async () => {
     const bike = await newWish("A bike");
+    const kite = await newWish("A kite");
 
     await reserve(bob, bike);
     await setPrice(bob, bike, 76_543);
+    await reserveAt(carol, kite, { purchasePrice: 76_543 });
 
     const answers = await Promise.all(
       [

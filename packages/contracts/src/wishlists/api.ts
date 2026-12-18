@@ -393,7 +393,7 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
     }).annotateMerge(
       documented(
         "reservations:create",
-        "Reserves a Wish of a Friend, with an optional comment: trimmed, empty means none. `openToSharing` opens it to Contributions at once, unless the `contributions` Feature flag is off. 404 for a Wish that is not a Friend's live Wish, or whose Wishlist's Audience leaves out the caller; 403 for the caller's own; 409 when someone already reserved it, or when it is archived."
+        "Reserves a Wish of a Friend, with an optional comment: trimmed, empty means none. `openToSharing` opens it to Contributions at once, and `purchasePrice` sets its Purchase price in minor units of the Wishlist's currency (`null` or absent for none); both ignored while the `contributions` Feature flag is off. 400 for an invalid price; 404 for a Wish that is not a Friend's live Wish, or whose Wishlist's Audience leaves out the caller; 403 for the caller's own; 409 when someone already reserved it, or when it is archived."
       )
     )
   )

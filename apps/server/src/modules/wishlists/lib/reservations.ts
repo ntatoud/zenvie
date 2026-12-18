@@ -117,6 +117,7 @@ interface Deps {
 interface Reserving {
   readonly comment: string | null;
   readonly openToSharing?: boolean;
+  readonly purchasePrice?: number | null;
 }
 
 // WARNING: hold the Friendship until the insert commits, so a racing removal deletes the new Reservation too.
@@ -124,7 +125,7 @@ const reserve = Effect.fn("Reservations.reserve")(function* reserve(
   deps: Deps,
   userId: string,
   wishId: string,
-  { comment, openToSharing = false }: Reserving
+  { comment, openToSharing = false, purchasePrice = null }: Reserving
 ) {
   const wish = yield* friendWish(deps, { hold: true, userId, wishId });
 
@@ -132,10 +133,12 @@ const reserve = Effect.fn("Reservations.reserve")(function* reserve(
     return yield* Effect.fail(WishArchived.make({}));
   }
 
+  const contributionsOn = yield* deps.flags.isEnabled("contributions");
+
   const inserted = yield* deps.queries.insert({
     comment: kept(comment),
-    openToSharing:
-      openToSharing && (yield* deps.flags.isEnabled("contributions")),
+    openToSharing: openToSharing && contributionsOn,
+    purchasePrice: contributionsOn ? purchasePrice : null,
     userId,
     wishId,
   });
