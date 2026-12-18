@@ -17,7 +17,8 @@ type Contribution = typeof ContributionRow.Type;
 
 /**
  * The Contributions a Friend sees, by Wish: `null` while the `contributions`
- * Feature flag is off, which hides them and the sharing of every Reservation.
+ * Feature flag is off, which hides them, and the sharing and Purchase price of
+ * every Reservation.
  */
 export type SeenContributions = ReadonlyMap<
   string,
@@ -42,6 +43,7 @@ const friendWishFields = (
   userId: string,
   {
     openToSharing,
+    purchasePrice,
     reservationComment,
     reserverDisplayName,
     reserverId,
@@ -64,6 +66,7 @@ const friendWishFields = (
             ),
             isMine,
             openToSharing: contributions !== null && openToSharing === true,
+            purchasePrice: contributions === null ? null : purchasePrice,
             reserver: { displayName: reserverDisplayName, id: reserverId },
             updatedSinceReserved: isMine && updatedSinceReserved === true,
           },

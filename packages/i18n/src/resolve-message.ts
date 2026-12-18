@@ -17,6 +17,8 @@ const validationWording: ValidationWording = {
     m.validation_circle_name_forbidden_character,
   validation_circle_name_required: m.validation_circle_name_required,
   validation_circle_name_too_long: m.validation_circle_name_too_long,
+  validation_contribution_above_purchase_price:
+    m.validation_contribution_above_purchase_price,
   validation_contribution_amount_too_high:
     m.validation_contribution_amount_too_high,
   validation_currency_invalid: m.validation_currency_invalid,

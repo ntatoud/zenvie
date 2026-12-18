@@ -130,10 +130,10 @@ export const ExportedReceivedContribution = Schema.Struct({
 });
 
 /**
- * A Reservation the User made, with the Wish it reserves as the User last
- * saw it, and whether its Owner archived or deleted it since. A Wish on a
- * deleted Wishlist counts as deleted. `contributions`, oldest first, are
- * other Friends' shares in it, their amounts in minor units of `currency`.
+ * A Reservation the User made, its Wish as last seen; a Wish on a deleted
+ * Wishlist counts as deleted. `contributions`, oldest first, are other
+ * Friends' shares in it; their amounts and `purchasePrice` are in minor units
+ * of `currency`.
  */
 export const ExportedReservation = Schema.Struct({
   archived: Schema.Boolean,
@@ -143,6 +143,7 @@ export const ExportedReservation = Schema.Struct({
   deleted: Schema.Boolean,
   openToSharing: Schema.Boolean,
   ownerHandle: Schema.String,
+  purchasePrice: Schema.NullOr(Schema.Int),
   reservedAt: Schema.DateTimeUtcFromDate,
   wishTitle: Schema.String,
 });

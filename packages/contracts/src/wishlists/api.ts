@@ -27,12 +27,14 @@ import {
 import { ArchivedWish, ArchiveWish } from "#/wishlists/archived-wish.ts";
 import { SetAudience } from "#/wishlists/audience.ts";
 import {
+  AbovePurchasePrice,
   AlreadyContributing,
   ContributionInput,
   ContributionNotFound,
   MyContribution,
   NotOpenToSharing,
   OwnReservation,
+  ReservationPurchasePrice,
   ReservationSharing,
 } from "#/wishlists/contribution.ts";
 import {
@@ -107,6 +109,10 @@ const featureOff = FeatureOff.pipe(HttpApiSchema.status(HTTP_NOT_FOUND));
 
 const contributionNotFound = ContributionNotFound.pipe(
   HttpApiSchema.status(HTTP_NOT_FOUND)
+);
+
+const abovePurchasePrice = AbovePurchasePrice.pipe(
+  HttpApiSchema.status(HTTP_CONFLICT)
 );
 
 const setPicture = <
@@ -433,6 +439,23 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
     )
   )
   .add(
+    HttpApiEndpoint.put(
+      "setPurchasePrice",
+      "/wishes/:id/reservation/purchase-price",
+      {
+        error: [wishNotFound, reservationNotFound, wishArchived, featureOff],
+        params: wishParams,
+        payload: ReservationPurchasePrice,
+        success: ReservationPurchasePrice,
+      }
+    ).annotateMerge(
+      documented(
+        "reservations:update",
+        "Sets the Purchase price of the caller's Reservation of a Friend's Wish, in minor units of the Wishlist's currency, or clears it with `null`. A price below the Contributions' amounts is kept. 404 as for a comment, and while the `contributions` Feature flag is off; 409 once the Wish is archived."
+      )
+    )
+  )
+  .add(
     HttpApiEndpoint.post("contribute", "/wishes/:id/contribution", {
       error: [
         wishNotFound,
@@ -440,6 +463,7 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
         OwnReservation.pipe(HttpApiSchema.status(HTTP_FORBIDDEN)),
         NotOpenToSharing.pipe(HttpApiSchema.status(HTTP_CONFLICT)),
         AlreadyContributing.pipe(HttpApiSchema.status(HTTP_CONFLICT)),
+        abovePurchasePrice,
         wishArchived,
         featureOff,
       ],
@@ -449,20 +473,25 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
     }).annotateMerge(
       documented(
         "contributions:create",
-        "Adds the caller's Contribution to the Reservation of a Friend's Wish, open to sharing: an optional amount in minor units of the Wishlist's currency, and an optional comment. 404 as for a Reservation, and while the `contributions` Feature flag is off; 403 for the caller's own Wish or Reservation; 409 when nobody reserved it, its Reservation is not open to sharing, the caller already contributes, or the Wish is archived."
+        "Adds the caller's Contribution to the Reservation of a Friend's Wish, open to sharing: an optional amount in minor units of the Wishlist's currency, and an optional comment. 404 as for a Reservation, and while the `contributions` Feature flag is off; 403 for the caller's own Wish or Reservation; 409 when nobody reserved it, its Reservation is not open to sharing, the caller already contributes, the amount would take the Contributions above the Purchase price, or the Wish is archived."
       )
     )
   )
   .add(
     HttpApiEndpoint.put("editContribution", "/wishes/:id/contribution", {
-      error: [wishNotFound, contributionNotFound, featureOff],
+      error: [
+        wishNotFound,
+        contributionNotFound,
+        abovePurchasePrice,
+        featureOff,
+      ],
       params: wishParams,
       payload: ContributionInput,
       success: MyContribution,
     }).annotateMerge(
       documented(
         "contributions:update",
-        "Replaces the amount and comment of the caller's Contribution, even once its Reservation is closed to sharing. 404 when the caller has none, once its Wishlist's Audience leaves them out, and while the `contributions` Feature flag is off."
+        "Replaces the amount and comment of the caller's Contribution, even once its Reservation is closed to sharing. 409 when a raised amount would take the Contributions above the Purchase price. 404 when the caller has none, once its Wishlist's Audience leaves them out, and while the `contributions` Feature flag is off."
       )
     )
   )

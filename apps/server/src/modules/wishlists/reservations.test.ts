@@ -103,6 +103,7 @@ describe("/api/wishes/:id/reservation", () => {
       contributions: [],
       isMine: true,
       openToSharing: false,
+      purchasePrice: null,
       reserver: { displayName: "Bob", id: bob.id },
       updatedSinceReserved: false,
     });
@@ -113,6 +114,7 @@ describe("/api/wishes/:id/reservation", () => {
       contributions: [],
       isMine: false,
       openToSharing: false,
+      purchasePrice: null,
       reserver: { displayName: "Bob", id: bob.id },
       updatedSinceReserved: false,
     });

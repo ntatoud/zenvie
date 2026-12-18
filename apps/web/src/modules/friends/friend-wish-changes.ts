@@ -39,6 +39,10 @@ type MutableReservation = {
     : ReservationJson[Key];
 };
 
+type ReservationSetting =
+  | Pick<ReservationJson, "openToSharing">
+  | Pick<ReservationJson, "purchasePrice">;
+
 type WishRow = Exclude<FriendWishlistRow, { readonly kind: "heading" }>;
 
 type Payload = typeof WishInput.Type;
@@ -99,6 +103,7 @@ const myReservation = (
     contributions: [],
     isMine: true,
     openToSharing,
+    purchasePrice: null,
     reserver,
     updatedSinceReserved: false,
   }) satisfies ReservationJson;
@@ -125,10 +130,10 @@ const withReservation = (row: WishRow, reservation: ReservationJson | null) => {
 };
 
 /**
- * Reserves a Wish of an opened Friend's Wishlist, edits the comment of my
- * Reservation, or cancels it: each shows at once, and a refusal puts it back
- * with a toast that says why. Every Friend's Wishlist and Reserved are read
- * again once the server answered.
+ * Reserves a Wish of an opened Friend's Wishlist, edits the comment, sharing
+ * or Purchase price of my Reservation, or cancels it: each shows at once,
+ * and a refusal puts it back with a toast that says why. Every Friend's
+ * Wishlist and Reserved are read again once the server answered.
  */
 export const useReservationChanges = (place: FriendWishlistPlace) => {
   const { confirm, keyOf, opened, queryClient } = useOpened(place);
@@ -147,6 +152,10 @@ export const useReservationChanges = (place: FriendWishlistPlace) => {
 
   const setReservationSharing = useMutation(
     api.wishlists.setReservationSharing.mutationOptions(READ_AGAIN)
+  );
+
+  const setReservationPurchasePrice = useMutation(
+    api.wishlists.setPurchasePrice.mutationOptions(READ_AGAIN)
   );
 
   const updateReservation = useUpdateReservation(opened, keyOf);
@@ -235,19 +244,21 @@ export const useReservationChanges = (place: FriendWishlistPlace) => {
     });
   };
 
-  const setSharing = async (wishId: string, openToSharing: boolean) => {
+  const setSetting = async <Setting extends ReservationSetting>(
+    wishId: string,
+    setting: Setting,
+    failed: () => string,
+    send: (payload: Setting) => Promise<Setting>
+  ) => {
     await optimistically({
       change: () => {
         updateReservation(wishId, (reservation) => {
-          reservation.openToSharing = openToSharing;
+          Object.assign(reservation, setting);
         });
       },
-      failed: refusalMessage(m.friends_wish_sharing_failed),
+      failed: refusalMessage(failed),
       save: async () => {
-        const saved = await setReservationSharing.mutateAsync({
-          params: { id: wishId },
-          payload: { openToSharing },
-        });
+        const saved = await send(setting);
 
         await confirm(keyOf(wishId), (row) =>
           withReservation(
@@ -261,7 +272,36 @@ export const useReservationChanges = (place: FriendWishlistPlace) => {
     });
   };
 
-  return { cancel, editComment, reserve, setSharing };
+  const setSharing = async (wishId: string, openToSharing: boolean) => {
+    await setSetting(
+      wishId,
+      { openToSharing },
+      m.friends_wish_sharing_failed,
+      async (payload) =>
+        await setReservationSharing.mutateAsync({
+          params: { id: wishId },
+          payload,
+        })
+    );
+  };
+
+  const setPurchasePrice = async (
+    wishId: string,
+    purchasePrice: number | null
+  ) => {
+    await setSetting(
+      wishId,
+      { purchasePrice },
+      m.friends_purchase_price_failed,
+      async (payload) =>
+        await setReservationPurchasePrice.mutateAsync({
+          params: { id: wishId },
+          payload,
+        })
+    );
+  };
+
+  return { cancel, editComment, reserve, setPurchasePrice, setSharing };
 };
 
 type ContributionJson = ReservationJson["contributions"][number];

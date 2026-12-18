@@ -281,6 +281,7 @@ const makeReservedQueries = Effect.gen(function* makeReservedQueries() {
               .as("deleted"),
             "reservations.openToSharing",
             "users.handle as ownerHandle",
+            "reservations.purchasePrice",
             "reservations.createdAt as reservedAt",
             "wishes.id as wishId",
             "wishes.title as wishTitle",

@@ -191,6 +191,7 @@ const ContributionItem = ({
           id: reservation.wishId,
           mine: { amount: contribution.amount, comment: reservation.comment },
           reserverName: contribution.reserver.displayName,
+          room: null,
           title: reservation.title,
         }}
       />

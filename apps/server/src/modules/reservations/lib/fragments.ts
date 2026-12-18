@@ -15,6 +15,7 @@ export const wishesWithReservation = () =>
     .leftJoin("users", "users.id", "reservations.userId")
     .select([
       "reservations.openToSharing",
+      "reservations.purchasePrice",
       "reservations.comment as reservationComment",
       "users.displayName as reserverDisplayName",
       "users.id as reserverId",

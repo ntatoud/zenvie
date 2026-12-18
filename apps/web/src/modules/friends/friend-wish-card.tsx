@@ -11,6 +11,7 @@ import {
   ContributionActions,
   ReservationSharing,
 } from "#/modules/friends/friend-wish-contributions.tsx";
+import { PurchasePriceActions } from "#/modules/friends/purchase-price.tsx";
 import { ReservationDialog } from "#/modules/friends/reservation-dialog.tsx";
 import type { SaveReservation } from "#/modules/friends/reservation-dialog.tsx";
 import { WriteButton } from "#/modules/offline/write-button.tsx";
@@ -264,6 +265,11 @@ export const FriendWishDetail = <Wish extends CardWish>({
                   >
                     {m.friends_wish_edit_comment()}
                   </WriteButton>
+                  <PurchasePriceActions
+                    target={target}
+                    unsaved={unsaved}
+                    wish={wish}
+                  />
                   <WriteButton
                     className="text-destructive hover:text-destructive"
                     disabled={unsaved}

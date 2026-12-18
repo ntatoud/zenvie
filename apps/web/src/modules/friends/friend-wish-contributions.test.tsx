@@ -241,3 +241,160 @@ describe("contributing to a Friend's Reservation", () => {
     await expect.element(detailAction("Contribute")).not.toBeInTheDocument();
   });
 });
+
+const breakdown = (title: string) => {
+  const box = detail(title);
+
+  return {
+    left: (name: string) => box.getByText(`Left for ${name} to cover`),
+    price: box.getByText("Purchase price", { exact: true }),
+    text: (text: string) => box.getByText(text, { exact: true }),
+  };
+};
+
+describe("a Purchase price, and what is left to cover", () => {
+  it("shows a Friend the Purchase price, each amount and what is left for the reserver", async () => {
+    serve(
+      [[teapot({ contributions: [carols, mine], purchasePrice: 10_000 })]],
+      { status: 500 }
+    );
+
+    await renderWishlist();
+    await openDetail("A teapot");
+
+    const seen = breakdown("A teapot");
+    await expect.element(seen.price).toBeVisible();
+    await expect.element(seen.text("€100.00")).toBeVisible();
+    await expect.element(seen.text("€15.00")).toBeVisible();
+    await expect.element(seen.left("Bob")).toBeVisible();
+    await expect.element(seen.text("€85.00")).toBeVisible();
+  });
+
+  it("shows no total without a Purchase price, even when the Wish has a price", async () => {
+    serve(
+      [
+        [
+          {
+            ...teapot({ contributions: [mine] }),
+            price: 9000,
+          },
+        ],
+      ],
+      { status: 500 }
+    );
+
+    await renderWishlist();
+    await openDetail("A teapot");
+
+    const seen = breakdown("A teapot");
+    await expect.element(seen.text("€15.00")).toBeVisible();
+    await expect.element(seen.price).not.toBeInTheDocument();
+    await expect.element(seen.left("Bob")).not.toBeInTheDocument();
+  });
+
+  it("shows nothing left, never a negative amount, below the amounts given", async () => {
+    serve([[teapot({ contributions: [mine], purchasePrice: 1000 })]], {
+      status: 500,
+    });
+
+    await renderWishlist();
+    await openDetail("A teapot");
+
+    const seen = breakdown("A teapot");
+    await expect.element(seen.left("Bob")).toBeVisible();
+    await expect.element(seen.text("€0.00")).toBeVisible();
+  });
+
+  it("lets the reserver set it, and shows what is left for them at once", async () => {
+    const kite = friendWish({
+      reservation: myReservation({
+        contributions: [{ ...carols, amount: 2000 }],
+        openToSharing: true,
+      }),
+      title: "A kite",
+    });
+
+    const sent = serve([[kite]], {
+      body: { purchasePrice: 12_000 },
+      status: 200,
+    });
+
+    await renderWishlist();
+    await openDetail("A kite");
+    await detailAction("Set purchase price").click();
+
+    const dialog = page.getByRole("dialog", {
+      name: "Purchase price of A kite",
+    });
+
+    await dialog.getByLabelText("Purchase price in EUR (optional)").fill("120");
+    await dialog.getByRole("button", { name: "Save" }).click();
+
+    await expect
+      .element(detail("A kite").getByText("Left for you to cover"))
+      .toBeVisible();
+    await expect.element(breakdown("A kite").text("€100.00")).toBeVisible();
+    await expect.element(detailAction("Change purchase price")).toBeVisible();
+
+    const [request] = await requestsSent(sent, 1);
+    expect(request).toStrictEqual({
+      body: { purchasePrice: 12_000 },
+      method: "PUT",
+      path: `/api/wishes/${kite.id}/reservation/purchase-price`,
+    });
+  });
+
+  it("lets the reserver clear it with a blank price", async () => {
+    const kite = friendWish({
+      reservation: myReservation({ openToSharing: true, purchasePrice: 5000 }),
+      title: "A kite",
+    });
+
+    const sent = serve([[kite]], {
+      body: { purchasePrice: null },
+      status: 200,
+    });
+
+    await renderWishlist();
+    await openDetail("A kite");
+    await detailAction("Change purchase price").click();
+    await page.getByLabelText("Purchase price in EUR (optional)").clear();
+    await page.getByRole("button", { name: "Save" }).click();
+
+    await expect.element(detailAction("Set purchase price")).toBeVisible();
+
+    const [request] = await requestsSent(sent, 1);
+    expect(request?.body).toStrictEqual({ purchasePrice: null });
+  });
+
+  it("offers no Purchase price to another Friend, and refuses a Contribution above what is left", async () => {
+    const sent = serve(
+      [[teapot({ contributions: [carols], purchasePrice: 3000 })]],
+      { status: 500 }
+    );
+
+    await renderWishlist();
+    await openDetail("A teapot");
+
+    await expect
+      .element(detailAction("Set purchase price"))
+      .not.toBeInTheDocument();
+    await detailAction("Contribute").click();
+
+    const dialog = page.getByRole("dialog", {
+      name: "Contribute to A teapot",
+    });
+
+    await dialog.getByLabelText("Amount in EUR (optional)").fill("31");
+    await dialog.getByRole("button", { name: "Contribute" }).click();
+
+    await expect
+      .element(
+        dialog.getByText(
+          "Enter an amount no higher than what is left to cover."
+        )
+      )
+      .toBeVisible();
+    expect(sent).toStrictEqual([]);
+  });
+});
