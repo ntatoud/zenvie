@@ -19,7 +19,7 @@ Use this template for the PR body:
 
 ## Evidence
 
-- **Before:** <capture/output/failing test run> **After:** <capture/output/passing test run>
+<one line on what it proves>, in the [Evidence artifact](<its URL>).
 
 ## Callers
 
@@ -48,9 +48,9 @@ Place each visual next to the short text it supports. Keep only the calls, files
 
 ### Evidence
 
-Concrete evidence that the change works, as a before and after:
+The PR's Evidence is a pull request artifact named `Evidence`, published as [`factory/tasks/implement.md`](../../../factory/tasks/implement.md) says (Publish the Evidence), not a section of the body: the reviewer reads it in the PR's Artifacts tab, tied to the commit it proves. The body's `## Evidence` only links it. It holds concrete proof that the change works, as a before and after:
 
-- **Captures** are required when the diff changes what a screen shows or does: screenshots, or a video for a flow, taken and attached as [`factory/tasks/implement.md`](../../../factory/tasks/implement.md) says (Capture the UI, Attach captures). Reference each by a relative path: `![Tabs at phone width](./after-phone.png)` for an image, `![](./after-flow.mp4)` for a video, which GitHub renders as a player. A new screen has no Before: say so. Test output goes next to them, never in their place.
+- **Captures** are required when the diff changes what a screen shows or does: screenshots, or a video for a flow, taken as implement.md says (Capture the UI). Reference each by a relative path: `![Tabs at phone width](./after-phone.png)` for an image, `![](./after-flow.mp4)` for a video. A new screen has no Before: say so. Test output goes next to them, never in their place.
 - **Execution** for everything else: test results or console output. Show the exact test that failed before and passes now, as pseudocode.
 
 ### Callers
