@@ -19,7 +19,7 @@ The thread stays open after you end: Review runs send it their findings, the PR 
    - title `<type>(<scope>): <summary> (#ISSUE)`;
    - body written as [open-pr](../../.agents/skills/open-pr/SKILL.md) says, with `Closes #ISSUE`, and as its last line `<!-- factory:thread <id> -->`, where `<id>` is this thread's id (`currentThreadId` in the answer of `t3_thread_list`). A Review run finds this thread by that line.
 
-7. With captures from step 5, [attach them](#attach-captures). `pull_request_create` takes no files. Done when `gh pr view <pr> --json body` shows each capture as a `github.com/user-attachments` link, not a local path. A Review fails a UI change whose Evidence has none.
+7. [Publish the Evidence](#publish-the-evidence), then put its URL in the body's `## Evidence` line (`pull_request_update` with `body`). A Review fails a UI change whose Evidence holds no capture.
 
 8. Ask for its first Review: `pull_request_update` with `addLabels: ["factory:review"]`. Only this label starts a Review. Leave `factory:building` on the issue.
 9. Watch the PR: `watch_pull_request` with its URL. It wakes this thread on failed checks, comments, reviews and conflicts until the PR merges or closes: [When the PR wakes you](#when-the-pr-wakes-you). End with the PR's URL.
@@ -40,7 +40,7 @@ A Review run sends you the PR, the commit it reviewed, its review, its round, ho
 
 4. Run the checks as in Build step 4.
 5. Commit the fixes (`fix: <finding IDs> (#ISSUE)`) and push.
-6. When you pushed, or a finding asks for a change to the PR body, bring the body up to date with the code: rewrite its Evidence (`pull_request_update` with `body`), starting from the current body (`gh pr view <pr> --json body`) so the attached captures keep their links. When the fix changes what a screen shows, [capture](#capture-the-ui) the After again and [attach it](#attach-captures) in place of the old one. The `<!-- factory:thread <id> -->` line stays last.
+6. When you pushed, bring the Evidence up to date with the code: edit `evidence.md` and [publish it](#publish-the-evidence) again, so its new version is tied to the new head. When the fix changes what a screen shows, [capture](#capture-the-ui) the After again and attach it in place of the old one. When a finding asks for a change to the PR body, edit it with `pull_request_update` (`body`), starting from the current body (`gh pr view <pr> --json body`); the `<!-- factory:thread <id> -->` line stays last.
 7. Ask for the next round in the Review thread, with a fresh context: `t3_thread_send` to its id with `freshContext: true` and, as the message, the Review prompt of the `### Review` section of `factory/README.md` (`git show origin/main:factory/README.md`), its `PR=` set to <pr>. Ask too when you pushed nothing, having only contested findings or edited the body. With no Review thread named, add the label instead: `pull_request_update` with `addLabels: ["factory:review"]`.
 
 End with one line: the IDs you fixed and the IDs you contested.
@@ -80,11 +80,15 @@ This step asks you for browser work: it is the explicit request the T3 Code prev
 
 When a tool here is missing or errors, write in the PR's Evidence which one and its error. That is the only reason to ship a UI change without a capture.
 
-## Attach captures
+## Publish the Evidence
 
-1. Write the PR body to `body.md` in the folder of the captures. Its Evidence references each one by a relative path, as open-pr says: `**Before:** ![Tabs at phone width](./before-phone.png)`.
-2. `gh pr edit <pr> --repo ntatoud/zenvie --body-file <folder>/body.md --attach <folder>/<file>`, one `--attach` per capture. `gh` uploads each file and rewrites its reference to the uploaded asset; the `<!-- factory:thread <id> -->` line stays last.
-3. A non-zero exit still prints the PR's URL: read the body again and attach any capture still referenced by a local path.
+The Evidence is a [pull request artifact](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts) (public preview) named `Evidence`, published with the `gh pr-artifact` extension; `pull_request_create` and `pull_request_update` take no files.
+
+1. Write it to `evidence.md` in the folder of the captures, as open-pr's Evidence says, each capture referenced by a relative path: `**Before:** ![Tabs at phone width](./before-phone.png)`.
+2. `gh pr-artifact publish <pr> --repo ntatoud/zenvie '<folder>/evidence.md#Evidence' --attach '<folder>/<file>#<alt text>'`, one `--attach` per capture. It uploads each file, rewrites its reference to the uploaded asset, and ties this version to the PR's head; publishing under the same name again adds a version, never a second artifact.
+3. Done when `gh pr-artifact list <pr> --repo ntatoud/zenvie --json name,url,commitOid,body --jq '.[] | select(.name == "Evidence")'` shows it at the head, with no capture left as a local path. Its `url` is the link the body's `## Evidence` line carries.
+
+`gh pr-artifact` missing (`gh extension install github/gh-pr-artifact` is the fix) or refused: [report it](../README.md#report-a-problem), and put the Evidence in the body's `## Evidence` instead, captures attached with `gh pr edit <pr> --repo ntatoud/zenvie --body-file <folder>/body.md --attach <folder>/<file>`.
 
 ## Hand off
 
