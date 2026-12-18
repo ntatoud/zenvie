@@ -15,6 +15,7 @@ import type { Locale } from "@zenvie/i18n/runtime";
 import { AppUrl, DevTools } from "#/env.ts";
 import { AppAuth } from "#/modules/auth/lib/auth.ts";
 import { makePasswordResets } from "#/modules/auth/lib/password-reset.ts";
+import type { ResetRequest } from "#/modules/auth/lib/password-reset.ts";
 import { makeUserQueries } from "#/modules/auth/lib/queries.ts";
 import { isReservedHandle } from "#/modules/auth/lib/reserved-handles.ts";
 import { Emails, welcomeEmail } from "#/modules/emails/index.ts";
@@ -171,8 +172,8 @@ const makeUsers = Effect.gen(function* makeUsers() {
     changeHandle: (id: string, handle: string) =>
       changeHandle(queries, id, handle),
     devSignIn: (email: string) => devSignIn(auth, devTools, email),
-    requestPasswordReset: (email: string, network: string, language: Locale) =>
-      requestPasswordReset(auth, email, network, language),
+    requestPasswordReset: (request: ResetRequest) =>
+      requestPasswordReset({ ...request, auth }),
     signIn: (input: typeof SignInInput.Type) => signIn(queries, auth, input),
     signUp: (input: typeof SignUpInput.Type, language: Locale) =>
       signUp(queries, auth, input).pipe(

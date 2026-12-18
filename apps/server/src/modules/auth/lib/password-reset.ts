@@ -23,7 +23,15 @@ import {
 } from "#/modules/database/index.ts";
 import { SEND_TIMEOUT } from "#/modules/emails/index.ts";
 
-type AuthClient = Effect.Success<typeof AppAuth>;
+export interface ResetRequest {
+  readonly email: string;
+  readonly network: string;
+  readonly language: Locale;
+}
+
+interface AuthResetRequest extends ResetRequest {
+  readonly auth: Effect.Success<typeof AppAuth>;
+}
 
 const WINDOW = Duration.hours(PASSWORD_RESET_WINDOW_HOURS);
 
@@ -52,7 +60,7 @@ export const ResetAnswerTime = Context.Reference<Duration.Duration>(
 const digestOf = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 
-const resetLockKeys = (email: string, network: string) => ({
+const resetLockKeys = ({ email, network }: ResetRequest) => ({
   email: `password-reset:email:${digestOf(email)}`,
   network: `password-reset:network:${digestOf(network)}`,
 });
@@ -98,12 +106,7 @@ const makeResetRequestQueries = Effect.gen(function* makeResetRequestQueries() {
 });
 
 // WARNING: yielded refuses to issue inside a transaction it does not own: send only once `admit` has committed.
-const sendResetEmail = (
-  auth: AuthClient,
-  email: string,
-  network: string,
-  language: Locale
-) =>
+const sendResetEmail = ({ auth, email, network, language }: AuthResetRequest) =>
   auth
     .requestReset("password", {
       email,
@@ -133,15 +136,14 @@ export const makePasswordResets = Effect.gen(function* makePasswordResets() {
   const sqlClient = yield* SqlClient.SqlClient;
 
   const admit = Effect.fn("PasswordResets.admit")(function* admit(
-    email: string,
-    network: string,
+    request: ResetRequest,
     now: DateTime.Utc
   ) {
-    const emailDigest = digestOf(email);
-    const networkDigest = digestOf(network);
+    const emailDigest = digestOf(request.email);
+    const networkDigest = digestOf(request.network);
     const since = DateTime.toDateUtc(DateTime.subtractDuration(now, WINDOW));
 
-    const keys = resetLockKeys(email, network);
+    const keys = resetLockKeys(request);
 
     // WARNING: the email's lock before the network's, so two requests never wait on each other's.
     yield* queries.lock(keys.email);
@@ -176,31 +178,28 @@ export const makePasswordResets = Effect.gen(function* makePasswordResets() {
   }, inTransaction(sqlClient));
 
   const handle = Effect.fn("PasswordResets.handle")(function* handle(
-    auth: AuthClient,
-    email: string,
-    network: string,
-    language: Locale
+    request: AuthResetRequest
   ) {
     const now = yield* DateTime.now;
 
-    const admitted = yield* admit(email, network, now);
+    const admitted = yield* admit(request, now);
 
     yield* queries.prune(
       DateTime.toDateUtc(DateTime.subtractDuration(now, WINDOW))
     );
 
     if (admitted) {
-      yield* sendResetEmail(auth, email, network, language);
+      yield* sendResetEmail(request);
     }
   });
 
-  return (auth: AuthClient, email: string, network: string, language: Locale) =>
-    Effect.gen(function* request() {
+  return (request: AuthResetRequest) =>
+    Effect.gen(function* answer() {
       const answerTime = yield* ResetAnswerTime;
 
       yield* Effect.all(
         [
-          handle(auth, email, network, language).pipe(
+          handle(request).pipe(
             Effect.timeoutOrElse({
               duration: answerTime,
               orElse: () =>

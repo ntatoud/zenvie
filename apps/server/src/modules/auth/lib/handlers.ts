@@ -22,11 +22,11 @@ export const AppAuthHandlers = HttpApiBuilder.group(
         flags.requireOn("password-reset").pipe(
           Effect.andThen(HttpServerRequest.HttpServerRequest),
           Effect.flatMap((request) =>
-            users.requestPasswordReset(
-              payload.email,
-              requestNetwork(request),
-              requestLanguage(request)
-            )
+            users.requestPasswordReset({
+              email: payload.email,
+              language: requestLanguage(request),
+              network: requestNetwork(request),
+            })
           )
         ),
       signIn: ({ payload }) => users.signIn(payload),
