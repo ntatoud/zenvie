@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Effect, Schema } from "effect";
 
 import { SignInInput } from "@zenvie/contracts/auth/sign-in";
@@ -12,7 +13,26 @@ const decodeSignIn = Schema.decodeSync(SignInInput);
 
 const emptySignIn: typeof SignInInput.Encoded = { login: "", password: "" };
 
-export const SignInForm = ({ redirect }: { readonly redirect: string }) => {
+const emailOf = (login: string) =>
+  login.slice(1).includes("@") ? login.trim() : undefined;
+
+const ForgotPasswordLink = ({ login }: { readonly login: string }) => (
+  <Link
+    className="text-muted-foreground hover:text-primary text-sm underline underline-offset-4 transition-colors"
+    search={{ email: emailOf(login) }}
+    to="/forgot-password"
+  >
+    {m.auth_forgot_password_link()}
+  </Link>
+);
+
+export const SignInForm = ({
+  passwordReset,
+  redirect,
+}: {
+  readonly passwordReset: boolean;
+  readonly redirect: string;
+}) => {
   const switchUser = useSwitchUser();
   const signIn = useMutation(api.auth.signIn.mutationOptions());
 
@@ -48,7 +68,14 @@ export const SignInForm = ({ redirect }: { readonly redirect: string }) => {
           <form.AppField name="password">
             {(field) => (
               <field.Root>
-                <field.Label>{m.auth_password_label()}</field.Label>
+                <div className="flex items-baseline justify-between gap-4">
+                  <field.Label>{m.auth_password_label()}</field.Label>
+                  {passwordReset && (
+                    <form.Subscribe selector={(state) => state.values.login}>
+                      {(login) => <ForgotPasswordLink login={login} />}
+                    </form.Subscribe>
+                  )}
+                </div>
                 <field.Password autoComplete="current-password" />
               </field.Root>
             )}

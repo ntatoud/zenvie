@@ -7,9 +7,12 @@ import {
 
 import { DevSignInInput, DevSignInUnavailable } from "#/auth/dev-sign-in.ts";
 import { EmailAlreadyUsed } from "#/auth/email-already-used.ts";
+import { PasswordResetRequest } from "#/auth/password-reset.ts";
 import { SignInInput, SignInRefused } from "#/auth/sign-in.ts";
 import { SignedUpUser, SignUpInput } from "#/auth/sign-up.ts";
+import { FeatureOff } from "#/feature-flags/feature-flag.ts";
 import {
+  HTTP_ACCEPTED,
   HTTP_CONFLICT,
   HTTP_CREATED,
   HTTP_NOT_FOUND,
@@ -52,6 +55,18 @@ export class AppAuthApi extends HttpApiGroup.make("auth")
       OpenApi.annotations({
         description:
           "Signs in as a User of `pnpm db:seed`, by email, and sets the Session cookie. Development only: 404 when the server is not in development or no seeded User has that email.",
+      })
+    )
+  )
+  .add(
+    HttpApiEndpoint.post("requestPasswordReset", "/auth/password-reset", {
+      error: FeatureOff.pipe(HttpApiSchema.status(HTTP_NOT_FOUND)),
+      payload: PasswordResetRequest,
+      success: HttpApiSchema.Empty(HTTP_ACCEPTED),
+    }).annotateMerge(
+      OpenApi.annotations({
+        description:
+          "Asks for a Reset email to the given email, in the Language of the request. 202 whether or not a User has that email, and whether or not a limit held it back: nothing tells them apart. 404 FeatureOff while the password-reset flag is off.",
       })
     )
   )

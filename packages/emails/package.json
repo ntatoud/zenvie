@@ -8,6 +8,7 @@
     "#/*": "./src/*"
   },
   "exports": {
+    "./password-reset": "./src/emails/password-reset.tsx",
     "./welcome": "./src/emails/welcome.tsx"
   },
   "scripts": {

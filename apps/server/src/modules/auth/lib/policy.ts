@@ -1,11 +1,7 @@
-import { randomBytes } from "node:crypto";
-
-import { EmailDelivery, Password, Proofs } from "@yielded/auth";
-import { Effect, Layer, Redacted } from "effect";
+import { Password } from "@yielded/auth";
+import { Effect, Layer } from "effect";
 
 import { PASSWORD_MIN_LENGTH } from "@zenvie/contracts/auth/sign-up";
-
-const PROOF_KEY_BYTES = 32;
 
 export const NewPasswordLive = Password.NewPasswordCheck.layer({
   ...Password.defaultPasswordPolicy,
@@ -18,26 +14,10 @@ export const NewPasswordLive = Password.NewPasswordCheck.layer({
   )
 );
 
-export const NotOfferedLive = Layer.mergeAll(
-  Layer.succeed(Password.PasswordActionEvidence, {
-    verify: () => Effect.fail(Password.PasswordUnavailable.make({})),
-  }),
-  Layer.succeed(EmailDelivery.EmailDelivery, {
-    send: () => Effect.fail(EmailDelivery.EmailNotAccepted.make({})),
-  }),
-  Layer.unwrap(
-    Effect.sync(() =>
-      Proofs.ProofKeys.layer({
-        activeKeyId: "unused",
-        keys: [
-          {
-            id: "unused",
-            material: Redacted.make(
-              randomBytes(PROOF_KEY_BYTES).toString("base64url")
-            ),
-          },
-        ],
-      })
-    )
-  )
-);
+/**
+ * What yielded needs for an action we do not offer yet: changing a password
+ * is never authorized.
+ */
+export const NotOfferedLive = Layer.succeed(Password.PasswordActionEvidence, {
+  verify: () => Effect.fail(Password.PasswordUnavailable.make({})),
+});

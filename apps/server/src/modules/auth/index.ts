@@ -7,6 +7,7 @@ import { AppAuthHandlers } from "#/modules/auth/lib/handlers.ts";
 import { AuthHttp } from "#/modules/auth/lib/http.ts";
 import { AuthLive } from "#/modules/auth/lib/live.ts";
 import { Users } from "#/modules/auth/lib/service.ts";
+import { FeatureFlags } from "#/modules/feature-flags/index.ts";
 
 export { seedDevUsers } from "#/modules/auth/lib/seed.ts";
 
@@ -14,12 +15,14 @@ export { Users } from "#/modules/auth/lib/service.ts";
 
 export { Accounts } from "#/modules/auth/lib/account.ts";
 
+export { ResetAnswerTime } from "#/modules/auth/lib/password-reset.ts";
+
 export const AuthModule = Layer.unwrap(
   AuthHttp.pipe(
     Effect.map((http) =>
       Layer.mergeAll(
         http.handlers(Api, { name: SESSION_GROUP }),
-        AppAuthHandlers.pipe(Layer.provide(Users.layer))
+        AppAuthHandlers.pipe(Layer.provide([Users.layer, FeatureFlags.layer]))
       )
     )
   )

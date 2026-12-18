@@ -17,6 +17,7 @@
     "./auth/delete-me": "./src/auth/delete-me.ts",
     "./auth/dev-sign-in": "./src/auth/dev-sign-in.ts",
     "./auth/email-already-used": "./src/auth/email-already-used.ts",
+    "./auth/password-reset": "./src/auth/password-reset.ts",
     "./auth/permissions": "./src/auth/permissions.ts",
     "./auth/sign-in": "./src/auth/sign-in.ts",
     "./auth/sign-up": "./src/auth/sign-up.ts",

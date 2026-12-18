@@ -5,7 +5,7 @@ import { EmailNotSent } from "#/modules/emails/lib/email.ts";
 import type { Email } from "#/modules/emails/lib/email.ts";
 import { makeSmtpSend } from "#/modules/emails/lib/smtp.ts";
 
-const SEND_TIMEOUT = Duration.fromInputUnsafe("5 seconds");
+export const SEND_TIMEOUT = Duration.fromInputUnsafe("5 seconds");
 
 const makeEmails = Effect.gen(function* makeEmails() {
   const transport = Option.match(yield* Smtp, {

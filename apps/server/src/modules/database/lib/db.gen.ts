@@ -149,6 +149,12 @@ export interface Notifications {
   userId: string;
 }
 
+export interface PasswordResetRequests {
+  emailDigest: string;
+  networkDigest: string;
+  requestedAt: Timestamp;
+}
+
 export interface Reservations {
   comment: string | null;
   createdAt: Generated<Timestamp>;
@@ -227,6 +233,7 @@ export interface DB {
   friendRequests: FriendRequests;
   friendships: Friendships;
   notifications: Notifications;
+  passwordResetRequests: PasswordResetRequests;
   reservations: Reservations;
   users: Users;
   wishes: Wishes;
