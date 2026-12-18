@@ -10,6 +10,8 @@ export type { ListedFile } from "#/modules/files/lib/listing.ts";
 
 export { FileNotDeleted } from "#/modules/files/lib/file-not-deleted.ts";
 
+export { FileNotStored } from "#/modules/files/lib/file.ts";
+
 export type { StoredFile } from "#/modules/files/lib/file.ts";
 
 export { STATIC_PICTURES } from "#/modules/files/lib/placeholder.ts";

@@ -65,13 +65,23 @@ const connect = (r2: R2Config) => {
 /**
  * The file store on R2, through its S3 API. Objects are written cached
  * forever, since their key changes with their bytes and `r2.dev` has no CDN
- * cache (ADR 0018).
+ * cache (ADR 0018); a copy keeps its source's headers, so it is cached too.
  */
 export const makeR2Store = (r2: R2Config) => {
   const send = connect(r2);
   const publicUrl = withoutTrailingSlash(r2.publicUrl);
 
   return {
+    copy: (from: string, to: string) =>
+      send(
+        `/${to}`,
+        {
+          headers: { "x-amz-copy-source": `/${r2.bucket}/${from}` },
+          method: "PUT",
+        },
+        (cause) => new FileNotStored({ cause, key: to }),
+        ignoreBody
+      ).pipe(Effect.withSpan("FileStore.copy")),
     put: (key: string, { bytes, contentType }: StoredFile) =>
       send(
         `/${key}`,

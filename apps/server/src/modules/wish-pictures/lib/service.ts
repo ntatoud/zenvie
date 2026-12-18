@@ -141,6 +141,18 @@ const makeWishPictures = Effect.gen(function* makeWishPictures() {
 
   return {
     copy,
+    // WARNING: the object of a copy that fails is deleted at once, since no other Wish's key names it.
+    copyOf: (picture: Picture, wishId: string) =>
+      files
+        .copy(
+          wishPictureKey(picture.id, picture.pictureHash),
+          wishPictureKey(wishId, picture.pictureHash)
+        )
+        .pipe(
+          Effect.onError(() => removeObject(wishId, picture.pictureHash)),
+          Effect.orDie,
+          Effect.withSpan("WishPictures.copyOf")
+        ),
     deleteAfter,
     deleteAll: (pictures: readonly Picture[]) =>
       Effect.forEach(

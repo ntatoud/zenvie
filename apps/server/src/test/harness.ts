@@ -26,6 +26,7 @@ import type { Email } from "#/modules/emails/index.ts";
 import { FeatureFlags } from "#/modules/feature-flags/index.ts";
 import {
   FileNotDeleted,
+  FileNotStored,
   FileStore,
   PictureCopier,
 } from "#/modules/files/index.ts";
@@ -111,9 +112,12 @@ const pictureKeyOf = {
  * A `FileStore` that stores nothing, as the placeholder, and records each
  * object it is given in `stored` and each delete in `deleted`; `held` is the
  * keys a real store would still hold. A delete is `referenced` while a User or
- * a Wish still names its key. Its URLs are `FILES_URL` and the key. With `failDeletes`, every delete fails.
+ * a Wish still names its key. Its URLs are `FILES_URL` and the key. With `failDeletes`, every delete fails; with `failCopies`, every copy stores its object, then fails.
  */
-export const recordedFiles = ({ failDeletes = false } = {}) => {
+export const recordedFiles = ({
+  failDeletes = false,
+  failCopies = false,
+} = {}) => {
   const stored: (StoredFile & { readonly key: string })[] = [];
   const deleted: Deletion[] = [];
   const held = new Set<string>();
@@ -124,6 +128,29 @@ export const recordedFiles = ({ failDeletes = false } = {}) => {
       const sql = yield* SqlClient.SqlClient;
 
       return {
+        copy: (from: string, to: string) =>
+          Effect.gen(function* copy() {
+            const source = stored.findLast(({ key }) => key === from);
+
+            if (source === undefined || !held.has(from)) {
+              return yield* new FileNotStored({
+                cause: new Error("No such key"),
+                key: to,
+              });
+            }
+
+            stored.push({ ...source, key: to });
+            held.add(to);
+
+            return yield* failCopies
+              ? Effect.fail(
+                  new FileNotStored({
+                    cause: new Error("R2 timed out"),
+                    key: to,
+                  })
+                )
+              : Effect.void;
+          }),
         put: (key: string, file: StoredFile) =>
           Effect.sync(() => {
             stored.push({ ...file, key });

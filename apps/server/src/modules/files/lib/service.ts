@@ -10,6 +10,8 @@ import { makeR2Store } from "#/modules/files/lib/r2.ts";
  * nothing, and points every URL at a picture the app serves.
  */
 export const placeholderStore = {
+  copy: (from: string, to: string) =>
+    Effect.logDebug("File not copied", { from, to }),
   put: (key: string, file: StoredFile) =>
     Effect.logDebug("File not stored", { contentType: file.contentType, key }),
   remove: (key: string) => Effect.logDebug("File not deleted", { key }),

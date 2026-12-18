@@ -66,6 +66,14 @@ const liveWishlistsOf = (ownerId: string) =>
     .where("ownerId", "=", ownerId)
     .where("deletedAt", "is", null);
 
+const ownedWishlistOf = ({ id, ownerId }: typeof OwnedBy.Type) =>
+  liveWishlistsOf(ownerId).select("currency").where("id", "=", id);
+
+const OwnedWishlist = Schema.Struct({
+  currency: Schema.String,
+  id: Schema.String,
+});
+
 const ownersWishes = () =>
   db.selectFrom("wishes").where("addedById", "is", null);
 
@@ -89,15 +97,22 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
 
   const ownedWishlist = SqlSchema.findOneOption({
     Request: OwnedBy,
-    Result: Schema.Struct({ currency: Schema.String, id: Schema.String }),
-    execute: ({ id, ownerId }) =>
-      execute(liveWishlistsOf(ownerId).select("currency").where("id", "=", id)),
+    Result: OwnedWishlist,
+    execute: (owned) => execute(ownedWishlistOf(owned)),
+  });
+
+  // WARNING: the target Wishlist before the source Wish (ADR 0022), held until the copy commits, so a delete of either waits and drops the copy's picture too.
+  const copyTarget = SqlSchema.findOneOption({
+    Request: OwnedBy,
+    Result: OwnedWishlist,
+    execute: (owned) => execute(ownedWishlistOf(owned).forShare()),
   });
 
   const copySource = SqlSchema.findOneOption({
     Request: OwnedBy,
     Result: Schema.Struct({
       currency: Schema.String,
+      pictureHash: Schema.NullOr(Schema.String),
       price: Content.fields.price,
       title: Schema.String,
       url: Content.fields.url,
@@ -113,6 +128,7 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
             "wishes.url",
             "wishes.price",
             "wishes.wishlistId",
+            "wishes.pictureHash",
             "wishlists.currency",
           ])
           .where("wishes.id", "=", id)
@@ -120,6 +136,7 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
           .where("wishes.deletedAt", "is", null)
           .where("wishlists.ownerId", "=", ownerId)
           .where("wishlists.deletedAt", "is", null)
+          .forShare("wishes")
       ),
   });
 
@@ -161,6 +178,8 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
       ),
     copySource: (owned: typeof OwnedBy.Type) =>
       copySource(owned).pipe(Effect.orDie),
+    copyTarget: (owned: typeof OwnedBy.Type) =>
+      copyTarget(owned).pipe(Effect.orDie),
     liveOf: (wishlistId: string) =>
       liveOf(wishlistId).pipe(
         Effect.map((rows) => rows.map(toOwned)),
@@ -176,7 +195,11 @@ const makeWishWriteQueries = Effect.gen(function* makeWishWriteQueries() {
   const { toOwned } = yield* makeToWish;
 
   const insert = SqlSchema.findOne({
-    Request: Schema.Struct({ ...Content.fields, wishlistId: Schema.String }),
+    Request: Schema.Struct({
+      ...Content.fields,
+      pictureHash: Schema.NullOr(Schema.String),
+      wishlistId: Schema.String,
+    }),
     Result: WishRow,
     execute: (values) =>
       execute(db.insertInto("wishes").values(values).returning(wishColumns)),
@@ -194,8 +217,12 @@ const makeWishWriteQueries = Effect.gen(function* makeWishWriteQueries() {
   });
 
   return {
-    insert: (wishlistId: string, content: typeof WishInput.Type) =>
-      insert({ ...content, wishlistId }).pipe(
+    insert: (
+      wishlistId: string,
+      content: typeof WishInput.Type,
+      pictureHash: string | null = null
+    ) =>
+      insert({ ...content, pictureHash, wishlistId }).pipe(
         Effect.map(toOwned),
         Effect.orDie
       ),
