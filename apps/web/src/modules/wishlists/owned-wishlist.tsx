@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { OwnedWish } from "@zenvie/contracts/wishlists/wish";
 import type { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
+import { m } from "@zenvie/i18n/messages";
 import { useConfirm } from "@zenvie/ui/alert-dialog";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
@@ -57,7 +58,12 @@ export const OwnedWishlist = ({
       />
       <WishDialog controller={wishForm} wishlist={wishlist} />
       <ArchiveWishDialog controller={archive} wishlistId={wishlist.id} />
-      <CopyWishDialog controller={copy} wishlist={wishlist} />
+      <CopyWishDialog
+        controller={copy}
+        description={m.wishes_copy_description()}
+        none={m.wishes_copy_none()}
+        wishlist={wishlist}
+      />
       <DeleteWishDialog confirm={confirmDelete} />
     </>
   );
