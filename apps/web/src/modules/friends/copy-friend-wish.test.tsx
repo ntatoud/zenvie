@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
-import { renderRoutes, requestsSent, stubApi } from "#/lib/test-utils.tsx";
+import {
+  holdAnswers,
+  renderRoutes,
+  requestsSent,
+  stubApi,
+} from "#/lib/test-utils.tsx";
+import type { Answer } from "#/lib/test-utils.tsx";
 import { FriendWishlist } from "#/modules/friends/friend-wishlist.tsx";
 import {
   ALICE,
@@ -31,14 +37,16 @@ const secret = {
 
 const usChristmas = { ...christmas, currency: "USD" };
 
-const serve = () =>
+const MY_WISHLISTS: Answer = { body: [birthday, usChristmas], status: 200 };
+
+const serve = (myWishlists: () => Answer = () => MY_WISHLISTS) =>
   stubApi(({ method, path }) => {
     if (method === "POST") {
       return { body: { ...bikeWish, id: crypto.randomUUID() }, status: 201 };
     }
 
     if (path === "/api/wishlists") {
-      return { body: [birthday, usChristmas], status: 200 };
+      return myWishlists();
     }
 
     return {
@@ -114,6 +122,61 @@ describe("Copy to… on a Wish of a Friend's Wishlist", () => {
     await expect(requestsSent(sent, 1)).resolves.toMatchObject([
       { path: `/api/wishes/${secret.id}/copy` },
     ]);
+  });
+
+  it("says nothing of my Wishlists while they load", async () => {
+    const { answer, held } = holdAnswers();
+    serve(() => ({ ...MY_WISHLISTS, after: held }));
+    await renderWishlist(true);
+
+    await openDetail("A lamp");
+    await copyTo.click();
+
+    const dialog = page.getByRole("dialog", { name: "Copy A lamp to…" });
+    await expect
+      .element(dialog.getByText("Loading your Wishlists…"))
+      .toBeInTheDocument();
+    await expect
+      .element(dialog.getByText("You have no Wishlist yet."))
+      .not.toBeInTheDocument();
+    answer();
+    await expect
+      .element(dialog.getByRole("button", { name: /Birthday/u }))
+      .toBeVisible();
+  });
+
+  it("offers to try again when my Wishlists fail to load, then lists them", async () => {
+    let failing = true;
+    serve(() => (failing ? { status: 500 } : MY_WISHLISTS));
+    await renderWishlist(true);
+
+    await openDetail("A lamp");
+    await copyTo.click();
+
+    const dialog = page.getByRole("dialog", { name: "Copy A lamp to…" });
+    await expect
+      .element(dialog.getByText("Could not load your Wishlists."))
+      .toBeVisible();
+    await expect
+      .element(dialog.getByText("You have no Wishlist yet."))
+      .not.toBeInTheDocument();
+    failing = false;
+    await dialog.getByRole("button", { name: "Try again" }).click();
+    await expect
+      .element(dialog.getByRole("button", { name: /Birthday/u }))
+      .toBeVisible();
+  });
+
+  it("says I have no Wishlist once the read finds none", async () => {
+    serve(() => ({ body: [], status: 200 }));
+    await renderWishlist(true);
+
+    await openDetail("A lamp");
+    await copyTo.click();
+
+    await expect
+      .element(page.getByText("You have no Wishlist yet."))
+      .toBeVisible();
   });
 
   it("is not offered while the copy-wish Feature flag is off", async () => {

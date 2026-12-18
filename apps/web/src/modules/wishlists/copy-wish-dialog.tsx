@@ -11,9 +11,14 @@ import {
   ResponsiveDialogTitle,
 } from "@zenvie/ui/responsive-dialog";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
+import { Skeleton } from "@zenvie/ui/skeleton";
 
+import { LiveListStates } from "#/modules/app/query-states.tsx";
 import { WriteButton } from "#/modules/offline/write-button.tsx";
-import { useMyWishlists } from "#/modules/wishlists/my-wishlists.ts";
+import {
+  MY_WISHLISTS_MESSAGES,
+  useMyWishlists,
+} from "#/modules/wishlists/my-wishlists.ts";
 import type { WishContent } from "#/modules/wishlists/wish-card-body.tsx";
 import { useCopyWish } from "#/modules/wishlists/wish-changes.ts";
 
@@ -61,6 +66,13 @@ export const CopyWishButton = ({
     </WriteButton>
   );
 
+const TargetsSkeleton = () => (
+  <div aria-hidden="true" className="flex flex-col gap-2">
+    <Skeleton className="h-11 rounded-full" />
+    <Skeleton className="h-11 rounded-full" />
+  </div>
+);
+
 interface CopySource {
   readonly description: string;
   readonly none: string;
@@ -79,7 +91,7 @@ const CopyTargets = ({
   readonly onCopy: (target: ListedWishlist) => void;
   readonly wish: CopiedWish;
 }) => {
-  const { read, unsaved } = useMyWishlists();
+  const { onRetry, read, unsaved } = useMyWishlists();
 
   const targets = read.data.filter(
     ({ id }) => id !== wishlist.id && !unsaved.has(id)
@@ -91,31 +103,39 @@ const CopyTargets = ({
         <ResponsiveDialogTitle>
           {m.wishes_copy_title({ title: wish.title })}
         </ResponsiveDialogTitle>
-        <ResponsiveDialogDescription>
-          {targets.length === 0 ? none : description}
-        </ResponsiveDialogDescription>
+        <ResponsiveDialogDescription>{description}</ResponsiveDialogDescription>
       </ResponsiveDialogHeader>
-      <div className="flex flex-col gap-2 empty:hidden">
-        {targets.map((target) => (
-          <WriteButton
-            className="h-auto justify-start py-2 text-left"
-            key={target.id}
-            onClick={() => {
-              onCopy(target);
-            }}
-            size="lg"
-            variant="outline"
-            wrapperClassName="grid"
-          >
-            <TargetLabel
-              priceStays={
-                wish.price !== null && target.currency !== wishlist.currency
-              }
-              target={target}
-            />
-          </WriteButton>
-        ))}
-      </div>
+      <LiveListStates
+        empty={<p className="text-muted-foreground text-sm">{none}</p>}
+        messages={MY_WISHLISTS_MESSAGES}
+        onRetry={onRetry}
+        read={{ ...read, data: targets }}
+        skeleton={<TargetsSkeleton />}
+      >
+        {(listed) => (
+          <div className="flex flex-col gap-2">
+            {listed.map((target) => (
+              <WriteButton
+                className="h-auto justify-start py-2 text-left"
+                key={target.id}
+                onClick={() => {
+                  onCopy(target);
+                }}
+                size="lg"
+                variant="outline"
+                wrapperClassName="grid"
+              >
+                <TargetLabel
+                  priceStays={
+                    wish.price !== null && target.currency !== wishlist.currency
+                  }
+                  target={target}
+                />
+              </WriteButton>
+            ))}
+          </div>
+        )}
+      </LiveListStates>
     </>
   );
 };

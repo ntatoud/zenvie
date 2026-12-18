@@ -11,17 +11,13 @@ import { Skeleton } from "@zenvie/ui/skeleton";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { ListSkeleton } from "#/modules/app/list-skeleton.tsx";
 import { LiveListStates } from "#/modules/app/query-states.tsx";
-import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { AudienceLine } from "#/modules/wishlists/audience-line.tsx";
-import { useMyWishlists } from "#/modules/wishlists/my-wishlists.ts";
+import {
+  MY_WISHLISTS_MESSAGES,
+  useMyWishlists,
+} from "#/modules/wishlists/my-wishlists.ts";
 import { WishCountLine } from "#/modules/wishlists/wish-count-line.tsx";
-
-const MESSAGES = {
-  loadFailed: m.wishlists_list_load_failed,
-  loading: m.wishlists_list_loading,
-  refreshFailed: m.wishlists_list_refresh_failed,
-} satisfies QueryMessages;
 
 export const WishlistItem = ({
   wishlist,
@@ -95,7 +91,7 @@ export const WishlistsList = ({
   return (
     <LiveListStates
       empty={<NoWishlists onCreate={onCreate} />}
-      messages={MESSAGES}
+      messages={MY_WISHLISTS_MESSAGES}
       onRetry={onRetry}
       read={read}
       skeleton={<WishlistsSkeleton />}

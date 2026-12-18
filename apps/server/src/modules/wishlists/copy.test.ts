@@ -468,13 +468,19 @@ describe("POST /api/wishes/:id/copy of a Friend's Wish", () => {
     }
   );
 
-  it("refuses a target Wishlist that is not mine", async () => {
-    const { friend, me, theirs, wish } = await friendAndMe();
+  it("refuses another Wishlist of the Friend as the target", async () => {
+    const { friend, me, wish } = await friendAndMe();
+
+    const othersOfTheirs = await createWishlist(handler, friend, {
+      name: "Theirs too",
+    });
 
     await expect(
-      refusalOf(copyRequest(me, wish.id, theirs.id))
+      refusalOf(copyRequest(me, wish.id, othersOfTheirs.id))
     ).resolves.toStrictEqual({ status: 404, tag: "WishlistNotFound" });
-    await expect(wishesOf(friend, theirs.id)).resolves.toStrictEqual([wish]);
+    await expect(wishesOf(friend, othersOfTheirs.id)).resolves.toStrictEqual(
+      []
+    );
   });
 });
 
