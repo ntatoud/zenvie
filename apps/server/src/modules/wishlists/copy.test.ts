@@ -146,22 +146,22 @@ describe("POST /api/wishes/:id/copy", () => {
     });
   });
 
-  it("refuses a target Wishlist the caller does not own, or no longer has", async () => {
-    const { owner, wish } = await twoWishlists();
+  it("refuses a target Wishlist the caller does not own, no longer has, or that holds the Wish", async () => {
+    const { owner, source, wish } = await twoWishlists();
     const stranger = await signUpNext(handler, "stranger");
     const theirs = await createWishlist(handler, stranger);
     const deleted = await createWishlist(handler, owner, { name: "Gone" });
     await callAs(handler, owner, "DELETE", `/wishlists/${deleted.id}`);
 
     const refusals = await Promise.all(
-      [theirs.id, deleted.id, NO_ID].map(
+      [theirs.id, deleted.id, NO_ID, source.id].map(
         async (wishlistId) =>
           await refusalOf(copyRequest(owner, wish.id, wishlistId))
       )
     );
 
     expect(refusals).toStrictEqual(
-      Array.from({ length: 3 }, () => ({
+      Array.from({ length: 4 }, () => ({
         status: 404,
         tag: "WishlistNotFound",
       }))

@@ -167,6 +167,10 @@ const makeWishes = Effect.gen(function* makeWishes() {
         .copySource({ id, ownerId })
         .pipe(Effect.flatMap(wishFound));
 
+      if (source.wishlistId === wishlistId) {
+        return yield* Effect.fail(WishlistNotFound.make({}));
+      }
+
       const target = yield* ownedWishlist(ownerId, wishlistId);
 
       return yield* queries.insert(wishlistId, {

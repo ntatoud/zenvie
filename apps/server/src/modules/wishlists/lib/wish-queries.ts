@@ -101,6 +101,7 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
       price: Content.fields.price,
       title: Schema.String,
       url: Content.fields.url,
+      wishlistId: Schema.String,
     }),
     execute: ({ id, ownerId }) =>
       execute(
@@ -111,6 +112,7 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
             "wishes.title",
             "wishes.url",
             "wishes.price",
+            "wishes.wishlistId",
             "wishlists.currency",
           ])
           .where("wishes.id", "=", id)
