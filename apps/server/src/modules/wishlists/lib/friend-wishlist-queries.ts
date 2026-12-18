@@ -37,6 +37,7 @@ export const secretWishesWithReservation = () =>
 
 export const FriendWishRow = Schema.Struct({
   ...WishRow.fields,
+  openToSharing: Schema.NullOr(Schema.Boolean),
   reservationComment: Schema.NullOr(Schema.String),
   reserverDisplayName: Schema.NullOr(Schema.String),
   reserverId: Schema.NullOr(Schema.String),

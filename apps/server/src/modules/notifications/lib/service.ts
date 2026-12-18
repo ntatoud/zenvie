@@ -6,6 +6,8 @@ import {
   UnreadCount,
 } from "@zenvie/contracts/notifications/notification";
 import type {
+  ContributionCancelledDetails,
+  ContributionDetails,
   FriendDetails,
   WishArchivedDetails,
   WishDetails,
@@ -49,6 +51,16 @@ type Subject =
       readonly kind: "reservations-cancelled" | "friend-left";
       readonly subjectId: string;
       readonly details: typeof FriendDetails.Type;
+    }
+  | {
+      readonly kind: "contribution-added" | "contribution-withdrawn";
+      readonly subjectId: string;
+      readonly details: typeof ContributionDetails.Type;
+    }
+  | {
+      readonly kind: "contribution-cancelled";
+      readonly subjectId: string;
+      readonly details: typeof ContributionCancelledDetails.Type;
     };
 
 type NewNotification = Subject & {

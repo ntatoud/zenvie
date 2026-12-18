@@ -7,11 +7,18 @@ import type { SecretWishInput } from "@zenvie/contracts/wishlists/secret-wish";
 import { WishNotFound } from "@zenvie/contracts/wishlists/wish";
 
 import { inTransaction } from "#/modules/database/index.ts";
+import { FeatureFlags } from "#/modules/feature-flags/index.ts";
 import { Friends } from "#/modules/friends/index.ts";
+import { Notifications } from "#/modules/notifications/index.ts";
+import {
+  makeContributorQueries,
+  tellEndedContributions,
+} from "#/modules/reservations/index.ts";
 import { WishPictures } from "#/modules/wish-pictures/index.ts";
 import { friendSecretWish } from "#/modules/wishlists/lib/friend-wish.ts";
 import { makeFriendWishlistQueries } from "#/modules/wishlists/lib/friend-wishlist-queries.ts";
 import { makeSecretWishQueries } from "#/modules/wishlists/lib/secret-wish-queries.ts";
+import { makeSeenContributions } from "#/modules/wishlists/lib/seen-contributions.ts";
 
 type Input = typeof SecretWishInput.Type;
 
@@ -21,11 +28,20 @@ const makeSecretWishes = Effect.gen(function* makeSecretWishes() {
   const friends = yield* Friends;
   const sql = yield* SqlClient.SqlClient;
   const pictures = yield* WishPictures;
+  const contributors = yield* makeContributorQueries;
+  const notifications = yield* Notifications;
 
-  const read = (userId: string, wishId: string) =>
-    queries
-      .secretWish(wishId)
-      .pipe(Effect.map((row) => friendSecretWish(userId, row)));
+  const seenContributions = yield* makeSeenContributions;
+
+  const read = Effect.fn(function* read(userId: string, wishId: string) {
+    const row = yield* queries.secretWish(wishId);
+
+    return friendSecretWish(
+      userId,
+      row,
+      yield* seenContributions(row.reserverId === null ? [] : [wishId])
+    );
+  });
 
   // WARNING: hold the Friendship until the inserts commit, so a racing removal finds the new Secret Wish.
   const add = Effect.fn("SecretWishes.add")(function* add(
@@ -100,7 +116,10 @@ const makeSecretWishes = Effect.gen(function* makeSecretWishes() {
       return yield* Effect.fail(SecretWishReserved.make({}));
     }
 
+    const ended = yield* contributors.endingWithWish(wishId);
+
     yield* queries.softDelete({ userId, wishId });
+    yield* tellEndedContributions(notifications, userId, ended);
 
     return yield* pictures.drop(wishId);
   }, inTransaction(sql));
@@ -120,6 +139,11 @@ export class SecretWishes extends Context.Service<SecretWishes>()(
   }
 ) {
   static readonly layer = Layer.effect(SecretWishes, makeSecretWishes).pipe(
-    Layer.provide([Friends.layer, WishPictures.layer])
+    Layer.provide([
+      FeatureFlags.layer,
+      Friends.layer,
+      Notifications.layer,
+      WishPictures.layer,
+    ])
   );
 }

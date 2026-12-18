@@ -10,7 +10,7 @@ _French_: utilisateur·rice
 
 ## Data export
 
-A file a User downloads, at any time, holding what the app keeps about them: their details and Sessions, their Wishlists with their Wishes, Circles, Friends, pending Friend requests, Invite link, the Reservations they made and the Secret Wishes they added. It never holds what the app hides from them, such as Reservations or Secret Wishes on their own Wishlists. A User asks for one by confirming their password.
+A file a User downloads, at any time, holding what the app keeps about them: their details and Sessions, their Wishlists with their Wishes, Circles, Friends, pending Friend requests, Invite link, the Reservations they made with the Contributions to them, the Contributions they made and the Secret Wishes they added. It never holds what the app hides from them, such as Reservations, Contributions or Secret Wishes on their own Wishlists. A User asks for one by confirming their password.
 
 _Avoid_: archive, backup, takeout, download
 
@@ -140,15 +140,23 @@ _French_: envie secrète
 
 ## Reservation
 
-A User's claim that they will give a particular Wish. A Wish has at most one Reservation. Only the User who made it can cancel it. It may carry one comment from the User who made it, such as who is sharing the cost. The Owner's Friends see each Reservation, its comment and who made it; the Owner never does. Making or cancelling one needs a connection: the app never sets one aside to send later.
+A User's claim that they will give a particular Wish. A Wish has at most one Reservation. Only the User who made it can cancel it. It may carry one comment from the User who made it, such as who is sharing the cost. Its User may open it to sharing, when making it or later, so that other Friends add Contributions; closing it keeps those already made. The Owner's Friends see each Reservation, its comment and who made it; the Owner never does. Making or cancelling one needs a connection: the app never sets one aside to send later.
 
 _Avoid_: booking, claim, purchase
 
 _French_: réservation, réserver
 
+## Contribution
+
+A Friend's share in another User's Reservation open to sharing: at most one per Friend and Reservation, never on their own, with an optional amount in the Wishlist's currency and an optional comment. Only the Friend who made it changes or withdraws it; cancelling the Reservation cancels it. The User who reserved the Wish and the other Friends who see it see each Contribution; the Owner never does. It records intent only: no payment passes through the app. Making, changing or withdrawing one needs a connection.
+
+_Avoid_: share, pledge, payment, participation
+
+_French_: participation, participer
+
 ## Friend
 
-A User with whom another User shares a two-way Friendship: each sees the other's Wishlists whose Audience includes them. Either of them can end it, which cancels the Reservations each made on the other's Wishlists. Only Friends of an Owner see that Owner's Wishlists.
+A User with whom another User shares a two-way Friendship: each sees the other's Wishlists whose Audience includes them. Either of them can end it, which cancels the Reservations and Contributions each made on the other's Wishlists. Only Friends of an Owner see that Owner's Wishlists.
 
 _Avoid_: contact, follower, connection
 
@@ -196,7 +204,7 @@ _French_: recherche
 
 ## Archive
 
-What the Owner does to a Wish they received, already have, or no longer want, giving one of those three as the reason: it leaves the Wishlist for the Owner's history, keeps its Reservation, and can be restored. Friends no longer see it; the User who reserved it sees it with the reason. Unlike deleting a Wish, which the Owner never sees again and which leaves the User who reserved it only a Notification that the Owner removed it.
+What the Owner does to a Wish they received, already have, or no longer want, giving one of those three as the reason: it leaves the Wishlist for the Owner's history, keeps its Reservation, and can be restored. Friends no longer see it; the User who reserved it and those who contribute to that Reservation see it with the reason. Unlike deleting a Wish, which the Owner never sees again and which leaves them only a Notification that the Owner removed it.
 
 _Avoid_: soft delete, hide
 
@@ -204,7 +212,7 @@ _French_: archiver
 
 ## Notification
 
-A message the app leaves for one User, inside the app, about something another User did that concerns them: a change to a Wish they reserved, a Reservation cancelled for them, a Wishlist shared with them, a new Friend. It is unread until its User reads it, and lasts until they delete it, ninety days pass, or they can no longer see what it is about. It never tells an Owner anything about Reservations on their own Wishlists, and never tells anyone which Audience or Circle they were put in.
+A message the app leaves for one User, inside the app, about something another User did that concerns them: a change to a Wish they reserved or contribute to, a Reservation or Contribution cancelled for them, a Contribution added to or withdrawn from their Reservation, a Wishlist shared with them, a new Friend. It is unread until its User reads it, and lasts until they delete it, ninety days pass, or they can no longer see what it is about. It never tells an Owner anything about Reservations or Contributions on their own Wishlists, and never tells anyone which Audience or Circle they were put in.
 
 _Avoid_: alert, notice, activity, feed item
 

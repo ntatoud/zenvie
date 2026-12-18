@@ -3,6 +3,7 @@ import {
   RiCloseLine,
   RiDeleteBinLine,
   RiEditLine,
+  RiGroupLine,
   RiLogoutBoxRLine,
   RiUserUnfollowLine,
 } from "@remixicon/react";
@@ -38,6 +39,9 @@ const ICONS: Record<
   Exclude<Kind, WithUserMark["kind"]>,
   RemixiconComponentType
 > = {
+  "contribution-added": RiGroupLine,
+  "contribution-cancelled": RiCloseLine,
+  "contribution-withdrawn": RiGroupLine,
   "friend-left": RiLogoutBoxRLine,
   "reservations-cancelled": RiUserUnfollowLine,
   "wish-archived": RiArchiveLine,

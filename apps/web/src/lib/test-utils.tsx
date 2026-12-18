@@ -200,12 +200,14 @@ const TOAST_EXIT_WAIT_MS = 5000;
 
 /**
  * Mounts `routes` (a component per path) under a memory router at `at`, with the
- * Toaster when `toasts`, and returns the router. No delay before a retry.
+ * Toaster when `toasts` and `featureFlags` in the root context, and returns the
+ * router. No delay before a retry.
  */
 export const renderRoutes = async (
   routes: Readonly<Record<string, () => ReactNode>>,
   {
     at = "/",
+    featureFlags = {},
     toasts = false,
     client = new QueryClient({
       defaultOptions: { queries: { retryDelay: 0 } },
@@ -213,10 +215,14 @@ export const renderRoutes = async (
   }: {
     readonly at?: string;
     readonly client?: QueryClient;
+    readonly featureFlags?: Readonly<Record<string, boolean>>;
     readonly toasts?: boolean;
   } = {}
 ) => {
-  const root = createRootRoute({ component: Outlet });
+  const root = createRootRoute({
+    beforeLoad: () => ({ featureFlags }),
+    component: Outlet,
+  });
 
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [at] }),

@@ -147,6 +147,7 @@ describe("exporting one's data", () => {
 
     expect(keysOf(decodeJsonObject(body))).toStrictEqual([
       "circles",
+      "contributions",
       "exportedAt",
       "format",
       "friendRequests",

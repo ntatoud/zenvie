@@ -217,6 +217,61 @@ describe("the Notifications page", () => {
     );
   });
 
+  it("words each Contribution Notification in the reader's Language", async () => {
+    serve([
+      {
+        ...unread(1),
+        contributorName: "Carol",
+        kind: "contribution-added",
+        ownerName: "Alice",
+        wishTitle: "Lego",
+      },
+      {
+        ...unread(2),
+        contributorName: "Carol",
+        kind: "contribution-withdrawn",
+        ownerName: "Alice",
+        wishTitle: "Kite",
+      },
+      {
+        ...unread(3),
+        kind: "contribution-cancelled",
+        ownerName: "Alice",
+        reserverName: "Bob",
+        wishTitle: "Mug",
+      },
+      {
+        ...unread(4),
+        contributed: true,
+        kind: "wish-changed",
+        ownerName: "Alice",
+        wishTitle: "Puzzle",
+      },
+      {
+        ...unread(5),
+        contributed: true,
+        friendName: "Chloe",
+        kind: "friend-left",
+      },
+    ]);
+
+    await renderPage();
+
+    const texts = [
+      "Carol contributes to Lego, which you reserved",
+      "Carol withdrew from Kite, which you reserved",
+      "Bob no longer reserves Mug for Alice; your Contribution ended",
+      "Alice changed Puzzle, which you contribute to",
+      "Chloe left Zenvie; your Contributions on their Wishlists ended",
+    ];
+
+    await Promise.all(
+      texts.map(async (text) => {
+        await expect.element(item(text)).toBeVisible();
+      })
+    );
+  });
+
   it.each([
     [
       "a Reservation Notification, and opens Reserved",

@@ -9,7 +9,10 @@ import { WishlistNotFound } from "@zenvie/contracts/wishlists/wishlist";
 import { inTransaction } from "#/modules/database/index.ts";
 import { Notifications } from "#/modules/notifications/index.ts";
 import type { WishSubject } from "#/modules/notifications/index.ts";
-import { makeReserverQueries } from "#/modules/reservations/index.ts";
+import {
+  makeContributorQueries,
+  makeReserverQueries,
+} from "#/modules/reservations/index.ts";
 import { WishPictures } from "#/modules/wish-pictures/index.ts";
 import { makeWishQueries } from "#/modules/wishlists/lib/wish-queries.ts";
 
@@ -32,6 +35,11 @@ const changed = (
   before.price !== after.price ||
   before.note !== after.note;
 
+const contributedTo = <Subject extends WishSubject>(subject: Subject) => ({
+  ...subject,
+  details: { ...subject.details, contributed: true },
+});
+
 const makeWishes = Effect.gen(function* makeWishes() {
   const queries = yield* makeWishQueries;
 
@@ -39,6 +47,7 @@ const makeWishes = Effect.gen(function* makeWishes() {
     queries.ownedWishlist({ id, ownerId }).pipe(Effect.flatMap(wishlistFound));
 
   const reservers = yield* makeReserverQueries;
+  const contributors = yield* makeContributorQueries;
   const notifications = yield* Notifications;
   const sql = yield* SqlClient.SqlClient;
   const pictures = yield* WishPictures;
@@ -51,13 +60,25 @@ const makeWishes = Effect.gen(function* makeWishes() {
   ) =>
     Option.match(reserved, {
       onNone: () => Effect.void,
-      onSome: (wish) =>
-        notifications.leave({
-          ...subject(wish),
+      onSome: Effect.fn(function* tellGivers(wish) {
+        const told = subject(wish);
+
+        yield* notifications.leave({
+          ...told,
           causedBy: ownerId,
           subjectId: id,
           userId: wish.reserverId,
-        }),
+        });
+
+        for (const userId of yield* contributors.contributorsOfWish(id)) {
+          yield* notifications.leave({
+            ...contributedTo(told),
+            causedBy: ownerId,
+            subjectId: id,
+            userId,
+          });
+        }
+      }),
     });
 
   const edit = Effect.fn("Wishes.edit")(function* edit(
