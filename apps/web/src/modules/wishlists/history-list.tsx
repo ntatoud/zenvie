@@ -2,10 +2,12 @@ import { RiArchiveLine } from "@remixicon/react";
 
 import type { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { m } from "@zenvie/i18n/messages";
+import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { LiveListStates } from "#/modules/app/query-states.tsx";
 import type { QueryMessages } from "#/modules/app/query-states.tsx";
+import type { CopiedWish } from "#/modules/wishlists/copy-wish-dialog.tsx";
 import {
   HistoryItem,
   HistoryWishDetail,
@@ -33,7 +35,13 @@ const MESSAGES = {
   refreshFailed: m.wishes_history_refresh_failed,
 } satisfies QueryMessages;
 
-export const HistoryList = ({ wishlist }: { readonly wishlist: Wishlist }) => {
+export const HistoryList = ({
+  copy,
+  wishlist,
+}: {
+  readonly copy: ResponsiveDialogController<CopiedWish> | undefined;
+  readonly wishlist: Wishlist;
+}) => {
   const detail = useWishDetail();
   const { onRetry, read } = useArchivedWishes(wishlist.id);
   const restore = useRestoreWish(wishlist.id);
@@ -66,6 +74,7 @@ export const HistoryList = ({ wishlist }: { readonly wishlist: Wishlist }) => {
             )}
           </WishGrid>
           <HistoryWishDetail
+            copy={copy}
             currency={wishlist.currency}
             detail={detail}
             onRestore={restore}

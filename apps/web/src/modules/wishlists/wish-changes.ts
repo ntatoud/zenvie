@@ -5,9 +5,14 @@ import { DateTime } from "effect";
 import type { ArchiveReason } from "@zenvie/contracts/wishlists/archived-wish";
 import type { WishInput } from "@zenvie/contracts/wishlists/wish";
 import { m } from "@zenvie/i18n/messages";
+import { toast } from "@zenvie/ui/toast";
 
 import { api } from "#/lib/api.ts";
-import { invalidateOnSuccess } from "#/lib/invalidate.ts";
+import {
+  invalidate,
+  invalidateOnSuccess,
+  toastingFailure,
+} from "#/lib/invalidate.ts";
 import {
   optimistically,
   savedAs,
@@ -223,4 +228,40 @@ export const useRestoreWish = (wishlistId: string) => {
   );
 
   return async (id: string) => await restore(id, { params: { id } });
+};
+
+/**
+ * Copies a Wish to another of the User's Wishlists once the server answers:
+ * nothing shows before, and nothing waits offline. The target's Wishes and
+ * every Wish count are read again.
+ */
+export const useCopyWish = () => {
+  const { mutate } = useMutation(
+    api.wishlists.copyWish.mutationOptions({
+      ...toastingFailure(() => m.wishes_copy_failed()),
+      onSuccess: async (_saved, { payload }, _onMutateResult, context) => {
+        await invalidate(
+          context,
+          api.wishlists.list.key(),
+          api.wishlists.wishes.queryOptions({
+            input: { params: { id: payload.wishlistId } },
+          }).queryKey
+        );
+      },
+    })
+  );
+
+  return (
+    wishId: string,
+    target: { readonly id: string; readonly name: string }
+  ) => {
+    mutate(
+      { params: { id: wishId }, payload: { wishlistId: target.id } },
+      {
+        onSuccess: () => {
+          toast.success(m.wishes_copied({ name: target.name }));
+        },
+      }
+    );
+  };
 };

@@ -3,6 +3,8 @@ import { m } from "@zenvie/i18n/messages";
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { WriteButton } from "#/modules/offline/write-button.tsx";
+import { CopyWishButton } from "#/modules/wishlists/copy-wish-dialog.tsx";
+import type { CopiedWish } from "#/modules/wishlists/copy-wish-dialog.tsx";
 import {
   OwnWishDetail,
   WishDetailActions,
@@ -12,6 +14,7 @@ import type { WishDetailState } from "#/modules/wishlists/wish-detail.tsx";
 
 export interface WishActions {
   readonly archive: ResponsiveDialogController<OwnedWish>;
+  readonly copy: ResponsiveDialogController<CopiedWish> | undefined;
   readonly edit: ResponsiveDialogController<OwnedWish | null>;
   readonly remove: (wish: OwnedWish) => Promise<void>;
 }
@@ -48,6 +51,11 @@ export const OwnedWishDetail = ({
           {wish.url !== null && (
             <WishLinkButton primary={false} url={wish.url} />
           )}
+          <CopyWishButton
+            controller={actions.copy}
+            disabled={unsaved}
+            wish={wish}
+          />
           <WriteButton
             disabled={unsaved}
             onClick={async () => {

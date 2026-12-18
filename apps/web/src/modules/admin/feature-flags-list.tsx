@@ -40,6 +40,10 @@ const FLAG_TEXTS = {
     description: m.admin_feature_flags_contributions_description,
     label: m.admin_feature_flags_contributions_label,
   },
+  "copy-wish": {
+    description: m.admin_feature_flags_copy_wish_description,
+    label: m.admin_feature_flags_copy_wish_label,
+  },
   tour: {
     description: m.admin_feature_flags_tour_description,
     label: m.admin_feature_flags_tour_label,

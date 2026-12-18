@@ -5,7 +5,10 @@ import type { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
 import { useConfirm } from "@zenvie/ui/alert-dialog";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
+import { useFeatureFlag } from "#/modules/feature-flags/use-feature-flag.ts";
 import { ArchiveWishDialog } from "#/modules/wishlists/archive-wish-dialog.tsx";
+import { CopyWishDialog } from "#/modules/wishlists/copy-wish-dialog.tsx";
+import type { CopiedWish } from "#/modules/wishlists/copy-wish-dialog.tsx";
 import {
   DeleteWishDialog,
   useConfirmedDeleteWish,
@@ -27,10 +30,17 @@ export const OwnedWishlist = ({
 }) => {
   const wishForm = useResponsiveDialogController<OwnedWish | null>();
   const archive = useResponsiveDialogController<OwnedWish>();
+  const copyOn = useFeatureFlag("copy-wish");
+  const copy = useResponsiveDialogController<CopiedWish>();
   const confirmDelete = useConfirm<OwnedWish>();
   const remove = useConfirmedDeleteWish(confirmDelete, wishlist.id);
 
-  const actions: WishActions = { archive, edit: wishForm, remove };
+  const actions: WishActions = {
+    archive,
+    copy: copyOn ? copy : undefined,
+    edit: wishForm,
+    remove,
+  };
 
   const openAdd = async () => {
     await wishForm.open({ payload: null });
@@ -47,6 +57,7 @@ export const OwnedWishlist = ({
       />
       <WishDialog controller={wishForm} wishlist={wishlist} />
       <ArchiveWishDialog controller={archive} wishlistId={wishlist.id} />
+      <CopyWishDialog controller={copy} wishlist={wishlist} />
       <DeleteWishDialog confirm={confirmDelete} />
     </>
   );
