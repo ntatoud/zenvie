@@ -498,7 +498,7 @@
   "wishes_archive_failed": "Could not archive this Wish. Try again.",
   "wishes_copy": "Copy to…",
   "wishes_copy_title": "Copy {title} to…",
-  "wishes_copy_description": "A new Wish, with its title, link and price. Your note stays here.",
+  "wishes_copy_description": "A new Wish, with its title, link, price and picture. Your note stays here.",
   "wishes_copy_no_price": "Its price stays behind: {currency}",
   "wishes_copy_none": "You have no other Wishlist.",
   "wishes_copied": "Copied to {name}.",
