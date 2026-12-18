@@ -120,6 +120,7 @@ describe("/api/wishes/:id/reservation/sharing", () => {
     await expect(opened.json()).resolves.toStrictEqual({
       comment: null,
       openToSharing: true,
+      purchasePrice: null,
       wishId: bike,
     });
 

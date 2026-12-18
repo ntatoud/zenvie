@@ -1,6 +1,7 @@
 import { Schema, SchemaTransformation } from "effect";
 
 import { validationMessage } from "#/validation-message.ts";
+import { WishPrice } from "#/wishlists/wish.ts";
 
 export const RESERVATION_COMMENT_MAX_LENGTH = 500;
 
@@ -30,17 +31,19 @@ export const ReservationInput = Schema.Struct({
 
 /**
  * What a Friend writes to reserve a Wish: `openToSharing` opens the
- * Reservation to Contributions at once; ignored while the `contributions`
- * Feature flag is off.
+ * Reservation to Contributions at once, and `purchasePrice` sets its Purchase
+ * price; both ignored while the `contributions` Feature flag is off.
  */
 export const ReserveInput = Schema.Struct({
   ...ReservationInput.fields,
   openToSharing: Schema.optionalKey(Schema.Boolean),
+  purchasePrice: Schema.optionalKey(Schema.NullOr(WishPrice)),
 });
 
 export const MyReservation = Schema.Struct({
   comment: Schema.NullOr(Schema.String),
   openToSharing: Schema.Boolean,
+  purchasePrice: Schema.NullOr(Schema.Int),
   wishId: Schema.String,
 });
 

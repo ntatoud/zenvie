@@ -27,7 +27,10 @@ const Written = Schema.Struct({
 const Reserving = Schema.Struct({
   ...Written.fields,
   openToSharing: Schema.Boolean,
+  purchasePrice: Schema.NullOr(Schema.Int),
 });
+
+const mine = ["wishId", "comment", "openToSharing", "purchasePrice"] as const;
 
 const secret = sql<boolean>`wishes.added_by_id is not null`.as("secret");
 
@@ -182,7 +185,7 @@ const makeReservationWriteQueries = Effect.gen(
             .insertInto("reservations")
             .values(values)
             .onConflict((conflict) => conflict.column("wishId").doNothing())
-            .returning(["wishId", "comment", "openToSharing"])
+            .returning(mine)
         ),
     });
 
@@ -206,7 +209,7 @@ const makeReservationWriteQueries = Effect.gen(
             .set({ comment, updatedAt: new Date() })
             .where("wishId", "=", wishId)
             .where("userId", "=", userId)
-            .returning(["wishId", "comment", "openToSharing"])
+            .returning(mine)
         ),
     });
 

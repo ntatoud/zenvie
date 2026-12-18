@@ -365,11 +365,12 @@ describe("Contributions, while the Feature flag is off", () => {
       bob,
       "POST",
       `/wishes/${id}/reservation`,
-      { comment: null, openToSharing: true }
+      { comment: null, openToSharing: true, purchasePrice: 1000 }
     );
 
     await expect(reserved.json()).resolves.toMatchObject({
       openToSharing: false,
+      purchasePrice: null,
     });
 
     const refusals = await Promise.all([
