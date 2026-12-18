@@ -2,7 +2,9 @@ import { DateTime, Order } from "effect";
 
 import type { ListedWishlist } from "@zenvie/contracts/wishlists/listed-wishlist";
 import { Wishlist } from "@zenvie/contracts/wishlists/wishlist";
+import { m } from "@zenvie/i18n/messages";
 
+import type { QueryMessages } from "#/modules/app/query-states.tsx";
 import { useLiveWishlists } from "#/modules/wishlists/wishlists-collection.ts";
 
 const UPCOMING = 0;
@@ -47,6 +49,13 @@ const inServerOrder = (today: string) =>
       newestFirst(left, right)
     );
   });
+
+/** What a read of the User's Wishlists says while it loads or fails. */
+export const MY_WISHLISTS_MESSAGES = {
+  loadFailed: m.wishlists_list_load_failed,
+  loading: m.wishlists_list_loading,
+  refreshFailed: m.wishlists_list_refresh_failed,
+} satisfies QueryMessages;
 
 /**
  * The User's Wishlists from the collection, a change not yet confirmed

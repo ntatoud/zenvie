@@ -5,6 +5,7 @@ import type { FriendWish } from "@zenvie/contracts/wishlists/friend-wishlist";
 import { m } from "@zenvie/i18n/messages";
 import { useResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
+import { useFeatureFlag } from "#/modules/feature-flags/use-feature-flag.ts";
 import { useReservationChanges } from "#/modules/friends/friend-wish-changes.ts";
 import type { FriendWishlistTarget } from "#/modules/friends/friend-wish-changes.ts";
 import {
@@ -16,6 +17,11 @@ import { ReservationDialog } from "#/modules/friends/reservation-dialog.tsx";
 import type { SaveReservation } from "#/modules/friends/reservation-dialog.tsx";
 import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { UpdatedSinceReserved } from "#/modules/reserved/updated-since-reserved.tsx";
+import {
+  CopyWishButton,
+  CopyWishDialog,
+} from "#/modules/wishlists/copy-wish-dialog.tsx";
+import type { CopiedWish } from "#/modules/wishlists/copy-wish-dialog.tsx";
 import { WishCard } from "#/modules/wishlists/wish-card-body.tsx";
 import {
   useShownWish,
@@ -211,6 +217,8 @@ export const FriendWishDetail = <Wish extends CardWish>({
 }) => {
   const { open, wish } = useShownWish(wishes, detail.openId);
   const reservationDialog = useResponsiveDialogController();
+  const copyOn = useFeatureFlag("copy-wish");
+  const copyDialog = useResponsiveDialogController<CopiedWish>();
   const { cancel, save } = useSaveReservation(target);
   const unsaved = wish !== undefined && unsavedIds.has(wish.id);
 
@@ -289,6 +297,11 @@ export const FriendWishDetail = <Wish extends CardWish>({
                 unsaved={unsaved}
                 wish={wish}
               />
+              <CopyWishButton
+                controller={copyOn ? copyDialog : undefined}
+                disabled={unsaved}
+                wish={wish}
+              />
               {renderMore?.(wish, unsaved)}
             </WishDetailActions>
           </>
@@ -300,6 +313,14 @@ export const FriendWishDetail = <Wish extends CardWish>({
         ownerName={target.ownerName}
         save={save}
         wish={wish}
+      />
+      <CopyWishDialog
+        controller={copyDialog}
+        description={m.friends_wish_copy_description({
+          name: target.ownerName,
+        })}
+        none={m.friends_wish_copy_none()}
+        wishlist={{ currency: target.currency, id: null }}
       />
     </>
   );
