@@ -1,6 +1,7 @@
 import { Schema, SchemaTransformation } from "effect";
 
 import { validationMessage } from "#/validation-message.ts";
+import { WishlistId } from "#/wishlists/wishlist.ts";
 
 export const TITLE_MAX_LENGTH = 200;
 
@@ -104,6 +105,9 @@ export class OwnedWish extends Schema.Class<
 
 /** The id of a Wish in a path: a UUID, or 400. */
 export const WishId = Schema.String.check(Schema.isUUID());
+
+/** Where to copy a Wish: one of the caller's live Wishlists, by its id. */
+export const CopyWish = Schema.Struct({ wishlistId: WishlistId });
 
 /**
  * No live Wish the caller may reach has this id: deleted, none, or another

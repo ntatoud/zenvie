@@ -1,0 +1,212 @@
+import { Schema } from "effect";
+import { describe, expect, it } from "vite-plus/test";
+
+import { ArchivedWish } from "@zenvie/contracts/wishlists/archived-wish";
+import { OpenedFriendWishlist } from "@zenvie/contracts/wishlists/friend-wishlist";
+import { OwnedWish } from "@zenvie/contracts/wishlists/wish";
+
+import {
+  addWish,
+  befriendUsers,
+  bodyOf,
+  callAs,
+  createWishlist,
+  refusalOf,
+  setWishPicture,
+  signUpNext,
+  testApp,
+  withFlagsOn,
+} from "#/test/harness.ts";
+import type { ApiBody, TestUser } from "#/test/harness.ts";
+
+const HTTP_CREATED = 201;
+
+const NO_ID = "0190a0a0-0000-7000-8000-000000000000";
+
+const handler = testApp(withFlagsOn(["copy-wish"]));
+
+const book = {
+  note: "The paperback",
+  price: 1999,
+  title: "A book",
+  url: "https://example.com/book",
+} satisfies ApiBody;
+
+const copyRequest = async (
+  user: TestUser,
+  wishId: string,
+  wishlistId: string
+) =>
+  await callAs(handler, user, "POST", `/wishes/${wishId}/copy`, { wishlistId });
+
+const copied = async (user: TestUser, wishId: string, wishlistId: string) =>
+  await bodyOf(OwnedWish, copyRequest(user, wishId, wishlistId), HTTP_CREATED);
+
+const wishesOf = async (user: TestUser, wishlistId: string) =>
+  await bodyOf(
+    Schema.Array(OwnedWish),
+    callAs(handler, user, "GET", `/wishlists/${wishlistId}/wishes`)
+  );
+
+const historyOf = async (user: TestUser, wishlistId: string) =>
+  await bodyOf(
+    Schema.Array(ArchivedWish),
+    callAs(handler, user, "GET", `/wishlists/${wishlistId}/history`)
+  );
+
+const twoWishlists = async (targetCurrency = "EUR") => {
+  const owner = await signUpNext(handler, "copier");
+  const source = await createWishlist(handler, owner);
+
+  const target = await createWishlist(handler, owner, {
+    currency: targetCurrency,
+    name: "Christmas",
+  });
+
+  const wish = await addWish(handler, owner, source.id, book);
+
+  return { owner, source, target, wish };
+};
+
+describe("POST /api/wishes/:id/copy", () => {
+  it("adds a Wish to the target with the title, link and price, never the note nor the picture", async () => {
+    const { owner, source, target, wish } = await twoWishlists();
+    await setWishPicture(handler, owner, wish.id);
+
+    const copy = await copied(owner, wish.id, target.id);
+
+    expect(copy).toMatchObject({
+      note: null,
+      pictureUrl: null,
+      price: 1999,
+      title: "A book",
+      url: "https://example.com/book",
+    });
+    expect(copy.id).not.toBe(wish.id);
+    await expect(wishesOf(owner, target.id)).resolves.toStrictEqual([copy]);
+    const [kept] = await wishesOf(owner, source.id);
+    expect(kept).toMatchObject({ id: wish.id, note: "The paperback" });
+    expect(kept?.pictureUrl).not.toBeNull();
+  });
+
+  it("leaves the price out when the target Wishlist has another currency", async () => {
+    const { owner, target, wish } = await twoWishlists("USD");
+
+    await expect(copied(owner, wish.id, target.id)).resolves.toMatchObject({
+      price: null,
+      title: "A book",
+    });
+  });
+
+  it("copies an archived Wish as a live one, leaving it archived", async () => {
+    const { owner, source, target, wish } = await twoWishlists();
+    await callAs(handler, owner, "POST", `/wishes/${wish.id}/archive`, {
+      reason: "Received",
+    });
+
+    const copy = await copied(owner, wish.id, target.id);
+
+    await expect(wishesOf(owner, target.id)).resolves.toStrictEqual([copy]);
+    await expect(historyOf(owner, target.id)).resolves.toStrictEqual([]);
+    await expect(historyOf(owner, source.id)).resolves.toMatchObject([
+      { archiveReason: "Received", id: wish.id },
+    ]);
+  });
+
+  it("brings no Reservation nor Contribution along, and keeps the source's", async () => {
+    const { owner, source, target, wish } = await twoWishlists();
+    const friend = await signUpNext(handler, "giver");
+    await befriendUsers(handler, owner, friend);
+    await callAs(handler, friend, "POST", `/wishes/${wish.id}/reservation`, {
+      comment: "Got it",
+      openToSharing: false,
+    });
+
+    const copy = await copied(owner, wish.id, target.id);
+
+    const seen = async (wishlistId: string) =>
+      await bodyOf(
+        OpenedFriendWishlist,
+        callAs(
+          handler,
+          friend,
+          "GET",
+          `/friends/${owner.handle}/wishlists/${wishlistId}`
+        )
+      );
+
+    const targetSeen = await seen(target.id);
+    const sourceList = await seen(source.id);
+    const [copySeen] = targetSeen.wishlist.wishes;
+    const [sourceSeen] = sourceList.wishlist.wishes;
+    expect(copySeen).toMatchObject({ id: copy.id, reservation: null });
+    expect(sourceSeen?.reservation).toMatchObject({
+      comment: "Got it",
+      isMine: true,
+    });
+  });
+
+  it("refuses a target Wishlist the caller does not own, or no longer has", async () => {
+    const { owner, wish } = await twoWishlists();
+    const stranger = await signUpNext(handler, "stranger");
+    const theirs = await createWishlist(handler, stranger);
+    const deleted = await createWishlist(handler, owner, { name: "Gone" });
+    await callAs(handler, owner, "DELETE", `/wishlists/${deleted.id}`);
+
+    const refusals = await Promise.all(
+      [theirs.id, deleted.id, NO_ID].map(
+        async (wishlistId) =>
+          await refusalOf(copyRequest(owner, wish.id, wishlistId))
+      )
+    );
+
+    expect(refusals).toStrictEqual(
+      Array.from({ length: 3 }, () => ({
+        status: 404,
+        tag: "WishlistNotFound",
+      }))
+    );
+
+    await expect(wishesOf(stranger, theirs.id)).resolves.toStrictEqual([]);
+  });
+
+  it("refuses a Wish the caller does not own, or no longer has", async () => {
+    const { owner, target, wish } = await twoWishlists();
+    const stranger = await signUpNext(handler, "stranger");
+    const theirs = await createWishlist(handler, stranger);
+    const gone = await addWish(handler, owner, target.id);
+    await callAs(handler, owner, "DELETE", `/wishes/${gone.id}`);
+
+    await expect(
+      refusalOf(copyRequest(stranger, wish.id, theirs.id))
+    ).resolves.toStrictEqual({ status: 404, tag: "WishNotFound" });
+    await expect(
+      refusalOf(copyRequest(owner, gone.id, target.id))
+    ).resolves.toStrictEqual({ status: 404, tag: "WishNotFound" });
+  });
+});
+
+describe("POST /api/wishes/:id/copy with the copy-wish Feature flag off", () => {
+  const flagOff = testApp();
+
+  it("answers 404 FeatureOff and copies nothing", async () => {
+    const owner = await signUpNext(flagOff, "copier");
+    const source = await createWishlist(flagOff, owner);
+    const target = await createWishlist(flagOff, owner, { name: "Christmas" });
+    const wish = await addWish(flagOff, owner, source.id, book);
+
+    await expect(
+      refusalOf(
+        callAs(flagOff, owner, "POST", `/wishes/${wish.id}/copy`, {
+          wishlistId: target.id,
+        })
+      )
+    ).resolves.toStrictEqual({ status: 404, tag: "FeatureOff" });
+    await expect(
+      bodyOf(
+        Schema.Array(OwnedWish),
+        callAs(flagOff, owner, "GET", `/wishlists/${target.id}/wishes`)
+      )
+    ).resolves.toStrictEqual([]);
+  });
+});

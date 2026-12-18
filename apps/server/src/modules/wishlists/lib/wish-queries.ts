@@ -89,9 +89,36 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
 
   const ownedWishlist = SqlSchema.findOneOption({
     Request: OwnedBy,
-    Result: Schema.Struct({ id: Schema.String }),
+    Result: Schema.Struct({ currency: Schema.String, id: Schema.String }),
     execute: ({ id, ownerId }) =>
-      execute(liveWishlistsOf(ownerId).where("id", "=", id)),
+      execute(liveWishlistsOf(ownerId).select("currency").where("id", "=", id)),
+  });
+
+  const copySource = SqlSchema.findOneOption({
+    Request: OwnedBy,
+    Result: Schema.Struct({
+      currency: Schema.String,
+      price: Content.fields.price,
+      title: Schema.String,
+      url: Content.fields.url,
+    }),
+    execute: ({ id, ownerId }) =>
+      execute(
+        db
+          .selectFrom("wishes")
+          .innerJoin("wishlists", "wishlists.id", "wishes.wishlistId")
+          .select([
+            "wishes.title",
+            "wishes.url",
+            "wishes.price",
+            "wishlists.currency",
+          ])
+          .where("wishes.id", "=", id)
+          .where("wishes.addedById", "is", null)
+          .where("wishes.deletedAt", "is", null)
+          .where("wishlists.ownerId", "=", ownerId)
+          .where("wishlists.deletedAt", "is", null)
+      ),
   });
 
   const liveOf = SqlSchema.findAll({
@@ -130,6 +157,8 @@ const makeWishReadQueries = Effect.gen(function* makeWishReadQueries() {
         Effect.map((rows) => rows.map(toArchived)),
         Effect.orDie
       ),
+    copySource: (owned: typeof OwnedBy.Type) =>
+      copySource(owned).pipe(Effect.orDie),
     liveOf: (wishlistId: string) =>
       liveOf(wishlistId).pipe(
         Effect.map((rows) => rows.map(toOwned)),
@@ -225,8 +254,8 @@ const makeWishArchiveQueries = Effect.gen(function* makeWishArchiveQueries() {
 /**
  * The queries of the Wishes of an Owner. Each one sees only live Wishes (not
  * deleted) on live Wishlists of the given Owner; `liveOf` only those not
- * archived, `archivedOf` only the archived ones. A SqlError, or a row that
- * does not decode, is a defect.
+ * archived, `archivedOf` only the archived ones, `copySource` either. A
+ * SqlError, or a row that does not decode, is a defect.
  */
 export const makeWishQueries = Effect.gen(function* makeWishQueries() {
   return {

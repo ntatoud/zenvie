@@ -158,6 +158,24 @@ const makeWishes = Effect.gen(function* makeWishes() {
         Effect.flatMap(() => queries.archivedOf(wishlistId)),
         Effect.withSpan("Wishes.archived")
       ),
+    copy: Effect.fn("Wishes.copy")(function* copy(
+      ownerId: string,
+      id: string,
+      wishlistId: string
+    ) {
+      const source = yield* queries
+        .copySource({ id, ownerId })
+        .pipe(Effect.flatMap(wishFound));
+
+      const target = yield* ownedWishlist(ownerId, wishlistId);
+
+      return yield* queries.insert(wishlistId, {
+        note: null,
+        price: source.currency === target.currency ? source.price : null,
+        title: source.title,
+        url: source.url,
+      });
+    }),
     delete: (ownerId: string, id: string) =>
       remove(ownerId, id).pipe(pictures.deleteAfter(id)),
     edit,

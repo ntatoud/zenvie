@@ -8,6 +8,7 @@ import { Schema } from "effect";
 export const FEATURE_FLAGS = [
   "christmas-theme",
   "contributions",
+  "copy-wish",
   "tour",
 ] as const;
 
@@ -23,6 +24,7 @@ export const FeatureFlagKind = Schema.Literals(["release", "operational"]);
 export const FEATURE_FLAG_KINDS = {
   "christmas-theme": "operational",
   contributions: "release",
+  "copy-wish": "release",
   tour: "release",
 } as const satisfies Record<
   typeof FeatureFlag.Type,
