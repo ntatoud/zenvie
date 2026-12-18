@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 
+import { validationMessage } from "@zenvie/contracts/validation-message";
 import type { ContributionInput } from "@zenvie/contracts/wishlists/contribution";
 import { ReservationComment } from "@zenvie/contracts/wishlists/reservation";
 import { optionalText, schemaFormOptions, useAppForm } from "@zenvie/form";
@@ -15,9 +16,15 @@ import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { PriceText } from "#/modules/wishlists/wish-form.ts";
 
-const contributionForm = (currency: string) =>
+const contributionForm = (currency: string, room: number | null) =>
   Schema.Struct({
-    amount: PriceText(currency),
+    amount: PriceText(currency).check(
+      Schema.makeFilter(
+        (amount: number | null) =>
+          room === null || amount === null || amount <= room,
+        validationMessage("validation_contribution_above_purchase_price")
+      )
+    ),
     comment: optionalText(ReservationComment),
   });
 
@@ -27,6 +34,8 @@ export interface ContributedWish {
   readonly id: string;
   readonly mine: Contribution | null;
   readonly reserverName: string;
+  /** The most my amount may be under the Purchase price; `null` for none. */
+  readonly room: number | null;
   readonly title: string;
 }
 
@@ -46,7 +55,7 @@ const ContributionDialogBody = ({
   readonly save: SaveContribution;
   readonly wish: ContributedWish;
 }) => {
-  const schema = contributionForm(currency);
+  const schema = contributionForm(currency, wish.room);
 
   const form = useAppForm({
     ...schemaFormOptions(

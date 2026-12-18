@@ -16,6 +16,11 @@ import {
   useReservationChanges,
 } from "#/modules/friends/friend-wish-changes.ts";
 import type { FriendWishlistTarget } from "#/modules/friends/friend-wish-changes.ts";
+import {
+  LeftToCoverLine,
+  PurchasePriceLine,
+  roomForMine,
+} from "#/modules/friends/purchase-price.tsx";
 import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { WriteSwitch } from "#/modules/offline/write-switch.tsx";
 
@@ -107,9 +112,10 @@ const SharingLine = ({
 };
 
 /**
- * The sharing of a Reservation and its Contributions, in the Wish's detail:
- * its reserver opens or closes it, others see whether it is open. Nothing
- * while the Contributions flag is off.
+ * The sharing of a Reservation, its Contributions and, with a Purchase price,
+ * what is left to cover, in the Wish's detail: its reserver opens or closes
+ * it, others see whether it is open. Nothing while the Contributions flag is
+ * off.
  */
 export const ReservationSharing = ({
   currency,
@@ -128,25 +134,36 @@ export const ReservationSharing = ({
     return null;
   }
 
-  const { contributions } = reservation;
+  const { contributions, purchasePrice } = reservation;
 
   return (
     <>
       <SharingLine reservation={reservation} target={target} wishId={wishId} />
-      {contributions.length > 0 && (
+      {(contributions.length > 0 || purchasePrice !== null) && (
         <div className="bg-background/60 flex flex-col gap-2 rounded-md px-3 py-2">
-          <span className="text-xs opacity-75">
-            {m.friends_contributions_title()}
-          </span>
-          <ul className="flex flex-col gap-2">
-            {contributions.map((contribution) => (
-              <ContributionRow
-                contribution={contribution}
-                currency={currency}
-                key={contribution.contributor.id}
-              />
-            ))}
-          </ul>
+          {purchasePrice !== null && (
+            <PurchasePriceLine
+              currency={currency}
+              purchasePrice={purchasePrice}
+            />
+          )}
+          {contributions.length > 0 && (
+            <>
+              <span className="text-xs opacity-75">
+                {m.friends_contributions_title()}
+              </span>
+              <ul className="flex flex-col gap-2">
+                {contributions.map((contribution) => (
+                  <ContributionRow
+                    contribution={contribution}
+                    currency={currency}
+                    key={contribution.contributor.id}
+                  />
+                ))}
+              </ul>
+            </>
+          )}
+          <LeftToCoverLine currency={currency} reservation={reservation} />
         </div>
       )}
     </>
@@ -175,6 +192,7 @@ const contributedWish = (
     id,
     mine,
     reserverName: reservation.reserver.displayName,
+    room: roomForMine(reservation),
     title,
   } satisfies ContributedWish;
 };

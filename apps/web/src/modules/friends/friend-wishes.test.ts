@@ -19,6 +19,7 @@ const wish = (id: string, reserved: boolean) =>
           contributions: [],
           isMine: false,
           openToSharing: false,
+          purchasePrice: null,
           reserver: { displayName: "Bob", id: "b" },
           updatedSinceReserved: false,
         }

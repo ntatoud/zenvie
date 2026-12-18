@@ -89,6 +89,10 @@ export const refusalMessage =
       return m.friends_contribution_already_toast();
     }
 
+    if (refusalTag === "AbovePurchasePrice") {
+      return m.friends_contribution_above_price_toast();
+    }
+
     return isStaleRefusal({ _tag: refusalTag })
       ? m.friends_wish_gone_toast()
       : failed();

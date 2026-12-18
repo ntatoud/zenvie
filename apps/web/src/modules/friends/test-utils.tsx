@@ -75,6 +75,7 @@ export const reservation = (overrides: Partial<ReservationJson> = {}) =>
     contributions: [],
     isMine: false,
     openToSharing: false,
+    purchasePrice: null,
     reserver: BOB,
     updatedSinceReserved: false,
     ...overrides,
