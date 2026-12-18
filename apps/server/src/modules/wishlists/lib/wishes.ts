@@ -146,6 +146,41 @@ const makeWishes = Effect.gen(function* makeWishes() {
     return yield* pictures.drop(id);
   }, inTransaction(sql));
 
+  const copy = Effect.fn("Wishes.copy")(function* copy(
+    ownerId: string,
+    id: string,
+    wishlistId: string
+  ) {
+    const target = yield* queries
+      .copyTarget({ id: wishlistId, ownerId })
+      .pipe(Effect.flatMap(wishlistFound));
+
+    const source = yield* queries
+      .copySource({ id, ownerId })
+      .pipe(Effect.flatMap(wishFound));
+
+    if (source.wishlistId === wishlistId) {
+      return yield* Effect.fail(WishlistNotFound.make({}));
+    }
+
+    const wish = yield* queries.insert(
+      wishlistId,
+      {
+        note: null,
+        price: source.currency === target.currency ? source.price : null,
+        title: source.title,
+        url: source.url,
+      },
+      source.pictureHash
+    );
+
+    if (source.pictureHash !== null) {
+      yield* pictures.copyOf({ id, pictureHash: source.pictureHash }, wish.id);
+    }
+
+    return wish;
+  }, inTransaction(sql));
+
   return {
     add: (ownerId: string, wishlistId: string, input: typeof WishInput.Type) =>
       ownedWishlist(ownerId, wishlistId).pipe(
@@ -158,28 +193,7 @@ const makeWishes = Effect.gen(function* makeWishes() {
         Effect.flatMap(() => queries.archivedOf(wishlistId)),
         Effect.withSpan("Wishes.archived")
       ),
-    copy: Effect.fn("Wishes.copy")(function* copy(
-      ownerId: string,
-      id: string,
-      wishlistId: string
-    ) {
-      const source = yield* queries
-        .copySource({ id, ownerId })
-        .pipe(Effect.flatMap(wishFound));
-
-      if (source.wishlistId === wishlistId) {
-        return yield* Effect.fail(WishlistNotFound.make({}));
-      }
-
-      const target = yield* ownedWishlist(ownerId, wishlistId);
-
-      return yield* queries.insert(wishlistId, {
-        note: null,
-        price: source.currency === target.currency ? source.price : null,
-        title: source.title,
-        url: source.url,
-      });
-    }),
+    copy,
     delete: (ownerId: string, id: string) =>
       remove(ownerId, id).pipe(pictures.deleteAfter(id)),
     edit,

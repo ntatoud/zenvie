@@ -498,7 +498,7 @@
   "wishes_archive_failed": "Impossible d'archiver cette envie. Réessayez.",
   "wishes_copy": "Copier vers…",
   "wishes_copy_title": "Copier {title} vers…",
-  "wishes_copy_description": "Une nouvelle envie, avec son titre, son lien et son prix. Votre note reste ici.",
+  "wishes_copy_description": "Une nouvelle envie, avec son titre, son lien, son prix et sa photo. Votre note reste ici.",
   "wishes_copy_no_price": "Son prix reste ici\u00a0: {currency}",
   "wishes_copy_none": "Vous n'avez pas d'autre wishlist.",
   "wishes_copied": "Copiée dans {name}.",
