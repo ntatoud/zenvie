@@ -154,6 +154,14 @@ _Avoid_: share, pledge, payment, participation
 
 _French_: participation, participer
 
+## Purchase price
+
+What the User who made a Reservation says the gift costs, in the Wishlist's currency, set, changed or cleared by them alone. Unlike a Wish's price, the estimate of whoever added the Wish, which never stands in for it. With one, the Friends who see the Wish see what is left for that User to cover: the Purchase price minus the Contributions' amounts, never below nothing. A new or raised Contribution may not take the amounts above it; lowering it below them is allowed. The Owner never sees it.
+
+_Avoid_: cost, total, real price
+
+_French_: prix d'achat
+
 ## Friend
 
 A User with whom another User shares a two-way Friendship: each sees the other's Wishlists whose Audience includes them. Either of them can end it, which cancels the Reservations and Contributions each made on the other's Wishlists. Only Friends of an Owner see that Owner's Wishlists.
