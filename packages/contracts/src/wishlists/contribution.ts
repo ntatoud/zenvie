@@ -2,7 +2,7 @@ import { Schema } from "effect";
 
 import { validationMessage } from "#/validation-message.ts";
 import { ReservationComment } from "#/wishlists/reservation.ts";
-import { PRICE_MAX } from "#/wishlists/wish.ts";
+import { PRICE_MAX, WishPrice } from "#/wishlists/wish.ts";
 
 /**
  * The amount of a Contribution, in minor units of the Wishlist's currency: an
@@ -55,3 +55,15 @@ export const ContributionNotFound = Schema.TaggedStruct(
   "ContributionNotFound",
   {}
 );
+
+/**
+ * The Purchase price of a Reservation, which only the User who made it sets:
+ * what they say the gift costs, in minor units of the Wishlist's currency, or
+ * `null` for none.
+ */
+export const ReservationPurchasePrice = Schema.Struct({
+  purchasePrice: Schema.NullOr(WishPrice),
+});
+
+/** A new or raised amount may take the Contributions up to it, never above. */
+export const AbovePurchasePrice = Schema.TaggedStruct("AbovePurchasePrice", {});

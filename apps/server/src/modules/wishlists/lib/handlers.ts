@@ -108,6 +108,10 @@ export const WishlistsHandlers = HttpApiBuilder.group(
         asUser((id) =>
           wishlists.setEventDate(id, params.id, payload.eventDate)
         ),
+      setPurchasePrice: ({ params, payload }) =>
+        withContributions((id) =>
+          contributions.setPurchasePrice(id, params.id, payload.purchasePrice)
+        ),
       setReservationSharing: ({ params, payload }) =>
         withContributions((id) =>
           contributions.setSharing(id, params.id, payload.openToSharing)

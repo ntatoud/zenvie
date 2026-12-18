@@ -153,6 +153,7 @@ export interface Reservations {
   comment: string | null;
   createdAt: Generated<Timestamp>;
   openToSharing: Generated<boolean>;
+  purchasePrice: number | null;
   updatedAt: Generated<Timestamp>;
   userId: string;
   wishId: string;

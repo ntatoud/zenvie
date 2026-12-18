@@ -22,14 +22,15 @@ export const FriendContribution = Schema.Struct({
 /**
  * A Reservation, sent only to the Owner's Friends, never the Owner.
  * `updatedSinceReserved`: the Owner changed the Wish since; false on another's.
- * `openToSharing` and `contributions` (oldest first) stay false and empty
- * while the `contributions` Feature flag is off.
+ * `openToSharing`, `contributions` (oldest first) and `purchasePrice` stay
+ * false, empty and `null` while the `contributions` Feature flag is off.
  */
 export const FriendReservation = Schema.Struct({
   comment: Schema.NullOr(Schema.String),
   contributions: Schema.Array(FriendContribution),
   isMine: Schema.Boolean,
   openToSharing: Schema.Boolean,
+  purchasePrice: Schema.NullOr(Schema.Int),
   reserver: Someone,
   updatedSinceReserved: Schema.Boolean,
 });

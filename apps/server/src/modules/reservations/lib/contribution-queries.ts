@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
+import { sql } from "kysely";
 
 import { ExportedContribution } from "@zenvie/contracts/auth/data-export";
 import { MyContribution } from "@zenvie/contracts/wishlists/contribution";
@@ -19,6 +20,11 @@ const Written = Schema.Struct({
 const Sharing = Schema.Struct({
   ...ByUser.fields,
   openToSharing: Schema.Boolean,
+});
+
+const Pricing = Schema.Struct({
+  ...ByUser.fields,
+  purchasePrice: Schema.NullOr(Schema.Int),
 });
 
 export const ContributionRow = Schema.Struct({
@@ -63,26 +69,43 @@ const makeContributionReadQueries = Effect.gen(
         ),
     });
 
-    // WARNING: `for share` keeps the Reservation, and its sharing, until the Contribution commits: a cancel or a close waits for it.
+    // WARNING: `for no key update` keeps the Reservation, its sharing and Purchase price until the Contribution commits: a cancel, a close or another Contribution waits for it, so two never pass the Purchase price together.
     const heldReservation = SqlSchema.findOneOption({
       Request: Schema.String,
       Result: Schema.Struct({
         openToSharing: Schema.Boolean,
+        purchasePrice: Schema.NullOr(Schema.Int),
         reserverId: Schema.String,
       }),
       execute: (wishId) =>
         execute(
           db
             .selectFrom("reservations")
-            .select(["openToSharing", "userId as reserverId"])
+            .select(["openToSharing", "purchasePrice", "userId as reserverId"])
             .where("wishId", "=", wishId)
-            .forShare()
+            .forNoKeyUpdate()
+        ),
+    });
+
+    const givenBesides = SqlSchema.findOne({
+      Request: ByUser,
+      Result: Schema.Struct({ given: Schema.Finite }),
+      execute: ({ userId, wishId }) =>
+        execute(
+          db
+            .selectFrom("contributions")
+            .select(sql<number>`coalesce(sum(amount), 0)::float8`.as("given"))
+            .where("wishId", "=", wishId)
+            .where("userId", "!=", userId)
         ),
     });
 
     const contributionOf = SqlSchema.findOneOption({
       Request: ByUser,
-      Result: Schema.Struct({ reserverId: Schema.String }),
+      Result: Schema.Struct({
+        amount: Schema.NullOr(Schema.Int),
+        reserverId: Schema.String,
+      }),
       execute: ({ userId, wishId }) =>
         execute(
           db
@@ -92,7 +115,10 @@ const makeContributionReadQueries = Effect.gen(
               "reservations.wishId",
               "contributions.wishId"
             )
-            .select("reservations.userId as reserverId")
+            .select([
+              "contributions.amount",
+              "reservations.userId as reserverId",
+            ])
             .where("contributions.wishId", "=", wishId)
             .where("contributions.userId", "=", userId)
         ),
@@ -173,6 +199,11 @@ const makeContributionReadQueries = Effect.gen(
           ? Effect.succeed([])
           : contributionsTo(wishIds).pipe(Effect.orDie),
       exportedBy: (userId: string) => exportedBy(userId).pipe(Effect.orDie),
+      givenBesides: (byUser: typeof ByUser.Type) =>
+        givenBesides(byUser).pipe(
+          Effect.map(({ given }) => given),
+          Effect.orDie
+        ),
       heldReservation: (wishId: string) =>
         heldReservation(wishId).pipe(Effect.orDie),
     };
@@ -232,10 +263,26 @@ const makeContributionWriteQueries = Effect.gen(
         ),
     });
 
+    const setPurchasePrice = SqlSchema.findOneOption({
+      Request: Pricing,
+      Result: Schema.Struct({ purchasePrice: Schema.NullOr(Schema.Int) }),
+      execute: ({ purchasePrice, userId, wishId }) =>
+        execute(
+          db
+            .updateTable("reservations")
+            .set({ purchasePrice, updatedAt: new Date() })
+            .where("wishId", "=", wishId)
+            .where("userId", "=", userId)
+            .returning("purchasePrice")
+        ),
+    });
+
     return {
       insert: (values: typeof Written.Type) =>
         insert(values).pipe(Effect.orDie),
       remove: (byUser: typeof ByUser.Type) => remove(byUser).pipe(Effect.orDie),
+      setPurchasePrice: (pricing: typeof Pricing.Type) =>
+        setPurchasePrice(pricing).pipe(Effect.orDie),
       setSharing: (sharing: typeof Sharing.Type) =>
         setSharing(sharing).pipe(Effect.orDie),
       update: (values: typeof Written.Type) =>
@@ -245,7 +292,8 @@ const makeContributionWriteQueries = Effect.gen(
 );
 
 /**
- * The queries of Contributions, and of the sharing of a Reservation. A
+ * The queries of Contributions, and of the sharing and Purchase price of a
+ * Reservation. A
  * SqlError, or a row that does not decode, is a defect.
  */
 export const makeContributionQueries = Effect.gen(

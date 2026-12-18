@@ -2,6 +2,7 @@ import { Context, Effect, Layer, Option } from "effect";
 import { SqlClient } from "effect/sql";
 
 import {
+  AbovePurchasePrice,
   AlreadyContributing,
   ContributionNotFound,
   NotOpenToSharing,
@@ -29,6 +30,11 @@ import type { LookupDeps } from "#/modules/wishlists/lib/friend-wish-lookup.ts";
 
 type Input = typeof ContributionInput.Type;
 
+interface ByUser {
+  readonly userId: string;
+  readonly wishId: string;
+}
+
 interface Deps extends LookupDeps {
   readonly contributions: Effect.Success<typeof makeContributionQueries>;
   readonly notifications: Notifications["Service"];
@@ -54,17 +60,21 @@ const tellReserver = Effect.fn(function* tellReserver(
   });
 });
 
+const liveReservation = (deps: Deps, userId: string, wishId: string) =>
+  reservedWish(deps, { userId, wishId }).pipe(
+    Effect.filterOrFail(
+      ({ archived }) => !archived,
+      () => WishArchived.make({})
+    )
+  );
+
 const setSharing = Effect.fn("Contributions.setSharing")(function* setSharing(
   deps: Deps,
   userId: string,
   wishId: string,
   openToSharing: boolean
 ) {
-  const wish = yield* reservedWish(deps, { userId, wishId });
-
-  if (wish.archived) {
-    return yield* Effect.fail(WishArchived.make({}));
-  }
+  yield* liveReservation(deps, userId, wishId);
 
   const saved = yield* deps.contributions.setSharing({
     openToSharing,
@@ -75,7 +85,40 @@ const setSharing = Effect.fn("Contributions.setSharing")(function* setSharing(
   return yield* Effect.fromOption(saved, () => ReservationNotFound.make({}));
 });
 
-// WARNING: hold the Friendship and the Reservation until the insert commits, so a racing removal, cancel or close sees the new Contribution.
+const setPurchasePrice = Effect.fn("Contributions.setPurchasePrice")(
+  function* setPurchasePrice(
+    deps: Deps,
+    userId: string,
+    wishId: string,
+    purchasePrice: number | null
+  ) {
+    yield* liveReservation(deps, userId, wishId);
+
+    const saved = yield* deps.contributions.setPurchasePrice({
+      purchasePrice,
+      userId,
+      wishId,
+    });
+
+    return yield* Effect.fromOption(saved, () => ReservationNotFound.make({}));
+  }
+);
+
+const fitPurchasePrice = (
+  { contributions }: Deps,
+  purchasePrice: number | null,
+  { amount, userId, wishId }: { readonly amount: number | null } & ByUser
+) =>
+  purchasePrice === null || amount === null
+    ? Effect.void
+    : contributions.givenBesides({ userId, wishId }).pipe(
+        Effect.filterOrFail(
+          (given) => given + amount <= purchasePrice,
+          () => AbovePurchasePrice.make({})
+        )
+      );
+
+// WARNING: hold the Friendship and the Reservation until the insert commits, so a racing removal, cancel, close or Contribution sees the new one.
 const contribute = Effect.fn("Contributions.contribute")(function* contribute(
   deps: Deps,
   userId: string,
@@ -100,6 +143,12 @@ const contribute = Effect.fn("Contributions.contribute")(function* contribute(
     return yield* Effect.fail(NotOpenToSharing.make({}));
   }
 
+  yield* fitPurchasePrice(deps, reservation.purchasePrice, {
+    amount,
+    userId,
+    wishId,
+  });
+
   const contribution = yield* deps.contributions
     .insert({ amount, comment: kept(comment), userId, wishId })
     .pipe(
@@ -111,6 +160,10 @@ const contribute = Effect.fn("Contributions.contribute")(function* contribute(
   return contribution;
 });
 
+const isRaise = (before: number | null, after: number | null) =>
+  after !== null && (before === null || after > before);
+
+// WARNING: hold the Reservation before reading the amounts, so two raises never pass the Purchase price together.
 const edit = Effect.fn("Contributions.edit")(function* edit(
   deps: Deps,
   userId: string,
@@ -120,6 +173,26 @@ const edit = Effect.fn("Contributions.edit")(function* edit(
   yield* friendWish(deps, { userId, wishId }).pipe(
     Effect.catchTag("OwnWish", () => Effect.fail(ContributionNotFound.make({})))
   );
+
+  const reservation = yield* deps.contributions
+    .heldReservation(wishId)
+    .pipe(
+      Effect.flatMap(Effect.fromOption(() => ContributionNotFound.make({})))
+    );
+
+  const mine = yield* deps.contributions
+    .contributionOf({ userId, wishId })
+    .pipe(
+      Effect.flatMap(Effect.fromOption(() => ContributionNotFound.make({})))
+    );
+
+  if (isRaise(mine.amount, amount)) {
+    yield* fitPurchasePrice(deps, reservation.purchasePrice, {
+      amount,
+      userId,
+      wishId,
+    });
+  }
 
   const updated = yield* deps.contributions.update({
     amount,
@@ -171,7 +244,12 @@ const makeContributions = Effect.gen(function* makeContributions() {
     contribute: (userId: string, wishId: string, input: Input) =>
       contribute(deps, userId, wishId, input).pipe(inTransaction(sql)),
     edit: (userId: string, wishId: string, input: Input) =>
-      edit(deps, userId, wishId, input),
+      edit(deps, userId, wishId, input).pipe(inTransaction(sql)),
+    setPurchasePrice: (
+      userId: string,
+      wishId: string,
+      purchasePrice: number | null
+    ) => setPurchasePrice(deps, userId, wishId, purchasePrice),
     setSharing: (userId: string, wishId: string, openToSharing: boolean) =>
       setSharing(deps, userId, wishId, openToSharing),
     withdraw: (userId: string, wishId: string) =>
@@ -179,7 +257,10 @@ const makeContributions = Effect.gen(function* makeContributions() {
   };
 });
 
-/** Contributions to a Reservation open to sharing, and its sharing. */
+/**
+ * Contributions to a Reservation open to sharing, its sharing, and its
+ * Purchase price, which caps their amounts.
+ */
 export class Contributions extends Context.Service<Contributions>()(
   "@zenvie/server/wishlists/Contributions",
   {

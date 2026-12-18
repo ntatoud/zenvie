@@ -287,8 +287,12 @@ const exportOf = async (user: TestUser) =>
   );
 
 describe("Contributions in a Data export", () => {
-  it("holds the Contributions the User made, and those to their Reservations, never any on their own Wishlists", async () => {
-    const { alice, bob, carol } = await bobSharesAliceWishWithCarol();
+  it("holds the Contributions the User made, and those to their Reservations with its Purchase price, never any on their own Wishlists", async () => {
+    const { alice, bob, carol, wishId } = await bobSharesAliceWishWithCarol();
+
+    await ok(200, bob, "PUT", `/wishes/${wishId}/reservation/purchase-price`, {
+      purchasePrice: 7654,
+    });
 
     const [mine, reserved, owned] = await Promise.all([
       exportOf(carol),
@@ -311,29 +315,33 @@ describe("Contributions in a Data export", () => {
       },
     ]);
     expect(
-      reserved.reservations.map(({ contributions, openToSharing }) => ({
-        contributions: contributions.map(
-          ({ contributedAt: _, ...rest }) => rest
-        ),
-        openToSharing,
-      }))
+      reserved.reservations.map(
+        ({ contributions, openToSharing, purchasePrice }) => ({
+          contributions: contributions.map(
+            ({ contributedAt: _, ...rest }) => rest
+          ),
+          openToSharing,
+          purchasePrice,
+        })
+      )
     ).toStrictEqual([
       {
         contributions: [
           { amount: 2500, comment: "Half", contributorHandle: carol.handle },
         ],
         openToSharing: true,
+        purchasePrice: 7654,
       },
     ]);
     expect(reserved.contributions).toStrictEqual([]);
-    expect(JSON.stringify(owned)).not.toMatch(/Half|2500/u);
+    expect(JSON.stringify(owned)).not.toMatch(/Half|2500|7654/u);
   });
 });
 
 describe("Contributions, while the Feature flag is off", () => {
   const offHandler = testApp();
 
-  it("answers 404 to every endpoint, and shows no sharing", async () => {
+  it("answers 404 to every endpoint, and shows no sharing nor Purchase price", async () => {
     const signUp = async (name: string) =>
       await signUpUser(offHandler, name.toLowerCase(), name);
 
@@ -371,6 +379,15 @@ describe("Contributions, while the Feature flag is off", () => {
         })
       ),
       refusalOf(
+        callAs(
+          offHandler,
+          bob,
+          "PUT",
+          `/wishes/${id}/reservation/purchase-price`,
+          { purchasePrice: 1000 }
+        )
+      ),
+      refusalOf(
         callAs(offHandler, carol, "POST", `/wishes/${id}/contribution`, NOTHING)
       ),
       refusalOf(
@@ -382,10 +399,14 @@ describe("Contributions, while the Feature flag is off", () => {
     ]);
 
     expect(refusals).toStrictEqual(
-      Array.from({ length: 4 }, () => ({ status: 404, tag: "FeatureOff" }))
+      Array.from({ length: 5 }, () => ({ status: 404, tag: "FeatureOff" }))
     );
     await expect(
       reservationSeenBy(offHandler, carol, alice.handle, id)
-    ).resolves.toMatchObject({ contributions: [], openToSharing: false });
+    ).resolves.toMatchObject({
+      contributions: [],
+      openToSharing: false,
+      purchasePrice: null,
+    });
   });
 });
