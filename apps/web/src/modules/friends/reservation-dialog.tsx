@@ -14,13 +14,15 @@ import {
 import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { useContributionsOn } from "#/modules/friends/contributions-on.ts";
+import { PurchasePriceField } from "#/modules/friends/purchase-price-dialog.tsx";
+import { PriceText } from "#/modules/wishlists/wish-form.ts";
 
-const ReservationForm = Schema.Struct({
-  comment: optionalText(ReservationComment),
-  openToSharing: Schema.Boolean,
-});
-
-const decode = Schema.decodeSync(ReservationForm);
+const reservationForm = (currency: string) =>
+  Schema.Struct({
+    comment: optionalText(ReservationComment),
+    openToSharing: Schema.Boolean,
+    purchasePrice: PriceText(currency),
+  });
 
 type ReservableWish = Pick<FriendWish, "id" | "title"> & {
   readonly reservation: { readonly comment: string | null } | null;
@@ -29,42 +31,51 @@ type ReservableWish = Pick<FriendWish, "id" | "title"> & {
 const valuesOf = (wish: ReservableWish) => ({
   comment: wish.reservation?.comment ?? "",
   openToSharing: false,
+  purchasePrice: "",
 });
 
-/** `openToSharing` counts only for a new Reservation. */
+/** What only a new Reservation takes, while the `contributions` Feature flag is on. */
+export interface NewReservation {
+  readonly openToSharing: boolean;
+  readonly purchasePrice: number | null;
+}
+
 export type SaveReservation = (
   wish: ReservableWish,
   comment: string | null,
-  openToSharing: boolean
+  reserving: NewReservation
 ) => Promise<void>;
+
+interface DialogProps {
+  readonly controller: ResponsiveDialogController;
+  readonly currency: string;
+  readonly ownerName: string;
+  readonly save: SaveReservation;
+}
 
 const useReservationForm = (
   wish: ReservableWish,
-  controller: ResponsiveDialogController,
-  save: SaveReservation
-) =>
-  useAppForm({
-    ...schemaFormOptions(ReservationForm, valuesOf(wish)),
-    onSubmit: ({ value }) => {
-      const { comment, openToSharing } = decode(value);
+  { controller, currency, save }: DialogProps
+) => {
+  const schema = reservationForm(currency);
 
-      save(wish, comment, openToSharing).catch(reportError);
+  return useAppForm({
+    ...schemaFormOptions(schema, valuesOf(wish)),
+    onSubmit: ({ value }) => {
+      const { comment, ...reserving } = Schema.decodeSync(schema)(value);
+
+      save(wish, comment, reserving).catch(reportError);
       controller.close();
     },
   });
+};
 
 const ReservationDialogBody = ({
-  controller,
-  ownerName,
-  save,
   wish,
-}: {
-  readonly controller: ResponsiveDialogController;
-  readonly ownerName: string;
-  readonly save: SaveReservation;
-  readonly wish: ReservableWish;
-}) => {
-  const form = useReservationForm(wish, controller, save);
+  ...props
+}: DialogProps & { readonly wish: ReservableWish }) => {
+  const { currency, ownerName } = props;
+  const form = useReservationForm(wish, props);
   const offerSharing = useContributionsOn() && wish.reservation === null;
 
   const words =
@@ -113,6 +124,13 @@ const ReservationDialogBody = ({
               )}
             </form.AppField>
           )}
+          {offerSharing && (
+            <PurchasePriceField
+              currency={currency}
+              fields={{ purchasePrice: "purchasePrice" }}
+              form={form}
+            />
+          )}
           <form.DialogFooter>
             <form.SubmitButton>{words.submit}</form.SubmitButton>
           </form.DialogFooter>
@@ -123,32 +141,17 @@ const ReservationDialogBody = ({
 };
 
 /**
- * The comment of a Reservation, in a dialog, or a sheet on a phone: `save`
- * reserves `wish` while nobody has, and edits the caller's comment otherwise.
- * It closes on submit; the change shows at once. The form starts over at each
- * opening: the content unmounts.
+ * A Reservation's comment, in a dialog or a phone sheet: `save` reserves `wish`
+ * while nobody has, with its sharing and Purchase price in `currency`, and
+ * edits my comment otherwise. The form starts over at each opening.
  */
 export const ReservationDialog = ({
-  controller,
-  ownerName,
-  save,
   wish,
-}: {
-  readonly controller: ResponsiveDialogController;
-  readonly ownerName: string;
-  readonly save: SaveReservation;
-  readonly wish: ReservableWish | undefined;
-}) => (
-  <ResponsiveDialog controller={controller}>
+  ...props
+}: DialogProps & { readonly wish: ReservableWish | undefined }) => (
+  <ResponsiveDialog controller={props.controller}>
     <ResponsiveDialogContent>
-      {wish !== undefined && (
-        <ReservationDialogBody
-          controller={controller}
-          ownerName={ownerName}
-          save={save}
-          wish={wish}
-        />
-      )}
+      {wish !== undefined && <ReservationDialogBody wish={wish} {...props} />}
     </ResponsiveDialogContent>
   </ResponsiveDialog>
 );

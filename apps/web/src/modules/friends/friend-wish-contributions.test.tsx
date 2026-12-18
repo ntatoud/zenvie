@@ -205,7 +205,12 @@ describe("contributing to a Friend's Reservation", () => {
     const lamp = friendWish();
 
     const sent = serve([[lamp]], {
-      body: { comment: null, openToSharing: true, wishId: lamp.id },
+      body: {
+        comment: null,
+        openToSharing: true,
+        purchasePrice: null,
+        wishId: lamp.id,
+      },
       status: 201,
     });
 
@@ -223,6 +228,48 @@ describe("contributing to a Friend's Reservation", () => {
     expect(request?.body).toStrictEqual({
       comment: null,
       openToSharing: true,
+    });
+  });
+
+  it("reserves a Wish with its Purchase price, shown at once with what is left", async () => {
+    const lamp = friendWish({ price: 9900 });
+
+    const sent = serve([[lamp]], {
+      body: {
+        comment: null,
+        openToSharing: false,
+        purchasePrice: 12_050,
+        wishId: lamp.id,
+      },
+      status: 201,
+    });
+
+    await renderWishlist();
+    await page
+      .getByRole("article", { name: "A lamp" })
+      .getByRole("button", { name: "Reserve" })
+      .click();
+
+    const dialog = page.getByRole("dialog", { name: "Reserve A lamp" });
+    const price = dialog.getByLabelText("Purchase price in EUR (optional)");
+
+    await expect.element(price).toHaveValue("");
+    await price.fill("120,50");
+    await dialog.getByRole("button", { name: "Reserve" }).click();
+    await openDetail("A lamp");
+
+    await expect
+      .element(detail("A lamp").getByText("Left for you to cover"))
+      .toBeVisible();
+    await expect.element(breakdown("A lamp").price).toBeVisible();
+    await expect
+      .poll(() => breakdown("A lamp").text("€120.50").elements())
+      .toHaveLength(2);
+
+    const [request] = await requestsSent(sent, 1);
+    expect(request?.body).toStrictEqual({
+      comment: null,
+      purchasePrice: 12_050,
     });
   });
 

@@ -37,9 +37,9 @@ const reservedBy = (reservation: Reservation) =>
 const useSaveReservation = (target: FriendWishlistTarget) => {
   const changes = useReservationChanges(target);
 
-  const save: SaveReservation = async (wish, comment, openToSharing) => {
+  const save: SaveReservation = async (wish, comment, reserving) => {
     await (wish.reservation === null
-      ? changes.reserve(wish.id, comment, openToSharing)
+      ? changes.reserve(wish.id, comment, reserving)
       : changes.editComment(wish.id, comment));
   };
 
@@ -73,6 +73,7 @@ const ReserveButton = ({
       </WriteButton>
       <ReservationDialog
         controller={dialog}
+        currency={target.currency}
         ownerName={target.ownerName}
         save={save}
         wish={wish}
@@ -295,6 +296,7 @@ export const FriendWishDetail = <Wish extends CardWish>({
       </WishDetail>
       <ReservationDialog
         controller={reservationDialog}
+        currency={target.currency}
         ownerName={target.ownerName}
         save={save}
         wish={wish}

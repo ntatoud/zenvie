@@ -223,6 +223,7 @@ const ActiveItem = ({
       />
       <ReservationDialog
         controller={edit}
+        currency={reservation.currency}
         ownerName={owner.displayName}
         save={async (wish, comment) => {
           await editComment(wish.id, comment);
