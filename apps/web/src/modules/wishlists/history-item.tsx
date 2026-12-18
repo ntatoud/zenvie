@@ -4,9 +4,12 @@ import { DateTime } from "effect";
 import type { ArchivedWish } from "@zenvie/contracts/wishlists/archived-wish";
 import { formatDate } from "@zenvie/i18n/format";
 import { m } from "@zenvie/i18n/messages";
+import type { ResponsiveDialogController } from "@zenvie/ui/responsive-dialog";
 
 import { WriteButton } from "#/modules/offline/write-button.tsx";
 import { archivedBecause } from "#/modules/wishlists/archive-reasons.ts";
+import { CopyWishButton } from "#/modules/wishlists/copy-wish-dialog.tsx";
+import type { CopiedWish } from "#/modules/wishlists/copy-wish-dialog.tsx";
 import { WishCard } from "#/modules/wishlists/wish-card-body.tsx";
 import {
   OwnWishDetail,
@@ -61,13 +64,15 @@ export const HistoryItem = ({
   />
 );
 
-/** The detail of an archived Wish: why and when it was archived, and Restore. */
+/** The detail of an archived Wish: why and when it was archived, Restore, and Copy to…. */
 export const HistoryWishDetail = ({
+  copy,
   currency,
   detail,
   onRestore,
   wishes,
 }: {
+  readonly copy: ResponsiveDialogController<CopiedWish> | undefined;
   readonly currency: string;
   readonly detail: WishDetailState;
   readonly onRestore: Restore;
@@ -92,6 +97,7 @@ export const HistoryWishDetail = ({
           {wish.url !== null && (
             <WishLinkButton primary={false} url={wish.url} />
           )}
+          <CopyWishButton controller={copy} wish={wish} />
         </WishDetailActions>
       </>
     )}

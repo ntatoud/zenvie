@@ -1,7 +1,3 @@
-import { useRouteContext } from "@tanstack/react-router";
+import { useFeatureFlag } from "#/modules/feature-flags/use-feature-flag.ts";
 
-export const useContributionsOn = () =>
-  useRouteContext({
-    from: "__root__",
-    select: (context) => context.featureFlags?.contributions,
-  });
+export const useContributionsOn = () => useFeatureFlag("contributions");

@@ -63,6 +63,7 @@ import {
   WishPictureUrl,
 } from "#/wishlists/wish-picture.ts";
 import {
+  CopyWish,
   OwnedWish,
   WishId,
   WishInput,
@@ -260,6 +261,19 @@ export class WishlistsApi extends HttpApiGroup.make("wishlists")
       success: OwnedWish.pipe(HttpApiSchema.status(HTTP_CREATED)),
     }).annotateMerge(
       documented("wishes:create", "Adds a Wish to the Wishlist.")
+    )
+  )
+  .add(
+    HttpApiEndpoint.post("copyWish", "/wishes/:id/copy", {
+      error: [wishNotFound, notFound, featureOff],
+      params: wishParams,
+      payload: CopyWish,
+      success: OwnedWish.pipe(HttpApiSchema.status(HTTP_CREATED)),
+    }).annotateMerge(
+      documented(
+        "wishes:create",
+        "Adds a copy of the caller's Wish, archived or not, to `wishlistId`, one of the caller's live Wishlists: a new Wish with its title and link, and its price only when both Wishlists share a currency. Never its note, Wish picture, Reservation, Contributions or archive state; the Wish copied is unchanged. 404 WishNotFound for a Wish that is not the caller's live Wish; 404 WishlistNotFound for a target that is not the caller's live Wishlist, or is the Wish's own; 404 FeatureOff while the `copy-wish` Feature flag is off."
+      )
     )
   )
   .add(

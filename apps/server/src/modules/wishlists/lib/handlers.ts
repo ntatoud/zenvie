@@ -3,6 +3,7 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "@zenvie/contracts/api";
 import { CurrentUser } from "@zenvie/contracts/auth/current-user";
+import type { FeatureFlag } from "@zenvie/contracts/feature-flags/feature-flag";
 
 import { FeatureFlags } from "#/modules/feature-flags/index.ts";
 import { WishPictures } from "#/modules/wish-pictures/index.ts";
@@ -29,9 +30,12 @@ export const WishlistsHandlers = HttpApiBuilder.group(
     const contributions = yield* Contributions;
     const flags = yield* FeatureFlags;
 
-    const withContributions = <A, E, R>(
-      run: (id: string) => Effect.Effect<A, E, R>
-    ) => flags.requireOn("contributions").pipe(Effect.andThen(asUser(run)));
+    const withFlag =
+      (flag: typeof FeatureFlag.Type) =>
+      <A, E, R>(run: (id: string) => Effect.Effect<A, E, R>) =>
+        flags.requireOn(flag).pipe(Effect.andThen(asUser(run)));
+
+    const withContributions = withFlag("contributions");
 
     return handlers.handleAll({
       addSecretWish: ({ params, payload }) =>
@@ -56,6 +60,10 @@ export const WishlistsHandlers = HttpApiBuilder.group(
             { secret: true, userId, wishId: params.id },
             payload.address
           )
+        ),
+      copyWish: ({ params, payload }) =>
+        withFlag("copy-wish")((id) =>
+          wishes.copy(id, params.id, payload.wishlistId)
         ),
       copyWishPicture: ({ params, payload }) =>
         asUser((userId) =>

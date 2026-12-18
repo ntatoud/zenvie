@@ -1,8 +1,3 @@
-import { useRouteContext } from "@tanstack/react-router";
+import { useFeatureFlag } from "#/modules/feature-flags/use-feature-flag.ts";
 
-/** Whether the Christmas theme's Feature flag is on: off when the root's `beforeLoad` failed. */
-export const useChristmasTheme = () =>
-  useRouteContext({
-    from: "__root__",
-    select: (context) => context.featureFlags?.["christmas-theme"],
-  });
+export const useChristmasTheme = () => useFeatureFlag("christmas-theme");

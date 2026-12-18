@@ -49,7 +49,7 @@ export const WishesSection = ({
       </WriteButton>
     </TabsPanel>
     <TabsPanel className="flex flex-1 flex-col gap-4" value="history">
-      <HistoryList wishlist={wishlist} />
+      <HistoryList copy={actions.copy} wishlist={wishlist} />
     </TabsPanel>
   </Tabs>
 );
